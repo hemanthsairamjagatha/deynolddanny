@@ -3391,3 +3391,24 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-21 — Sticky Category Controls Bar, Model View Toggle, Sort By & Filter Drawer**:
+  - **Status:** COMPLETE
+  - **Summary:** Added the sticky luxury category controls toolbar to `/categories/[slug]` and `/categories/live` matching the user's reference image (`media_1795273502906_3427b0b7.png`):
+    1. **Sticky Behavior:** Pinning with `position: sticky`, dynamic `headerOffset` synchronization with `.site-header` (auto-adjusts to `top: 0px` when header hides on scroll down, and `top: headerHeight` when header is visible), frosted background with `-webkit-backdrop-filter: blur(12px)` / `backdrop-blur-md`, and full-bleed border dividers.
+    2. **Product Count (Left):** Displays dynamic count `{sortedProducts.length} PRODUCTS` in uppercase tracking font.
+    3. **Model View Toggle (Right):** Interactive pill switch that toggles `isModelView` across all `ProductCard` items, switching seamlessly between editorial model photography and flat packshot images.
+    4. **Sort By Dropdown (Right):** Luxury dropdown with chevron indicator supporting Featured, Price: Low to High, Price: High to Low, Newest Arrivals, and Alphabetical: A-Z sorting with immediate reactive re-ordering.
+    5. **Slide-Over Filters Drawer (Right):** Interactive side drawer with filter options for In Stock Only, Price Ranges (Under ₹1L, ₹1L–₹2L, Over ₹2L), Sizes, and Collection Tags; includes active filter badge counter, "Clear All" reset, and "View (N)" button.
+    6. **Empty State:** Filter-aware empty state with one-click "Reset All Filters" when search/filter combinations yield zero products.
+  - **Files Added:** None.
+  - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`118` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`280` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 279 static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `2ab4a3e1-223c-4bfa-bf10-1164b6668984`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

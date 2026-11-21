@@ -240,6 +240,15 @@ label:focus-visible {
   transform: translateY(0) !important;
 }
 
+/* Category Listing Sticky Control Toolbar */
+.category-sticky-bar {
+  position: -webkit-sticky;
+  position: sticky;
+  will-change: top;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
 /* Header Top Tier (Menu, Logo, Icons) */
 .header-top-tier {
   width: 100%;
