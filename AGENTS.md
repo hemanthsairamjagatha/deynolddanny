@@ -3280,16 +3280,16 @@ deynold-danny-ecommerce/
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-21 — Mastery Heading Font Size 26px & Contrast 8.3 on Mobile**:
+- **2026-11-21 — Mastery Heading Font Size Calibrated to 34px Desktop / 26px Mobile**:
   - **Status:** COMPLETE
-  - **Summary:** Calibrated the `.mastery-heading` and `.mastery-section-title` CSS styles on mobile responsive viewports (`@media (max-width: 768px)`) in `src/styles/luxury-custom.css` per user DevTools inspection request (`media_1795265505741_6e89bc88.png`). Updated mobile font size from 28px to exact 26px (`font-size: 26px; line-height: 34px;`) and calibrated the color to `#4e4e4e` (`rgb(78, 78, 78)`), providing an exact 8.3:1 contrast ratio against the white (`#ffffff`) background. Desktop styling remains unaffected at 36px font-size and `#000000` color.
+  - **Summary:** Calibrated the section headings font size (`h2.mastery-heading` and `.mastery-section-title`) in `src/styles/luxury-custom.css` to exact specification (`media_1795266585524_9d42428a.jpg`): `34px` on desktop (`line-height: 42px`) and `26px` on mobile responsive viewports (`@media (max-width: 768px)`, `line-height: 34px`), replacing the previous 36px/28px rules across the "Our Best Sellers", "NEW ARRIVAL", and "STYLE LAYERING" homepage sections.
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
     - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
     - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
     - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (Uploaded 62 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `b741889d-0287-4da8-ae43-92e84a18ad91`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 62 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `91fee3f4-7f62-4719-92cb-ba0e30473ed9`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
