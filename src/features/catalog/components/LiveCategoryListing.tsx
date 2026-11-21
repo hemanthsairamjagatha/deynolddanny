@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import type { ProductCardData } from '../types/product.types';
 import { fetchProducts } from '../api/catalog.api';
 import { ProductCard } from './ProductCard';
@@ -25,6 +25,14 @@ interface Props {
   initialTabs?: Array<{ slug: string; title: string }>;
 }
 
+const SORT_OPTIONS: Array<{ value: 'featured' | 'price-asc' | 'price-desc' | 'newest' | 'name-asc'; label: string }> = [
+  { value: 'featured', label: 'Featured' },
+  { value: 'price-asc', label: 'Price: Low to High' },
+  { value: 'price-desc', label: 'Price: High to Low' },
+  { value: 'newest', label: 'Newest Arrivals' },
+  { value: 'name-asc', label: 'Alphabetical: A-Z' },
+];
+
 function resolveCategorySlug(initial?: CategoryListingInitialMeta): string {
   if (initial?.slug) return initial.slug;
   if (typeof window !== 'undefined') {
@@ -37,15 +45,87 @@ function resolveCategorySlug(initial?: CategoryListingInitialMeta): string {
 export const LiveCategoryListing: React.FC<Props> = ({
   initialCategory,
   initialProducts = [],
-  initialTabs = [],
 }) => {
   const [category, setCategory] = useState<CategoryListingInitialMeta | null>(initialCategory ?? null);
   const [products, setProducts] = useState<ProductCardData[]>(() =>
     enrichCategoryProducts(initialCategory?.slug || '', initialProducts),
   );
-  const [tabs, setTabs] = useState<Array<{ slug: string; title: string }>>(initialTabs);
   const [loading, setLoading] = useState<boolean>(!initialCategory);
   const [notFound, setNotFound] = useState<boolean>(false);
+
+  // Category toolbar states (sticky controls per reference)
+  const [isModelView, setIsModelView] = useState<boolean>(true);
+  const [isSortOpen, setIsSortOpen] = useState<boolean>(false);
+  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest' | 'name-asc'>('featured');
+  const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
+  const [selectedPriceRange, setSelectedPriceRange] = useState<string>('all');
+  const [selectedSize, setSelectedSize] = useState<string>('all');
+  const [selectedTag, setSelectedTag] = useState<string>('all');
+  const [inStockOnly, setInStockOnly] = useState<boolean>(false);
+  const [headerOffset, setHeaderOffset] = useState<number>(0);
+  const sortRef = useRef<HTMLDivElement>(null);
+  const mobileSortRef = useRef<HTMLDivElement>(null);
+
+  // Close sort dropdown on outside click
+  useEffect(() => {
+    if (!isSortOpen) return;
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const inDesktop = sortRef.current && sortRef.current.contains(target);
+      const inMobile = mobileSortRef.current && mobileSortRef.current.contains(target);
+      if (!inDesktop && !inMobile) {
+        setIsSortOpen(false);
+      }
+    };
+    document.addEventListener('click', handleOutsideClick);
+    return () => document.removeEventListener('click', handleOutsideClick);
+  }, [isSortOpen]);
+
+  // Track header offset to keep toolbar pinned right beneath header (or top: 0 when header is hidden)
+  useEffect(() => {
+    const updateHeaderOffset = () => {
+      const header = document.getElementById('header') || document.querySelector('.site-header');
+      if (!header) {
+        setHeaderOffset(0);
+        return;
+      }
+      const rect = header.getBoundingClientRect();
+      if (header.classList.contains('is-hidden') || rect.bottom <= 0) {
+        setHeaderOffset(0);
+      } else {
+        setHeaderOffset(Math.max(0, Math.round(rect.bottom)));
+      }
+    };
+
+    updateHeaderOffset();
+    window.addEventListener('scroll', updateHeaderOffset, { passive: true });
+    window.addEventListener('resize', updateHeaderOffset, { passive: true });
+
+    const headerEl = document.getElementById('header') || document.querySelector('.site-header');
+    let observer: MutationObserver | null = null;
+    if (headerEl) {
+      observer = new MutationObserver(updateHeaderOffset);
+      observer.observe(headerEl, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+
+    return () => {
+      window.removeEventListener('scroll', updateHeaderOffset);
+      window.removeEventListener('resize', updateHeaderOffset);
+      observer?.disconnect();
+    };
+  }, []);
+
+  // Lock body scroll when filter drawer is open
+  useEffect(() => {
+    if (isFilterOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isFilterOpen]);
 
   useEffect(() => {
     const slug = resolveCategorySlug(initialCategory);
@@ -101,21 +181,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
           matchedCat =
             allCats.find((c: any) => (c.slug || '').toLowerCase() === sLow) ||
             (altSlug ? allCats.find((c: any) => (c.slug || '').toLowerCase() === altSlug) : undefined);
-
-          // If no initial tabs or initial tabs are empty, build tabs cleanly using English categories
-          if (!initialTabs || initialTabs.length === 0) {
-            const cleanTabs = allCats
-              .filter((c: any) => {
-                const cSlug = (c.slug || '').toLowerCase();
-                return (
-                  (c.title || c.name) &&
-                  !['abiti', 'camicie', 'capispalla', 'maglieria', 'pantaloni', 'scarpe', 'accessori', 'borse'].includes(cSlug)
-                );
-              })
-              .slice(0, 8)
-              .map((c: any) => ({ slug: c.slug, title: c.title || c.name }));
-            if (cleanTabs.length > 0) setTabs(cleanTabs);
-          }
         }
 
         if (matchedCat) {
@@ -207,9 +272,51 @@ export const LiveCategoryListing: React.FC<Props> = ({
     );
   }
 
-  const mosaicProducts = products.slice(0, 4);
-  const secondRowProducts = products.slice(4, 7);
-  const remainingProducts = products.slice(7);
+  const availableSizes = Array.from(
+    new Set(products.flatMap((p) => p.sizes || [])),
+  ).filter(Boolean);
+
+  const availableTags = Array.from(
+    new Set(products.map((p) => p.tag).filter(Boolean) as string[]),
+  );
+
+  const filteredProducts = products.filter((p) => {
+    if (inStockOnly && p.badge === 'SOLD OUT') return false;
+    if (selectedPriceRange === 'under-100k' && p.priceNum >= 100000) return false;
+    if (selectedPriceRange === '100k-200k' && (p.priceNum < 100000 || p.priceNum > 200000)) return false;
+    if (selectedPriceRange === 'over-200k' && p.priceNum <= 200000) return false;
+    if (selectedSize !== 'all' && (!p.sizes || !p.sizes.includes(selectedSize))) return false;
+    if (selectedTag !== 'all' && (!p.tag || p.tag.toLowerCase() !== selectedTag.toLowerCase())) return false;
+    return true;
+  });
+
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
+    if (sortBy === 'price-desc') return b.priceNum - a.priceNum;
+    if (sortBy === 'name-asc') return a.title.localeCompare(b.title);
+    if (sortBy === 'newest') {
+      if (a.badge === 'NEW ARRIVAL' || a.badge === 'NEW IN') return -1;
+      if (b.badge === 'NEW ARRIVAL' || b.badge === 'NEW IN') return 1;
+    }
+    return 0;
+  });
+
+  const activeFilterCount =
+    (selectedPriceRange !== 'all' ? 1 : 0) +
+    (selectedSize !== 'all' ? 1 : 0) +
+    (selectedTag !== 'all' ? 1 : 0) +
+    (inStockOnly ? 1 : 0);
+
+  const resetFilters = () => {
+    setSelectedPriceRange('all');
+    setSelectedSize('all');
+    setSelectedTag('all');
+    setInStockOnly(false);
+  };
+
+  const mosaicProducts = sortedProducts.slice(0, 4);
+  const secondRowProducts = sortedProducts.slice(4, 7);
+  const remainingProducts = sortedProducts.slice(7);
 
   return (
     <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 pt-8 pb-24">
@@ -244,22 +351,192 @@ export const LiveCategoryListing: React.FC<Props> = ({
         )}
       </div>
 
-      <div className="mastery-categories-bar flex items-center justify-center gap-6 sm:gap-8 overflow-x-auto hide-scrollbar pb-6 mb-6 border-b border-neutral-200/80">
-        <a href="/categories" className="mastery-category-tab">
-          ALL
-        </a>
-        {tabs.map((cat) => {
-          const isActive = cat.slug.toLowerCase() === category.slug.toLowerCase();
-          return (
-            <a
-              key={cat.slug}
-              href={`/categories/${cat.slug}`}
-              className={`mastery-category-tab ${isActive ? 'is-active' : ''}`}
-            >
-              {cat.title}
-            </a>
-          );
-        })}
+      {/* Sticky Category Controls Bar (Product count, Model view toggle, Sort by, Filters) */}
+      <div
+        className="category-sticky-bar sticky z-30 -mx-4 sm:-mx-6 lg:-mx-12 px-4 sm:px-6 lg:px-12 bg-[#FDFCFB]/95 backdrop-blur-md border-y border-neutral-200/80 transition-[top] duration-200 ease-out mb-8 sm:mb-10 py-3 sm:py-3.5"
+        style={{ top: `${headerOffset}px` }}
+      >
+        <div className="max-w-[1520px] mx-auto">
+          {/* Desktop Layout (md and up): Single Horizontal Row */}
+          <div className="hidden md:flex items-center justify-between gap-4">
+            {/* Left: Product Count */}
+            <div className="text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900">
+              {sortedProducts.length} PRODUCTS
+            </div>
+
+            {/* Right: Model View Toggle + Sort By + Filters */}
+            <div className="flex items-center gap-5 sm:gap-8">
+              {/* Model View Toggle (Identical to Home Page) */}
+              <label className="MuiFormControlLabel-root MuiFormControlLabel-labelPlacementEnd e12z7ls0 css-1jaw3da model-view-form-control !my-0 !cursor-pointer select-none">
+                <span className={`MuiSwitch-root MuiSwitch-sizeMedium css-1ewr2m8 ${isModelView ? 'Mui-checked' : ''}`}>
+                  <span className={`MuiButtonBase-root MuiSwitch-switchBase MuiSwitch-colorPrimary ${isModelView ? 'Mui-checked' : ''} css-by15t2`}>
+                    <input
+                      type="checkbox"
+                      className="MuiSwitch-input css-1m9pwf3 visually-hidden"
+                      checked={isModelView}
+                      onChange={(e) => setIsModelView(e.target.checked)}
+                      aria-label="Toggle Model View"
+                    />
+                    <span className="MuiSwitch-thumb css-1tuil5z" />
+                  </span>
+                  <span className="MuiSwitch-track css-9og5xt" />
+                </span>
+                <span className="MuiTypography-root MuiTypography-body1 MuiFormControlLabel-label css-uitf9v !m-0 !pl-2.5 !text-[11px] sm:!text-[12px]">
+                  MODEL VIEW
+                </span>
+              </label>
+
+              {/* Sort By Dropdown */}
+              <div className="relative" ref={sortRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsSortOpen((prev) => !prev)}
+                  className="flex items-center gap-1.5 text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 hover:text-black transition-colors"
+                  aria-expanded={isSortOpen}
+                >
+                  <span>SORT BY</span>
+                  <svg
+                    className={`w-3 h-3 transition-transform duration-200 ${isSortOpen ? 'rotate-180' : ''}`}
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
+                    <path d="M2.5 4.5L6 8L9.5 4.5" />
+                  </svg>
+                </button>
+
+                {isSortOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-neutral-200 shadow-xl py-1.5 z-50">
+                    {SORT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setIsSortOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${
+                          sortBy === opt.value
+                            ? 'bg-neutral-900 text-white font-medium'
+                            : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Filters Drawer Trigger */}
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(true)}
+                className="flex items-center gap-1.5 text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 hover:text-black transition-colors"
+              >
+                <span>FILTERS</span>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex items-center justify-center w-4 h-4 text-[10px] bg-neutral-900 text-white rounded-full font-mono">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile Responsive Layout (< md): 2-Tier Stack matching referenced images */}
+          <div className="flex md:hidden flex-col gap-3 py-1">
+            {/* Top Tier: SORT BY & FILTERS two equal bordered buttons */}
+            <div className="grid grid-cols-2 gap-3 w-full">
+              {/* SORT BY */}
+              <div className="relative" ref={mobileSortRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsSortOpen((prev) => !prev)}
+                  className="w-full h-11 border border-neutral-300 bg-white flex items-center justify-center gap-2 text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 active:bg-neutral-50 transition-colors"
+                  aria-expanded={isSortOpen}
+                >
+                  <span>SORT BY</span>
+                  <svg
+                    className={`w-3 h-3 transition-transform duration-200 ${isSortOpen ? 'rotate-180' : ''}`}
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
+                    <path d="M2.5 4.5L6 8L9.5 4.5" />
+                  </svg>
+                </button>
+
+                {isSortOpen && (
+                  <div className="absolute left-0 top-full mt-1.5 w-full bg-white border border-neutral-200 shadow-xl py-1.5 z-50">
+                    {SORT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setIsSortOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${
+                          sortBy === opt.value
+                            ? 'bg-neutral-900 text-white font-medium'
+                            : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* FILTERS */}
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(true)}
+                className="w-full h-11 border border-neutral-300 bg-white flex items-center justify-center gap-2 text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 active:bg-neutral-50 transition-colors"
+              >
+                <span>FILTERS</span>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex items-center justify-center w-4 h-4 text-[10px] bg-neutral-900 text-white rounded-full font-mono">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+
+            {/* Bottom Tier: Product count on left, Model view toggle on right */}
+            <div className="flex items-center justify-between w-full pt-1">
+              <div className="text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900">
+                {sortedProducts.length} PRODUCTS
+              </div>
+
+              <div className="flex items-center">
+                {/* Model View Toggle (Identical to Home Page) */}
+                <label className="MuiFormControlLabel-root MuiFormControlLabel-labelPlacementEnd e12z7ls0 css-1jaw3da model-view-form-control !my-0 !cursor-pointer select-none">
+                  <span className={`MuiSwitch-root MuiSwitch-sizeMedium css-1ewr2m8 ${isModelView ? 'Mui-checked' : ''}`}>
+                    <span className={`MuiButtonBase-root MuiSwitch-switchBase MuiSwitch-colorPrimary ${isModelView ? 'Mui-checked' : ''} css-by15t2`}>
+                      <input
+                        type="checkbox"
+                        className="MuiSwitch-input css-1m9pwf3 visually-hidden"
+                        checked={isModelView}
+                        onChange={(e) => setIsModelView(e.target.checked)}
+                        aria-label="Toggle Model View"
+                      />
+                      <span className="MuiSwitch-thumb css-1tuil5z" />
+                    </span>
+                    <span className="MuiSwitch-track css-9og5xt" />
+                  </span>
+                  <span className="MuiTypography-root MuiTypography-body1 MuiFormControlLabel-label css-uitf9v !m-0 !pl-2.5 !text-[12px]">
+                    MODEL VIEW
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       {products.length === 0 ? (
@@ -280,6 +557,25 @@ export const LiveCategoryListing: React.FC<Props> = ({
             Browse All Collections
           </a>
         </div>
+      ) : sortedProducts.length === 0 ? (
+        <div className="border border-neutral-200 p-12 text-center my-8 bg-neutral-50/50">
+          <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 block mb-2">
+            Filter Results
+          </span>
+          <h2 className="text-xl font-serif text-neutral-900 mb-3">
+            No products match your selected filters
+          </h2>
+          <p className="text-xs text-neutral-600 max-w-md mx-auto mb-6">
+            Try adjusting your size, price range, or availability settings to discover available pieces.
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="inline-block px-8 py-3 bg-neutral-900 text-white text-xs uppercase tracking-widest rounded-full hover:bg-black transition-colors"
+          >
+            Reset All Filters
+          </button>
+        </div>
       ) : (
         <div className="catalog-editorial-grid">
           {mosaicProducts.length > 0 && (
@@ -287,7 +583,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
               <div className="grid grid-cols-2 gap-4 sm:gap-6">
                 {mosaicProducts.map((product) => (
                   <div key={product.id} className="flex justify-center w-full">
-                    <ProductCard product={product} />
+                    <ProductCard product={product} isModelView={isModelView} />
                   </div>
                 ))}
               </div>
@@ -307,7 +603,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-12">
               {secondRowProducts.map((product) => (
                 <div key={product.id} className="flex justify-center w-full">
-                  <ProductCard product={product} />
+                  <ProductCard product={product} isModelView={isModelView} />
                 </div>
               ))}
             </div>
@@ -339,11 +635,184 @@ export const LiveCategoryListing: React.FC<Props> = ({
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-14">
               {remainingProducts.map((product) => (
                 <div key={product.id} className="flex justify-center w-full">
-                  <ProductCard product={product} />
+                  <ProductCard product={product} isModelView={isModelView} />
                 </div>
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Slide-over Filter Drawer */}
+      {isFilterOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-black/40 backdrop-blur-sm transition-opacity"
+            onClick={() => setIsFilterOpen(false)}
+          />
+
+          {/* Drawer Panel */}
+          <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-right duration-300">
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-5 border-b border-neutral-200">
+              <div className="flex items-center gap-3">
+                <h3 className="text-sm font-montserrat font-medium uppercase tracking-[0.2em] text-neutral-900">
+                  Filters
+                </h3>
+                {activeFilterCount > 0 && (
+                  <span className="text-[11px] font-mono bg-neutral-100 text-neutral-700 px-2 py-0.5 rounded-full">
+                    {activeFilterCount} active
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(false)}
+                className="p-2 text-neutral-500 hover:text-neutral-900 transition-colors"
+                aria-label="Close filters drawer"
+              >
+                <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Filter Content */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-8">
+              {/* Availability */}
+              <div>
+                <label className="flex items-center justify-between cursor-pointer group">
+                  <span className="text-xs font-montserrat uppercase tracking-wider text-neutral-900 font-medium">
+                    In Stock Only
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={inStockOnly}
+                    onChange={(e) => setInStockOnly(e.target.checked)}
+                    className="w-4 h-4 accent-neutral-900 cursor-pointer"
+                  />
+                </label>
+              </div>
+
+              {/* Price Range */}
+              <div>
+                <h4 className="text-xs font-montserrat uppercase tracking-wider text-neutral-900 font-medium mb-3">
+                  Price
+                </h4>
+                <div className="space-y-2">
+                  {[
+                    { id: 'all', label: 'All Prices' },
+                    { id: 'under-100k', label: 'Under ₹1,00,000' },
+                    { id: '100k-200k', label: '₹1,00,000 – ₹2,00,000' },
+                    { id: 'over-200k', label: 'Over ₹2,00,000' },
+                  ].map((range) => (
+                    <label key={range.id} className="flex items-center gap-3 cursor-pointer text-xs text-neutral-700 hover:text-black">
+                      <input
+                        type="radio"
+                        name="price-filter"
+                        value={range.id}
+                        checked={selectedPriceRange === range.id}
+                        onChange={() => setSelectedPriceRange(range.id)}
+                        className="w-3.5 h-3.5 accent-neutral-900 cursor-pointer"
+                      />
+                      <span>{range.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Size */}
+              {availableSizes.length > 0 && (
+                <div>
+                  <h4 className="text-xs font-montserrat uppercase tracking-wider text-neutral-900 font-medium mb-3">
+                    Size
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSize('all')}
+                      className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider border transition-colors ${
+                        selectedSize === 'all'
+                          ? 'border-neutral-900 bg-neutral-900 text-white'
+                          : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableSizes.map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => setSelectedSize(selectedSize === size ? 'all' : size)}
+                        className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider border transition-colors ${
+                          selectedSize === size
+                            ? 'border-neutral-900 bg-neutral-900 text-white'
+                            : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Tag / Style */}
+              {availableTags.length > 0 && (
+                <div>
+                  <h4 className="text-xs font-montserrat uppercase tracking-wider text-neutral-900 font-medium mb-3">
+                    Collection / Style
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTag('all')}
+                      className={`px-3 py-1.5 text-xs font-montserrat uppercase tracking-wider border transition-colors ${
+                        selectedTag === 'all'
+                          ? 'border-neutral-900 bg-neutral-900 text-white'
+                          : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
+                      }`}
+                    >
+                      All
+                    </button>
+                    {availableTags.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setSelectedTag(selectedTag.toLowerCase() === tag.toLowerCase() ? 'all' : tag)}
+                        className={`px-3 py-1.5 text-xs font-montserrat uppercase tracking-wider border transition-colors ${
+                          selectedTag.toLowerCase() === tag.toLowerCase()
+                            ? 'border-neutral-900 bg-neutral-900 text-white'
+                            : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
+                        }`}
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="p-6 border-t border-neutral-200 bg-neutral-50/50 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="flex-1 py-3 text-xs uppercase tracking-widest border border-neutral-300 text-neutral-700 hover:text-black hover:border-black transition-colors"
+              >
+                Clear All
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(false)}
+                className="flex-1 py-3 text-xs uppercase tracking-widest bg-neutral-900 text-white hover:bg-black transition-colors"
+              >
+                View ({sortedProducts.length})
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
