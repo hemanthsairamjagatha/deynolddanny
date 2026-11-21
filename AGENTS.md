@@ -3357,3 +3357,17 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-21 — Removal of Category Page Colour Swatch Filter**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the category page colour swatch filter bar (`COLOUR: ALL [swatches]...`) from `src/features/catalog/components/LiveCategoryListing.tsx` per user request (`media_1795270855015_5597efa1.png`). Cleaned up unused `activeColor` state, `availableColors` computation, and `preferredColorName` props on category grid cards, preserving native product card swatch interactions.
+  - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `f73165c5-868b-41da-a0db-3b3c161b8b54`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

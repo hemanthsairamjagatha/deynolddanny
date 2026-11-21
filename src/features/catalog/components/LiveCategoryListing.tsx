@@ -41,7 +41,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const [category, setCategory] = useState<CategoryListingInitialMeta | null>(initialCategory ?? null);
   const [products, setProducts] = useState<ProductCardData[]>(initialProducts);
   const [tabs, setTabs] = useState<Array<{ slug: string; title: string }>>(initialTabs);
-  const [activeColor, setActiveColor] = useState<string>('all');
   const [loading, setLoading] = useState<boolean>(!initialCategory);
   const [notFound, setNotFound] = useState<boolean>(false);
 
@@ -170,25 +169,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
     };
   }, [initialCategory?.slug]);
 
-  const availableColors = React.useMemo(() => {
-    const map = new Map<string, { name: string; hex: string }>();
-    for (const p of products) {
-      for (const c of p.colors ?? []) {
-        if (!c?.name) continue;
-        const key = c.name.toLowerCase();
-        if (!map.has(key)) map.set(key, { name: c.name, hex: c.hex || '#111111' });
-      }
-    }
-    return Array.from(map.values());
-  }, [products]);
-
-  const filteredProducts = React.useMemo(() => {
-    if (!activeColor || activeColor === 'all') return products;
-    const cLow = activeColor.toLowerCase();
-    const matched = products.filter((p) => (p.colors ?? []).some((c) => c.name.toLowerCase() === cLow));
-    return matched.length > 0 ? matched : products;
-  }, [products, activeColor]);
-
   if (loading) {
     return (
       <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 py-16 animate-pulse space-y-8">
@@ -224,9 +204,9 @@ export const LiveCategoryListing: React.FC<Props> = ({
     );
   }
 
-  const mosaicProducts = filteredProducts.slice(0, 4);
-  const secondRowProducts = filteredProducts.slice(4, 7);
-  const remainingProducts = filteredProducts.slice(7);
+  const mosaicProducts = products.slice(0, 4);
+  const secondRowProducts = products.slice(4, 7);
+  const remainingProducts = products.slice(7);
 
   return (
     <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 pt-8 pb-24">
@@ -279,44 +259,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
         })}
       </div>
 
-      {availableColors.length > 1 && (
-        <div className="flex items-center justify-center flex-wrap gap-2 mb-10">
-          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 mr-1">
-            Colour:
-          </span>
-          <button
-            type="button"
-            onClick={() => setActiveColor('all')}
-            className={`px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] border transition-colors ${activeColor === 'all'
-              ? 'bg-neutral-900 text-white border-neutral-900'
-              : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-900'
-              }`}
-          >
-            All
-          </button>
-          {availableColors.map((col) => {
-            const isSelected = activeColor.toLowerCase() === col.name.toLowerCase();
-            return (
-              <button
-                key={col.name}
-                type="button"
-                onClick={() => setActiveColor(isSelected ? 'all' : col.name)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] border transition-colors ${isSelected
-                  ? 'bg-neutral-900 text-white border-neutral-900'
-                  : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-900'
-                  }`}
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-neutral-300"
-                  style={{ backgroundColor: col.hex }}
-                />
-                <span>{col.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {products.length === 0 ? (
         <div className="border border-neutral-200 p-12 text-center my-8">
           <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 block mb-2">
@@ -342,7 +284,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
               <div className="grid grid-cols-2 gap-4 sm:gap-6">
                 {mosaicProducts.map((product) => (
                   <div key={product.id} className="flex justify-center w-full">
-                    <ProductCard product={product} preferredColorName={activeColor !== 'all' ? activeColor : undefined} />
+                    <ProductCard product={product} />
                   </div>
                 ))}
               </div>
@@ -376,7 +318,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 mb-10 lg:mb-12">
               {secondRowProducts.map((product) => (
                 <div key={product.id} className="flex justify-center w-full">
-                  <ProductCard product={product} preferredColorName={activeColor !== 'all' ? activeColor : undefined} />
+                  <ProductCard product={product} />
                 </div>
               ))}
             </div>
@@ -426,7 +368,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 mb-10 lg:mb-14">
               {remainingProducts.map((product) => (
                 <div key={product.id} className="flex justify-center w-full">
-                  <ProductCard product={product} preferredColorName={activeColor !== 'all' ? activeColor : undefined} />
+                  <ProductCard product={product} />
                 </div>
               ))}
             </div>
