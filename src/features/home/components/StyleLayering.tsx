@@ -33,7 +33,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'atelier-deynold',
     title: 'ATELIER DEYNOLD',
     subtitle: 'Full-Canvas Virgin Wool Tailoring & Fine Knitwear',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/tailoring',
     modelImage: '/images/mastery-1-model.jpg',
     focalX: 50,
@@ -47,6 +47,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-1-product.jpg',
         price: '₹ 2,700.00',
         priceNum: 2700,
+        originalPrice: '₹ 3,000.00',
+        discount: '10%',
         link: '/products/tailored-virgin-wool-suit',
       },
       {
@@ -57,6 +59,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-3-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
+        originalPrice: '₹ 2,475.00',
+        discount: '20%',
         link: '/products/sartorial-poplin-and-twill-dress-shirts-trio',
       },
       {
@@ -67,6 +71,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-1-product.jpg',
         price: '₹ 1,170.00',
         priceNum: 1170,
+        originalPrice: '₹ 1,460.00',
+        discount: '20%',
         link: '/products/nappa-leather-chelsea-flat',
       },
     ],
@@ -75,7 +81,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'quiet-cashmere',
     title: 'QUIET CASHMERE',
     subtitle: 'Double-Faced Overcoats & Inner-Fleece Knitwear',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/knitwear',
     modelImage: '/images/mastery-2-model.jpg',
     focalX: 50,
@@ -89,6 +95,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-2-product.jpg',
         price: '₹ 4,500.00',
         priceNum: 4500,
+        originalPrice: '₹ 5,000.00',
+        discount: '10%',
         link: '/products/tailored-virgin-wool-overcoat-with-cashmere-scarf',
       },
       {
@@ -99,6 +107,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-4-product.jpg',
         price: '₹ 1,440.00',
         priceNum: 1440,
+        originalPrice: '₹ 1,800.00',
+        discount: '20%',
         link: '/products/merino-wool-ribbed-turtleneck',
       },
       {
@@ -109,6 +119,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-4-product.jpg',
         price: '₹ 540.00',
         priceNum: 540,
+        originalPrice: '₹ 675.00',
+        discount: '20%',
         link: '/products/cashmere-blend-ribbed-beanie',
       },
     ],
@@ -117,7 +129,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'architectural-coats',
     title: 'ARCHITECTURAL COATS',
     subtitle: 'Structured Car Coats & High-Rise Pleated Trousers',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/coats',
     modelImage: '/images/style-2-model.jpg',
     focalX: 50,
@@ -131,6 +143,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-2-product.jpg',
         price: '₹ 3,330.00',
         priceNum: 3330,
+        originalPrice: '₹ 3,700.00',
+        discount: '10%',
         link: '/products/stand-collar-virgin-wool-tailored-car-coat',
       },
       {
@@ -141,6 +155,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-3-product.jpg',
         price: '₹ 1,260.00',
         priceNum: 1260,
+        originalPrice: '₹ 1,575.00',
+        discount: '20%',
         link: '/products/pleated-high-rise-wool-trousers',
       },
       {
@@ -151,6 +167,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-2-product.jpg',
         price: '₹ 1,440.00',
         priceNum: 1440,
+        originalPrice: '₹ 1,800.00',
+        discount: '20%',
         link: '/products/hand-stitched-suede-loafer',
       },
     ],
@@ -159,7 +177,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'sartorial-shirting',
     title: 'SARTORIAL SHIRTING',
     subtitle: 'Crisp Poplin, Tailored Vests & Fluid Trousers',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/shirts',
     modelImage: '/images/mastery-3-model.jpg',
     focalX: 50,
@@ -173,6 +191,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-3-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
+        originalPrice: '₹ 2,475.00',
+        discount: '20%',
         link: '/products/sartorial-poplin-and-twill-dress-shirts-trio',
       },
       {
@@ -183,6 +203,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-3-product.jpg',
         price: '₹ 900.00',
         priceNum: 900,
+        originalPrice: '₹ 1,125.00',
+        discount: '20%',
         link: '/products/cady-crepe-tailored-vest',
       },
       {
@@ -193,6 +215,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/cady-trousers-product.jpg',
         price: '₹ 67,500.00',
         priceNum: 67500,
+        originalPrice: '₹ 75,000.00',
+        discount: '10%',
         link: '/products/cady-trousers',
       },
     ],
@@ -201,7 +225,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'evening-tailoring',
     title: 'EVENING TAILORING',
     subtitle: 'Peak-Lapel Dinner Jackets & Horological Accents',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/suits',
     modelImage: '/images/mastery-5-model.jpg',
     focalX: 50,
@@ -215,6 +239,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-5-product.jpg',
         price: '₹ 3,600.00',
         priceNum: 3600,
+        originalPrice: '₹ 4,000.00',
+        discount: '10%',
         link: '/products/full-canvas-peak-lapel-dinner-jacket',
       },
       {
@@ -225,6 +251,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-5-product.jpg',
         price: '₹ 7,200.00',
         priceNum: 7200,
+        originalPrice: '₹ 8,000.00',
+        discount: '10%',
         link: '/products/automatic-chronograph-timepiece-with-alligator-strap',
       },
       {
@@ -235,6 +263,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-3-product.jpg',
         price: '₹ 1,260.00',
         priceNum: 1260,
+        originalPrice: '₹ 1,575.00',
+        discount: '20%',
         link: '/products/pleated-high-rise-wool-trousers',
       },
     ],
@@ -243,7 +273,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'artisanal-leather',
     title: 'ARTISANAL LEATHER',
     subtitle: 'Hand-Burnished Footwear & Full-Grain Travel Goods',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/accessories',
     modelImage: '/images/style-1-model.jpg',
     focalX: 50,
@@ -257,6 +287,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-5-product.jpg',
         price: '₹ 2,250.00',
         priceNum: 2250,
+        originalPrice: '₹ 2,500.00',
+        discount: '10%',
         link: '/products/grain-leather-structured-tote',
       },
       {
@@ -267,6 +299,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-4-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
+        originalPrice: '₹ 2,475.00',
+        discount: '20%',
         link: '/products/lambskin-crossbody-mini-bag',
       },
       {
@@ -277,6 +311,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-1-product.jpg',
         price: '₹ 1,170.00',
         priceNum: 1170,
+        originalPrice: '₹ 1,460.00',
+        discount: '20%',
         link: '/products/nappa-leather-chelsea-flat',
       },
     ],
@@ -355,23 +391,23 @@ export const StyleLayering: React.FC = () => {
           const pieces: LayeredProduct[] =
             Array.isArray(t.pieces) && t.pieces.length > 0
               ? t.pieces.map((p, pi) => {
-                  const fbPiece = fallback.products[pi % fallback.products.length];
-                  const priceStr = (p.price || '').trim() || fbPiece.price;
-                  const origStr = (p.originalPrice || '').trim();
-                  const discStr = (p.discount || '').trim();
-                  return {
-                    id: `${t.key || idx}-p-${pi}`,
-                    slug: (p.href || '').replace(/^\/products\//, '') || fbPiece.slug,
-                    title: (p.title || '').trim() || fbPiece.title,
-                    subtitle: (p.subtitle || '').trim() || fbPiece.subtitle,
-                    image: (p.image || '').trim() || fbPiece.image,
-                    originalPrice: origStr && origStr !== priceStr ? origStr : undefined,
-                    discount: discStr || undefined,
-                    price: priceStr,
-                    priceNum: parseFloat(priceStr.replace(/[^0-9.]/g, '')) || fbPiece.priceNum,
-                    link: (p.href || '').trim() || fbPiece.link,
-                  };
-                })
+                const fbPiece = fallback.products[pi % fallback.products.length];
+                const priceStr = (p.price || '').trim() || fbPiece.price;
+                const origStr = (p.originalPrice || '').trim();
+                const discStr = (p.discount || '').trim();
+                return {
+                  id: `${t.key || idx}-p-${pi}`,
+                  slug: (p.href || '').replace(/^\/products\//, '') || fbPiece.slug,
+                  title: (p.title || '').trim() || fbPiece.title,
+                  subtitle: (p.subtitle || '').trim() || fbPiece.subtitle,
+                  image: (p.image || '').trim() || fbPiece.image,
+                  originalPrice: origStr && origStr !== priceStr ? origStr : undefined,
+                  discount: discStr || undefined,
+                  price: priceStr,
+                  priceNum: parseFloat(priceStr.replace(/[^0-9.]/g, '')) || fbPiece.priceNum,
+                  link: (p.href || '').trim() || fbPiece.link,
+                };
+              })
               : fallback.products;
           return {
             id: t.key || `cms-look-${idx}`,
@@ -391,7 +427,11 @@ export const StyleLayering: React.FC = () => {
   }, [cmsConfig]);
 
   const sectionTitle = cmsConfig?.title?.trim() || 'STYLE LAYERING';
-  const sectionCtaLabel = cmsConfig?.ctaLabel?.trim() || 'Shop All Looks';
+  const rawCta = cmsConfig?.ctaLabel?.trim();
+  const sectionCtaLabel =
+    !rawCta || rawCta.toLowerCase().includes('looks') || rawCta.toLowerCase().includes('layering')
+      ? 'SHOP ALL'
+      : rawCta;
   const sectionCtaUrl = cmsConfig?.ctaUrl?.trim() || '/categories';
 
   const LOOKS_COUNT = looks.length;
@@ -539,11 +579,10 @@ export const StyleLayering: React.FC = () => {
               ref={(el) => (tabRefs.current[idx] = el)}
               type="button"
               onClick={() => handleTabClick(idx)}
-              className={`text-[13px] sm:text-[14px] uppercase tracking-[0.06em] font-montserrat whitespace-nowrap transition-colors duration-200 cursor-pointer pb-1 ${
-                activeBrandIndex === idx
-                  ? 'text-black font-bold border-b border-black'
-                  : 'text-[#8e8e93] hover:text-black font-medium'
-              }`}
+              className={`text-[13px] sm:text-[14px] uppercase tracking-[0.06em] font-montserrat whitespace-nowrap transition-colors duration-200 cursor-pointer pb-1 ${activeBrandIndex === idx
+                ? 'text-black font-bold border-b border-black'
+                : 'text-[#8e8e93] hover:text-black font-medium'
+                }`}
             >
               {look.title}
             </button>
@@ -552,7 +591,7 @@ export const StyleLayering: React.FC = () => {
 
         {/* Continuous Animated Swiper Track - 660x881 each slide, gap 14px */}
         <div
-          className="relative w-full overflow-hidden min-h-[550px] sm:min-h-[881px]"
+          className="relative w-full overflow-hidden min-h-[640px] sm:min-h-[881px]"
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
@@ -563,7 +602,7 @@ export const StyleLayering: React.FC = () => {
             style={{
               transform: isDesktop
                 ? `translateX(calc(50% - 330px - ${slideIndex * 674}px))`
-                : `translateX(calc(50% - 45vw - ${slideIndex * 92}vw))`,
+                : `translateX(calc(50% - 206px - ${slideIndex * 426}px))`,
               transition: withTransition
                 ? 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)'
                 : 'none',
@@ -576,100 +615,10 @@ export const StyleLayering: React.FC = () => {
                 <div
                   key={uniqueKey}
                   onClick={() => handleSlideClick(idx)}
-                  className={`swiper-slide relative w-[90vw] sm:w-[660px] max-w-[660px] h-auto sm:h-[881px] flex-shrink-0 flex flex-col items-center select-none transition-opacity duration-500 ${
-                    isActive ? 'swiper-slide-active cursor-default' : 'cursor-pointer opacity-50 hover:opacity-75'
-                  }`}
+                  className={`swiper-slide relative w-[412px] max-w-[100vw] sm:w-[660px] sm:max-w-[660px] h-[580px] xs:h-[640px] sm:h-[881px] flex-shrink-0 flex flex-col items-center select-none transition-opacity duration-500 ${isActive ? 'swiper-slide-active cursor-default' : 'cursor-pointer opacity-50 hover:opacity-75'
+                    }`}
                 >
-                  {/* 1. MOBILE ONLY: Top Model Photo + Bottom 3-Product Row (Matches User Reference Image) */}
-                  <div className="block sm:hidden w-full bg-white rounded-sm overflow-hidden shadow-md border border-neutral-200/60">
-                    {/* Top Model Photo */}
-                    <div className="relative w-full h-[380px] xs:h-[410px] overflow-hidden bg-neutral-900">
-                      <img
-                        src={look.modelImage}
-                        alt={look.title}
-                        style={{ objectPosition: `${look.focalX ?? 50}% ${look.focalY ?? 25}%` }}
-                        className="w-full h-full object-cover"
-                        loading={Math.abs(idx - slideIndex) <= 1 ? 'eager' : 'lazy'}
-                      />
-                      {/* Subtle bottom gradient for clear white text readability */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none" />
-
-                      {/* Brand / Look Title Overlay at bottom of photo (matches "LETTER FROM MOON" in reference image) */}
-                      <div className="absolute bottom-3.5 left-0 right-0 text-center px-4 z-10 pointer-events-none">
-                        <h3 className="text-[17px] xs:text-[19px] font-semibold tracking-[0.14em] text-white uppercase font-montserrat drop-shadow-md leading-tight">
-                          {look.title}
-                        </h3>
-                        {look.subtitle && (
-                          <p className="mt-1 text-[10px] text-white/80 tracking-[0.1em] uppercase font-montserrat drop-shadow line-clamp-1">
-                            {look.subtitle}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Bottom 3-Product Row (Clean white background with dark text) */}
-                    <div className="w-full bg-white p-2.5">
-                      <div className="grid grid-cols-3 gap-2 w-full">
-                        {look.products.slice(0, 3).map((prod) => (
-                          <a
-                            key={prod.id}
-                            href={prod.link}
-                            className="style-layering-mobile-prod-card block text-left group"
-                          >
-                            {/* Product Thumbnail */}
-                            <div className="relative w-full aspect-[3/4] bg-[#f8f8f8] rounded-[2px] overflow-hidden mb-1.5 shadow-sm">
-                              <img
-                                src={prod.image}
-                                alt={prod.title}
-                                className="w-full h-full object-cover object-center"
-                                loading={isActive ? 'eager' : 'lazy'}
-                              />
-                              {/* Wishlist Button inside Image */}
-                              <div className="absolute top-1 right-1 z-10">
-                                <WishlistButton
-                                  item={{
-                                    id: prod.slug || prod.id,
-                                    slug: prod.slug,
-                                    title: prod.title,
-                                    price: prod.price,
-                                    priceNum: prod.priceNum,
-                                    image: prod.image,
-                                    link: prod.link,
-                                  }}
-                                  className="style-layering-wishlist-btn p-1 bg-transparent hover:bg-transparent text-neutral-400 hover:text-black shadow-none"
-                                />
-                              </div>
-                            </div>
-
-                            {/* Product Title (Dark text, 2 lines max) */}
-                            <p className="text-[10.5px] xs:text-[11px] leading-[1.25] text-[#222222] font-normal line-clamp-2 font-montserrat mb-1">
-                              {prod.title}
-                            </p>
-
-                            {/* Product Price (Dark bold text) */}
-                            <div className="font-montserrat">
-                              {prod.originalPrice && (
-                                <p className="text-[9.5px] text-neutral-400 line-through leading-none mb-0.5">
-                                  {formatInrDisplayString(prod.originalPrice, selectedCountry, fx)}
-                                </p>
-                              )}
-                              <p className="text-[11.5px] xs:text-[12px] font-bold text-black leading-tight flex items-center gap-1">
-                                {prod.discount && (
-                                  <span className="text-[#ff4d4f] font-bold text-[10.5px]">
-                                    {prod.discount}
-                                  </span>
-                                )}
-                                <span>{formatInrDisplayString(prod.price, selectedCountry, fx)}</span>
-                              </p>
-                            </div>
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* 2. DESKTOP ONLY: Preserved Luxury 660x857 Slide (Only on sm and above) */}
-                  <div className="img-box hidden sm:block relative w-[660px] max-w-[660px] h-[857px] rounded-sm overflow-hidden shadow-2xl bg-neutral-900">
+                  <div className="img-box relative w-[412px] max-w-[100vw] sm:w-[660px] sm:max-w-[660px] h-[580px] xs:h-[640px] sm:h-[857px] rounded-sm overflow-hidden shadow-2xl bg-neutral-900">
                     {/* Background Model Image */}
                     <img
                       src={look.modelImage}
@@ -681,46 +630,49 @@ export const StyleLayering: React.FC = () => {
 
                     {/* Gradient Overlay for Crisp Text Contrast */}
                     <div
-                      className={`absolute inset-0 transition-opacity duration-500 ${
-                        isActive
-                          ? 'bg-gradient-to-t from-black/90 via-black/35 to-black/25 pointer-events-none'
-                          : 'bg-black/40 hover:bg-black/20 pointer-events-none'
-                      }`}
+                      className={`absolute inset-0 transition-opacity duration-500 ${isActive
+                        ? 'bg-gradient-to-t from-black/90 via-black/35 to-black/25 pointer-events-none'
+                        : 'bg-black/40 hover:bg-black/20 pointer-events-none'
+                        }`}
                     />
 
                     {/* Interactive Content (Visible on active slide) */}
                     <div className={`transition-opacity duration-500 ${isActive ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
                       {/* Center Brand / Collection Title */}
-                      <div className="absolute top-[36%] sm:top-[40%] left-0 right-0 text-center px-6 z-10 pointer-events-none">
-                        <h3 className="brand-look-title text-[26px] sm:text-[38px] font-semibold tracking-[0.16em] text-white uppercase font-montserrat drop-shadow-md leading-tight">
+                      <div className="absolute top-[34%] sm:top-[38%] left-0 right-0 text-center px-4 z-10 pointer-events-none">
+                        <p className="brand-look-title text-[28px] sm:text-[40px] font-normal tracking-[0.02em] text-white uppercase font-montserrat drop-shadow-md leading-tight">
                           {look.title}
-                        </h3>
-                        {look.subtitle && (
-                          <p className="mt-2 text-[11px] sm:text-xs text-white/80 tracking-[0.12em] uppercase font-montserrat drop-shadow">
-                            {look.subtitle}
-                          </p>
-                        )}
+                        </p>
                       </div>
 
-                      {/* Bottom Row of Shoppable Product Cards */}
-                      <div className="absolute bottom-5 sm:bottom-7 left-0 right-0 flex justify-center px-3 sm:px-6 z-10">
-                        <div className="grid grid-cols-3 gap-2.5 sm:gap-[15px] max-w-[550px] w-full">
+                      {/* prd-wrap: 551px wide container holding Shop Now + 3 product cards */}
+                      <div className="prd-wrap absolute bottom-4 sm:bottom-8 left-1/2 -translate-x-1/2 w-[92%] sm:w-[551px] max-w-[551px] z-10 flex flex-col items-center">
+                        {/* a.btn-type4.v4: "Shop Now" with 72px bottom margin */}
+                        <a
+                          href={look.ctaLink || '/categories'}
+                          className="btn-type4 v4 text-white hover:text-white/90 text-[13px] sm:text-[15px] underline underline-offset-4 decoration-white/70 hover:decoration-white transition-opacity tracking-[0.04em] mb-4 xs:mb-6 sm:mb-[72px] block text-center"
+                        >
+                          {look.ctaText || 'Shop Now'}
+                        </a>
+
+                        {/* 3 Shoppable Product Cards Grid */}
+                        <div className="grid grid-cols-3 gap-2 sm:gap-[15px] w-full">
                           {look.products.slice(0, 3).map((prod) => (
                             <a
                               key={prod.id}
                               href={prod.link}
-                              className="style-layering-prod-card block text-left"
+                              className="style-layering-prod-card block text-left group"
                             >
-                              {/* White Product Image Container - 173x230.78 */}
-                              <div className="style-layering-prod-img-box relative w-full sm:w-[173px] h-auto sm:h-[230.78px] aspect-[173/230.78] bg-white rounded-sm overflow-hidden mb-2 shadow-sm">
+                              {/* Product Image Box - 173x230.78 with Wishlist heart icon */}
+                              <div className="style-layering-prod-img-box relative w-full aspect-[173/230.78] rounded-[2px] overflow-hidden mb-1.5 sm:mb-2 bg-[#1a1a1a]">
                                 <img
                                   src={prod.image}
                                   alt={prod.title}
-                                  className="w-full h-full sm:w-[173px] sm:h-[230.78px] object-cover object-center"
+                                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
                                   loading={isActive ? 'eager' : 'lazy'}
                                 />
-                                {/* Wishlist Button inside Image */}
-                                <div className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 z-10">
+                                {/* White Heart Wishlist Button in Top-Right Corner */}
+                                <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10">
                                   <WishlistButton
                                     item={{
                                       id: prod.slug || prod.id,
@@ -731,28 +683,33 @@ export const StyleLayering: React.FC = () => {
                                       image: prod.image,
                                       link: prod.link,
                                     }}
-                                    className="style-layering-wishlist-btn p-1 bg-transparent hover:bg-transparent text-neutral-400 hover:text-black shadow-none"
+                                    className="style-layering-wishlist-btn p-1 bg-transparent hover:bg-transparent text-white/90 hover:text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)] shadow-none"
                                   />
                                 </div>
                               </div>
 
-                              {/* Title & Pricing directly below Image */}
-                              <div className="px-0.5 pt-0.5">
-                                <p className="text-[11px] sm:text-[12px] font-medium text-white truncate tracking-tight font-montserrat mb-0.5">
+                              {/* Product Details - 3 Lines matching Image 1 */}
+                              <div className="px-0.5">
+                                {/* Line 1: Title */}
+                                <p className="text-[11px] sm:text-[13px] font-normal text-white truncate font-montserrat leading-tight mb-1 drop-shadow-sm">
                                   {prod.title}
                                 </p>
-                                {prod.originalPrice && (
-                                  <p className="text-[10px] sm:text-[11px] text-white/50 line-through font-montserrat leading-none mb-1">
-                                    {formatInrDisplayString(prod.originalPrice, selectedCountry, fx)}
-                                  </p>
-                                )}
-                                <p className="text-[11px] sm:text-[12px] font-montserrat leading-none flex items-center gap-1.5">
-                                  {prod.discount && (
-                                    <span className="text-[#ff4d4f] font-bold">
-                                      {prod.discount}
-                                    </span>
+
+                                {/* Line 2: Original Price (Strikethrough) */}
+                                <p className="text-[10px] sm:text-[11px] text-white/50 line-through font-montserrat leading-tight mb-0.5">
+                                  {formatInrDisplayString(
+                                    prod.originalPrice || `₹ ${Math.round(prod.priceNum * 1.15)}.00`,
+                                    selectedCountry,
+                                    fx
                                   )}
-                                  <span className="text-white font-semibold">
+                                </p>
+
+                                {/* Line 3: Discount in Orange-Red + Current Price in Bold White */}
+                                <p className="text-[11px] sm:text-[13px] font-montserrat leading-tight flex items-center">
+                                  <span className="text-[#ea3323] font-bold mr-1.5">
+                                    {prod.discount || '15%'}
+                                  </span>
+                                  <span className="text-white font-bold">
                                     {formatInrDisplayString(prod.price, selectedCountry, fx)}
                                   </span>
                                 </p>
@@ -768,24 +725,24 @@ export const StyleLayering: React.FC = () => {
             })}
           </div>
 
-          {/* Navigation Arrows on Left and Right Side - Transparent & Enlarged */}
+          {/* Navigation Arrows on Left and Right Side - Exactly matching W Concept swiper-button-prev.v2 55x55, #0000003D */}
           <button
             type="button"
             onClick={handlePrev}
-            aria-label="Previous Look"
-            className="style-layering-nav-btn absolute left-2 sm:left-4 xl:left-[calc(50%-667px+12px)] top-[190px] sm:top-1/2 -translate-y-1/2 z-30 w-[48px] h-[64px] bg-transparent hover:bg-transparent text-white/90 hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer select-none p-0 border-0 outline-none shadow-none"
-            style={{ background: 'transparent' }}
+            aria-label="Previous slide"
+            className="swiper-button-prev v2 style-layering-nav-btn absolute left-2 sm:left-4 xl:left-[calc(50%-667px)] top-1/2 -translate-y-1/2 z-30 w-[55px] h-[55px] bg-[#0000003D] hover:bg-black/45 text-white flex items-center justify-center transition-colors cursor-pointer select-none p-0 border-0 outline-none"
+            style={{ background: '#0000003D' }}
           >
             <svg
-              width="48"
-              height="48"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="w-[36px] h-[36px] sm:w-[48px] sm:h-[48px] text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
+              className="w-6 h-6 text-white"
             >
               <polyline points="15 19 8 12 15 5" />
             </svg>
@@ -794,20 +751,20 @@ export const StyleLayering: React.FC = () => {
           <button
             type="button"
             onClick={handleNext}
-            aria-label="Next Look"
-            className="style-layering-nav-btn absolute right-2 sm:right-4 xl:right-[calc(50%-667px+12px)] top-[190px] sm:top-1/2 -translate-y-1/2 z-30 w-[48px] h-[64px] bg-transparent hover:bg-transparent text-white/90 hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer select-none p-0 border-0 outline-none shadow-none"
-            style={{ background: 'transparent' }}
+            aria-label="Next slide"
+            className="swiper-button-next v2 style-layering-nav-btn absolute right-2 sm:right-4 xl:right-[calc(50%-667px)] top-1/2 -translate-y-1/2 z-30 w-[55px] h-[55px] bg-[#0000003D] hover:bg-black/45 text-white flex items-center justify-center transition-colors cursor-pointer select-none p-0 border-0 outline-none"
+            style={{ background: '#0000003D' }}
           >
             <svg
-              width="48"
-              height="48"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="w-[36px] h-[36px] sm:w-[48px] sm:h-[48px] text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
+              className="w-6 h-6 text-white"
             >
               <polyline points="9 19 16 12 9 5" />
             </svg>

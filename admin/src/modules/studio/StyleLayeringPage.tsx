@@ -70,7 +70,7 @@ export default function StyleLayeringPage() {
 
   const [config, setConfig] = useState<StyleLayeringConfig>({
     title: 'Style Layering',
-    ctaLabel: 'Shop All Looks',
+    ctaLabel: 'SHOP ALL',
     ctaUrl: '/categories',
     tabs: [],
   });
@@ -110,7 +110,7 @@ export default function StyleLayeringPage() {
           const props = (sec.draftProps ?? sec.draft_props ?? sec.props ?? {}) as Record<string, unknown>;
           setConfig({
             title: String(props.title ?? 'Style Layering'),
-            ctaLabel: String(props.ctaLabel ?? 'Shop All Looks'),
+            ctaLabel: String(props.ctaLabel ?? 'SHOP ALL'),
             ctaUrl: String(props.ctaUrl ?? '/categories'),
             tabs: Array.isArray(props.tabs) ? (props.tabs as StyleTab[]) : [],
           });
@@ -416,7 +416,7 @@ export default function StyleLayeringPage() {
               {config.title || 'STYLE LAYERING'}
             </h3>
             <span className="text-xs font-medium text-ink-700 underline underline-offset-4">
-              {config.ctaLabel || 'Shop All Looks'}
+              {config.ctaLabel || 'SHOP ALL'}
             </span>
           </div>
 
@@ -572,7 +572,7 @@ export default function StyleLayeringPage() {
             label="Top-Right CTA Label"
             value={config.ctaLabel}
             onChange={(e) => setConfig((prev) => ({ ...prev, ctaLabel: e.target.value }))}
-            placeholder="Shop All Looks"
+            placeholder="SHOP ALL"
           />
           <Input
             label="Top-Right CTA URL"

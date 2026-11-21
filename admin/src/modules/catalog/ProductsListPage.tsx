@@ -226,7 +226,7 @@ export default function ProductsListPage() {
     if (res.success) {
       const label =
         nextGroup === 'mastery'
-          ? 'Our Best Sellers'
+          ? 'Best Sellers'
           : nextGroup === 'style_space'
             ? 'New Arrivals'
             : 'Editorial / News';
@@ -280,7 +280,7 @@ export default function ProductsListPage() {
             onChange={(e) => changeSectionGroup(p.id, e.target.value, e)}
             className="text-xs px-2.5 py-1.5 rounded-lg border border-ink-200 bg-white font-medium text-ink-800 hover:border-ink-400 focus:outline-none focus:ring-1 focus:ring-gold-400"
           >
-            <option value="mastery">Our Best Sellers</option>
+            <option value="mastery">Best Sellers</option>
             <option value="style_space">New Arrivals</option>
             <option value="news">Editorial / News</option>
           </select>
@@ -413,7 +413,7 @@ export default function ProductsListPage() {
     <div>
       <PageHeader
         title="Products"
-        description="Manage the Deynold Danny product catalogue, Our Best Sellers & New Arrivals placement, colour shift swatches, colour-wise & size-wise pricing, and imagery."
+        description="Manage the Deynold Danny product catalogue, Best Sellers & New Arrivals placement, colour shift swatches, colour-wise & size-wise pricing, and imagery."
         actions={<Button onClick={() => navigate('/catalog/products/new')}>+ New Product</Button>}
       />
 
@@ -456,7 +456,7 @@ export default function ProductsListPage() {
         <Select
           options={[
             { value: '', label: 'All Homepage Sections' },
-            { value: 'mastery', label: 'Our Best Sellers (Mastery)' },
+            { value: 'mastery', label: 'Best Sellers (Mastery)' },
             { value: 'style_space', label: 'New Arrivals (Style Space)' },
             { value: 'news', label: 'Editorial / News' },
           ]}
@@ -566,7 +566,7 @@ export default function ProductsListPage() {
                 onChange={(e) => setBulkSection(e.target.value)}
                 className="text-xs px-2 py-1.5 rounded-lg border border-ink-200 bg-white"
               >
-                <option value="mastery">Our Best Sellers</option>
+                <option value="mastery">Best Sellers</option>
                 <option value="style_space">New Arrivals</option>
                 <option value="news">Editorial / News</option>
               </select>

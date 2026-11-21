@@ -4,6 +4,7 @@ import StorefrontLayout from '../../layouts/StorefrontLayout.astro';
 import { fetchProducts } from '../../features/catalog/api/catalog.api';
 import { LiveCategoryListing } from '../../features/catalog/components/LiveCategoryListing';
 import type { ProductCardData } from '../../features/catalog/types/product.types';
+import { enrichCategoryProducts } from '../../features/catalog/data/category-catalog';
 
 export interface CategoryMeta {
   slug: string;
@@ -64,9 +65,9 @@ export const CATEGORIES: CategoryMeta[] = [
     heroEditorialImg: '/images/category-maglieria.jpg',
     heroEditorialTitle: 'Artisanal Mongolian Cashmere',
     heroEditorialSubtitle: 'Collezione Maglieria di Lusso',
-    duoEditorialLeftImg: '/images/mastery-1-model.jpg',
+    duoEditorialLeftImg: '/images/mastery-men-4.jpg',
     duoEditorialLeftTitle: 'English Rib Knitwear',
-    duoEditorialRightImg: '/images/mastery-3-model.jpg',
+    duoEditorialRightImg: '/images/mastery-men-2.jpg',
     duoEditorialRightTitle: 'Tactile Warmth & Softness',
     matcher: (p) =>
       p.category?.toLowerCase() === 'knitwear' ||
@@ -83,9 +84,9 @@ export const CATEGORIES: CategoryMeta[] = [
     heroEditorialImg: '/images/category-cappotti.jpg',
     heroEditorialTitle: 'Architectural Virgin Wool Coats',
     heroEditorialSubtitle: 'Collezione Capispalla Sartoriali',
-    duoEditorialLeftImg: '/images/news-1-model.jpg',
+    duoEditorialLeftImg: '/images/style-2-model.jpg',
     duoEditorialLeftTitle: 'Structured Outerwear',
-    duoEditorialRightImg: '/images/news-4-model.jpg',
+    duoEditorialRightImg: '/images/news-men-1.jpg',
     duoEditorialRightTitle: 'Cashmere Lining Accents',
     matcher: (p) =>
       p.category?.toLowerCase() === 'overcoats' ||
@@ -102,9 +103,9 @@ export const CATEGORIES: CategoryMeta[] = [
     heroEditorialImg: '/images/category-scarpe.jpg',
     heroEditorialTitle: 'Artisanal Burnished Footwear',
     heroEditorialSubtitle: 'Collezione Calzature & Scarpe',
-    duoEditorialLeftImg: '/images/mastery-4-model.jpg',
+    duoEditorialLeftImg: '/images/news-2-model.jpg',
     duoEditorialLeftTitle: 'Hand-Stitched Suede',
-    duoEditorialRightImg: '/images/style-4-model.jpg',
+    duoEditorialRightImg: '/images/style-1-model.jpg',
     duoEditorialRightTitle: 'Tuscan Leather Tanneries',
     matcher: (p) =>
       p.category?.toLowerCase() === 'footwear' ||
@@ -322,12 +323,13 @@ export async function getStaticPaths() {
 
   return CATEGORIES.map((cat) => {
     const catMatched = allProducts.filter(cat.matcher);
+    const enriched = enrichCategoryProducts(cat.slug, catMatched);
 
     return {
       params: { slug: cat.slug },
       props: {
         category: cat,
-        products: catMatched,
+        products: enriched,
         allCategories: CATEGORIES.slice(0, 7) // Primary category filter pills
       }
     };

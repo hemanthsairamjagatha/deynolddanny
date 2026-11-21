@@ -1010,7 +1010,7 @@ export default function ProductEditor() {
                 <div>
                   <p className="text-sm font-semibold text-ink-900 flex items-center gap-1.5">
                     Quick Colour-Wise Pricing &amp; Colour Shift Swatch Bar
-                    <InfoTooltip text="Set different prices, hex swatches, and colour-shift photos for each colour option. Clicking a colour swatch on Our Best Sellers, New Arrivals, or the Product Detail Page immediately shifts the garment photo and price." />
+                    <InfoTooltip text="Set different prices, hex swatches, and colour-shift photos for each colour option. Clicking a colour swatch on Best Sellers, New Arrivals, or the Product Detail Page immediately shifts the garment photo and price." />
                   </p>
                   <p className="text-xs text-ink-500">
                     Each colour can have its own price and primary photo across all sizes, or inherit Base Price (<strong>₹ {fmt(basePricePaise)}</strong>).

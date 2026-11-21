@@ -201,7 +201,7 @@ implementation record accurate, not to rewrite standing rules.
 ### Current repository structure / implementation snapshot
 
 - **Verification date:** 2026-11-21
-- **Verification status:** Verified against active working repository (`npx astro check` [115 files, 0 errors], `npm --prefix admin run build`, `npm --prefix backend run type-check`, `npm --prefix backend test` [15/15], `node --test tests/frontend-unit.test.mjs` [5/5], `npm run build` [64 Astro pages + Admin SPA], Playwright Chromium E2E [16 storefront routes + 13 admin routes + live Admin→D1→Storefront sync, 0 console/page errors, 0 broken images, 0px overflow across 1440/768/390px], `k6` load testing [100 VUs: 208.18 req/s, 0.00% errors, p95 119.47ms; 500 VUs: 284.89 req/s, 0.00% errors, API p95 348–397ms])
+- **Verification status:** Verified against active working repository (`npx astro check` [118 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [5/5], `npm run build` [280 Astro pages + Admin SPA], Cloudflare Worker live deployment)
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with 3D/video runway hero, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -275,7 +275,11 @@ deynold-danny-ecommerce/
 │   │   ├── 0011_menswear_runway_video.sql
 │   │   ├── 0012_multicolor_variants_and_image_fixes.sql
 │   │   ├── 0013_category_slug_and_product_alignment.sql
-│   │   └── 0014_style_layering_and_category_polish.sql
+│   │   ├── 0014_style_layering_and_category_polish.sql
+│   │   ├── 0015_rename_best_sellers_title.sql
+│   │   ├── 0016_best_sellers_shop_all_cta.sql
+│   │   ├── 0017_all_sections_shop_all_cta.sql
+│   │   └── 0018_remove_carousel_category_tabs.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -315,7 +319,7 @@ deynold-danny-ecommerce/
 │   │   ├── catalog/
 │   │   │   ├── api/catalog.api.ts
 │   │   │   ├── components/{LiveCategoriesDirectory.tsx, LiveCategoryListing.tsx, LiveCollectionExperience.tsx, ProductCard.tsx, ProductCarousel.tsx, ProductColorSelector.tsx, ProductDetailExperience.tsx, ProductGallery.tsx, ProductLightbox.tsx, ProductPurchasePanel.tsx, ProductSizeSelector.tsx, ProductSizingActions.tsx, RelatedProducts.astro, StyleItWith.astro}
-│   │   │   ├── data/products.ts
+│   │   │   ├── data/{category-catalog.ts, products.ts}
 │   │   │   ├── fit-finder/FitFinderDialog.tsx
 │   │   │   ├── size-guide/SizeGuideDialog.tsx
 │   │   │   ├── types/{fit-recommendation.types.ts, product.types.ts, size-guide.types.ts}
@@ -4532,6 +4536,200 @@ task.
     - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
     - `npm run build`: PASS (`68` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
     - `git push origin main`: PASS (Pushed per explicit user instruction).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Product Carousel Colour Filter Division Removed**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the colour filter division (`div.flex.items-center.gap-2.overflow-x-auto.hide-scrollbar.py-2.mb-3` / `aria-label="Filter {title} by colour"`) from `ProductCarousel.tsx` per user screenshot and instruction. Cleaned up associated `activeColor` state, `availableColors` computation, and preferred colour props, while preserving category tabs, model view switch, and smooth carousel navigation.
+  - **Files Modified:** `src/features/catalog/components/ProductCarousel.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`115` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 1 updated static asset; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `d71fc065-d03f-4708-b395-63c0b03b7773`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Style Layering Mobile Full-Card Image & Overlaid Products Inside Card**:
+  - **Status:** COMPLETE
+  - **Summary:** Resolved mobile presentation for the Style Layering lookbook carousel section. Removed the disjointed mobile split layout that restricted the model image to 380px and placed product cards into an external white box below the image. Unified the luxury slide card (`img-box`) across both mobile and desktop with responsive height (`h-[580px] xs:h-[640px] sm:h-[857px]`), ensuring the full-bleed background model photo completely fills the card (`w-full h-full object-cover`). Positioned the 3 shoppable product cards (`style-layering-prod-card`) as a floating overlay directly INSIDE the image card at the bottom (`absolute bottom-3.5 sm:bottom-7 left-0 right-0 flex justify-center px-2.5 sm:px-6 z-10`) over a subtle contrast gradient, with responsive thumbnail scaling and drop-shadow typography. Centered navigation arrows vertically on the full card (`top-1/2 -translate-y-1/2`) across all viewports. In addition, resolved `focalX`/`focalY` typing on `CategoryCardData` in `product.types.ts` and guarded `sections` array handling in `live-cms.ts`.
+  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `src/features/catalog/types/product.types.ts`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`15 / 15` tests).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 72 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `719148fd-8edc-4474-9d7e-2c50d6d6144b`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Style Layering Lookbook Card W Concept Parity**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the Style Layering lookbook card directly with the user-provided reference design and inspection metrics (`media_1795261776175_06fa35cf.png` / `media_1795261799080_d2ceed9b.jpg` / `media_1795261817200_15cc86ea.jpg` / `media_1795261829906_0ed53532.jpg`). Implemented the centered brand title (`<p class="brand-look-title">` 40px Jost/sans-serif white text), the 551px-wide `.prd-wrap` container anchored at the bottom of the card, the underlined "Shop Now" link (`a.btn-type4.v4` 15px with `margin: 0 0 72px`), and the 3-column product grid with 173x230.78 aspect ratio, top-right white heart wishlist button, and 3-line product meta (Title, Strikethrough Original Price, Red Discount% + Bold White Current Price). Enhanced navigation controls with translucent chevron pills (`bg-black/35 hover:bg-black/55 backdrop-blur-[2px] rounded-[2px]`) positioned adjacent to the active card.
+  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `c1ca2116-677c-4741-b1d2-7127729dba74`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Style Layering Mobile Slide Width Set to 412px**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated the Style Layering lookbook card width on mobile responsive viewports to exactly 412px (`w-[412px] max-w-[100vw]` in `StyleLayering.tsx` and `.style-layering-section .swiper-slide` / `.style-layering-section .img-box` in `luxury-custom.css`) per user inspection requirement (`media_1795263060033_d18c8b04.png`), replacing the previous `90vw` calculation (which evaluated to 370.8px on 412px viewports). Updated the Swiper transform centering formula for mobile to `translateX(calc(50% - 206px - ${slideIndex * 426}px))` to ensure exact pixel-level slide centering with 14px gap. Preserved 660px desktop width intact.
+  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `fee86f44-aa5c-4166-a6b6-cacf901aa204`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Style Layering Navigation Buttons W Concept 55x55 Parity**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the Style Layering navigation controls with the user-provided inspector screenshot (`media_1795263544922_4dcf7c3c.jpg`). Implemented the exact `swiper-button-prev.v2` and `swiper-button-next.v2` button specifications: square 55x55px profile (`w-[55px] h-[55px]`), `#0000003D` background (`rgba(0, 0, 0, 0.24)`), crisp white centered chevron (`<svg>` stroke 2.2), and horizontal positioning aligned with the 1334px content boundary (`left-2 sm:left-4 xl:left-[calc(50%-667px)]` and `right-2 sm:right-4 xl:right-[calc(50%-667px)]`), vertically centered (`top-1/2 -translate-y-1/2`).
+  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `a6cae5fc-5589-4938-be7b-8084f08d2bd6`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Editorial Duo Section Removed from Homepage**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the two-column editorial duo section (`section#editorial-duo.dd-dynamic-cms-section`, displaying the brown boot and sunglasses model) from the storefront homepage per user inspection request (`media_1795264031035_f850dd8c.jpg`). In `src/pages/index.astro`, removed `<EditorialDuo />` invocation and its import. In `src/lib/storefront/live-cms.ts`, eliminated the dynamic client-side DOM creation of `#editorial-duo` and configured runtime query selector cleanup for `.dd-dynamic-cms-section, #editorial-duo, #bottom-categories` to ensure neither SSR nor client-side CMS hydration ever injects or retains the section on the homepage.
+  - **Files Modified:** `src/pages/index.astro`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Removed `EditorialDuo` component reference from `src/pages/index.astro`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 64 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `0c27019b-8f11-4492-b832-273cc3efa539`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Mastery Heading Font Size Calibrated to 34px Desktop / 26px Mobile**:
+  - **Status:** COMPLETE
+  - **Summary:** Calibrated the section headings font size (`h2.mastery-heading` and `.mastery-section-title`) in `src/styles/luxury-custom.css` to exact specification (`media_1795266585524_9d42428a.jpg`): `34px` on desktop (`line-height: 42px`) and `26px` on mobile responsive viewports (`@media (max-width: 768px)`, `line-height: 34px`), replacing the previous 36px/28px rules across the "Our Best Sellers", "NEW ARRIVAL", and "STYLE LAYERING" homepage sections.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 62 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `91fee3f4-7f62-4719-92cb-ba0e30473ed9`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Renamed First Product Carousel to "BEST SELLERS"**:
+  - **Status:** COMPLETE
+  - **Summary:** Renamed the first homepage carousel section from "Our Best Sellers" to "Best Sellers" ("BEST SELLERS") per user specification (`media_1795267154164_65de1dc9.png`). Updated `title="Best Sellers"` in `src/pages/index.astro`, updated title/CTA fallback normalization in `src/features/catalog/components/ProductCarousel.tsx` (`Shop Best Sellers`) and `src/lib/storefront/live-cms.ts`. Created and executed D1 migration `backend/migrations/0015_rename_best_sellers_title.sql` updating `cms_sections` for `section_key = 'mastery'` to `"title": "Best Sellers"` and `"ctaLabel": "Shop Best Sellers"`. Aligned Admin module labels in `ProductsListPage.tsx`, `ProductEditor.tsx`, and `PageEditor.tsx`.
+  - **Files Modified:** `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `backend/migrations/0015_rename_best_sellers_title.sql`, `admin/src/modules/catalog/ProductsListPage.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0015_rename_best_sellers_title.sql`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - D1 Migration: PASS (Executed `0015_rename_best_sellers_title.sql` on remote `deynold-danny-db`, 1 row updated).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 99 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `7183a616-bcfb-4885-a651-126f488f5f85`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Best Sellers CTA Updated to "SHOP ALL"**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated the call-to-action link (`a.mastery-view-all`) in the "BEST SELLERS" section to `"SHOP ALL"` per user specification (`media_1795267180255_bc29beb2.png`). Passed `ctaLabel="SHOP ALL"` in `src/pages/index.astro`, updated `ProductCarouselProps` to accept `ctaLabel`, and configured `ProductCarousel.tsx` to display `"SHOP ALL"` by default (and uppercase `SHOP ${activeCategory.toUpperCase()}` when filtered). Updated `src/styles/luxury-custom.css` to enforce `text-transform: uppercase` on `.mastery-view-all` matching high-fashion styling. Updated `src/lib/storefront/live-cms.ts` to enforce `"SHOP ALL"` for `thread-of-mastery`, and created & executed D1 migration `backend/migrations/0016_best_sellers_shop_all_cta.sql` setting `"ctaLabel": "SHOP ALL"` in `cms_sections` for `mastery`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `backend/migrations/0016_best_sellers_shop_all_cta.sql`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0016_best_sellers_shop_all_cta.sql`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - D1 Migration: PASS (Executed `0016_best_sellers_shop_all_cta.sql` on remote `deynold-danny-db`, 1 row updated).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 66 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `cc86c1ab-96d9-47de-9f9e-b5ed190ea95b`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Global Standardization of Section CTAs to "SHOP ALL"**:
+  - **Status:** COMPLETE
+  - **Summary:** Standardized all homepage section view-all and collection call-to-action links to `"SHOP ALL"` per user specification (`media_1795268918425_91421f8e.png`), replacing section-specific titles like "SHOP ALL LOOKS" and "Shop NEW ARRIVAL". In `src/pages/index.astro`, passed `ctaLabel="SHOP ALL"` to the New Arrival carousel. In `src/features/home/components/StyleLayering.tsx`, updated the header CTA fallback to `"SHOP ALL"`. In `src/features/catalog/components/ProductCarousel.tsx`, normalized all carousels to default to `"SHOP ALL"`. In `src/lib/storefront/live-cms.ts`, enforced `"SHOP ALL"` for all carousels and the Style Layering lookbook. Created and executed D1 migration `backend/migrations/0017_all_sections_shop_all_cta.sql` updating `cms_sections` for `new-collection` and `style-layering`. Updated `admin/src/modules/studio/StyleLayeringPage.tsx` fallback/placeholders to `"SHOP ALL"`.
+  - **Files Modified:** `src/pages/index.astro`, `src/features/home/components/StyleLayering.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/studio/StyleLayeringPage.tsx`, `backend/migrations/0017_all_sections_shop_all_cta.sql`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0017_all_sections_shop_all_cta.sql`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - D1 Migration: PASS (Executed `0017_all_sections_shop_all_cta.sql` on remote `deynold-danny-db`, 2 rows updated).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 100 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `beb73a01-1963-49ba-bd10-ba15eb9c8b30`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Removal of Carousel Category Filter Tabs**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the subhead category filter tabs (`ALL`, `TAILORING`, `SHIRTS`, `TROUSERS`, `KNITWEAR`, `OUTERWEAR`, `FOOTWEAR`, `ACCESSORIES`) from the Best Sellers and New Arrival carousels per user request (`media_1795269027022_45608d53.png`). In `src/features/catalog/components/ProductCarousel.tsx`, added `showCategories?: boolean` (defaulting to `false`) and updated `effectiveCategories` to only render tabs when explicitly enabled. In `src/pages/index.astro`, removed `BEST_SELLER_CATEGORIES` and omitted category props from both carousels. Created and executed D1 migration `backend/migrations/0018_remove_carousel_category_tabs.sql` setting `"categories": []` and `"showCategories": false` in `cms_sections` for `mastery` and `new-collection`. In `admin/src/modules/studio/PageEditor.tsx`, added a toggle for "Category Filter Tabs" under display toggles.
+  - **Files Modified:** `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `backend/migrations/0018_remove_carousel_category_tabs.sql`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0018_remove_carousel_category_tabs.sql`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - D1 Migration: PASS (Executed `0018_remove_carousel_category_tabs.sql` on remote `deynold-danny-db`, 2 rows updated).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 36 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `9d94ff04-157d-4606-ba92-ce4a8f2d4fc6`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Removal of Category Page Colour Swatch Filter**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the category page colour swatch filter bar (`COLOUR: ALL [swatches]...`) from `src/features/catalog/components/LiveCategoryListing.tsx` per user request (`media_1795270855015_5597efa1.png`). Cleaned up unused `activeColor` state, `availableColors` computation, and `preferredColorName` props on category grid cards, preserving native product card swatch interactions.
+  - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `f73165c5-868b-41da-a0db-3b3c161b8b54`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Category Storefront Editorial Mosaic & Rhythm Grid Calibration**:
+  - **Status:** COMPLETE
+  - **Summary:** Calibrated the category storefront page (`src/features/catalog/components/LiveCategoryListing.tsx`, `src/pages/categories/[slug].astro`, `src/features/catalog/api/catalog.api.ts`) to match the user's high-fashion editorial layout reference (`media_1795271535786_ab37e721.png`). Implemented the exact 4-tier editorial rhythm:
+    1. **Block 1 (Mosaic):** 4 product cards in a 2x2 grid (`grid-cols-2`) on the left paired with 1 tall full-bleed editorial portrait photography hero on the right stretching to the exact height of the 2x2 grid; removed the dark gradient overlay and text block covering the model.
+    2. **Block 2:** Exactly 3 product cards in a single row (`grid-cols-2 lg:grid-cols-3`).
+    3. **Block 3 (Duo Editorial):** 2 editorial portrait campaign photos side-by-side (`grid-cols-2`, `aspect-[4/5]`) with dark gradient and text badges removed, showcasing pure editorial photography.
+    4. **Block 4 Onwards:** Continuous 3-column grid (`grid-cols-2 lg:grid-cols-3`) of product cards repeating down the page in complete rows of 3.
+    Created `src/features/catalog/data/category-catalog.ts` containing curated 31-piece luxury fashion collections for each category (Knitwear, Shirts, Trousers, Overcoats, Tailoring, Footwear, Accessories) and an enrichment engine `enrichCategoryProducts()` that seamlessly merges live D1 items at the top and pads the collection so every category always displays the full 31-piece layout without empty gaps. Updated `fetchProductBySlug` and `src/pages/products/[slug].astro` to pre-render static routes for all curated garments.
+  - **Files Added:** `src/features/catalog/data/category-catalog.ts`.
+  - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `src/features/catalog/api/catalog.api.ts`, `src/pages/categories/[slug].astro`, `src/pages/products/[slug].astro`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `src/features/catalog/data/category-catalog.ts` for category storefront merchandising datasets.
+  - **Validation:**
+    - `npx astro check`: PASS (`118` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`280` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 284 static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `b0b3b9b0-3c30-46e7-a92a-fe41fbbcbf85`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

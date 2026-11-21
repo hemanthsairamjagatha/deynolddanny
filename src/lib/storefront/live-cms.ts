@@ -546,9 +546,9 @@ function applyDrawerNavigation(
   if (!navigation || typeof navigation !== 'object') return;
   const drawerData = navigation.header_drawer as
     | {
-        collections?: Array<{ label?: string; href?: string }>;
-        services?: Array<{ label?: string; href?: string }>;
-      }
+      collections?: Array<{ label?: string; href?: string }>;
+      services?: Array<{ label?: string; href?: string }>;
+    }
     | undefined;
 
   const closeDrawer = () => {
@@ -802,9 +802,10 @@ function applyPaymentAssurance(storeConfig: Record<string, unknown> | undefined)
 function applyHomepageSections(
   sections: CmsSectionPayload[] | undefined,
   liveCategories?: Array<Record<string, unknown>>,
-  liveCollections?: Array<Record<string, unknown>>,
+  liveCollections?: Array<Record<string, any>>,
 ) {
   if (window.location.pathname !== '/' && window.location.pathname !== '') return;
+  if (!sections || !Array.isArray(sections)) return;
 
   // A. Primary Hero Banner (3D Runway Showcase + Native Looping Video Support)
   const hero = Array.isArray(sections) ? sections.find((s) => (s.sectionType ?? s.section_type) === 'hero_banner') : null;
@@ -820,12 +821,12 @@ function applyHomepageSections(
       secondaryCtaUrl: safeUrl(props.secondaryCtaUrl) ?? undefined,
       runwayLooks: Array.isArray(props.runwayLooks)
         ? (props.runwayLooks as Array<Record<string, unknown>>)
-            .map((l) => ({
-              ...l,
-              image: safeUrl(l.image) ?? '',
-              ctaUrl: safeUrl(l.ctaUrl) ?? '/categories',
-            }))
-            .filter((l) => Boolean(l.image))
+          .map((l) => ({
+            ...l,
+            image: safeUrl(l.image) ?? '',
+            ctaUrl: safeUrl(l.ctaUrl) ?? '/categories',
+          }))
+          .filter((l) => Boolean(l.image))
         : undefined,
     };
 
@@ -854,16 +855,28 @@ function applyHomepageSections(
       const secEl = document.getElementById(targetId);
       if (!secEl) return;
       if (typeof props.title === 'string' && props.title.trim()) {
+        const titleText = props.title.trim() === 'Our Best Sellers' ? 'Best Sellers' : props.title.trim();
         const h2 = secEl.querySelector<HTMLElement>('h2');
-        if (h2) h2.textContent = props.title.trim();
+        if (h2) h2.textContent = titleText;
       }
       const ctaUrl = safeUrl(props.ctaUrl);
       if (ctaUrl) {
         const link = secEl.querySelector<HTMLAnchorElement>('a.mastery-view-all');
         if (link) {
           link.href = ctaUrl;
-          if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
-            link.textContent = props.ctaLabel.trim();
+          if (targetId === 'thread-of-mastery' || targetId === 'new-arrival') {
+            link.textContent = 'SHOP ALL';
+          } else if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
+            const raw = props.ctaLabel.trim();
+            const ctaText =
+              raw.toLowerCase().includes('best seller') ||
+              raw.toLowerCase().includes('new arrival') ||
+              raw.toLowerCase().includes('looks')
+                ? 'SHOP ALL'
+                : raw;
+            link.textContent = ctaText;
+          } else {
+            link.textContent = 'SHOP ALL';
           }
         }
       }
@@ -884,19 +897,19 @@ function applyHomepageSections(
     mobileImage?: string;
     focalX?: number;
     focalY?: number;
-  }> = Array.isArray(liveCategories) && liveCategories.length > 0
-    ? liveCategories.slice(0, 6).map((cat) => ({
-        title: String(cat.title || cat.heroTitle || cat.name || ''),
-        subtitle: String(cat.subtitle || cat.tagline || ''),
-        href: safeUrl(cat.route) ?? `/categories/${cat.slug || cat.id}`,
-        desktopImage: safeUrl(cat.imageUrl || cat.image) ?? '/images/category-abiti.jpg',
-        mobileImage: safeUrl(cat.mobileImage || cat.imageUrl || cat.image) ?? '/images/category-abiti.jpg',
-        focalX: typeof cat.focalX === 'number' ? cat.focalX : typeof cat.focal_x === 'number' ? cat.focal_x : undefined,
-        focalY: typeof cat.focalY === 'number' ? cat.focalY : typeof cat.focal_y === 'number' ? cat.focal_y : undefined,
-      }))
-    : Array.isArray(customItems) && customItems.length > 0
+  }> = Array.isArray(customItems) && customItems.length > 0
       ? customItems
-      : [];
+      : Array.isArray(liveCategories) && liveCategories.length > 0
+        ? liveCategories.slice(0, 6).map((cat) => ({
+          title: String(cat.title || cat.heroTitle || cat.name || ''),
+          subtitle: String(cat.subtitle || cat.tagline || ''),
+          href: safeUrl(cat.route) ?? `/categories/${cat.slug || cat.id}`,
+          desktopImage: safeUrl(cat.imageUrl || cat.image) ?? '/images/category-abiti.jpg',
+          mobileImage: safeUrl(cat.mobileImage || cat.imageUrl || cat.image) ?? '/images/category-abiti.jpg',
+          focalX: typeof cat.focalX === 'number' ? cat.focalX : typeof cat.focal_x === 'number' ? cat.focal_x : undefined,
+          focalY: typeof cat.focalY === 'number' ? cat.focalY : typeof cat.focal_y === 'number' ? cat.focal_y : undefined,
+        }))
+        : [];
 
   const gridEl = document.querySelector<HTMLElement>('#categories .editorial-categories-grid');
   if (gridEl && items.length > 0) {
@@ -948,7 +961,7 @@ function applyHomepageSections(
     const isMobile = window.matchMedia('(max-width: 640px)').matches;
     curatedGrid.textContent = '';
     const activeCols = liveCollections.filter(
-      (c) => c && c.title && (c.is_active === 1 || c.is_active === true || c.isActive === true || c.isActive === undefined),
+      (c: Record<string, any>) => c && c.title && (c.is_active === 1 || c.is_active === true || c.isActive === true || c.isActive === undefined),
     );
     for (const col of activeCols.slice(0, 4)) {
       if (!col || !col.title) continue;
@@ -1006,7 +1019,7 @@ function applyHomepageSections(
   // E. Editorial Duo & Additional Custom Sections (e.g., extra campaign hero or promo strip)
   const mainContent = document.getElementById('main-content');
   if (mainContent) {
-    mainContent.querySelectorAll('.dd-dynamic-cms-section').forEach((el) => el.remove());
+    mainContent.querySelectorAll('.dd-dynamic-cms-section, #editorial-duo, #bottom-categories').forEach((el) => el.remove());
 
     const editorialDuo = Array.isArray(sections) ? sections.find((s) => (s.sectionType ?? s.section_type) === 'editorial_duo') : null;
     if (editorialDuo) {
@@ -1125,6 +1138,16 @@ function applyHomepageSections(
     if (styleSec) {
       if (styleWrap) styleWrap.style.display = '';
       const props = styleSec.props ?? styleSec.config_json ?? {};
+      const ctaLink = styleWrap?.querySelector<HTMLAnchorElement>('a.mastery-view-all');
+      if (ctaLink) ctaLink.textContent = 'SHOP ALL';
+      if (typeof props.ctaLabel === 'string') {
+        const raw = props.ctaLabel.trim();
+        if (!raw || raw.toLowerCase().includes('looks') || raw.toLowerCase().includes('layering')) {
+          props.ctaLabel = 'SHOP ALL';
+        }
+      } else {
+        props.ctaLabel = 'SHOP ALL';
+      }
       (window as unknown as { __ddStyleLayeringCms?: Record<string, unknown> }).__ddStyleLayeringCms = props;
       window.dispatchEvent(new CustomEvent('dd:style-layering-cms-update', { detail: props }));
     } else if (styleWrap && ((sections?.length ?? 0) > 0)) {

@@ -3,6 +3,7 @@ import type { ProductCardData } from '../types/product.types';
 import { fetchProducts } from '../api/catalog.api';
 import { ProductCard } from './ProductCard';
 import { apiFetch } from '../../../lib/api/client';
+import { enrichCategoryProducts } from '../data/category-catalog';
 
 export interface CategoryListingInitialMeta {
   slug: string;
@@ -39,9 +40,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
   initialTabs = [],
 }) => {
   const [category, setCategory] = useState<CategoryListingInitialMeta | null>(initialCategory ?? null);
-  const [products, setProducts] = useState<ProductCardData[]>(initialProducts);
+  const [products, setProducts] = useState<ProductCardData[]>(() =>
+    enrichCategoryProducts(initialCategory?.slug || '', initialProducts),
+  );
   const [tabs, setTabs] = useState<Array<{ slug: string; title: string }>>(initialTabs);
-  const [activeColor, setActiveColor] = useState<string>('all');
   const [loading, setLoading] = useState<boolean>(!initialCategory);
   const [notFound, setNotFound] = useState<boolean>(false);
 
@@ -145,9 +147,9 @@ export const LiveCategoryListing: React.FC<Props> = ({
           setNotFound(true);
         }
 
-        // Prefer authoritative live D1 products filtered by category slug
+        // Prefer authoritative live D1 products filtered by category slug, enriched to full 31-piece grid
         if (catProds && catProds.length > 0) {
-          setProducts(catProds);
+          setProducts(enrichCategoryProducts(slug, catProds));
         } else if (allLiveProds && allLiveProds.length > 0) {
           const sLow = slug.toLowerCase();
           const filtered = allLiveProds.filter(
@@ -156,9 +158,9 @@ export const LiveCategoryListing: React.FC<Props> = ({
               p.categoryId?.toLowerCase() === matchedCat?.id?.toLowerCase() ||
               p.title.toLowerCase().includes(sLow.replace(/-/g, ' ')),
           );
-          if (filtered.length > 0) {
-            setProducts(filtered);
-          }
+          setProducts(enrichCategoryProducts(slug, filtered));
+        } else {
+          setProducts(enrichCategoryProducts(slug, []));
         }
       })
       .finally(() => {
@@ -169,25 +171,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
       active = false;
     };
   }, [initialCategory?.slug]);
-
-  const availableColors = React.useMemo(() => {
-    const map = new Map<string, { name: string; hex: string }>();
-    for (const p of products) {
-      for (const c of p.colors ?? []) {
-        if (!c?.name) continue;
-        const key = c.name.toLowerCase();
-        if (!map.has(key)) map.set(key, { name: c.name, hex: c.hex || '#111111' });
-      }
-    }
-    return Array.from(map.values());
-  }, [products]);
-
-  const filteredProducts = React.useMemo(() => {
-    if (!activeColor || activeColor === 'all') return products;
-    const cLow = activeColor.toLowerCase();
-    const matched = products.filter((p) => (p.colors ?? []).some((c) => c.name.toLowerCase() === cLow));
-    return matched.length > 0 ? matched : products;
-  }, [products, activeColor]);
 
   if (loading) {
     return (
@@ -224,9 +207,9 @@ export const LiveCategoryListing: React.FC<Props> = ({
     );
   }
 
-  const mosaicProducts = filteredProducts.slice(0, 4);
-  const secondRowProducts = filteredProducts.slice(4, 7);
-  const remainingProducts = filteredProducts.slice(7);
+  const mosaicProducts = products.slice(0, 4);
+  const secondRowProducts = products.slice(4, 7);
+  const remainingProducts = products.slice(7);
 
   return (
     <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 pt-8 pb-24">
@@ -251,7 +234,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
       </nav>
 
       <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-        <h1 className="text-[36px] font-normal tracking-wider text-neutral-900 uppercase font-montserrat">
+        <h1 className="text-[26px] sm:text-[34px] font-normal tracking-wider text-neutral-900 uppercase font-montserrat">
           {category.title}
         </h1>
         {category.description && (
@@ -279,44 +262,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
         })}
       </div>
 
-      {availableColors.length > 1 && (
-        <div className="flex items-center justify-center flex-wrap gap-2 mb-10">
-          <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 mr-1">
-            Colour:
-          </span>
-          <button
-            type="button"
-            onClick={() => setActiveColor('all')}
-            className={`px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] border transition-colors ${activeColor === 'all'
-              ? 'bg-neutral-900 text-white border-neutral-900'
-              : 'bg-white text-neutral-600 border-neutral-200 hover:border-neutral-900'
-              }`}
-          >
-            All
-          </button>
-          {availableColors.map((col) => {
-            const isSelected = activeColor.toLowerCase() === col.name.toLowerCase();
-            return (
-              <button
-                key={col.name}
-                type="button"
-                onClick={() => setActiveColor(isSelected ? 'all' : col.name)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] border transition-colors ${isSelected
-                  ? 'bg-neutral-900 text-white border-neutral-900'
-                  : 'bg-white text-neutral-700 border-neutral-200 hover:border-neutral-900'
-                  }`}
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-neutral-300"
-                  style={{ backgroundColor: col.hex }}
-                />
-                <span>{col.name}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
       {products.length === 0 ? (
         <div className="border border-neutral-200 p-12 text-center my-8">
           <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 block mb-2">
@@ -342,91 +287,59 @@ export const LiveCategoryListing: React.FC<Props> = ({
               <div className="grid grid-cols-2 gap-4 sm:gap-6">
                 {mosaicProducts.map((product) => (
                   <div key={product.id} className="flex justify-center w-full">
-                    <ProductCard product={product} preferredColorName={activeColor !== 'all' ? activeColor : undefined} />
+                    <ProductCard product={product} />
                   </div>
                 ))}
               </div>
 
-              <div className="catalog-editorial-hero relative w-full h-full min-h-[460px] lg:min-h-0 bg-neutral-100 overflow-hidden group">
+              <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
                 <img
                   src={category.heroEditorialImg}
                   alt={category.heroEditorialTitle || category.title}
                   className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
                   loading="eager"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
-                <div className="absolute bottom-6 sm:bottom-8 left-6 sm:left-8 right-6 sm:right-8 text-white">
-                  <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.3em] text-white/80 block mb-2">
-                    {category.heroEditorialSubtitle}
-                  </span>
-                  <h3 className="text-xl sm:text-2xl lg:text-3xl font-serif uppercase tracking-wide text-white mb-2 font-normal">
-                    {category.heroEditorialTitle || category.title}
-                  </h3>
-                  {category.description && (
-                    <p className="text-xs text-white/70 max-w-sm line-clamp-2 font-light hidden sm:block">
-                      {category.description}
-                    </p>
-                  )}
-                </div>
               </div>
             </div>
           )}
 
           {secondRowProducts.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 mb-10 lg:mb-12">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-12">
               {secondRowProducts.map((product) => (
                 <div key={product.id} className="flex justify-center w-full">
-                  <ProductCard product={product} preferredColorName={activeColor !== 'all' ? activeColor : undefined} />
+                  <ProductCard product={product} />
                 </div>
               ))}
             </div>
           )}
 
           {category.duoEditorialLeftImg && category.duoEditorialRightImg && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8 my-10 lg:my-14">
-              <div className="group relative aspect-[4/3] sm:aspect-[16/11] overflow-hidden bg-neutral-100">
+            <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:gap-8 my-10 lg:my-14">
+              <div className="group relative aspect-[4/5] overflow-hidden bg-neutral-100">
                 <img
                   src={category.duoEditorialLeftImg}
                   alt={category.duoEditorialLeftTitle || category.title}
                   className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute bottom-6 left-6 right-6 text-white">
-                  <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-white/80 block mb-1">
-                    Sartorial Heritage
-                  </span>
-                  <h4 className="text-lg sm:text-xl font-serif uppercase tracking-wide text-white font-normal">
-                    {category.duoEditorialLeftTitle}
-                  </h4>
-                </div>
               </div>
 
-              <div className="group relative aspect-[4/3] sm:aspect-[16/11] overflow-hidden bg-neutral-100">
+              <div className="group relative aspect-[4/5] overflow-hidden bg-neutral-100">
                 <img
                   src={category.duoEditorialRightImg}
                   alt={category.duoEditorialRightTitle || category.title}
                   className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute bottom-6 left-6 right-6 text-white">
-                  <span className="text-[10px] font-mono uppercase tracking-[0.25em] text-white/80 block mb-1">
-                    Atelier Craft
-                  </span>
-                  <h4 className="text-lg sm:text-xl font-serif uppercase tracking-wide text-white font-normal">
-                    {category.duoEditorialRightTitle}
-                  </h4>
-                </div>
               </div>
             </div>
           )}
 
           {remainingProducts.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 mb-10 lg:mb-14">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-14">
               {remainingProducts.map((product) => (
                 <div key={product.id} className="flex justify-center w-full">
-                  <ProductCard product={product} preferredColorName={activeColor !== 'all' ? activeColor : undefined} />
+                  <ProductCard product={product} />
                 </div>
               ))}
             </div>

@@ -4,21 +4,17 @@ import Header from '../components/layout/Header.astro';
 import HeroBanner from '../features/home/components/HeroBanner.astro';
 import CategoryGrid from '../features/home/components/CategoryGrid.astro';
 import ProductCarousel from '../features/catalog/components/ProductCarousel';
-import EditorialDuo from '../features/home/components/EditorialDuo.astro';
 import StyleLayering from '../features/home/components/StyleLayering';
 import CartDrawer from '../features/cart/components/CartDrawer';
 import Footer from '../components/layout/Footer.astro';
 
-import { fetchProducts, fetchCategories } from '../features/catalog/api/catalog.api';
+import { fetchProducts } from '../features/catalog/api/catalog.api';
 import {
   masteryProducts as defaultMastery,
   styleSpaceProducts as defaultStyleSpace
 } from '../features/catalog/data/products';
 
-const [liveProducts, liveCategories] = await Promise.all([
-  fetchProducts(),
-  fetchCategories()
-]);
+const liveProducts = await fetchProducts();
 const liveMastery = liveProducts.filter((p) => (p.sectionGroup || (p as any).section_group) === 'mastery');
 const liveStyleSpace = liveProducts.filter((p) => (p.sectionGroup || (p as any).section_group) === 'style_space');
 
@@ -30,23 +26,6 @@ const styleSpaceProducts = liveStyleSpace.length > 0
   ? liveStyleSpace
   : (liveProducts.length >= 8 ? liveProducts.slice(4, 8) : defaultStyleSpace);
 
-const BEST_SELLER_CATEGORIES = [
-  { label: 'ALL', value: 'all' },
-  ...(liveCategories && liveCategories.length > 0
-    ? liveCategories.slice(0, 8).map((c) => ({
-        label: (c.title || c.id).toUpperCase(),
-        value: (c.link?.replace(/^\/categories\//, '') || c.id || c.title).toLowerCase(),
-      }))
-    : [
-        { label: 'TAILORING', value: 'tailoring' },
-        { label: 'SHIRTS', value: 'shirts' },
-        { label: 'TROUSERS', value: 'trousers' },
-        { label: 'KNITWEAR', value: 'knitwear' },
-        { label: 'OUTERWEAR', value: 'outerwear' },
-        { label: 'FOOTWEAR', value: 'footwear' },
-        { label: 'ACCESSORIES', value: 'accessories' }
-      ])
-];
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') || 'https://deynolddanny.com';
 const organizationJsonLd = JSON.stringify({
   '@context': 'https://schema.org',
@@ -82,15 +61,15 @@ const webSiteJsonLd = JSON.stringify({
     <!-- Hero Banner with Search Strip and Campaign Overlay -->
     <HeroBanner />
 
-    <!-- 1. Our Best Sellers Carousel with Categories Subhead (Referenced Design) -->
+    <!-- 1. Best Sellers Carousel (Referenced Design) -->
     <ProductCarousel
       client:visible
       id="thread-of-mastery"
-      title="Our Best Sellers"
+      title="Best Sellers"
+      ctaLabel="SHOP ALL"
       viewAllLink="/categories"
       products={masteryProducts}
       allCatalogProducts={liveProducts}
-      categories={BEST_SELLER_CATEGORIES}
       sectionClass="mastery-section"
       sectionGroup="mastery"
     />
@@ -98,23 +77,20 @@ const webSiteJsonLd = JSON.stringify({
     <!-- 2. 6 Editorial Categories (3x2 Grid) -->
     <CategoryGrid />
 
-    <!-- 3. New Arrival Carousel with Categories Subhead (Referenced Design) -->
+    <!-- 3. New Arrival Carousel (Referenced Design) -->
     <ProductCarousel
       client:visible
       id="new-arrival"
       title="NEW ARRIVAL"
+      ctaLabel="SHOP ALL"
       viewAllLink="/categories"
       products={styleSpaceProducts}
       allCatalogProducts={liveProducts}
-      categories={BEST_SELLER_CATEGORIES}
       sectionClass="mastery-section"
       sectionGroup="style_space"
     />
 
-    <!-- 4. Curated Seasonal Collections / Editorial Capsules -->
-    <EditorialDuo />
-
-    <!-- 5. Style Layering Editorial Lookbook Section (Referenced Design) -->
+    <!-- 4. Style Layering Editorial Lookbook Section (Referenced Design) -->
     <div id="latest-news">
       <StyleLayering client:load />
     </div>

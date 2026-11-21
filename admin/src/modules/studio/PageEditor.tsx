@@ -722,9 +722,9 @@ function ProductCarouselEditor({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label="Section Title"
-          value={String(config.title ?? 'Our Best Sellers')}
+          value={String(config.title ?? 'Best Sellers')}
           onChange={(e) => set('title', e.target.value)}
-          placeholder="Our Best Sellers"
+          placeholder="Best Sellers"
         />
         <Input
           label="Eyebrow Label"
@@ -736,7 +736,7 @@ function ProductCarouselEditor({
           label="View All Link Label"
           value={String(config.ctaLabel ?? '')}
           onChange={(e) => set('ctaLabel', e.target.value)}
-          placeholder="Shop Our Best Sellers"
+          placeholder="Shop Best Sellers"
         />
         <Input
           label="View All Destination URL"
@@ -749,7 +749,7 @@ function ProductCarouselEditor({
           value={sectionGroup}
           onChange={(e) => onChange({ ...config, sectionGroup: e.target.value, sectionId: e.target.value === 'mastery' ? 'mastery' : 'new-collection' })}
           options={[
-            { value: 'mastery', label: 'Our Best Sellers (mastery)' },
+            { value: 'mastery', label: 'Best Sellers (mastery)' },
             { value: 'style_space', label: 'New Arrivals (style_space)' },
             { value: 'news', label: 'Editorial / News (news)' },
           ]}
@@ -763,7 +763,19 @@ function ProductCarouselEditor({
       </div>
 
       {/* Display Toggles */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-ink-200 bg-ink-50/40 cursor-pointer">
+          <div>
+            <span className="text-xs font-semibold text-ink-900 block">Category Filter Tabs</span>
+            <span className="text-[11px] text-ink-500">Show subhead category tabs</span>
+          </div>
+          <input
+            type="checkbox"
+            checked={config.showCategories === true}
+            onChange={(e) => set('showCategories', e.target.checked)}
+            className="h-4 w-4 accent-ink-900"
+          />
+        </label>
         <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-ink-200 bg-ink-50/40 cursor-pointer">
           <div>
             <span className="text-xs font-semibold text-ink-900 block">Show &quot;MODEL VIEW&quot; Toggle</span>

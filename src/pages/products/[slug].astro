@@ -2,6 +2,7 @@
 // src/pages/products/[slug].astro
 import StorefrontLayout from '../../layouts/StorefrontLayout.astro';
 import { fetchProducts, fetchProductBySlug } from '../../features/catalog/api/catalog.api';
+import { getCuratedCategoryProducts } from '../../features/catalog/data/category-catalog';
 import { getProductSlug } from '../../features/catalog/utils/product.utils';
 import { ProductDetailExperience } from '../../features/catalog/components/ProductDetailExperience';
 import StyleItWith from '../../features/catalog/components/StyleItWith.astro';
@@ -9,8 +10,19 @@ import RelatedProducts from '../../features/catalog/components/RelatedProducts.a
 import type { ProductCardData } from '../../features/catalog/types/product.types';
 
 export async function getStaticPaths() {
-  const products = await fetchProducts();
-  return products.map((product) => {
+  const baseProducts = await fetchProducts();
+  const categoryKeys = ['knitwear', 'shirts', 'trousers', 'overcoats', 'tailoring', 'footwear', 'accessories'];
+  const curatedProducts = categoryKeys.flatMap(getCuratedCategoryProducts);
+
+  const seen = new Set<string>();
+  const combined = [...baseProducts, ...curatedProducts].filter((product) => {
+    const s = getProductSlug(product);
+    if (!s || seen.has(s)) return false;
+    seen.add(s);
+    return true;
+  });
+
+  return combined.map((product) => {
     const slug = getProductSlug(product);
     return {
       params: { slug },
