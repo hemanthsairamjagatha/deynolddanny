@@ -275,7 +275,8 @@ deynold-danny-ecommerce/
 │   │   ├── 0011_menswear_runway_video.sql
 │   │   ├── 0012_multicolor_variants_and_image_fixes.sql
 │   │   ├── 0013_category_slug_and_product_alignment.sql
-│   │   └── 0014_style_layering_and_category_polish.sql
+│   │   ├── 0014_style_layering_and_category_polish.sql
+│   │   └── 0015_rename_best_sellers_title.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -2930,6 +2931,21 @@ task.
     - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
     - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
     - `npm --prefix backend run deploy`: PASS (Uploaded 62 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `91fee3f4-7f62-4719-92cb-ba0e30473ed9`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Renamed First Product Carousel to "BEST SELLERS"**:
+  - **Status:** COMPLETE
+  - **Summary:** Renamed the first homepage carousel section from "Our Best Sellers" to "Best Sellers" ("BEST SELLERS") per user specification (`media_1795267154164_65de1dc9.png`). Updated `title="Best Sellers"` in `src/pages/index.astro`, updated title/CTA fallback normalization in `src/features/catalog/components/ProductCarousel.tsx` (`Shop Best Sellers`) and `src/lib/storefront/live-cms.ts`. Created and executed D1 migration `backend/migrations/0015_rename_best_sellers_title.sql` updating `cms_sections` for `section_key = 'mastery'` to `"title": "Best Sellers"` and `"ctaLabel": "Shop Best Sellers"`. Aligned Admin module labels in `ProductsListPage.tsx`, `ProductEditor.tsx`, and `PageEditor.tsx`.
+  - **Files Modified:** `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `backend/migrations/0015_rename_best_sellers_title.sql`, `admin/src/modules/catalog/ProductsListPage.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0015_rename_best_sellers_title.sql`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - D1 Migration: PASS (Executed `0015_rename_best_sellers_title.sql` on remote `deynold-danny-db`, 1 row updated).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 99 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `7183a616-bcfb-4885-a651-126f488f5f85`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

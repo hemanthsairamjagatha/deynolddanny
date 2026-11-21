@@ -101,9 +101,11 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     return () => window.removeEventListener('dd:carousel-cms-update', onUpdate);
   }, [id]);
 
-  const effectiveTitle = (typeof cmsProps?.title === 'string' && cmsProps.title.trim()) || title;
+  const rawTitle = (typeof cmsProps?.title === 'string' && cmsProps.title.trim()) || title;
+  const effectiveTitle = rawTitle === 'Our Best Sellers' ? 'Best Sellers' : rawTitle;
   const effectiveViewAllLink = (typeof cmsProps?.ctaUrl === 'string' && cmsProps.ctaUrl.trim()) || viewAllLink;
-  const effectiveCtaLabel = typeof cmsProps?.ctaLabel === 'string' && cmsProps.ctaLabel.trim() ? cmsProps.ctaLabel.trim() : null;
+  const rawCtaLabel = typeof cmsProps?.ctaLabel === 'string' && cmsProps.ctaLabel.trim() ? cmsProps.ctaLabel.trim() : null;
+  const effectiveCtaLabel = rawCtaLabel === 'Shop Our Best Sellers' ? 'Shop Best Sellers' : rawCtaLabel;
   const effectiveShowModelView = typeof cmsProps?.showModelView === 'boolean' ? cmsProps.showModelView : showModelView;
   const effectiveLimit = typeof cmsProps?.limit === 'number' && cmsProps.limit > 0 ? cmsProps.limit : 16;
   const effectiveSectionGroup =

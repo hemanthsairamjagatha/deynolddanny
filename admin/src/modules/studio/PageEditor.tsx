@@ -722,9 +722,9 @@ function ProductCarouselEditor({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label="Section Title"
-          value={String(config.title ?? 'Our Best Sellers')}
+          value={String(config.title ?? 'Best Sellers')}
           onChange={(e) => set('title', e.target.value)}
-          placeholder="Our Best Sellers"
+          placeholder="Best Sellers"
         />
         <Input
           label="Eyebrow Label"
@@ -736,7 +736,7 @@ function ProductCarouselEditor({
           label="View All Link Label"
           value={String(config.ctaLabel ?? '')}
           onChange={(e) => set('ctaLabel', e.target.value)}
-          placeholder="Shop Our Best Sellers"
+          placeholder="Shop Best Sellers"
         />
         <Input
           label="View All Destination URL"
@@ -749,7 +749,7 @@ function ProductCarouselEditor({
           value={sectionGroup}
           onChange={(e) => onChange({ ...config, sectionGroup: e.target.value, sectionId: e.target.value === 'mastery' ? 'mastery' : 'new-collection' })}
           options={[
-            { value: 'mastery', label: 'Our Best Sellers (mastery)' },
+            { value: 'mastery', label: 'Best Sellers (mastery)' },
             { value: 'style_space', label: 'New Arrivals (style_space)' },
             { value: 'news', label: 'Editorial / News (news)' },
           ]}

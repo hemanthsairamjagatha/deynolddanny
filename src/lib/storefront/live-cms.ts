@@ -621,8 +621,9 @@ function applyHomepageSections(
       const secEl = document.getElementById(targetId);
       if (!secEl) return;
       if (typeof props.title === 'string' && props.title.trim()) {
+        const titleText = props.title.trim() === 'Our Best Sellers' ? 'Best Sellers' : props.title.trim();
         const h2 = secEl.querySelector<HTMLElement>('h2');
-        if (h2) h2.textContent = props.title.trim();
+        if (h2) h2.textContent = titleText;
       }
       const ctaUrl = safeUrl(props.ctaUrl);
       if (ctaUrl) {
@@ -630,7 +631,8 @@ function applyHomepageSections(
         if (link) {
           link.href = ctaUrl;
           if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
-            link.textContent = props.ctaLabel.trim();
+            const ctaText = props.ctaLabel.trim() === 'Shop Our Best Sellers' ? 'Shop Best Sellers' : props.ctaLabel.trim();
+            link.textContent = ctaText;
           }
         }
       }
