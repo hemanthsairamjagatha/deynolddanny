@@ -3412,3 +3412,23 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-21 — Mobile-Responsive 2-Tier Category Control Toolbar**:
+  - **Status:** COMPLETE
+  - **Summary:** Calibrated the sticky category control toolbar in `src/features/catalog/components/LiveCategoryListing.tsx` specifically for mobile viewports (`< md`) to match the user's reference screenshots (`media_1795274548326_4cc53c65.png`, `media_1795274625041_81ad2ef4.png`, `media_1795274638555_160f275e.png`, `media_1795274667980_913c152c.png`, `media_1795274678994_e01570e7.png`):
+    1. **Mobile 2-Tier Stack (`flex md:hidden flex-col`):**
+       - **Row 1 (Top):** Two equal full-width bordered buttons (`h-11 border border-neutral-300 bg-white`) side-by-side in a 2-column grid: `SORT BY` with dropdown and `FILTERS` with active counter badge.
+       - **Row 2 (Bottom):** Full-width flex row with `{COUNT} PRODUCTS` aligned on the left and `[toggle switch] MODEL VIEW` aligned on the right.
+    2. **Desktop Preservation (`hidden md:flex`):** Retains single-row horizontal layout with product count on left, and model view toggle, sort dropdown, and filters button on right.
+    3. **Outside Click Synchronization:** Added `mobileSortRef` support to allow closing mobile sort dropdown on outside click without interfering with desktop interactions.
+  - **Files Added:** None.
+  - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`118` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`280` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 279 static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `d6632cc7-a3fe-4838-9711-089a98aba0ee`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

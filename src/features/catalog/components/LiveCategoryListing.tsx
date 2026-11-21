@@ -66,12 +66,16 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [headerOffset, setHeaderOffset] = useState<number>(0);
   const sortRef = useRef<HTMLDivElement>(null);
+  const mobileSortRef = useRef<HTMLDivElement>(null);
 
   // Close sort dropdown on outside click
   useEffect(() => {
     if (!isSortOpen) return;
     const handleOutsideClick = (e: MouseEvent) => {
-      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inDesktop = sortRef.current && sortRef.current.contains(target);
+      const inMobile = mobileSortRef.current && mobileSortRef.current.contains(target);
+      if (!inDesktop && !inMobile) {
         setIsSortOpen(false);
       }
     };
@@ -387,99 +391,200 @@ export const LiveCategoryListing: React.FC<Props> = ({
         className="category-sticky-bar sticky z-30 -mx-4 sm:-mx-6 lg:-mx-12 px-4 sm:px-6 lg:px-12 bg-[#FDFCFB]/95 backdrop-blur-md border-y border-neutral-200/80 transition-[top] duration-200 ease-out mb-8 sm:mb-10 py-3 sm:py-3.5"
         style={{ top: `${headerOffset}px` }}
       >
-        <div className="max-w-[1520px] mx-auto flex items-center justify-between gap-4">
-          {/* Left: Product Count */}
-          <div className="text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900">
-            {sortedProducts.length} PRODUCTS
+        <div className="max-w-[1520px] mx-auto">
+          {/* Desktop Layout (md and up): Single Horizontal Row */}
+          <div className="hidden md:flex items-center justify-between gap-4">
+            {/* Left: Product Count */}
+            <div className="text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900">
+              {sortedProducts.length} PRODUCTS
+            </div>
+
+            {/* Right: Model View Toggle + Sort By + Filters */}
+            <div className="flex items-center gap-5 sm:gap-8">
+              {/* Model View Toggle */}
+              <div className="flex items-center gap-2 sm:gap-2.5">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isModelView}
+                  onClick={() => setIsModelView((prev) => !prev)}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    isModelView ? 'bg-neutral-900' : 'bg-neutral-300'
+                  }`}
+                  title={isModelView ? 'Switch to packshot view' : 'Switch to model view'}
+                >
+                  <span className="sr-only">Toggle model view</span>
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                      isModelView ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsModelView((prev) => !prev)}
+                  className="text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 cursor-pointer select-none"
+                >
+                  MODEL VIEW
+                </button>
+              </div>
+
+              {/* Sort By Dropdown */}
+              <div className="relative" ref={sortRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsSortOpen((prev) => !prev)}
+                  className="flex items-center gap-1.5 text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 hover:text-black transition-colors"
+                  aria-expanded={isSortOpen}
+                >
+                  <span>SORT BY</span>
+                  <svg
+                    className={`w-3 h-3 transition-transform duration-200 ${isSortOpen ? 'rotate-180' : ''}`}
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
+                    <path d="M2.5 4.5L6 8L9.5 4.5" />
+                  </svg>
+                </button>
+
+                {isSortOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-neutral-200 shadow-xl py-1.5 z-50">
+                    {SORT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setIsSortOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${
+                          sortBy === opt.value
+                            ? 'bg-neutral-900 text-white font-medium'
+                            : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Filters Drawer Trigger */}
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(true)}
+                className="flex items-center gap-1.5 text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 hover:text-black transition-colors"
+              >
+                <span>FILTERS</span>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex items-center justify-center w-4 h-4 text-[10px] bg-neutral-900 text-white rounded-full font-mono">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
 
-          {/* Right: Model View Toggle + Sort By + Filters */}
-          <div className="flex items-center gap-5 sm:gap-8">
-            {/* Model View Toggle */}
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isModelView}
-                onClick={() => setIsModelView((prev) => !prev)}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  isModelView ? 'bg-neutral-900' : 'bg-neutral-300'
-                }`}
-                title={isModelView ? 'Switch to packshot view' : 'Switch to model view'}
-              >
-                <span className="sr-only">Toggle model view</span>
-                <span
-                  aria-hidden="true"
-                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                    isModelView ? 'translate-x-4' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsModelView((prev) => !prev)}
-                className="text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 cursor-pointer select-none"
-              >
-                MODEL VIEW
-              </button>
-            </div>
-
-            {/* Sort By Dropdown */}
-            <div className="relative" ref={sortRef}>
-              <button
-                type="button"
-                onClick={() => setIsSortOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 hover:text-black transition-colors"
-                aria-expanded={isSortOpen}
-              >
-                <span>SORT BY</span>
-                <svg
-                  className={`w-3 h-3 transition-transform duration-200 ${isSortOpen ? 'rotate-180' : ''}`}
-                  viewBox="0 0 12 12"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
+          {/* Mobile Responsive Layout (< md): 2-Tier Stack matching referenced images */}
+          <div className="flex md:hidden flex-col gap-3 py-1">
+            {/* Top Tier: SORT BY & FILTERS two equal bordered buttons */}
+            <div className="grid grid-cols-2 gap-3 w-full">
+              {/* SORT BY */}
+              <div className="relative" ref={mobileSortRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsSortOpen((prev) => !prev)}
+                  className="w-full h-11 border border-neutral-300 bg-white flex items-center justify-center gap-2 text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 active:bg-neutral-50 transition-colors"
+                  aria-expanded={isSortOpen}
                 >
-                  <path d="M2.5 4.5L6 8L9.5 4.5" />
-                </svg>
-              </button>
+                  <span>SORT BY</span>
+                  <svg
+                    className={`w-3 h-3 transition-transform duration-200 ${isSortOpen ? 'rotate-180' : ''}`}
+                    viewBox="0 0 12 12"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                  >
+                    <path d="M2.5 4.5L6 8L9.5 4.5" />
+                  </svg>
+                </button>
 
-              {isSortOpen && (
-                <div className="absolute right-0 top-full mt-2 w-52 bg-white border border-neutral-200 shadow-xl py-1.5 z-50">
-                  {SORT_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => {
-                        setSortBy(opt.value);
-                        setIsSortOpen(false);
-                      }}
-                      className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${
-                        sortBy === opt.value
-                          ? 'bg-neutral-900 text-white font-medium'
-                          : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+                {isSortOpen && (
+                  <div className="absolute left-0 top-full mt-1.5 w-full bg-white border border-neutral-200 shadow-xl py-1.5 z-50">
+                    {SORT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => {
+                          setSortBy(opt.value);
+                          setIsSortOpen(false);
+                        }}
+                        className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${
+                          sortBy === opt.value
+                            ? 'bg-neutral-900 text-white font-medium'
+                            : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* FILTERS */}
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(true)}
+                className="w-full h-11 border border-neutral-300 bg-white flex items-center justify-center gap-2 text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 active:bg-neutral-50 transition-colors"
+              >
+                <span>FILTERS</span>
+                {activeFilterCount > 0 && (
+                  <span className="inline-flex items-center justify-center w-4 h-4 text-[10px] bg-neutral-900 text-white rounded-full font-mono">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
             </div>
 
-            {/* Filters Drawer Trigger */}
-            <button
-              type="button"
-              onClick={() => setIsFilterOpen(true)}
-              className="flex items-center gap-1.5 text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 hover:text-black transition-colors"
-            >
-              <span>FILTERS</span>
-              {activeFilterCount > 0 && (
-                <span className="inline-flex items-center justify-center w-4 h-4 text-[10px] bg-neutral-900 text-white rounded-full font-mono">
-                  {activeFilterCount}
-                </span>
-              )}
-            </button>
+            {/* Bottom Tier: Product count on left, Model view toggle on right */}
+            <div className="flex items-center justify-between w-full pt-1">
+              <div className="text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900">
+                {sortedProducts.length} PRODUCTS
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={isModelView}
+                  onClick={() => setIsModelView((prev) => !prev)}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    isModelView ? 'bg-neutral-900' : 'bg-neutral-300'
+                  }`}
+                  title={isModelView ? 'Switch to packshot view' : 'Switch to model view'}
+                >
+                  <span className="sr-only">Toggle model view</span>
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                      isModelView ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsModelView((prev) => !prev)}
+                  className="text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 cursor-pointer select-none"
+                >
+                  MODEL VIEW
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
