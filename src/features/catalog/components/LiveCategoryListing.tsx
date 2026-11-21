@@ -45,13 +45,11 @@ function resolveCategorySlug(initial?: CategoryListingInitialMeta): string {
 export const LiveCategoryListing: React.FC<Props> = ({
   initialCategory,
   initialProducts = [],
-  initialTabs = [],
 }) => {
   const [category, setCategory] = useState<CategoryListingInitialMeta | null>(initialCategory ?? null);
   const [products, setProducts] = useState<ProductCardData[]>(() =>
     enrichCategoryProducts(initialCategory?.slug || '', initialProducts),
   );
-  const [tabs, setTabs] = useState<Array<{ slug: string; title: string }>>(initialTabs);
   const [loading, setLoading] = useState<boolean>(!initialCategory);
   const [notFound, setNotFound] = useState<boolean>(false);
 
@@ -183,21 +181,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
           matchedCat =
             allCats.find((c: any) => (c.slug || '').toLowerCase() === sLow) ||
             (altSlug ? allCats.find((c: any) => (c.slug || '').toLowerCase() === altSlug) : undefined);
-
-          // If no initial tabs or initial tabs are empty, build tabs cleanly using English categories
-          if (!initialTabs || initialTabs.length === 0) {
-            const cleanTabs = allCats
-              .filter((c: any) => {
-                const cSlug = (c.slug || '').toLowerCase();
-                return (
-                  (c.title || c.name) &&
-                  !['abiti', 'camicie', 'capispalla', 'maglieria', 'pantaloni', 'scarpe', 'accessori', 'borse'].includes(cSlug)
-                );
-              })
-              .slice(0, 8)
-              .map((c: any) => ({ slug: c.slug, title: c.title || c.name }));
-            if (cleanTabs.length > 0) setTabs(cleanTabs);
-          }
         }
 
         if (matchedCat) {
@@ -366,24 +349,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
             {category.description}
           </p>
         )}
-      </div>
-
-      <div className="mastery-categories-bar flex items-center justify-center gap-6 sm:gap-8 overflow-x-auto hide-scrollbar pb-6 mb-6 border-b border-neutral-200/80">
-        <a href="/categories" className="mastery-category-tab">
-          ALL
-        </a>
-        {tabs.map((cat) => {
-          const isActive = cat.slug.toLowerCase() === category.slug.toLowerCase();
-          return (
-            <a
-              key={cat.slug}
-              href={`/categories/${cat.slug}`}
-              className={`mastery-category-tab ${isActive ? 'is-active' : ''}`}
-            >
-              {cat.title}
-            </a>
-          );
-        })}
       </div>
 
       {/* Sticky Category Controls Bar (Product count, Model view toggle, Sort by, Filters) */}

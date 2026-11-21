@@ -3090,3 +3090,18 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-21 — Removal of Category Tabs Bar on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal category tabs bar (`div.mastery-categories-bar`) from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795274968518_2b123275.png`). Cleaned up unused `tabs` state and initial tabs mapping so the category heading and description lead directly into the sticky control toolbar with zero diagnostic warnings across all 118 files.
+  - **Files Added:** None.
+  - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`118` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`280` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 18 static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `c3786fc4-41c8-43ab-bed0-f99ca62cfd35`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
