@@ -3072,3 +3072,21 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-21 — Category Sticky Toolbar Model View Toggle Homepage Parity**:
+  - **Status:** COMPLETE
+  - **Summary:** Replaced custom toggle switch markup in `src/features/catalog/components/LiveCategoryListing.tsx` on both desktop and mobile viewports with the exact homepage `model-view-form-control` component (`MuiFormControlLabel-root`, `MuiSwitch-root`, `MuiSwitch-track`, `MuiSwitch-thumb`, `MuiTypography-root`):
+    1. **Visual Parity:** Matches homepage dimensions (`32px x 16px` track, `12px x 12px` thumb, `translateX(16px)` transition, `#000000` active track on `#cccccc` inactive background).
+    2. **Typography:** Styled with the canonical 12px uppercase Montserrat font (`css-uitf9v`).
+    3. **Accessibility:** Seamless accessible label wrapper with hidden native checkbox input (`visually-hidden`), supporting click/tap anywhere across track, thumb, or label text.
+  - **Files Added:** None.
+  - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`118` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`280` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 279 static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `49eaece3-9a4a-4a0f-9e8d-ca41097bb7bd`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

@@ -401,34 +401,25 @@ export const LiveCategoryListing: React.FC<Props> = ({
 
             {/* Right: Model View Toggle + Sort By + Filters */}
             <div className="flex items-center gap-5 sm:gap-8">
-              {/* Model View Toggle */}
-              <div className="flex items-center gap-2 sm:gap-2.5">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isModelView}
-                  onClick={() => setIsModelView((prev) => !prev)}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    isModelView ? 'bg-neutral-900' : 'bg-neutral-300'
-                  }`}
-                  title={isModelView ? 'Switch to packshot view' : 'Switch to model view'}
-                >
-                  <span className="sr-only">Toggle model view</span>
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                      isModelView ? 'translate-x-4' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsModelView((prev) => !prev)}
-                  className="text-[11px] sm:text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 cursor-pointer select-none"
-                >
+              {/* Model View Toggle (Identical to Home Page) */}
+              <label className="MuiFormControlLabel-root MuiFormControlLabel-labelPlacementEnd e12z7ls0 css-1jaw3da model-view-form-control !my-0 !cursor-pointer select-none">
+                <span className={`MuiSwitch-root MuiSwitch-sizeMedium css-1ewr2m8 ${isModelView ? 'Mui-checked' : ''}`}>
+                  <span className={`MuiButtonBase-root MuiSwitch-switchBase MuiSwitch-colorPrimary ${isModelView ? 'Mui-checked' : ''} css-by15t2`}>
+                    <input
+                      type="checkbox"
+                      className="MuiSwitch-input css-1m9pwf3 visually-hidden"
+                      checked={isModelView}
+                      onChange={(e) => setIsModelView(e.target.checked)}
+                      aria-label="Toggle Model View"
+                    />
+                    <span className="MuiSwitch-thumb css-1tuil5z" />
+                  </span>
+                  <span className="MuiSwitch-track css-9og5xt" />
+                </span>
+                <span className="MuiTypography-root MuiTypography-body1 MuiFormControlLabel-label css-uitf9v !m-0 !pl-2.5 !text-[11px] sm:!text-[12px]">
                   MODEL VIEW
-                </button>
-              </div>
+                </span>
+              </label>
 
               {/* Sort By Dropdown */}
               <div className="relative" ref={sortRef}>
@@ -557,32 +548,26 @@ export const LiveCategoryListing: React.FC<Props> = ({
                 {sortedProducts.length} PRODUCTS
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isModelView}
-                  onClick={() => setIsModelView((prev) => !prev)}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    isModelView ? 'bg-neutral-900' : 'bg-neutral-300'
-                  }`}
-                  title={isModelView ? 'Switch to packshot view' : 'Switch to model view'}
-                >
-                  <span className="sr-only">Toggle model view</span>
-                  <span
-                    aria-hidden="true"
-                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                      isModelView ? 'translate-x-4' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsModelView((prev) => !prev)}
-                  className="text-[12px] font-montserrat font-medium uppercase tracking-[0.15em] text-neutral-900 cursor-pointer select-none"
-                >
-                  MODEL VIEW
-                </button>
+              <div className="flex items-center">
+                {/* Model View Toggle (Identical to Home Page) */}
+                <label className="MuiFormControlLabel-root MuiFormControlLabel-labelPlacementEnd e12z7ls0 css-1jaw3da model-view-form-control !my-0 !cursor-pointer select-none">
+                  <span className={`MuiSwitch-root MuiSwitch-sizeMedium css-1ewr2m8 ${isModelView ? 'Mui-checked' : ''}`}>
+                    <span className={`MuiButtonBase-root MuiSwitch-switchBase MuiSwitch-colorPrimary ${isModelView ? 'Mui-checked' : ''} css-by15t2`}>
+                      <input
+                        type="checkbox"
+                        className="MuiSwitch-input css-1m9pwf3 visually-hidden"
+                        checked={isModelView}
+                        onChange={(e) => setIsModelView(e.target.checked)}
+                        aria-label="Toggle Model View"
+                      />
+                      <span className="MuiSwitch-thumb css-1tuil5z" />
+                    </span>
+                    <span className="MuiSwitch-track css-9og5xt" />
+                  </span>
+                  <span className="MuiTypography-root MuiTypography-body1 MuiFormControlLabel-label css-uitf9v !m-0 !pl-2.5 !text-[12px]">
+                    MODEL VIEW
+                  </span>
+                </label>
               </div>
             </div>
           </div>
