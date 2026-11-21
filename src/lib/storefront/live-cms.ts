@@ -709,91 +709,10 @@ function applyHomepageSections(
     }
   }
 
-  // D. Editorial Duo & Additional Custom Sections (e.g., extra campaign hero or promo strip)
+  // D. Additional Custom Sections (e.g., extra campaign hero or promo strip)
   const mainContent = document.getElementById('main-content');
   if (mainContent) {
-    mainContent.querySelectorAll('.dd-dynamic-cms-section').forEach((el) => el.remove());
-
-    const editorialDuo = sections.find((s) => (s.sectionType ?? s.section_type) === 'editorial_duo');
-    if (editorialDuo) {
-      const props = editorialDuo.props ?? editorialDuo.config_json ?? {};
-      const panels = Array.isArray(props.items)
-        ? (props.items as Array<{
-            eyebrow?: string;
-            title?: string;
-            description?: string;
-            ctaLabel?: string;
-            href?: string;
-            desktopImage?: string;
-          }>)
-        : [];
-      if (panels.length > 0) {
-        const sec = document.createElement('section');
-        sec.id = 'editorial-duo';
-        sec.className = 'dd-dynamic-cms-section';
-        sec.style.cssText = 'max-width: 1440px; margin: 48px auto; padding: 0 24px;';
-
-        const grid = document.createElement('div');
-        grid.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;';
-
-        for (const p of panels) {
-          const card = document.createElement('a');
-          card.href = safeUrl(p.href) ?? '/categories';
-          card.style.cssText =
-            'position: relative; display: block; aspect-ratio: 4/5; overflow: hidden; background: #111; color: #fff; text-decoration: none;';
-
-          const img = document.createElement('img');
-          img.src = safeUrl(p.desktopImage) ?? '/images/category-scarpe.jpg';
-          img.alt = p.title ?? '';
-          img.loading = 'lazy';
-          img.style.cssText = 'width: 100%; height: 100%; object-fit: cover; transition: transform 0.7s ease;';
-          card.appendChild(img);
-
-          const scrim = document.createElement('div');
-          scrim.style.cssText =
-            'position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.12) 55%, transparent 100%);';
-          card.appendChild(scrim);
-
-          const body = document.createElement('div');
-          body.style.cssText = 'position: absolute; bottom: 28px; left: 28px; right: 28px; z-index: 2;';
-          if (p.eyebrow) {
-            const eb = document.createElement('p');
-            eb.textContent = p.eyebrow;
-            eb.style.cssText = 'font-size: 10px; letter-spacing: 0.24em; text-transform: uppercase; opacity: 0.85; margin: 0 0 6px;';
-            body.appendChild(eb);
-          }
-          if (p.title) {
-            const h3 = document.createElement('h3');
-            h3.textContent = p.title;
-            h3.style.cssText = 'font-size: 24px; font-weight: 400; letter-spacing: 0.04em; margin: 0 0 8px;';
-            body.appendChild(h3);
-          }
-          if (p.description) {
-            const d = document.createElement('p');
-            d.textContent = p.description;
-            d.style.cssText = 'font-size: 13px; line-height: 1.5; opacity: 0.9; margin: 0 0 14px; max-width: 420px;';
-            body.appendChild(d);
-          }
-          if (p.ctaLabel) {
-            const cta = document.createElement('span');
-            cta.textContent = p.ctaLabel;
-            cta.style.cssText =
-              'display: inline-block; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; border-bottom: 1px solid #ffffff; padding-bottom: 3px;';
-            body.appendChild(cta);
-          }
-          card.appendChild(body);
-          grid.appendChild(card);
-        }
-
-        sec.appendChild(grid);
-        const latestNews = document.getElementById('latest-news');
-        if (latestNews) {
-          mainContent.insertBefore(sec, latestNews);
-        } else {
-          mainContent.appendChild(sec);
-        }
-      }
-    }
+    mainContent.querySelectorAll('.dd-dynamic-cms-section, #editorial-duo, #bottom-categories').forEach((el) => el.remove());
 
     // Any extra promotional announcement strips added inside Homepage
     const promoStrips = sections.filter((s) => (s.sectionType ?? s.section_type) === 'announcement');

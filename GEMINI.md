@@ -201,7 +201,7 @@ implementation record accurate, not to rewrite standing rules.
 ### Current repository structure / implementation snapshot
 
 - **Verification date:** 2026-11-21
-- **Verification status:** Verified against active working repository (`npx astro check` [115 files, 0 errors], `npm --prefix admin run build`, `npm --prefix backend run type-check`, `npm --prefix backend test` [15/15], `node --test tests/frontend-unit.test.mjs` [5/5], `npm run build` [64 Astro pages + Admin SPA], Playwright Chromium E2E [16 storefront routes + 13 admin routes + live Admin→D1→Storefront sync, 0 console/page errors, 0 broken images, 0px overflow across 1440/768/390px], `k6` load testing [100 VUs: 208.18 req/s, 0.00% errors, p95 119.47ms; 500 VUs: 284.89 req/s, 0.00% errors, API p95 348–397ms])
+- **Verification status:** Verified against active working repository (`npx astro check` [117 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [5/5], `npm run build` [65 Astro pages + Admin SPA], Cloudflare Worker live deployment)
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with 3D/video runway hero, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -2902,6 +2902,20 @@ task.
     - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
     - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
     - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `a6cae5fc-5589-4938-be7b-8084f08d2bd6`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Editorial Duo Section Removed from Homepage**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the two-column editorial duo section (`section#editorial-duo.dd-dynamic-cms-section`, displaying the brown boot and sunglasses model) from the storefront homepage per user inspection request (`media_1795264031035_f850dd8c.jpg`). In `src/pages/index.astro`, removed `<EditorialDuo />` invocation and its import. In `src/lib/storefront/live-cms.ts`, eliminated the dynamic client-side DOM creation of `#editorial-duo` and configured runtime query selector cleanup for `.dd-dynamic-cms-section, #editorial-duo, #bottom-categories` to ensure neither SSR nor client-side CMS hydration ever injects or retains the section on the homepage.
+  - **Files Modified:** `src/pages/index.astro`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Removed `EditorialDuo` component reference from `src/pages/index.astro`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 64 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `0c27019b-8f11-4492-b832-273cc3efa539`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
