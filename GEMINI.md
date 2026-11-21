@@ -277,7 +277,8 @@ deynold-danny-ecommerce/
 │   │   ├── 0013_category_slug_and_product_alignment.sql
 │   │   ├── 0014_style_layering_and_category_polish.sql
 │   │   ├── 0015_rename_best_sellers_title.sql
-│   │   └── 0016_best_sellers_shop_all_cta.sql
+│   │   ├── 0016_best_sellers_shop_all_cta.sql
+│   │   └── 0017_all_sections_shop_all_cta.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -2962,6 +2963,21 @@ task.
     - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
     - D1 Migration: PASS (Executed `0016_best_sellers_shop_all_cta.sql` on remote `deynold-danny-db`, 1 row updated).
     - `npm --prefix backend run deploy`: PASS (Uploaded 66 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `cc86c1ab-96d9-47de-9f9e-b5ed190ea95b`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Global Standardization of Section CTAs to "SHOP ALL"**:
+  - **Status:** COMPLETE
+  - **Summary:** Standardized all homepage section view-all and collection call-to-action links to `"SHOP ALL"` per user specification (`media_1795268918425_91421f8e.png`), replacing section-specific titles like "SHOP ALL LOOKS" and "Shop NEW ARRIVAL". In `src/pages/index.astro`, passed `ctaLabel="SHOP ALL"` to the New Arrival carousel. In `src/features/home/components/StyleLayering.tsx`, updated the header CTA fallback to `"SHOP ALL"`. In `src/features/catalog/components/ProductCarousel.tsx`, normalized all carousels to default to `"SHOP ALL"`. In `src/lib/storefront/live-cms.ts`, enforced `"SHOP ALL"` for all carousels and the Style Layering lookbook. Created and executed D1 migration `backend/migrations/0017_all_sections_shop_all_cta.sql` updating `cms_sections` for `new-collection` and `style-layering`. Updated `admin/src/modules/studio/StyleLayeringPage.tsx` fallback/placeholders to `"SHOP ALL"`.
+  - **Files Modified:** `src/pages/index.astro`, `src/features/home/components/StyleLayering.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/studio/StyleLayeringPage.tsx`, `backend/migrations/0017_all_sections_shop_all_cta.sql`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0017_all_sections_shop_all_cta.sql`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - D1 Migration: PASS (Executed `0017_all_sections_shop_all_cta.sql` on remote `deynold-danny-db`, 2 rows updated).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 100 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `beb73a01-1963-49ba-bd10-ba15eb9c8b30`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

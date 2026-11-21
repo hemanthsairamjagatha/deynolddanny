@@ -192,15 +192,15 @@ function applyAnnouncement(navigation: Record<string, unknown> | undefined) {
   if (!navigation || typeof navigation !== 'object') return;
   const bar = navigation.announcement_bar as
     | {
-        enabled?: boolean;
-        dismissible?: boolean;
-        text?: string;
-        linkUrl?: string;
-        bgColor?: string;
-        textColor?: string;
-        autoRotateSeconds?: number;
-        messages?: Array<{ id?: string; text?: string; ctaLabel?: string; ctaUrl?: string; active?: boolean }>;
-      }
+      enabled?: boolean;
+      dismissible?: boolean;
+      text?: string;
+      linkUrl?: string;
+      bgColor?: string;
+      textColor?: string;
+      autoRotateSeconds?: number;
+      messages?: Array<{ id?: string; text?: string; ctaLabel?: string; ctaUrl?: string; active?: boolean }>;
+    }
     | undefined;
 
   const existing = document.getElementById('dd-live-announcement-bar');
@@ -361,9 +361,9 @@ function applyDrawerNavigation(navigation: Record<string, unknown> | undefined) 
   if (!navigation || typeof navigation !== 'object') return;
   const drawerData = navigation.header_drawer as
     | {
-        collections?: Array<{ label?: string; href?: string }>;
-        services?: Array<{ label?: string; href?: string }>;
-      }
+      collections?: Array<{ label?: string; href?: string }>;
+      services?: Array<{ label?: string; href?: string }>;
+    }
     | undefined;
   if (!drawerData || typeof drawerData !== 'object') return;
 
@@ -416,14 +416,14 @@ function applyFooterNavigation(navigation: Record<string, unknown> | undefined) 
   if (!navigation || typeof navigation !== 'object') return;
   const footerData = navigation.footer_columns as
     | {
-        columns?: Array<{ id?: string; title?: string; links?: Array<{ label?: string; href?: string }> }>;
-        newsletter?: {
-          enabled?: boolean;
-          heading?: string;
-          description?: string;
-          placeholder?: string;
-        };
-      }
+      columns?: Array<{ id?: string; title?: string; links?: Array<{ label?: string; href?: string }> }>;
+      newsletter?: {
+        enabled?: boolean;
+        heading?: string;
+        description?: string;
+        placeholder?: string;
+      };
+    }
     | undefined;
   if (!footerData || typeof footerData !== 'object') return;
 
@@ -587,12 +587,12 @@ function applyHomepageSections(
       secondaryCtaUrl: safeUrl(props.secondaryCtaUrl) ?? undefined,
       runwayLooks: Array.isArray(props.runwayLooks)
         ? (props.runwayLooks as Array<Record<string, unknown>>)
-            .map((l) => ({
-              ...l,
-              image: safeUrl(l.image) ?? '',
-              ctaUrl: safeUrl(l.ctaUrl) ?? '/categories',
-            }))
-            .filter((l) => Boolean(l.image))
+          .map((l) => ({
+            ...l,
+            image: safeUrl(l.image) ?? '',
+            ctaUrl: safeUrl(l.ctaUrl) ?? '/categories',
+          }))
+          .filter((l) => Boolean(l.image))
         : undefined,
     };
 
@@ -630,15 +630,19 @@ function applyHomepageSections(
         const link = secEl.querySelector<HTMLAnchorElement>('a.mastery-view-all');
         if (link) {
           link.href = ctaUrl;
-          if (targetId === 'thread-of-mastery') {
+          if (targetId === 'thread-of-mastery' || targetId === 'new-arrival') {
             link.textContent = 'SHOP ALL';
           } else if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
             const raw = props.ctaLabel.trim();
             const ctaText =
-              raw === 'Shop Our Best Sellers' || raw === 'Shop Best Sellers'
+              raw.toLowerCase().includes('best seller') ||
+              raw.toLowerCase().includes('new arrival') ||
+              raw.toLowerCase().includes('looks')
                 ? 'SHOP ALL'
                 : raw;
             link.textContent = ctaText;
+          } else {
+            link.textContent = 'SHOP ALL';
           }
         }
       }
@@ -660,9 +664,9 @@ function applyHomepageSections(
     focalX?: number;
     focalY?: number;
   }> = Array.isArray(customItems) && customItems.length > 0
-    ? customItems
-    : Array.isArray(liveCategories) && liveCategories.length > 0
-      ? liveCategories.slice(0, 6).map((cat) => ({
+      ? customItems
+      : Array.isArray(liveCategories) && liveCategories.length > 0
+        ? liveCategories.slice(0, 6).map((cat) => ({
           title: String(cat.title || cat.heroTitle || cat.name || ''),
           subtitle: String(cat.subtitle || cat.tagline || ''),
           href: safeUrl(cat.route) ?? `/categories/${cat.slug || cat.id}`,
@@ -671,7 +675,7 @@ function applyHomepageSections(
           focalX: typeof cat.focalX === 'number' ? cat.focalX : typeof cat.focal_x === 'number' ? cat.focal_x : undefined,
           focalY: typeof cat.focalY === 'number' ? cat.focalY : typeof cat.focal_y === 'number' ? cat.focal_y : undefined,
         }))
-      : [];
+        : [];
 
   const gridEl = document.querySelector<HTMLElement>('#categories .editorial-categories-grid');
   if (gridEl && items.length > 0) {
@@ -758,6 +762,16 @@ function applyHomepageSections(
     if (styleSec) {
       if (styleWrap) styleWrap.style.display = '';
       const props = styleSec.props ?? styleSec.config_json ?? {};
+      const ctaLink = styleWrap?.querySelector<HTMLAnchorElement>('a.mastery-view-all');
+      if (ctaLink) ctaLink.textContent = 'SHOP ALL';
+      if (typeof props.ctaLabel === 'string') {
+        const raw = props.ctaLabel.trim();
+        if (!raw || raw.toLowerCase().includes('looks') || raw.toLowerCase().includes('layering')) {
+          props.ctaLabel = 'SHOP ALL';
+        }
+      } else {
+        props.ctaLabel = 'SHOP ALL';
+      }
       (window as unknown as { __ddStyleLayeringCms?: Record<string, unknown> }).__ddStyleLayeringCms = props;
       window.dispatchEvent(new CustomEvent('dd:style-layering-cms-update', { detail: props }));
     } else if (styleWrap && sections.length > 0) {

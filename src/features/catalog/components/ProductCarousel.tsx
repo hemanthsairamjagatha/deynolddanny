@@ -108,9 +108,12 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   const effectiveViewAllLink = (typeof cmsProps?.ctaUrl === 'string' && cmsProps.ctaUrl.trim()) || viewAllLink;
   const rawCtaLabel = typeof cmsProps?.ctaLabel === 'string' && cmsProps.ctaLabel.trim() ? cmsProps.ctaLabel.trim() : null;
   const effectiveCtaLabel =
-    rawCtaLabel === 'Shop Our Best Sellers' || rawCtaLabel === 'Shop Best Sellers'
-      ? 'SHOP ALL'
-      : rawCtaLabel || ctaLabel || (id === 'thread-of-mastery' ? 'SHOP ALL' : null);
+    !rawCtaLabel ||
+    rawCtaLabel.toLowerCase().includes('best seller') ||
+    rawCtaLabel.toLowerCase().includes('new arrival') ||
+    rawCtaLabel.toLowerCase().includes('looks')
+      ? ctaLabel || 'SHOP ALL'
+      : rawCtaLabel || ctaLabel || 'SHOP ALL';
   const effectiveShowModelView = typeof cmsProps?.showModelView === 'boolean' ? cmsProps.showModelView : showModelView;
   const effectiveLimit = typeof cmsProps?.limit === 'number' && cmsProps.limit > 0 ? cmsProps.limit : 16;
   const effectiveSectionGroup =
@@ -175,8 +178,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
 
     const scopedGroup = effectiveSectionGroup
       ? (liveCatalog && liveCatalog.length > 0
-          ? liveCatalog.filter((p) => (p.sectionGroup || (p as unknown as { section_group?: string }).section_group) === effectiveSectionGroup)
-          : liveInitialProducts)
+        ? liveCatalog.filter((p) => (p.sectionGroup || (p as unknown as { section_group?: string }).section_group) === effectiveSectionGroup)
+        : liveInitialProducts)
       : null;
 
     const source =

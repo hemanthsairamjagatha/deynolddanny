@@ -427,7 +427,11 @@ export const StyleLayering: React.FC = () => {
   }, [cmsConfig]);
 
   const sectionTitle = cmsConfig?.title?.trim() || 'STYLE LAYERING';
-  const sectionCtaLabel = cmsConfig?.ctaLabel?.trim() || 'Shop All Looks';
+  const rawCta = cmsConfig?.ctaLabel?.trim();
+  const sectionCtaLabel =
+    !rawCta || rawCta.toLowerCase().includes('looks') || rawCta.toLowerCase().includes('layering')
+      ? 'SHOP ALL'
+      : rawCta;
   const sectionCtaUrl = cmsConfig?.ctaUrl?.trim() || '/categories';
 
   const LOOKS_COUNT = looks.length;
