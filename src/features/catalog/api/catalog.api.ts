@@ -7,6 +7,7 @@
 import { apiFetch } from '../../../lib/api/client';
 import type { ProductCardData, CategoryCardData } from '../types/product.types';
 import { allProducts, getProductBySlug as getLocalProductBySlug } from '../data/products';
+import { getCuratedCategoryProducts, enrichCategoryProducts } from '../data/category-catalog';
 import { mainCategories as localCategories } from '../../home/data/home-content';
 
 export interface CatalogListResponse {
@@ -109,12 +110,17 @@ export async function fetchProducts(params: {
 
   // When backend responds authoritatively in the browser, honor live D1 catalog (including archives & newly created items)
   if (res.success && Array.isArray(res.data?.items)) {
-    return res.data.items.map(normalizeProduct);
+    const normalized = res.data.items.map(normalizeProduct);
+    if (params.category) {
+      return enrichCategoryProducts(params.category, normalized);
+    }
+    return normalized;
   }
 
   // Graceful fallback to static seed catalog during offline build or network failure
   if (params.category) {
-    return allProducts.filter((p) => p.category?.toLowerCase() === params.category?.toLowerCase());
+    const matched = allProducts.filter((p) => p.category?.toLowerCase() === params.category?.toLowerCase());
+    return enrichCategoryProducts(params.category, matched);
   }
   return allProducts;
 }
@@ -129,12 +135,21 @@ export async function fetchProductBySlug(slug: string): Promise<ProductCardData 
     return normalizeProduct(res.data);
   }
 
-  // Fallback to local product definition only if backend is unreachable (status 0/5xx)
-  if (res.error?.status === 404) {
-    return null;
-  }
   const local = getLocalProductBySlug(slug);
-  return local ? normalizeProduct(local) : null;
+  if (local) {
+    return normalizeProduct(local);
+  }
+
+  // Check curated category catalogs for matching garment
+  for (const cat of ['knitwear', 'shirts', 'trousers', 'overcoats', 'tailoring', 'footwear', 'accessories']) {
+    const list = getCuratedCategoryProducts(cat);
+    const found = list.find((p) => p.slug === slug || p.id === slug);
+    if (found) {
+      return normalizeProduct(found);
+    }
+  }
+
+  return null;
 }
 
 /**

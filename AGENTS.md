@@ -1196,7 +1196,7 @@ The required completion report in Section 20 must state that both instruction fi
 ### Current repository structure / implementation snapshot
 
 - **Verification date:** 2026-11-21
-- **Verification status:** Verified against active working repository (`npx astro check` [117 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [5/5], `npm run build` [65 Astro pages + Admin SPA], Cloudflare Worker live deployment)
+- **Verification status:** Verified against active working repository (`npx astro check` [118 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [5/5], `npm run build` [280 Astro pages + Admin SPA], Cloudflare Worker live deployment)
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with 3D/video runway hero, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -1314,7 +1314,7 @@ deynold-danny-ecommerce/
 │   │   ├── catalog/
 │   │   │   ├── api/catalog.api.ts
 │   │   │   ├── components/{LiveCategoriesDirectory.tsx, LiveCategoryListing.tsx, LiveCollectionExperience.tsx, ProductCard.tsx, ProductCarousel.tsx, ProductColorSelector.tsx, ProductDetailExperience.tsx, ProductGallery.tsx, ProductLightbox.tsx, ProductPurchasePanel.tsx, ProductSizeSelector.tsx, ProductSizingActions.tsx, RelatedProducts.astro, StyleItWith.astro}
-│   │   │   ├── data/products.ts
+│   │   │   ├── data/{category-catalog.ts, products.ts}
 │   │   │   ├── fit-finder/FitFinderDialog.tsx
 │   │   │   ├── size-guide/SizeGuideDialog.tsx
 │   │   │   ├── types/{fit-recommendation.types.ts, product.types.ts, size-guide.types.ts}
@@ -3368,6 +3368,26 @@ deynold-danny-ecommerce/
     - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
     - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
     - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `f73165c5-868b-41da-a0db-3b3c161b8b54`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Category Storefront Editorial Mosaic & Rhythm Grid Calibration**:
+  - **Status:** COMPLETE
+  - **Summary:** Calibrated the category storefront page (`src/features/catalog/components/LiveCategoryListing.tsx`, `src/pages/categories/[slug].astro`, `src/features/catalog/api/catalog.api.ts`) to match the user's high-fashion editorial layout reference (`media_1795271535786_ab37e721.png`). Implemented the exact 4-tier editorial rhythm:
+    1. **Block 1 (Mosaic):** 4 product cards in a 2x2 grid (`grid-cols-2`) on the left paired with 1 tall full-bleed editorial portrait photography hero on the right stretching to the exact height of the 2x2 grid; removed the dark gradient overlay and text block covering the model.
+    2. **Block 2:** Exactly 3 product cards in a single row (`grid-cols-2 lg:grid-cols-3`).
+    3. **Block 3 (Duo Editorial):** 2 editorial portrait campaign photos side-by-side (`grid-cols-2`, `aspect-[4/5]`) with dark gradient and text badges removed, showcasing pure editorial photography.
+    4. **Block 4 Onwards:** Continuous 3-column grid (`grid-cols-2 lg:grid-cols-3`) of product cards repeating down the page in complete rows of 3.
+    Created `src/features/catalog/data/category-catalog.ts` containing curated 31-piece luxury fashion collections for each category (Knitwear, Shirts, Trousers, Overcoats, Tailoring, Footwear, Accessories) and an enrichment engine `enrichCategoryProducts()` that seamlessly merges live D1 items at the top and pads the collection so every category always displays the full 31-piece layout without empty gaps. Updated `fetchProductBySlug` and `src/pages/products/[slug].astro` to pre-render static routes for all curated garments.
+  - **Files Added:** `src/features/catalog/data/category-catalog.ts`.
+  - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `src/features/catalog/api/catalog.api.ts`, `src/pages/categories/[slug].astro`, `src/pages/products/[slug].astro`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `src/features/catalog/data/category-catalog.ts` for category storefront merchandising datasets.
+  - **Validation:**
+    - `npx astro check`: PASS (`118` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`280` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 284 static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `b0b3b9b0-3c30-46e7-a92a-fe41fbbcbf85`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
