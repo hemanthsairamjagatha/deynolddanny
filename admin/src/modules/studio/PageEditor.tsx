@@ -763,7 +763,19 @@ function ProductCarouselEditor({
       </div>
 
       {/* Display Toggles */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-ink-200 bg-ink-50/40 cursor-pointer">
+          <div>
+            <span className="text-xs font-semibold text-ink-900 block">Category Filter Tabs</span>
+            <span className="text-[11px] text-ink-500">Show subhead category tabs</span>
+          </div>
+          <input
+            type="checkbox"
+            checked={config.showCategories === true}
+            onChange={(e) => set('showCategories', e.target.checked)}
+            className="h-4 w-4 accent-ink-900"
+          />
+        </label>
         <label className="flex items-center justify-between gap-2 p-3 rounded-xl border border-ink-200 bg-ink-50/40 cursor-pointer">
           <div>
             <span className="text-xs font-semibold text-ink-900 block">Show &quot;MODEL VIEW&quot; Toggle</span>

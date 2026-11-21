@@ -1273,7 +1273,8 @@ deynold-danny-ecommerce/
 │   │   ├── 0014_style_layering_and_category_polish.sql
 │   │   ├── 0015_rename_best_sellers_title.sql
 │   │   ├── 0016_best_sellers_shop_all_cta.sql
-│   │   └── 0017_all_sections_shop_all_cta.sql
+│   │   ├── 0017_all_sections_shop_all_cta.sql
+│   │   └── 0018_remove_carousel_category_tabs.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -3338,6 +3339,21 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
     - D1 Migration: PASS (Executed `0017_all_sections_shop_all_cta.sql` on remote `deynold-danny-db`, 2 rows updated).
     - `npm --prefix backend run deploy`: PASS (Uploaded 100 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `beb73a01-1963-49ba-bd10-ba15eb9c8b30`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Removal of Carousel Category Filter Tabs**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the subhead category filter tabs (`ALL`, `TAILORING`, `SHIRTS`, `TROUSERS`, `KNITWEAR`, `OUTERWEAR`, `FOOTWEAR`, `ACCESSORIES`) from the Best Sellers and New Arrival carousels per user request (`media_1795269027022_45608d53.png`). In `src/features/catalog/components/ProductCarousel.tsx`, added `showCategories?: boolean` (defaulting to `false`) and updated `effectiveCategories` to only render tabs when explicitly enabled. In `src/pages/index.astro`, removed `BEST_SELLER_CATEGORIES` and omitted category props from both carousels. Created and executed D1 migration `backend/migrations/0018_remove_carousel_category_tabs.sql` setting `"categories": []` and `"showCategories": false` in `cms_sections` for `mastery` and `new-collection`. In `admin/src/modules/studio/PageEditor.tsx`, added a toggle for "Category Filter Tabs" under display toggles.
+  - **Files Modified:** `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `backend/migrations/0018_remove_carousel_category_tabs.sql`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0018_remove_carousel_category_tabs.sql`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - D1 Migration: PASS (Executed `0018_remove_carousel_category_tabs.sql` on remote `deynold-danny-db`, 2 rows updated).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 36 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `9d94ff04-157d-4606-ba92-ce4a8f2d4fc6`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

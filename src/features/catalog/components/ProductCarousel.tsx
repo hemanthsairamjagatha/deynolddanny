@@ -26,6 +26,7 @@ interface ProductCarouselProps {
   products: ProductCardData[];
   allCatalogProducts?: ProductCardData[];
   categories?: CarouselCategory[];
+  showCategories?: boolean;
   defaultCategory?: string;
   sectionClass?: string;
   sectionGroup?: 'mastery' | 'style_space' | 'news';
@@ -39,6 +40,7 @@ interface CarouselCmsProps {
   ctaUrl?: string;
   sectionGroup?: string;
   limit?: number;
+  showCategories?: boolean;
   showModelView?: boolean;
   defaultModelView?: boolean;
   showColorFilter?: boolean;
@@ -56,6 +58,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   products,
   allCatalogProducts,
   categories,
+  showCategories = false,
   defaultCategory = 'all',
   sectionClass = 'mastery-section',
   sectionGroup,
@@ -124,6 +127,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
       : sectionGroup) || sectionGroup;
 
   const effectiveCategories = useMemo<CarouselCategory[] | undefined>(() => {
+    const isEnabled = typeof cmsProps?.showCategories === 'boolean' ? cmsProps.showCategories : showCategories;
+    if (!isEnabled) return undefined;
     if (Array.isArray(cmsProps?.categories) && cmsProps!.categories.length > 0) {
       return cmsProps!.categories.filter((c) => c && c.label && c.value);
     }
@@ -141,7 +146,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
       }
     }
     return categories;
-  }, [cmsProps, categories]);
+  }, [cmsProps, categories, showCategories]);
 
   // Use live D1 catalog authoritatively so newly created, edited, and archived products reflect immediately
   const liveInitialProducts = useMemo(() => {
