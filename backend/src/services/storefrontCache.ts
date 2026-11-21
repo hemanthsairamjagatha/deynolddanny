@@ -47,6 +47,14 @@ export interface CompiledStorefrontBundle {
   contactPage: Record<string, unknown>;
   legalPages: Record<string, Record<string, unknown>>;
   sizeGuides: Array<Record<string, unknown>>;
+  coupons?: Array<{
+    code: string;
+    discountType: string;
+    discountValue: number;
+    minOrderPaise: number;
+    maxDiscountPaise: number | null;
+    expiresAt: string | null;
+  }>;
   redirects: Array<{ sourcePath: string; targetPath: string; statusCode: number }>;
   robotsDisallowPaths: string[];
 }
@@ -68,6 +76,7 @@ export async function compilePublishedStorefrontBundle(
     sectionRows,
     guideRows,
     redirectRows,
+    couponRows,
   ] = await Promise.all([
     db.prepare(`SELECT published_json, published_version FROM brand_settings WHERE id = 'default'`).first<{
       published_json: string;
@@ -153,6 +162,24 @@ export async function compilePublishedStorefrontBundle(
     db
       .prepare(`SELECT source_path, target_path, status_code FROM cms_redirects WHERE is_active = 1`)
       .all<{ source_path: string; target_path: string; status_code: number }>(),
+    db
+      .prepare(
+        `SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at
+         FROM coupons
+         WHERE is_active = 1
+           AND (expires_at IS NULL OR expires_at > ?1)
+           AND (usage_limit IS NULL OR used_count < usage_limit)
+         ORDER BY created_at DESC`,
+      )
+      .bind(nowIso())
+      .all<{
+        code: string;
+        discount_type: 'percentage' | 'fixed_amount';
+        discount_value: number;
+        min_order_paise: number;
+        max_discount_paise: number | null;
+        expires_at: string | null;
+      }>(),
   ]);
 
   const brand: Record<string, unknown> = {
@@ -173,14 +200,27 @@ export async function compilePublishedStorefrontBundle(
       storeSettings.standardShippingPaise ?? basePolicy.standardShippingPaise,
     ),
     returnWindowDays: Number(storeSettings.returnWindowDays ?? basePolicy.returnWindowDays),
-    taxInclusive: basePolicy.taxInclusive,
+    taxInclusive:
+      storeSettings.taxInclusive !== undefined
+        ? Boolean(storeSettings.taxInclusive)
+        : basePolicy.taxInclusive,
+    gstPercent: Number(storeSettings.gstPercent ?? 12),
+    enabledMarkets: Array.isArray(storeSettings.enabledMarkets)
+      ? (storeSettings.enabledMarkets as string[])
+      : undefined,
+    fxMode: storeSettings.fxMode === 'manual' ? 'manual' : 'auto',
+    fxSpreadPercent: Number(storeSettings.fxSpreadPercent ?? 0),
     pdpShowExclusiveBanner: Boolean(storeSettings.pdpShowExclusiveBanner ?? true),
     pdpExclusiveBannerText: String(storeSettings.pdpExclusiveBannerText ?? ''),
     pdpShippingSummary: String(storeSettings.pdpShippingSummary ?? ''),
     cartGiftNoteEnabled: Boolean(storeSettings.cartGiftNoteEnabled ?? true),
     cartTaxNote: String(storeSettings.cartTaxNote ?? ''),
-    codEnabled: Boolean(storeSettings.codEnabled ?? false),
-    codMaxPaise: Number(storeSettings.codMaxPaise ?? 5000000),
+    codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled ?? false),
+    codMaxPaise: Number(storeSettings.codMaxOrderPaise ?? storeSettings.codMaxPaise ?? 2500000),
+    codFeePaise: Number(storeSettings.codFeePaise ?? 0),
+    enableRazorpay: storeSettings.enableRazorpay !== false,
+    enableCashfree: storeSettings.enableCashfree !== false,
+    primaryGateway: storeSettings.primaryGateway === 'cashfree' ? 'cashfree' : 'razorpay',
     allowReviewsWithoutPurchase: Boolean(storeSettings.allowReviewsWithoutPurchase ?? true),
     enableFitFinder:
       storeSettings.enableFitFinder !== undefined ? Boolean(storeSettings.enableFitFinder) : true,
@@ -278,6 +318,15 @@ export async function compilePublishedStorefrontBundle(
     statusCode: r.status_code,
   }));
 
+  const coupons = (couponRows?.results ?? []).map((cp) => ({
+    code: cp.code,
+    discountType: cp.discount_type,
+    discountValue: cp.discount_value,
+    minOrderPaise: cp.min_order_paise,
+    maxDiscountPaise: cp.max_discount_paise,
+    expiresAt: cp.expires_at,
+  }));
+
   const robotsDisallowPaths = Array.isArray(storeSettings.robotsDisallowPaths)
     ? storeSettings.robotsDisallowPaths.map(String)
     : ['/cart', '/checkout', '/account', '/wishlist', '/search', '/admin', '/api'];
@@ -296,6 +345,7 @@ export async function compilePublishedStorefrontBundle(
     contactPage,
     legalPages,
     sizeGuides,
+    coupons,
     redirects,
     robotsDisallowPaths,
   };
@@ -327,6 +377,7 @@ export async function invalidateStorefrontCache(env: Env): Promise<void> {
   try {
     await Promise.all([
       env.CATALOG_KV.delete(STOREFRONT_CACHE_KEY),
+      env.CATALOG_KV.delete('fx:inr:live:v1'),
       env.CATALOG_KV.put('catalog:version', `v_${Date.now()}`),
     ]);
   } catch {

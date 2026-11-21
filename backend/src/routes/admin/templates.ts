@@ -5,7 +5,7 @@ import type { Env } from '../../types/bindings.js';
 import { auditAdminAction, requirePermission } from '../../middleware/adminAuth.js';
 import { nowIso } from '../../db/client.js';
 import { interpolateTemplate, sendConfiguredEmail } from '../../services/resend.js';
-import { safeJsonParse } from '../../services/storefrontCache.js';
+import { safeJsonParse, invalidateStorefrontCache } from '../../services/storefrontCache.js';
 
 const adminTemplates = new Hono<{ Bindings: Env }>();
 
@@ -114,6 +114,7 @@ adminTemplates.patch(
       .run();
 
     await auditAdminAction(c, 'UPDATE_EMAIL_TEMPLATE', 'email_template', key);
+    await invalidateStorefrontCache(c.env);
 
     return c.json({ success: true, data: { updated: true } });
   },

@@ -9,6 +9,46 @@ import { nowIso } from '../db/client.js';
 
 const coupons = new Hono<{ Bindings: Env }>();
 
+// ─── GET /api/coupons/active (Public active offers for storefront & cart drawer) ──
+coupons.get('/active', async (c) => {
+  const rows = await c.env.DB
+    .prepare(
+      `SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at
+       FROM coupons
+       WHERE is_active = 1
+         AND (expires_at IS NULL OR expires_at > ?1)
+         AND (usage_limit IS NULL OR used_count < usage_limit)
+       ORDER BY created_at DESC
+       LIMIT 10`,
+    )
+    .bind(nowIso())
+    .all<{
+      code: string;
+      discount_type: 'percentage' | 'fixed_amount';
+      discount_value: number;
+      min_order_paise: number;
+      max_discount_paise: number | null;
+      expires_at: string | null;
+    }>();
+
+  const items = (rows.results ?? []).map((cp) => ({
+    code: cp.code,
+    discountType: cp.discount_type,
+    discountValue: cp.discount_value,
+    minOrderPaise: cp.min_order_paise,
+    minOrderFormatted: formatPaiseToDisplay(cp.min_order_paise),
+    maxDiscountPaise: cp.max_discount_paise,
+    benefit:
+      cp.discount_type === 'percentage'
+        ? `${cp.discount_value}% off`
+        : formatPaiseToDisplay(cp.discount_value) + ' off',
+  }));
+
+  return c.json({ success: true, data: { items } }, 200, {
+    'Cache-Control': 'public, max-age=60, must-revalidate',
+  });
+});
+
 const validateCouponSchema = z.object({
   code: z.string().min(1).max(50),
   cartSubtotalPaise: z.number().int().min(1),

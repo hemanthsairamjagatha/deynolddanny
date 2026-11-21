@@ -27,7 +27,7 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      const urlOrder = params.get('order') || params.get('orderNumber') || params.get('id');
+      const urlOrder = params.get('order') || params.get('orderNumber') || params.get('orderId') || params.get('id');
       const urlContact = params.get('contact') || params.get('email') || params.get('phone');
       const storedLast = localStorage.getItem('dd_last_order');
       const storedContact =

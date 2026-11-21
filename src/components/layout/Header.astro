@@ -3,7 +3,11 @@ import CartTrigger from '../../features/cart/components/CartTrigger';
 import SearchTrigger from '../../features/search/components/SearchTrigger';
 import SearchDialog from '../../features/search/components/SearchDialog';
 import { AccountTrigger } from './AccountTrigger';
+import { AdminStorefrontBar } from './AdminStorefrontBar';
 ---
+
+<!-- Commerce OS Executive Control & Live Modification Bar -->
+<AdminStorefrontBar client:load />
 
 <header class="site-header" id="header">
   <!-- Pure CSS Drawer Trigger Checkbox -->
@@ -32,10 +36,11 @@ import { AccountTrigger } from './AccountTrigger';
       </div>
 
       <!-- Center: DEYNOLD DANNY Official Anchor Monogram Logo -->
-      <div class="header-center">
+      <div class="header-center flex flex-col items-center">
         <a href="/" class="brand-logo" aria-label="DEYNOLD DANNY Home">
           <img src="/logo.png" alt="DEYNOLD DANNY" width="100" height="88" class="brand-logo-img" />
         </a>
+        <span data-brand-origin-badge class="header-origin-badge text-[9px] uppercase tracking-[0.22em] text-neutral-400 -mt-1 hidden sm:inline-block">MADE IN INDIA</span>
       </div>
 
       <!-- Right: 4 Utility Icons (Search, Account, Wishlist/Heart, Bag) -->

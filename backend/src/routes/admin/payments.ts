@@ -10,6 +10,7 @@ import { finalizePaidOrder, appendOrderAuditLog } from '../../services/orderLife
 import { formatPaiseToDisplay } from '../../services/money.js';
 import { generateId } from '../../services/crypto.js';
 import { nowIso } from '../../db/client.js';
+import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 
 const adminPayments = new Hono<{ Bindings: Env }>();
 
@@ -470,6 +471,7 @@ adminPayments.post(
       reason: body.reason,
       ...result,
     });
+    await invalidateStorefrontCache(c.env);
 
     return c.json({ success: true, data: { orderId: order.id, ...result } });
   },
@@ -577,6 +579,7 @@ adminPayments.post(
       deltaPaise,
       reason: body.reason,
     });
+    await invalidateStorefrontCache(c.env);
 
     return c.json({
       success: true,
@@ -678,6 +681,7 @@ adminPayments.post(
       to: body.paymentStatus,
       reason: body.reason,
     });
+    await invalidateStorefrontCache(c.env);
 
     return c.json({ success: true, data: { orderId: order.id, paymentStatus: body.paymentStatus } });
   },

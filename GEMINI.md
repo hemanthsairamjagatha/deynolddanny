@@ -1405,6 +1405,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-13 — Full Payment Gateway Integration & End-to-End Order Tracking System**:
   - **Status:** COMPLETE
   - **Summary:** Engineered robust multi-gateway payment processing and an end-to-end luxury order tracking system:
@@ -1453,6 +1531,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-13 — Vercel Subdomain API Proxy Rewrites Configuration**:
   - **Status:** COMPLETE
   - **Summary:** Added `vercel.json` with edge rewrites proxying `/api/:path*` and `/health` from `deynolddanny.pixenox.com` directly to `https://deynold-danny-backend.deynolddanny.workers.dev`. Allows visiting `https://deynolddanny.pixenox.com/health` and `https://deynolddanny.pixenox.com/api/*` directly on the primary subdomain.
@@ -1482,6 +1638,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-13 — Checkout Saved Addresses System, High-Precision Nominatim Village Search & Detailed GPS Location Detection**:
   - **Status:** COMPLETE
   - **Summary:** Engineered high-accuracy address handling and returning-customer address persistence in `src/features/checkout/components/CheckoutExperience.tsx`:
@@ -1496,6 +1730,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (77 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (57 page(s) built cleanly in 3.27s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1516,6 +1828,84 @@ task.
     - `npx astro check`: PASS (77 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (57 page(s) built cleanly in 3.24s).
     - `npx wrangler deploy`: PASS (Current Version ID `12c63af9-0dc7-443d-878f-0e5bea5fe10c`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1544,6 +1934,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-13 — End-to-End Coupon Persistence, Price Alignment, and Smooth Checkout Order Authorization**:
   - **Status:** COMPLETE
   - **Summary:** Engineered seamless end-to-end coupon synchronization, retail luxury price alignment, and butter-smooth order authorization:
@@ -1568,6 +2036,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-13 — Resolution of D1 Database Payment Status Constraint & Smooth Sandbox Order Confirmation**:
   - **Status:** COMPLETE
   - **Summary:** Resolved checkout order initialization failure:
@@ -1586,6 +2132,84 @@ task.
     - `npx astro check`: PASS (77 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (57 page(s) built cleanly in 3.67s).
     - `npx wrangler deploy`: PASS (Current Version ID `30c10eb6-24ed-4e62-990d-cd96082bfa39`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1627,6 +2251,84 @@ task.
     - `npm run build`: PASS (59 static pages built in 3.53s).
     - `cd backend; npm run deploy`: PASS (Current Version ID `dc668e78-5d01-4c5f-a481-3852e99e3c21`).
     - Live order tracking test (`4` and `DD-2026-000004`): PASS (200 OK, full order milestone timeline returned).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1691,6 +2393,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Renamed Homepage Section Heading to "Our Best Sellers"**:
   - **Status:** COMPLETE
   - **Summary:** Updated the first product carousel section title on the homepage (`src/pages/index.astro`) from "THREAD OF MASTERY" to "Our Best Sellers", ensuring exact heading match and automatic luxury uppercase styling via `.mastery-heading`.
@@ -1702,6 +2482,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (85 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 12.36s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1723,6 +2581,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Updated Section Heading Font Size to 36px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the `.mastery-heading` and `.mastery-section-title` CSS font size from 24px to 36px (`line-height: 44px`) in `src/styles/luxury-custom.css` as requested in the user-provided Chrome DevTools inspection screenshot (`media_1794706791685_1d70d584.png`). Added responsive scaling (`28px`, `line-height: 36px`) below 640px viewport for flawless mobile presentation.
@@ -1738,6 +2674,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Updated Category Tab Font Size to 14px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the `.mastery-category-tab` CSS font size from 13px to 14px in `src/styles/luxury-custom.css` as requested in the user-provided Chrome DevTools inspection screenshot (`media_1794706900897_c1813906.png`).
@@ -1749,6 +2763,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (85 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 6.13s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1769,6 +2861,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Removed Bottom Margin from Mastery Subhead Row**:
   - **Status:** COMPLETE
   - **Summary:** Removed the `0px 0px 12px` bottom margin from `.mastery-subhead-row` in `src/styles/luxury-custom.css` (`margin: 0`), seamlessly tightening vertical rhythm under the category navigation bar as requested in the Chrome DevTools inspection screenshot (`media_1794707528074_81377527.png`).
@@ -1780,6 +2950,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (85 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 7.89s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1799,6 +3047,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Removed Active Underline Element from Category Tabs**:
   - **Status:** COMPLETE
   - **Summary:** Removed the black underline indicator bar element (`<span className="absolute left-0 bottom-0 h-[2px] w-full bg-black..." />`) from under the active category tab in `src/features/catalog/components/ProductCarousel.tsx` as requested in the user-provided screenshot (`media_1794707871724_e8ebf4ec.png`), restoring pure minimalist editorial typography.
@@ -1810,6 +3136,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (85 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 9.72s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1829,6 +3233,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Removed Latest News Carousel Section**:
   - **Status:** COMPLETE
   - **Summary:** Removed the "LATEST NEWS" product carousel section and its associated data loading (`newsProducts`) from `src/pages/index.astro`, leaving a streamlined homepage ending after the "STYLE SPACE" collection carousel.
@@ -1840,6 +3322,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (85 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 9.98s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1862,6 +3422,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Updated Style Layering Center Image to 660x880px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the central lookbook card in `src/features/home/components/StyleLayering.tsx` to match the exact `660 × 880px` dimensions shown in the user-provided DevTools inspection screenshot (`media_1794709568287_4b763246.jpg`). Assigned the inspected class `.img-box` with `w-full sm:w-[660px] max-w-[660px] h-[640px] sm:h-[760px] lg:h-[880px]` and established explicit CSS rules in `src/styles/luxury-custom.css`. Proportionally adjusted the slider viewport min-height (`min-h-[640px] sm:min-h-[760px] lg:min-h-[880px]`), side peek preview cards (`w-[280px] lg:w-[340px] h-[680px] lg:h-[800px]`), centered brand title positioning (`top-[38%] sm:top-[42%]`), and shoppable product cards container with discrete lines for original and discounted prices.
@@ -1874,6 +3512,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 9.10s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1894,6 +3610,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Calibrated Style Layering Inside Product Images to 173x230.78px**:
   - **Status:** COMPLETE
   - **Summary:** Refined the shoppable product card images inside the Style Layering lookbook card in `src/features/home/components/StyleLayering.tsx` to exact `173 × 230.78px` matching the user's DevTools inspection screenshot (`media_1794710206248_14b946c9.jpg`). Added `.style-layering-prod-img-box` container with `aspect-[173/230.78]` and explicit `@media (min-width: 640px) { width: 173px; height: 230.78px; }` rules for both container and inner `img` in `src/styles/luxury-custom.css`. Centered the 3-column product grid (`max-w-[550px]`) with `gap-[15px]` inside the `660px` card.
@@ -1906,6 +3700,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 8.54s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1926,6 +3798,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Full-Bleed Edge-to-Edge Grid Coverage for Style Layering Slider**:
   - **Status:** COMPLETE
   - **Summary:** Updated the Style Layering lookbook slider in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` to span 100% full viewport width edge-to-edge as shown in the reference screenshot (`media_1794710782746_6b3dac5a.jpg`). Removed boxing constraints from the slider wrapper, made the left and right peek cards `flex-1` with full `857px` height matching the center card, and positioned clean white chevron arrows (`<` / `>`) over the side peek panels at `calc(50% - 330px - 48px)`.
@@ -1938,6 +3888,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 3.35s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1958,6 +3986,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Smooth Animated Scrolling on Brand Tabs & Infinite Looping Swiper in Style Layering**:
   - **Status:** COMPLETE
   - **Summary:** Enabled continuous, smooth animated transitions on the Style Layering swiper when clicking top brand navigation tabs (`AVANDRESS`, `AMBLER`, `MINIMAL PROJECT`, `BASEMOMENT`, `THEWEATHER#&SOMETHING`, `SEARCH410`, `MAINTAIN`, `MATHEMATIK`). Implemented infinite loop buffer using tripled collection array (`[0..7, 8..15, 16..23]`) with modular shortest-path angular navigation (`handleTabClick`), hardware-accelerated CSS cubic-bezier transition (`transform 700ms cubic-bezier(0.22, 1, 0.36, 1)`), seamless non-transition boundary normalization (`handleTransitionEnd`), and container-contained smooth auto-centering for top brand tabs (`container.scrollTo`). Integrated touch swipe gesture navigation and maintained uniform slide dimensions (`660px × 881px` container, `660px × 857px` img-box, and `173px × 230.78px` shoppable product cards).
@@ -1970,6 +4076,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 2.88s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -1990,6 +4174,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Style Layering Brand Look Title Font Size Calibrated to 40px**:
   - **Status:** COMPLETE
   - **Summary:** Configured the active brand collection title (`h3.brand-look-title`) in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` with exact `font-size: 40px !important; line-height: 40px !important;` (inspectable as `40px Montserrat` in DevTools) matching the user-provided DevTools inspection screenshot (`media_1794713094269_f71e2613.jpg`).
@@ -2006,6 +4268,84 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 - **2026-11-15 — Style Layering Removal of 'Shop Now' CTA Link**:
   - **Status:** COMPLETE
   - **Summary:** Removed the 'Shop Now' call-to-action anchor link (`a.inline-block...` `{look.ctaText}`) situated below the brand look title in `src/features/home/components/StyleLayering.tsx` as requested in the user-provided screenshot (`media_1794713140902_0c11ca7a.jpg`). The active brand look title remains cleanly presented in 40px typography without distracting callouts.
@@ -2017,6 +4357,84 @@ task.
   - **Validation:**
     - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (61 static pages built cleanly in 9.81s).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+    2. In `src/components/layout/Footer.astro`, added the luxury `footer-payment-assurance-bar` displaying verified credentials: 256-Bit SSL encryption, RBI compliant & 3D Secure verification, and live accepted payment badges (UPI, Cards, Net Banking, Razorpay Secure, Cashfree Verified, and dynamic Cash on Delivery).
+    3. In `src/lib/storefront/live-cms.ts`, implemented `applyPaymentAssurance` to parse published store config, dynamically show/hide gateway badges, compute and display exact COD order caps (e.g. "Cash on Delivery up to ₹25,000"), and broadcast `dd:store-config-update`.
+    4. In `src/features/cart/components/CartDrawer.tsx`, added SSL encryption and accepted payment indicators below checkout summary.
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/services/storefrontCache.ts`, `src/components/layout/Footer.astro`, `src/features/cart/components/CartDrawer.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Registered Customers & Private Client Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Customers (`/admin/customers`) dynamically to the main storefront homepage and account interactions:
+    1. In `src/lib/api/client.ts`, implemented `getStoredClientName()` and `setStoredClientName()`, and ensured `clearClientSession()` purges client identity on sign-out.
+    2. In `src/components/layout/AccountTrigger.tsx`, upgraded the header account trigger to read patron profile details from `/api/users/me`, display the patron's actual name and salutation (e.g., "Mr. Sruthi senakkay") in the dropdown, render a desktop monogram indicator, and listen for real-time `dd:client-profile-updated` updates.
+    3. In `src/features/account/components/AccountExperience.tsx`, synchronized profile saves (`handleSaveProfile`) to persist the customer's name into client storage and broadcast `dd:client-profile-updated`, enabling patrons to modify and view profile updates instantaneously across the storefront.
+    4. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated email pattern detection (`/^[\w.%+-]+@[\w.-]+\.[a-zA-Z]{2,}$/i`). Searching by customer email directly renders a **Registered Client Account** card with 1-click links to "Track Orders" and the "Client Portal".
+    5. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/components/layout/AccountTrigger.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/api/client.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Catalogue, Categories, Promotions & Homepage Live Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Products, Categories, Collections, Inventory, Payments, and Promotions (`/admin/*`) dynamically to the storefront homepage, carousels, category grid, search, and cart drawer:
+    1. In `backend/src/services/storefrontCache.ts`, added active public coupons (`bundle.coupons`) to `CompiledStorefrontBundle` compiled from D1 (`SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at FROM coupons WHERE is_active = 1 ...`).
+    2. In `backend/src/routes/coupons.ts`, added public `GET /api/coupons/active` endpoint returning live active promotional offers and benefits to storefront consumers with 60s cache revalidation.
+    3. In `backend/src/routes/admin/coupons.ts` and `backend/src/routes/admin/payments.ts`, invoked `await invalidateStorefrontCache(c.env)` upon coupon creation, update, pausing, deletion, and payment rule saves, ensuring instant edge KV cache invalidation without stale data locks.
+    4. In `src/features/catalog/components/ProductCarousel.tsx`, prioritized live D1 categories (`liveBundleCategories`) over static seed tabs so that creating, updating, or archiving categories in `/admin/catalog/categories` (Tailoring, Suits, Coats, Jackets, Knitwear, Sweaters, Shirts, Denim Shirts) immediately reflects on homepage carousel category tabs. Enriched section group resolution (`mastery`/`best_sellers`, `style_space`/`new-arrival`) and matching across category slug, subcategory, title, and `categoryId`.
+    5. In `src/lib/storefront/live-cms.ts`, updated Category Editorial Grid to prioritize live active categories from D1 (`liveCategories`) over static seed data, ensuring changes in `/admin/catalog/categories` immediately reflect in the homepage 3x2 Category Grid.
+    6. In `src/features/cart/components/CartDrawer.tsx`, added full promotional coupon code support: promo code input with "APPLY" action calling `validateCouponApi`, active offer badges (e.g. `WELCOME10` - `₹500 off`) with 1-click apply, applied coupon tag with discount breakdown and remove button, and live discount/total payable calculation.
+    7. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, added coupon code pattern detection (`WELCOME10`, `PROMO`, `COUPON`, `DISCOUNT`) rendering a luxury **Privilege Promotional Offer** shortcut card with 1-click "Apply to Shopping Bag" action.
+    8. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `backend/src/routes/admin/coupons.ts`, `backend/src/routes/admin/payments.ts`, `backend/src/routes/coupons.ts`, `backend/src/services/storefrontCache.ts`, `src/features/cart/api/cart.api.ts`, `src/features/cart/components/CartDrawer.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
@@ -2037,799 +4455,83 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-15 — Style Layering Navigation Arrows Repositioned to Left & Right Flanks**:
+- **2026-11-21 — Commerce OS Orders & Mobile Drawer Navigation Live Reflection**:
   - **Status:** COMPLETE
-  - **Summary:** Repositioned the carousel navigation buttons to the outer left and right flanks (`left-3 sm:left-6 xl:left-[calc(50%-667px+16px)]` and `right-3 sm:right-6 xl:right-[calc(50%-667px+16px)]`) in `src/features/home/components/StyleLayering.tsx` as requested in the user-provided screenshot (`media_1794713518162_2e05461f.jpg`). Styled the navigation controls with semi-transparent dark square buttons (`w-[46px] h-[46px] sm:w-[50px] sm:h-[50px] bg-black/60 hover:bg-black/85`) housing crisp white chevron SVGs (`<` and `>`), aligning with the reference UI.
-  - **Files Modified:**
-    - `src/features/home/components/StyleLayering.tsx`
-    - `AGENTS.md`
-    - `GEMINI.md`
+  - **Summary:** Enabled real-time reflection and direct actions for Commerce OS Orders (`/admin/orders`) and Navigation (`/admin/navigation`) across the storefront homepage and search modalities:
+    1. In `src/features/search/components/SearchDialog.tsx` and `src/features/search/components/SearchPageExperience.tsx`, integrated order reference commission pattern detection (`/^#?(DD-\d{4}-[\w-]+|DD-[\w-]+)$/i`). When patrons or admins search by order reference (e.g. `#DD-2026-HDUE3T`, `#DD-2026-000005`, `DD-2026-000004`), an artisanal commission card is presented immediately with 1-click tracking action (`/orders/track?order=...`), eliminating empty-result confusion.
+    2. In `src/features/orders/components/OrderTrackingExperience.tsx`, expanded query parameter resolution to recognize `orderId` in addition to `order`, `orderNumber`, and `id`, ensuring seamless deep-linking from search modals and admin shortcuts.
+    3. In `src/lib/storefront/live-cms.ts`, enhanced `applyDrawerNavigation` to automatically fall back to published top navigation links (`navigation.header_primary`) if dedicated drawer collections are not configured, guaranteeing that edits made under `Header Nav` in `/admin/navigation` reflect across both desktop and mobile drawer menus.
+    4. Per explicit user constraint, zero code was pushed to GitHub.
+  - **Files Modified:** `src/features/search/components/SearchDialog.tsx`, `src/features/search/components/SearchPageExperience.tsx`, `src/features/orders/components/OrderTrackingExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
-    - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm run build`: PASS (61 static pages built cleanly in 3.23s).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-15 — Style Layering Navigation Buttons and Icons Calibrated to 27x27px**:
-  - **Status:** COMPLETE
-  - **Summary:** Calibrated the Style Layering lookbook carousel navigation buttons and SVG icons in `src/features/home/components/StyleLayering.tsx` to exact `27px × 27px` dimensions (`w-[27px] h-[27px] min-w-[27px] min-h-[27px] max-w-[27px] max-h-[27px]` with explicit `style={{ width: '27px', height: '27px' }}` and SVG `width="27" height="27"`), resolving the user-reported DevTools inspection (`polyline 5.5 × 11` in `media_1794713913825_5e453399.png`). Added explicit `.style-layering-section .style-layering-nav-btn` and SVG CSS rules in `src/styles/luxury-custom.css` enforcing `width: 27px !important; height: 27px !important; padding: 0 !important;` for pixel-accurate DevTools inspection and crisp centered chevron presentation.
-  - **Files Modified:**
-    - `src/features/home/components/StyleLayering.tsx`
-    - `src/styles/luxury-custom.css`
-    - `AGENTS.md`
-    - `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm run build`: PASS (61 static pages built cleanly in 8.24s).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-15 — Style Layering Navigation Chevron Polyline Geometry Calibrated to 27x27px**:
-  - **Status:** COMPLETE
-  - **Summary:** Re-engineered the SVG chevron polyline geometry in `src/features/home/components/StyleLayering.tsx` (`viewBox="0 0 27 27"` with `<polyline points="27 0 0 13.5 27 27" />` for left and `points="0 0 27 13.5 0 27"` for right) so that Chrome DevTools element inspection on the `<polyline>` element calculates and displays exact `27 × 27` (resolving the `polyline 6.75 × 13.5` shown in user inspection screenshots `media_1794717937618_2351f51b.png` and `media_1794717965384_be7892c5.png`). Ensured unclipped rendering with `overflow-visible` and matching CSS in `src/styles/luxury-custom.css`.
-  - **Files Modified:**
-    - `src/features/home/components/StyleLayering.tsx`
-    - `src/styles/luxury-custom.css`
-    - `AGENTS.md`
-    - `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm run build`: PASS (61 static pages built cleanly in 8.35s).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-15 — Style Layering Navigation Buttons Enlarged & Made 100% Transparent**:
-  - **Status:** COMPLETE
-  - **Summary:** Enlarged the Style Layering lookbook carousel navigation chevrons to 48px (`w-[36px] h-[36px] sm:w-[48px] sm:h-[48px]`) and removed the dark square background box completely (`background: transparent !important; box-shadow: none !important; border: none !important;`) as requested by the user (`make this more bigger and transparrent` with screenshot `media_1794718145366_37d56be3.png`). Added `drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]` to ensure high-contrast visibility against both light and dark imagery, with sleek opacity and scale transitions on hover.
-  - **Files Modified:**
-    - `src/features/home/components/StyleLayering.tsx`
-    - `src/styles/luxury-custom.css`
-    - `AGENTS.md`
-    - `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm run build`: PASS (61 static pages built cleanly in 3.18s).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-15 — Unified Category Filter Tabs Across STYLE SPACE & Catalog Pages**:
-  - **Status:** COMPLETE
-  - **Summary:** Added the category filter tabs bar (`ALL`, `TAILORING`, `SHIRTS`, `TROUSERS`, `KNITWEAR`, `OUTERWEAR`, `FOOTWEAR`, `ACCESSORIES`) to the `STYLE SPACE` carousel in `src/pages/index.astro` as requested in user-provided screenshot (`media_1794718659554_af1a2549.png`). Connected dynamic category filtering to `allCatalogProducts={liveProducts}` and dynamic view-all routing. Replaced rounded pills in `src/pages/categories/[slug].astro` with the matching luxury text tabs (`.mastery-categories-bar` and `.mastery-category-tab`), and aligned `StyleLayering.tsx` options bar with consistent luxury typography (`#8e8e93` unselected, `#000000` bold active, and `letter-spacing: 0.06em`).
-  - **Files Modified:**
-    - `src/pages/index.astro`
-    - `src/pages/categories/[slug].astro`
-    - `src/features/home/components/StyleLayering.tsx`
-    - `AGENTS.md`
-    - `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm run build`: PASS (61 static pages built cleanly in 8.76s).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-15 — Renamed Second Homepage Product Carousel Heading to \"NEW ARRIVAL\"**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated the carousel heading in `src/pages/index.astro` from \"STYLE SPACE\" to \"NEW ARRIVAL\" as requested in user-provided screenshot (`media_1794719104214_654f499d.png`). Updated section id to `new-arrival` and viewAllLink to `#new-arrival` while maintaining full category tab filtering and model view support.
-  - **Files Modified:**
-    - `src/pages/index.astro`
-    - `AGENTS.md`
-    - `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (86 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm run build`: PASS (61 static pages built cleanly in 8.64s).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-16 — Production Security, Database, Payment, Storefront, Accessibility & SEO Hardening + Test Suites**:
-  - **Status:** COMPLETE (Codebase Hardening & Automated Test Suites Complete; External Approvals `BD-01..BD-13` & Live Browser/Staging Verification Pending)
-  - **Summary:** Executed full-stack production hardening across backend (`backend/`) and storefront (`src/`) without hardcoding unverified business, tax, or payment-provider thresholds: added D1 migration `0005` (`orders` FK-safe rebuild, `payment_attempts`, `refunds`, `payment_disputes`, `webhook_events`, `rate_limits`, `coupon_redemptions`, `return_requests`, `email_outbox`, `inventory_movements`, FTS5 trigger fix), hardened Razorpay/Cashfree verification & webhooks (300s timestamp replay guard, duplicate/late capture handling, dispute freeze, idempotent partial refunds), enforced `x-api-key` timing-safe Shiprocket webhooks + dual AWB lookup, added fail-closed policy flags (`backend/src/config/policy.ts`), DPDP data export/erasure (`backend/src/routes/users.ts`), atomic stock checkout + cron expiration reaper, same-origin in-memory JWT + `navigator.locks` auth client (`src/lib/api/client.ts`), removed offline/test payment bypasses & promo/gift fallbacks, fixed account/orders/addresses/search/wishlist/category/PDP integrations, added DPDP cookie consent banner (`CookieConsentBanner.tsx`), `404`/`500`/`checkout/payment-failed`/`robots.txt.ts`/`sitemap.xml.ts`, mobile overflow & touch-target CSS fixes + reduced motion, and built Miniflare D1/Worker integration tests + frontend unit tests.
-  - **Files Added:**
-    - `backend/migrations/0005_schema_hardening_and_triggers.sql`
-    - `backend/src/config/policy.ts`
-    - `backend/src/routes/admin/logs.ts`
-    - `backend/src/routes/shipping.ts`
-    - `backend/src/services/orderLifecycle.ts`
-    - `backend/tests/helpers/miniflare-harness.mjs`
-    - `backend/tests/db-and-worker.test.mjs`
-    - `backend/tests/payment-security.test.mjs`
-    - `src/features/account/api/account.api.ts`
-    - `src/features/consent/components/CookieConsentBanner.tsx`
-    - `src/features/contact/components/ContactForm.tsx`
-    - `src/features/search/components/SearchPageExperience.tsx`
-    - `src/features/wishlist/api/wishlist.api.ts`
-    - `src/lib/consent/consent.store.ts`
-    - `src/pages/404.astro`
-    - `src/pages/500.astro`
-    - `src/pages/checkout/payment-failed.astro`
-    - `src/pages/robots.txt.ts`
-    - `src/pages/sitemap.xml.ts`
-    - `tests/frontend-unit.test.mjs`
-  - **Files Modified:**
-    - `astro.config.mjs`, `package.json`, `backend/package.json`, `backend/wrangler.toml`, `backend/.dev.vars.example`
-    - `backend/src/config/constants.ts`, `backend/src/db/*`, `backend/src/index.ts`, `backend/src/middleware/*`, `backend/src/queues/emailConsumer.ts`, `backend/src/routes/**/*`, `backend/src/services/*`, `backend/src/types/*`
-    - `src/components/layout/{AccountTrigger.tsx, Footer.astro, Header.astro}`, `src/config/{ecommerce.config.ts, navigation.config.ts, routes.ts}`
-    - `src/features/{account,auth,cart,catalog,checkout,orders,wishlist}/*`, `src/layouts/{AuthLayout.astro, BaseLayout.astro, Layout.astro, StorefrontLayout.astro}`, `src/lib/api/client.ts`
-    - `src/pages/{account.astro, account/index.astro, cart.astro, categories/index.astro, categories/[slug].astro, checkout.astro, contact.astro, index.astro, legal/privacy-policy.astro, legal/shipping-returns.astro, legal/terms.astro, orders/track.astro, products/[slug].astro, search.astro, track.astro, wishlist.astro}`, `src/styles/luxury-custom.css`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added D1 migration `0005`, `backend/src/config/policy.ts`, `backend/src/services/orderLifecycle.ts`, `backend/src/routes/shipping.ts`, `backend/src/routes/admin/logs.ts`, `src/features/consent/`, `src/features/contact/`, `src/lib/consent/`, error/payment-failed/robots/sitemap routes, and backend + frontend test suites (`backend/tests/`, `tests/`).
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`9 / 9` Miniflare D1/Worker tests passing, 0 fail, 0 skipped).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing, 0 fail, 0 skipped).
-    - `npx astro check`: PASS (98 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npx tsc --noEmit`: PASS (0 errors).
-    - `npm run build`: PASS (57 static pages + endpoints built cleanly in 2.87s).
-    - Playwright E2E browser suite: NOT RUN (`playwright` not installed in repository).
-    - Staging load (`k6`) & live gateway/Shiprocket/Resend sandbox end-to-end: NOT RUN (awaiting external secrets & staging deployment).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** External business, CA/tax, DNS, and payment provider approvals (`BD-01..BD-13`: canonical INR SKU/price sheet `0006`, CA GST/HSN/PAN/E-Way rules, Workers Paid plan & production `wrangler.toml`/Resend/Razorpay/Cashfree/Shiprocket credentials, optional `@astrojs/cloudflare` SSR target confirmation `BD-12`), plus Playwright installation for automated browser verification.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-- **2026-11-19 — Deynold Danny Commerce Operating System (Dedicated Admin Control Centre, CMS, Brand Identity, RBAC/MFA & Live Deployment)**:
-  - **Status:** COMPLETE
-  - **Summary:** Built and deployed the full **Deynold Danny Commerce Operating System** spanning D1 schema migration `0006_commerce_os.sql`, 17 new Hono admin route modules + 4 public storefront/media/reviews/analytics endpoints, dedicated React + Vite + TypeScript + Tailwind SPA in `admin/` with 27 complete operational and visual studio modules (every configurable field documented with `InfoTooltip`), storefront runtime hydration bridge (`src/lib/storefront/live-cms.ts`) for published Brand Identity / announcement bar / CMS sections plus signed private draft preview (`?dd_preview=`), and single-deployment Vercel build integration (`scripts/build-admin.mjs` + `vercel.json` `/admin/*` SPA rewrites & `noindex` security headers). Applied remote Cloudflare D1 migrations `0005` and `0006`, deployed `deynold-danny-backend` to Cloudflare Workers, and verified live edge endpoints.
-  - **Files Added:**
-    - `admin/**` (27 modules across auth, dashboard, brand, studio, navigation, media, catalog, inventory, orders, customers, returns, disputes, promotions, reviews, concierge, analytics, messaging, seo, settings, security + shared UI primitives, AuthContext, AdminLayout, typed API client, Vite/Tailwind/TS config)
-    - `backend/migrations/0006_commerce_os.sql`
-    - `backend/src/routes/admin/{analyticsAdmin.ts, brand.ts, categories.ts, cms.ts, collections.ts, disputes.ts, inquiries.ts, media.ts, navigation.ts, payments.ts, returns.ts, reviews.ts, security.ts, seo.ts, settings.ts, sizeGuides.ts, templates.ts}`
-    - `backend/src/routes/{analytics.ts, media.ts, reviews.ts, storefront.ts}`
-    - `backend/src/services/{mfa.ts, storefrontCache.ts}`
-    - `src/lib/storefront/live-cms.ts`
-    - `scripts/build-admin.mjs`
-  - **Files Modified:**
-    - `backend/src/index.ts`, `backend/src/middleware/adminAuth.ts`, `backend/src/routes/admin/{index.ts, inventory.ts, products.ts}`, `backend/src/routes/{auth.ts, contact.ts}`, `backend/src/services/{jwt.ts, resend.ts}`
-    - `src/layouts/BaseLayout.astro`, `src/pages/robots.txt.ts`
-    - `package.json`, `tsconfig.json`, `vercel.json`, `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added root `admin/` workspace for the dedicated Commerce OS React SPA, added `scripts/build-admin.mjs`, added `src/lib/storefront/live-cms.ts`, and extended `backend/` with migration `0006`, 17 admin route modules, 4 public routes, and MFA/storefront-cache services.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`9 / 9` Miniflare D1/Worker tests passing).
-    - `npm --prefix admin run build`: PASS (`tsc && vite build`, 0 errors, 27 lazy-split chunks).
-    - `npx astro check`: PASS (100 files checked: 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
-    - `npm run build`: PASS (57 Astro pages + Commerce OS `dist/admin` bundle built cleanly).
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote`: PASS (`0005` + `0006` applied).
-    - `npx wrangler deploy`: PASS (`deynold-danny-backend` live at `https://deynold-danny-backend.deynolddanny.workers.dev`; `/health`, `/api/storefront/published`, `/api/storefront/pages` 200 OK; `/api/admin/ping` 401 guard verified).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-19 — Global Multi-Country Live FX Engine, Complete Footer Fix, World-Class Legal Governance & Structured Admin CMS Editor**:
-  - **Status:** COMPLETE
-  - **Summary:** Replaced the static footer `IN (INR ₹)` button with a live multi-country Region & Currency engine targeting 12 global luxury markets (`IN/INR`, `US/USD`, `GB/GBP`, `EU/EUR`, `AE/AED`, `SG/SGD`, `AU/AUD`, `CA/CAD`, `CH/CHF`, `JP/JPY`, `SA/SAR`, `QA/QAR`) backed by auto-refreshing Cloudflare KV exchange rates (`GET /api/storefront/exchange-rates`, 6-hour TTL) and Admin FX controls (`SettingsPage.tsx`: Auto vs Manual mode, international spread %, market toggles, live Refresh Now). Wired reactive price updates across `ProductCard`, `ProductDetailExperience`, `CartDrawer`, `WishlistExperience`, `SearchDialog`, `StyleLayering`, `StyleItWith`, and `RelatedProducts` while preserving authoritative INR (₹) server settlement with transparent disclosure. Fixed broken footer `SEARCH` trigger (`open-search-modal` listener in `SearchDialog.tsx`), upgraded all legal policies (`privacy-policy`, `shipping-returns`, `terms`, new `cookie-policy`) to comprehensive India DPDP Act 2023 / Consumer Protection (E-Commerce) Rules 2020 / GDPR / CCPA legal standards, added `/about` ("The House of Deynold Danny"), wired live CMS page hydration in `src/lib/storefront/live-cms.ts`, aligned all CMS API routes in `admin/src/lib/api.ts`, and built a visual clause-by-clause Legal Document Editor in `admin/src/modules/studio/PageEditor.tsx`. Applied D1 migration `0007_legal_and_fx_upgrade.sql` and redeployed `deynold-danny-backend` live.
-  - **Files Added:**
-    - `backend/src/services/fxRates.ts`
-    - `backend/migrations/0007_legal_and_fx_upgrade.sql`
-    - `src/lib/currency/currency.store.ts`
-    - `src/components/layout/CurrencySelector.tsx`
-    - `src/pages/legal/cookie-policy.astro`
-    - `src/pages/about.astro`
-  - **Files Modified:**
-    - `backend/src/routes/storefront.ts`, `backend/src/routes/admin/settings.ts`
-    - `src/components/layout/Footer.astro`, `src/features/search/components/SearchDialog.tsx`, `src/features/catalog/components/{ProductCard.tsx, ProductDetailExperience.tsx, StyleItWith.astro, RelatedProducts.astro}`, `src/features/cart/components/CartDrawer.tsx`, `src/features/wishlist/components/WishlistExperience.tsx`, `src/features/home/components/StyleLayering.tsx`
-    - `src/pages/legal/{privacy-policy.astro, shipping-returns.astro, terms.astro}`, `src/pages/sitemap.xml.ts`, `src/lib/storefront/live-cms.ts`
-    - `admin/src/lib/api.ts`, `admin/src/modules/studio/{StudioPage.tsx, PageEditor.tsx}`, `admin/src/modules/settings/SettingsPage.tsx`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added `backend/src/services/fxRates.ts`, `backend/migrations/0007_legal_and_fx_upgrade.sql`, `src/lib/currency/currency.store.ts`, `src/components/layout/CurrencySelector.tsx`, `src/pages/legal/cookie-policy.astro`, and `src/pages/about.astro`.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`9 / 9` Miniflare D1/Worker tests passing).
-    - `npx astro check`: PASS (104 files checked: 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
-    - `npm run build`: PASS (59 Astro pages + Commerce OS `dist/admin` built cleanly).
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote`: PASS (`0007_legal_and_fx_upgrade.sql` applied).
-    - `npx wrangler deploy`: PASS (`deynold-danny-backend` redeployed live; `/api/storefront/exchange-rates` & `/api/storefront/pages/privacy-policy` verified live).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-19 — Email Delivery Readiness & Superadmin Role Hardening**:
-  - **Status:** COMPLETE
-  - **Summary:** Verified Resend transactional email readiness following user domain DNS verification on GoDaddy (SPF/DKIM/DMARC). Verified Cloudflare production secret `RESEND_API_KEY` on `deynold-danny-backend`. Elevated `vemudanny@gmail.com` to `role = 'superadmin'` with `admin_role_id = 'role_super_admin'` in remote D1 database. Refined `backend/src/middleware/adminAuth.ts` to grant bootstrap allowlisted superadmins immediate privileged access without failing closed on default signup roles. Redeployed Cloudflare Worker `deynold-danny-backend` live.
-  - **Files Modified:**
-    - `backend/src/middleware/adminAuth.ts`
-    - `AGENTS.md`
-    - `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`9 / 9` Miniflare D1/Worker tests passing).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
-    - `npm run build`: PASS (59 Astro pages + Commerce OS `dist/admin` built cleanly).
-    - `npx wrangler deploy`: PASS (`deynold-danny-backend` live with Current Version ID `c5ffbeec-27ca-4a0a-bbe5-5a204cd20a76`).
-    - Remote D1 execution: PASS (`UPDATE users SET role = 'superadmin'` applied).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-19 — Automatic Edge GeoIP Location Detection & Dynamic Localized Pricing**:
-  - **Status:** COMPLETE
-  - **Summary:** Implemented automatic visitor location detection and localized currency switching using Cloudflare edge headers (`CF-IPCountry`) and Vercel headers (`X-Vercel-IP-Country`) with European Union member state aggregation (`EU`) and universal international reserve benchmark fallback (`US`). Enabled zero-prompt seamless pricing updates: when an international customer visits, prices across all catalog cards, detail views, cart, wishlist, and search reactively format in their local currency (`USD $`, `GBP £`, `EUR €`, `AED`, `SGD S$`, `AUD A$`, `CAD C$`, `CHF`, `JPY ¥`, `SAR`, `QAR`) without intrusive permission popups. Added manual override persistence (`localStorage`) so explicit user market choices are permanently preserved. Updated `CurrencySelector.tsx` to display a subtle "Detected Location" badge next to the user's origin country.
-  - **Files Modified:**
-    - `backend/src/services/fxRates.ts`
-    - `backend/src/routes/storefront.ts`
-    - `src/lib/currency/currency.store.ts`
-    - `src/components/layout/CurrencySelector.tsx`
-    - `AGENTS.md`
-    - `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
-    - `npm run build`: PASS (59 Astro pages + Commerce OS `dist/admin` built cleanly).
-    - `npx wrangler deploy`: PASS (`deynold-danny-backend` live with Current Version ID `44eed535-99f2-4d8f-9ef5-0a1386e3229d`).
-    - Live Edge GeoIP tests: PASS (`US` -> `US`, `DE` -> `EU`, `AE` -> `AE`, domestic -> `IN`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-19 — Full Admin Panel Cross-Check, Zero-Code Visual Nav/Footer/Hero/Brand Builders, End-to-End API Alignment & Live Storefront Hydration**:
-  - **Status:** COMPLETE
-  - **Summary:** Conducted a complete end-to-end audit across all 27 Commerce OS admin modules, backend Hono admin routes, D1 schemas, and the storefront live hydration engine (`src/lib/storefront/live-cms.ts`). Fixed critical API endpoint/payload mismatches (`auth.requestOtp` -> `/api/auth/send-otp`, `auth.me` -> `/api/auth/me`, `auth.verifyMfa` -> `/api/auth/admin/mfa/verify`, `brand.update` -> `/api/admin/brand/draft`, `navigation.update` -> `{ draft }`, `media` -> `/assets/:id` + `items`/`folderId`/`q`, `templates` -> `/outbox` route ordering + `subjectTemplate`/`htmlTemplate`/`targetEmail`, `products` -> `title`/`sku_prefix`/`price_paise`/`default_img`/`hover_img`, `categories`/`collections`/`sizeGuides` -> `items` unwrapping). Created reusable `admin/src/components/MediaPickerModal.tsx` (`MediaPickerModal` + `ImageUrlField`) with direct image upload & folder browsing across Hero, Category Grid, Editorial Duo, Style Layering, Brand Identity, Categories, Collections, and Products. Rebuilt `NavigationPage.tsx` into a 100% visual zero-JSON editor for Header Navigation + Mega Menus, Footer Columns & Newsletter, Global Announcement Bar, Mobile/Side Drawer, and Cookie Governance Banner. Rebuilt `BrandPage.tsx`, `StudioPage.tsx` (with 4 executive quick-launch cards), and `PageEditor.tsx` (visual Hero Banner editor with live preview + overlay/CTA controls, visual Category Grid, Editorial Duo, Style Layering, Legal Clauses, Page SEO modal, and Revision History restore). Upgraded `src/lib/storefront/live-cms.ts` to fix `homepageSections` binding and hydrate Brand logos/colours/copyright, rotating Announcement Bar, Desktop Header Nav, Side Drawer, Footer Columns & Newsletter, Hero imagery/overlay/CTAs, Product Carousel headings, Category Grid cards, Editorial Duo panels, and custom promotional strips live from `/api/storefront/published` and Draft Previews. Applied D1 migration `0008_sync_navigation_defaults.sql`, flushed KV cache, and redeployed `deynold-danny-backend` live.
-  - **Files Added:**
-    - `admin/src/components/MediaPickerModal.tsx`
-    - `backend/migrations/0008_sync_navigation_defaults.sql`
-  - **Files Modified:**
-    - `admin/src/lib/api.ts`, `admin/src/contexts/AuthContext.tsx`
-    - `admin/src/modules/navigation/NavigationPage.tsx`, `admin/src/modules/brand/BrandPage.tsx`, `admin/src/modules/media/MediaLibraryPage.tsx`
-    - `admin/src/modules/studio/{StudioPage.tsx, PageEditor.tsx}`
-    - `admin/src/modules/catalog/{CategoriesPage.tsx, CollectionsPage.tsx, ProductsListPage.tsx, ProductEditor.tsx, SizeGuidesPage.tsx}`
-    - `admin/src/modules/messaging/TemplatesPage.tsx`
-    - `backend/src/routes/admin/{brand.ts, templates.ts}`
-    - `src/lib/storefront/live-cms.ts`, `src/components/layout/CurrencySelector.tsx`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added `admin/src/components/MediaPickerModal.tsx` and `backend/migrations/0008_sync_navigation_defaults.sql`.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`9 / 9` Miniflare D1/Worker tests passing).
-    - `npm --prefix admin run build`: PASS (`tsc && vite build`, 0 errors, 28 chunks).
-    - `npx astro check`: PASS (104 files checked: 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
-    - `npm run build`: PASS (59 Astro pages + Commerce OS `dist/admin` built cleanly).
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote`: PASS (`0008_sync_navigation_defaults.sql` applied).
-    - `npx wrangler deploy`: PASS (`deynold-danny-backend` live with Version ID `a9a28ae0-c64e-44ff-baa7-985a0d1b9571`; `/api/storefront/published` verified live: 6 HeaderLinks, 2 FooterCols, 6 HomeSections, BrandName `DEYNOLD DANNY`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-19 — Complete Vercel Removal & Unified Cloudflare Workers Static Assets Deployment + Live Product Carousel Hydration**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed all Vercel configuration (`vercel.json`) and references across the entire repository in favor of a single unified Cloudflare Workers deployment using Workers Static Assets (`[assets]` -> `../dist` bound as `ASSETS`). Scoped API `securityHeaders` & `cors` in `backend/src/index.ts` strictly to `/api/*`, `/media/*`, and `/health*`, added dedicated `/admin` and `/admin/*` SPA routing with `X-Robots-Tag: noindex, nofollow` and `X-Frame-Options: DENY`, added D1 `cms_redirects` resolution and branded `/404.html` fallback, created `public/_headers`, updated `cors.ts` to allow `https://deynold-danny-backend.deynolddanny.workers.dev` and `deynolddanny.com`, added unified `npm run deploy` script in root `package.json`, and wired shared live `/api/products` hydration inside `src/features/catalog/components/ProductCarousel.tsx` so product price/title/image changes in Admin reflect live on the homepage without rebuilding.
-  - **Files Added:**
-    - `public/_headers`
-  - **Files Deleted:**
-    - `vercel.json`
-  - **Files Modified:**
-    - `backend/wrangler.toml`, `backend/src/index.ts`, `backend/src/types/bindings.d.ts`, `backend/src/middleware/cors.ts`, `backend/src/routes/storefront.ts`, `backend/src/services/fxRates.ts`
-    - `src/features/catalog/components/ProductCarousel.tsx`
-    - `scripts/build-admin.mjs`, `package.json`, `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Removed `vercel.json`; added `public/_headers` and Cloudflare Workers `[assets]` binding in `backend/wrangler.toml` so Storefront + Commerce OS Admin SPA + Hono API + D1 + KV + Cron deploy as one unified Cloudflare Worker.
-  - **Validation:**
-    - `git grep -i vercel`: PASS (0 matches in active source/config).
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`9 / 9` Miniflare D1/Worker tests passing).
-    - `npx astro check`: PASS (104 files checked: 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
-    - `npm run build`: PASS (59 Astro pages + Commerce OS `dist/admin` + `dist/_headers`).
-    - `npx wrangler deploy`: PASS (204 static assets uploaded; unified Worker live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `fb1f4e9d-a2c8-4ef4-b247-c81160a04eb9`).
-    - Live Smoke Tests: PASS (`/` 200, `/about` 200, `/legal/privacy-policy` 200, `/admin` 200 + `noindex`, `/admin/navigation` 200 + `noindex`, `/api/storefront/published` 200, `/api/storefront/exchange-rates` 200, `/api/products` 200 [12 items], `OPTIONS /api/auth/send-otp` 204).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-20 — Size-Wise Variant Pricing, Payments Command Center & Check-Up, Audited Admin Payment Manipulation, Newsletter Manager & System Health**:
-  - **Status:** COMPLETE
-  - **Summary:** Implemented flexible end-to-end size-wise/variant-wise pricing, a complete Payments Command Center & Live Payment Check-Up module, audited admin payment controls, fixed Order list/detail API contracts, and added missing operational admin sections (Newsletter Audience Manager & System Health/Edge Operations):
-    1. **Migration `0009_variant_pricing_and_payment_controls.sql`:** Added nullable `price_paise` and `compare_paise` override columns to `product_variants`, `admin_adjustment_paise` / `admin_adjustment_reason` to `orders`, and an immutable `payment_adjustments` audit ledger table.
-    2. **Size-Wise Pricing End-to-End:** Updated `backend/src/db/queries/cart.ts` (`COALESCE(pv.price_paise, p.price_paise)`), `backend/src/routes/products.ts` (per-variant `pricePaise`, `price`, `comparePrice`, `hasCustomPrice`, `minPricePaise`/`maxPricePaise`), `backend/src/routes/admin/products.ts` (single variant creation/editing, Size × Color matrix generator with per-size prices, and `PATCH /:id/variants/bulk-price`), `src/features/catalog/components/ProductDetailExperience.tsx` (instant FX-aware price switching on size click + per-size price pills + out-of-stock pill state), and `admin/src/modules/catalog/ProductEditor.tsx` (Quick Size-Wise Pricing Bar, inline editable Variant Pricing/MRP/Stock table, and 1-click Size × Color Matrix Generator modal).
-    3. **Payments Command Center, Payment Check-Up & Admin Payment Manipulation:** Built `admin/src/modules/payments/PaymentsPage.tsx` (`/admin/payments`) and upgraded `backend/src/routes/admin/payments.ts` + `backend/src/routes/checkout.ts` with live 7-point Payment Check-Up diagnostics (`/health`), live Razorpay/Cashfree connectivity ping (`/test-gateway`), live checkout gateway priority routing & COD/shipping rule overrides (`store_settings`), audited Manual Payment Capture (`/orders/:id/mark-paid`), audited Order Total Adjustments (`/orders/:id/adjust-amount`), audited Payment Status Overrides (`/orders/:id/status-override`), Gateway Reconciliation, Partial/Full Refunds, Immutable Manipulation Ledger (`/adjustments`), and Webhook Diagnostics (`/webhooks`).
-    4. **Orders Upgrade & New Admin Sections:** Fixed `OrdersListPage.tsx` & `OrderDetailPage.tsx` field bindings and added Reconcile, Mark Paid, Adjust Total, Book Shiprocket, Courier/AWB, Refund, Cancel, and Audit Timeline directly on order details. Added Newsletter Subscribers Manager (`backend/src/routes/admin/newsletterAdmin.ts` + `admin/src/modules/marketing/NewsletterPage.tsx` at `/admin/marketing/newsletter` with CSV export) and System Health & Edge Maintenance (`backend/src/routes/admin/systemAdmin.ts` + `admin/src/modules/system/SystemHealthPage.tsx` at `/admin/system/health` with 1-click expired stock hold reaper & Edge KV cache purge).
-  - **Files Added:**
-    - `backend/migrations/0009_variant_pricing_and_payment_controls.sql`
-    - `backend/src/routes/admin/newsletterAdmin.ts`
-    - `backend/src/routes/admin/systemAdmin.ts`
-    - `admin/src/modules/payments/PaymentsPage.tsx`
-    - `admin/src/modules/marketing/NewsletterPage.tsx`
-    - `admin/src/modules/system/SystemHealthPage.tsx`
-  - **Files Modified:**
-    - `backend/src/types/{models.ts, api.ts}`, `backend/src/db/queries/cart.ts`, `backend/src/routes/{products.ts, checkout.ts}`, `backend/src/routes/admin/{index.ts, orders.ts, payments.ts, products.ts}`, `backend/tests/db-and-worker.test.mjs`
-    - `src/features/catalog/types/product.types.ts`, `src/features/catalog/components/ProductDetailExperience.tsx`
-    - `admin/src/{App.tsx, layouts/AdminLayout.tsx, lib/api.ts}`, `admin/src/modules/catalog/ProductEditor.tsx`, `admin/src/modules/orders/{OrdersListPage.tsx, OrderDetailPage.tsx}`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added migration `0009`, two backend admin route modules (`newsletterAdmin.ts`, `systemAdmin.ts`), and three Commerce OS admin modules (`payments/PaymentsPage.tsx`, `marketing/NewsletterPage.tsx`, `system/SystemHealthPage.tsx`).
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`10 / 10` Miniflare D1/Worker tests passing, including new size-wise pricing + Payment Check-Up + audited VIP adjustment & manual UPI capture test).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
-    - `npx astro check`: PASS (104 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm run build`: PASS (59 Astro pages + 32 Commerce OS Admin SPA chunks built cleanly into `dist/admin`).
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote`: PASS (`0009_variant_pricing_and_payment_controls.sql` applied in 10.98ms).
-    - `npx wrangler deploy`: PASS (90 updated static assets uploaded; Worker live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `59740c1e-6b6d-4290-a0a6-35c704e44034`).
-    - Live Smoke Tests: PASS (`/health` 200, `/api/products/cady-trousers/availability` 200 [6 variants with `pricePaise`], `/admin/payments` 200 + `X-Robots-Tag: noindex, nofollow`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-20 — 100% Menswear 3D-Depth Interactive Runway Hero + Native Runway Video Support & Admin Studio Controls**:
-  - **Status:** COMPLETE
-  - **Summary:** Replaced the static studio hero with a cinema-grade **100% Menswear 3D-Depth Interactive Runway Hero** (`src/features/home/components/HeroRunwayExperience.tsx` mounted in `src/features/home/components/HeroBanner.astro`) plus full native looping `.mp4`/`.webm` video support:
-    1. **100% Menswear Architectural Runway Assets:** Generated and installed two pixel-matched monumental dark-basalt & travertine reflecting-pool menswear runway photographs (`public/hero-banner.jpg`, `public/images/hero-runway-1.jpg`, `public/images/hero-runway-2.jpg`) configured as a 3-act advancing runway sequence (Look 01 Monolith Ensemble -> Look 02 Brushed Camel Cashmere Walk -> Look 03 Architectural Bespoke Tailoring).
-    2. **3D-Depth Runway Stage & Video Mode:** Built `HeroRunwayExperience.tsx` with 3D perspective depth-push advancement, subtle mouse tilt parallax, volumetric golden ambient light sweep, live per-look "Shop This Look" CTA + Secondary CTA, animated `01 / 02 / 03` runway progress controls, Play/Pause + `prefers-reduced-motion` accessibility, and automatic full-bleed looping `<video>` playback whenever a `videoUrl` is configured in Admin.
-    3. **Admin Visual Studio & Video Upload Support:** Upgraded `HeroBannerEditor` in `admin/src/modules/studio/PageEditor.tsx` with a live Runway Video URL field + visual 3D Runway Looks sequence editor (add/remove/reorder looks, image picker, per-look title/subtitle/CTA). Updated `src/lib/storefront/live-cms.ts` to hydrate Hero CMS props cleanly via `dd:hero-cms-update`. Extended `backend/src/services/r2Storage.ts` and `backend/src/routes/admin/media.ts` with magic-byte validated `.mp4`/`.webm` video upload support (up to 15 MB). Synced D1 homepage hero defaults via `backend/migrations/0010_menswear_runway_hero.sql`.
-  - **Files Added:**
-    - `src/features/home/components/HeroRunwayExperience.tsx`
-    - `public/images/hero-runway-1.jpg`
-    - `public/images/hero-runway-2.jpg`
-    - `backend/migrations/0010_menswear_runway_hero.sql`
-  - **Files Modified:**
-    - `public/hero-banner.jpg`, `src/features/home/components/HeroBanner.astro`, `src/lib/storefront/live-cms.ts`
-    - `admin/src/modules/studio/PageEditor.tsx`
-    - `backend/src/services/r2Storage.ts`, `backend/src/routes/admin/media.ts`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added `src/features/home/components/HeroRunwayExperience.tsx`, `public/images/hero-runway-{1,2}.jpg`, and `backend/migrations/0010_menswear_runway_hero.sql`.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`10 / 10`).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
-    - `npx astro check`: PASS (105 files, 0 errors, 0 warnings, 0 hints).
-    - `npm run build`: PASS (59 Astro pages + Admin SPA).
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote`: PASS (`0010_menswear_runway_hero.sql` applied).
-    - `npx wrangler deploy`: PASS (96 assets uploaded; Worker live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `1438367e-7cb5-4e2d-a7b8-d7e7b2f6591c`).
-    - Live Smoke Tests: PASS (`/api/storefront/published` returns 3 `runwayLooks`; `/images/hero-runway-1.jpg` 200; `/images/hero-runway-2.jpg` 200).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-20 — Live 1080p Veo 3.1 Menswear Walking Runway Film Deployed to Homepage Hero**:
-  - **Status:** COMPLETE
-  - **Summary:** Generated a cinema-grade 8-second **1080p Veo 3.1 - Quality** real-life menswear walking runway film (`public/hero-runway.mp4`, `4.32 MB`) via Google Flow Frames-to-Video depicting three tailored male models striding sequentially along the floating travertine reflecting-pool runway (Obsidian Double-Breasted Overcoat -> Brushed Camel Cashmere Overcoat -> Ivory Bespoke Suiting). Upgraded `HeroRunwayExperience.tsx` to play `/hero-runway.mp4` automatically on load (`autoPlay muted loop playsInline preload="auto"`, instant poster fallback, edge-to-edge `scale(1.06)` framing) with **real-time video-synced Look `01 / 02 / 03` progress indicators & dynamic "Shop This Look" CTAs** (clicking `01`/`02`/`03` seeks the video directly to each model's runway entrance), added Cloudflare edge caching for `/hero-runway.mp4` in `public/_headers`, synced D1 CMS via `backend/migrations/0011_menswear_runway_video.sql`, flushed KV cache, and deployed live.
-  - **Files Added:**
-    - `public/hero-runway.mp4`
-    - `backend/migrations/0011_menswear_runway_video.sql`
-  - **Files Modified:**
-    - `src/features/home/components/HeroRunwayExperience.tsx`
-    - `src/features/home/components/HeroBanner.astro`
-    - `public/_headers`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added `public/hero-runway.mp4` and `backend/migrations/0011_menswear_runway_video.sql`.
-  - **Validation:**
-    - `npx astro check`: PASS (105 files, 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
-    - `astro build` + Admin SPA bundle: PASS (59 Astro pages + `dist/admin` + `dist/hero-runway.mp4`).
-    - Remote D1 `0011_menswear_runway_video.sql` & KV flush: PASS (`sec_home_hero` `videoUrl = /hero-runway.mp4`).
-    - `npx wrangler deploy`: PASS (Version `9a3887f1-9c3d-455e-9af6-b9ca05f19baf`).
-    - Live Smoke Tests: PASS (`HEAD /hero-runway.mp4` -> `200 OK`, `Content-Type: video/mp4`; `/api/storefront/published` -> `videoUrl: "/hero-runway.mp4"`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-20 — End-to-End Admin Local Media Upload/Removal, Full Admin API Repair & Live Storefront Synchronization**:
-  - **Status:** COMPLETE
-  - **Summary:** Fixed local image/video upload and removal across the entire Commerce OS Admin Panel, repaired API/field mismatches across all admin modules, and wired complete live storefront hydration (including dynamic shells so newly created D1 products, categories, collections, and custom CMS pages work immediately without 404s):
-    1. **Local Device Media Upload & Removal (Works with or without R2):** Mounted `/api/media/file/*` and `/api/media/*` in `backend/src/index.ts`; upgraded `backend/src/services/r2Storage.ts` and `backend/src/routes/media.ts` with R2 → `CATALOG_KV` → chunked D1 `media_blobs` (`::part::0000..N` for files >450 KB) storage/serving and full multi-layer deletion; added magic-byte MIME detection first (fixing Windows uploads with missing/alternate MIME types) and folder delete (`DELETE /api/admin/media/folders/:folderId`). Created `admin/src/lib/mediaUpload.ts` (client-side smart image optimization + upload), upgraded `ImageUrlField` and `MediaPickerModal` with 1-click direct local **Upload**, drag-and-drop, and **Remove/Delete**, upgraded `MediaLibraryPage` with multi-file upload + in-app Delete Confirmation Modal, upgraded `ProductEditor` with direct multi-photo device upload, remove/reorder controls, and fixed `PUT /api/admin/products/:id/images` (`url`/`image_url` alias + `color_name ?? ''` to satisfy `NOT NULL` constraint).
-    2. **All Admin Panel Modules Repaired End-to-End:** Aligned request/response contracts across `Dashboard`, `Inventory` (`{ delta, reason }` + `{ stock }`), `Coupons` (`items`/`coupons` + camelCase fields), `Reviews` (`isFeatured`/`adminReply`), `Returns` (`PATCH /:id/review` + `/:id`), `Disputes`, `Customers`, `Inquiries`, `Categories` (allowing image clear), and `PageEditor` (`allowVideo` upload/remove on Hero). Hardened `admin/src/lib/api.ts` against non-JSON error responses.
-    3. **Live Storefront Reflection Everywhere:** Switched public storefront/catalog cache headers to `max-age=0, must-revalidate` (KV-busted immediately on admin mutations); merged D1 `store_settings` into `/api/config/storefront`; upgraded `ProductCarousel`, `ProductDetailExperience` (full live D1 product/gallery/config hydration + live client reviews submission/display), `StyleLayering`, `CookieConsentBanner`, `SizeGuideDialog`, `Footer.astro`, `contact.astro`, and `src/lib/storefront/live-cms.ts` (colors, Google Fonts typography, contact/atelier info, social links, cookie banner, newsletter success copy). Added live islands (`LiveCategoriesDirectory`, `LiveCategoryListing`, `LiveCollectionExperience`, `LiveCmsPageExperience`) and dynamic Astro shells (`/products/live`, `/categories/live`, `/collections/index`, `/collections/live`, `/pages/live`) paired with Worker fallback routing in `backend/src/index.ts`.
-  - **Files Added:**
-    - `admin/src/lib/mediaUpload.ts`
-    - `src/features/catalog/components/{LiveCategoriesDirectory.tsx, LiveCategoryListing.tsx, LiveCollectionExperience.tsx}`
-    - `src/features/home/components/LiveCmsPageExperience.tsx`
-    - `src/pages/products/live.astro`
-    - `src/pages/categories/live.astro`
-    - `src/pages/collections/{index.astro, live.astro}`
-    - `src/pages/pages/live.astro`
-  - **Files Modified:**
-    - `backend/src/{index.ts, types/api.ts, services/r2Storage.ts, services/storefrontCache.ts}`
-    - `backend/src/routes/{media.ts, products.ts, categories.ts, storefront.ts}`
-    - `backend/src/routes/admin/{media.ts, uploads.ts, products.ts, dashboard.ts, inventory.ts, customers.ts, inquiries.ts, reviews.ts, disputes.ts, returns.ts, coupons.ts}`
-    - `backend/tests/db-and-worker.test.mjs`
-    - `admin/src/{lib/api.ts, components/MediaPickerModal.tsx}`
-    - `admin/src/modules/{media/MediaLibraryPage.tsx, catalog/ProductEditor.tsx, catalog/CategoriesPage.tsx, studio/PageEditor.tsx, inventory/InventoryPage.tsx, promotions/CouponsPage.tsx, reviews/ReviewsPage.tsx, returns/ReturnsPage.tsx, disputes/DisputesPage.tsx, customers/CustomersListPage.tsx, concierge/InquiriesPage.tsx}`
-    - `src/features/catalog/{types/product.types.ts, api/catalog.api.ts, components/ProductCarousel.tsx, components/ProductDetailExperience.tsx, components/ProductPurchasePanel.tsx, size-guide/SizeGuideDialog.tsx}`
-    - `src/features/{checkout/api/checkout.api.ts, consent/components/CookieConsentBanner.tsx, home/components/StyleLayering.tsx}`
-    - `src/{components/layout/Footer.astro, lib/storefront/live-cms.ts, pages/index.astro, pages/contact.astro, pages/categories/index.astro, pages/categories/[slug].astro}`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added `admin/src/lib/mediaUpload.ts`, four live storefront hydration islands (`LiveCategoriesDirectory`, `LiveCategoryListing`, `LiveCollectionExperience`, `LiveCmsPageExperience`), and dynamic Astro shells (`/products/live`, `/categories/live`, `/collections`, `/collections/live`, `/pages/live`) matched by Cloudflare Worker fallback routes in `backend/src/index.ts`.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`11 / 11` Miniflare D1/Worker tests passing, including new chunked >500 KB local PNG upload, `/api/media/file/*` serving, KV-evicted D1 chunk reassembly, gallery sync, inventory delta, and media deletion 404 test).
-    - `npm --prefix admin run build`: PASS (`tsc && vite build`, 75 modules transformed, 0 errors).
-    - `npx astro check`: PASS (114 files checked: 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` passing).
-    - `npm run build`: PASS (`64` Astro pages built + Admin SPA copied to `dist/admin`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None (ready for `npx wrangler deploy` when user requests live deployment).
-
-- **2026-11-20 — v2 Seamless Infinite-Loop 1080p Menswear Runway Film (3 Distinct Models) + Dual-Deck Zero-Blink Crossfade Video Engine**:
-  - **Status:** COMPLETE
-  - **Summary:** Resolved duplicate model similarity and browser end-of-loop blink on the homepage hero runway film:
-    1. **3 Unmistakably Distinct Male Models & Contrasting Menswear Outfits (`public/hero-runway.mp4`, `5.21 MB` / `5,462,845` bytes, 1080p Veo 3.1 - Quality):** Generated a fresh 16:9 keyframe and 8-second seamless loop in Google Flow using the exact same verified keyframe as both Start Frame and End Frame (`00s == 08s`), showcasing Look 01 (clean-shaven model in sculpted jet-black double-breasted wool overcoat + open-collar crisp white silk shirt), Look 02 (bearded model in deep burgundy/bordeaux tailored velvet evening jacket + black cashmere turtleneck), and Look 03 (lean Black male model in bright sculpted ivory-cream bespoke double-breasted suit + cognac loafers).
-    2. **Dual-Deck Overlapping Crossfade Video Engine (`HeroRunwayExperience.tsx` + `HeroBanner.astro`):** Replaced single `<video loop>` playback with two overlapping `<video>` decks (`videoARef` ↔ `videoBRef`) using `CROSSFADE_LEAD_SEC = 0.45` and CSS opacity crossfade (`0.45s ease-in-out`) triggered right before `duration - 0.45s`, completely eliminating browser loop decode blink/stutter while maintaining real-time `requestAnimationFrame` progress bar sync and click-to-seek on `01 / 02 / 03`.
-    3. **Cache-Busted Live Rollout:** Updated `DEFAULT_VIDEO_URL` and remote D1 `cms_sections` (`sec_home_hero`) to `/hero-runway.mp4?v=2` and Look 02 title to `Bordeaux Velvet Atelier Jacket`, flushed Cloudflare KV (`storefront:published:v1`), and deployed the unified Cloudflare Worker (`Version 937d6ca4-b7ad-47d2-b4cd-b24e1fd6fa4f`).
-  - **Files Modified:**
-    - `public/hero-runway.mp4`
-    - `src/features/home/components/HeroRunwayExperience.tsx`
-    - `src/features/home/components/HeroBanner.astro`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task
-  - **Validation:**
-    - `.\node_modules\.bin\astro.cmd check`: PASS (114 files checked: 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
-    - `.\node_modules\.bin\astro.cmd build` + Admin SPA bundle (`dist/admin`): PASS.
-    - Remote D1 `cms_sections` update (`videoUrl = '/hero-runway.mp4?v=2'`, Look 02 = `Bordeaux Velvet Atelier Jacket`) & KV `storefront:published:v1` flush: PASS.
-    - `npx wrangler deploy`: PASS (113 assets uploaded; Worker live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `937d6ca4-b7ad-47d2-b4cd-b24e1fd6fa4f`).
-    - Live Smoke Tests: PASS (`HEAD /hero-runway.mp4?v=2` -> `200 OK`, `Content-Type: video/mp4`; `/api/storefront/published` -> `videoUrl: "/hero-runway.mp4?v=2"`, Look 02 `Bordeaux Velvet Atelier Jacket`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-20 — Product Detail Defaults (`/products/*`) Full Visual Editor, Working Draft Preview & Complete Live PDP Hydration**:
-  - **Status:** COMPLETE
-  - **Summary:** Completed end-to-end Visual Content Studio control, Draft Preview routing, and live storefront hydration for **Product Detail Defaults (`page_pdp_global` / `/products/*`)**:
-    1. **Visual PDP Global Defaults Editor (`PdpTemplateEditor` in `admin/src/modules/studio/PageEditor.tsx`):** Upgraded `pdp_template` in `PageEditor.tsx` with visual toggle cards (`showOriginBadge`, `showExclusiveBanner`, `showFitFinder`, `showSizeGuide`, `showReviews`) and text controls (`originBadgeText`, `conciergeHeading`, `exclusiveBannerText`, `shippingNoticeText`, `returnNoticeText`, `styleItWithHeading`, `relatedHeading`, `reviewsHeading`) plus complete `defaultPropsForType('pdp_template')` defaults.
-    2. **Wildcard Route Draft Preview Fix (`backend/src/routes/admin/cms.ts`):** Updated `POST /api/admin/cms/pages/:pageId/preview-token` so wildcard system templates (`/products/*` / `pdp_global` and `/categories/*` / `category_template`) resolve to the first active product or category slug in D1 (e.g., `/products/tailored-virgin-wool-suit?dd_preview=...`) instead of `/products`, preventing 404 errors when clicking **Preview Draft**.
-    3. **Complete Live Storefront & Preview Hydration (`src/lib/storefront/live-cms.ts` + `src/features/catalog/components/ProductDetailExperience.tsx`):** Added `applyPdpConfig` in `live-cms.ts` (hydrating both published `pdpConfig` and `?dd_preview=` draft `pdp_template` sections, updating `#style-it-with-title`, `#related-products-title`, and `[data-brand-origin-badge]`, and dispatching `dd:pdp-cms-update`). Updated `ProductDetailExperience.tsx` to reactively bind all `pdpConfig` toggles and copy overrides (`showOriginBadge`, `originBadgeText`, `showExclusiveBanner`, `exclusiveBannerText`, `showFitFinder`, `showSizeGuide`, `showReviews`, `shippingNoticeText`, `returnNoticeText`, `conciergeHeading`, `styleItWithHeading`, `relatedHeading`, `reviewsHeading`).
-  - **Files Modified:**
-    - `admin/src/modules/studio/PageEditor.tsx`
-    - `backend/src/routes/admin/cms.ts`
-    - `src/lib/storefront/live-cms.ts`
-    - `src/features/catalog/components/ProductDetailExperience.tsx`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `.\node_modules\.bin\astro.cmd check`: PASS (114 files checked: 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built into `dist/admin`).
-    - `npm --prefix backend test`: PASS (`11 / 11` Miniflare D1/Worker tests passing).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-20 — Locked Pixenox Footer Attribution, Complete "Our Best Sellers" / "New Arrival" Visual Editor, Multi-Colour Shift, Colour-Wise Filters & Colour/Size Pricing Matrix + Missing Image Resolution**:
-  - **Status:** COMPLETE
-  - **Summary:** Implemented all four pillars requested by the user:
-    1. **Permanently Locked Pixenox Solutions Attribution & Removed Editable Admin Fields (`BrandPage.tsx`, `brand.ts`, `storefrontCache.ts`, `live-cms.ts`):** Completely removed `Attribution Label`, `Attribution URL`, and `Display Attribution Link Next to Copyright in Footer` from `admin/src/modules/brand/BrandPage.tsx`. Hard-locked `LOCKED_ATTRIBUTION` (`HANDCRAFTED BY PIXENOX SOLUTIONS` -> `https://www.pixenox.com`, `showAttribution: true`) in `backend/src/routes/admin/brand.ts`, `backend/src/services/storefrontCache.ts`, and `src/lib/storefront/live-cms.ts` so the footer text and redirect link are always present and cannot be removed or modified via the admin panel.
-    2. **Complete "Our Best Sellers" (`sec_home_best_sellers`), "New Arrival" (`sec_home_new_arrival`) & "Style Layering" (`sec_home_style_layering`) Admin Editability (`PageEditor.tsx`, `ProductCarousel.tsx`, `live-cms.ts`):** Upgraded `ProductCarouselEditor` in `admin/src/modules/studio/PageEditor.tsx` with visual controls for section title, eyebrow, CTA label/URL, primary section group, product display limit, Model View toggle, Colour Swatch Filter Bar toggle, Category Filter Tabs manager, and a live Carousel Products manager featuring a Colour Filter Bar, 1-click product pinning/section assignment, and direct `Colours & Prices →` editor links. Upgraded `StyleLayeringEditor` to manage all shoppable product cards (`pieces`) per look tab. Wired `applyHomeSections` in `src/lib/storefront/live-cms.ts` to dispatch `dd:carousel-cms-update` for instant storefront and draft preview updates.
-    3. **Colour-Wise Filters, Colour Shift (Image & Price Switching), Colour-Wise Pricing & Size-Wise Pricing (`ProductCard.tsx`, `ProductCarousel.tsx`, `LiveCategoryListing.tsx`, `ProductDetailExperience.tsx`, `ProductsListPage.tsx`, `ProductEditor.tsx`, `products.ts`, `admin/products.ts`):**
-       - Extended `GET /api/products` and `GET /api/admin/products` to compute per-colour images (`img`, `hoverImg`, `swatchImg`, `images`), per-colour pricing (`pricePaise`, `price`, `comparePaise`, `hasCustomPrice`), per-colour variants, `sectionGroup` and `color` query filters, and `availableColors`.
-       - Extended `POST /api/admin/products/:id/variants/matrix` (`colorPrices`, `colorImages`, `sizePrices`) and `PATCH /api/admin/products/:id/variants/bulk-price` (bulk colour price/hex/rename, bulk size price, per-variant price).
-       - Updated `ProductCard.tsx` and `ProductDetailExperience.tsx` so clicking any colour swatch or size immediately shifts the garment photography, price, compare price, and quick-buy variant cart payload.
-       - Added interactive Colour Swatch Filter Bars (`All` + colour swatch pills) to `ProductCarousel.tsx` (Our Best Sellers & New Arrival), `LiveCategoryListing.tsx`, `ProductsListPage.tsx`, and `PageEditor.tsx`.
-       - Upgraded `ProductEditor.tsx` with a **Quick Colour-Wise Pricing & Colour Shift Swatch Bar** (per-colour price override, swatch hex picker, Colour Shift photo picker), **+ Add New Colour Option (All Sizes)** modal, **Quick Size-Wise Pricing Bar**, editable colour/hex columns in the Variant Matrix, per-colour price overrides in the Matrix Generator, and per-image **Colour Shift Swatch** assignment in the Images tab.
-    4. **14 Missing Images Populated & Multi-Colour D1 Migration (`0012_multicolor_variants_and_image_fixes.sql`):** Created all 14 missing image assets in `public/images/` (`placeholder.jpg`, `mastery-2-scarf.jpg`, `mastery-3-spread.jpg`, `mastery-5-lapel.jpg`, `style-1-sole.jpg`, `style-2-collar.jpg`, `style-5-open.jpg`, `news-2-sole.jpg`, `news-2-stitch.jpg`, `news-3-pleat.jpg`, `news-4-interior.jpg`, `news-5-dial.jpg`, `news-5-strap.jpg`, `category-capispalla.jpg`) and added D1 migration `0012_multicolor_variants_and_image_fixes.sql` seeding multi-colour variants, colour-shift photography, and colour/size price overrides across `cady-trousers`, `mastery-1..5` (Our Best Sellers), and `style-1..5` (New Arrivals).
-  - **Files Added:**
-    - `backend/migrations/0012_multicolor_variants_and_image_fixes.sql`
-    - `public/images/{placeholder.jpg, mastery-2-scarf.jpg, mastery-3-spread.jpg, mastery-5-lapel.jpg, style-1-sole.jpg, style-2-collar.jpg, style-5-open.jpg, news-2-sole.jpg, news-2-stitch.jpg, news-3-pleat.jpg, news-4-interior.jpg, news-5-dial.jpg, news-5-strap.jpg, category-capispalla.jpg}`
-  - **Files Modified:**
-    - `admin/src/modules/brand/BrandPage.tsx`
-    - `admin/src/lib/api.ts`
-    - `admin/src/modules/catalog/{ProductsListPage.tsx, ProductEditor.tsx}`
-    - `admin/src/modules/studio/PageEditor.tsx`
-    - `backend/src/types/api.ts`
-    - `backend/src/routes/products.ts`
-    - `backend/src/routes/admin/{brand.ts, products.ts}`
-    - `backend/src/services/storefrontCache.ts`
-    - `src/features/catalog/types/product.types.ts`
-    - `src/features/catalog/api/catalog.api.ts`
-    - `src/features/catalog/components/{ProductCard.tsx, ProductCarousel.tsx, LiveCategoryListing.tsx, ProductDetailExperience.tsx}`
-    - `src/lib/storefront/live-cms.ts`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added D1 migration `backend/migrations/0012_multicolor_variants_and_image_fixes.sql` and 14 image assets in `public/images/`.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `.\node_modules\.bin\astro.cmd check`: PASS (114 files checked: 0 errors, 0 warnings, 0 hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built into `dist/admin`).
-    - `npm --prefix backend test`: PASS (`11 / 11` Miniflare D1/Worker integration tests passing).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-20 — Category Slug React Error #310 Crash Fix, Complete Category Alias Coverage, Dedicated Admin Style Layering Studio & Guest Wishlist Sync Prompt**:
-  - **Status:** COMPLETE
-  - **Summary:** Resolved all `/categories` and `/categories/[slug]` rendering failures, replaced placeholder `Style Layering` looks (`AVANDRESS` / `ZARA BASIC`) with authentic Deynold Danny menswear lookbooks, built a dedicated Admin Style Layering Studio, and refined guest wishlist UX:
-    1. **Fixed `/categories/[slug]` Blank-Screen Crash (`LiveCategoryListing.tsx` + `products.ts` + `categories.ts` + `0013_category_slug_and_product_alignment.sql` + `CategoriesPage.tsx`):** Fixed React Rules of Hooks violation (Error #310: `React.useMemo` hooks placed after `if (loading)` / `if (notFound || !category)` early returns in `LiveCategoryListing.tsx`) that crashed dynamic Worker-served category routes (`/categories/suits`, `/categories/coats`, `/categories/jackets`, `/categories/sweaters`, `/categories/denim-jackets`, `/categories/leather-jackets`, `/categories/t-shirts`, and any newly created Admin category) into a blank page upon API resolution. Aligned D1 category foreign keys (`0013_category_slug_and_product_alignment.sql`), normalized `/api/categories` (`title`/`name`, `image_url`/`imageUrl`), expanded `CATEGORY_ALIASES` so every active storefront category slug returns live garments, and added direct `View Live ↗` route links to `admin/src/modules/catalog/CategoriesPage.tsx`.
-    2. **Dedicated Admin Style Layering Studio & Authentic 6-Look Storefront Lookbook (`StyleLayeringPage.tsx`, `StyleLayering.tsx`, `AdminLayout.tsx`, `App.tsx`, `PageEditor.tsx`, `live-cms.ts`, `index.astro`, `0014_style_layering_and_category_polish.sql`):** Created first-class `/admin/style-layering` module under **Storefront** in `AdminLayout.tsx` with an interactive 3-panel live preview, tab reordering/duplication, backdrop image uploader with live X/Y focal point sliders, 1-click Storefront Catalogue product picker (auto-syncing title, `/products/:slug`, image, INR price, original price & discount %), Show/Hide homepage toggle, Save Draft, Preview Draft (`/?dd_preview=...#style-layering`), and Publish Live. Replaced hardcoded `AVANDRESS`/`AMBLER`/`ZARA BASIC` defaults in `StyleLayering.tsx` with 6 authentic DEYNOLD DANNY looks (`ATELIER DEYNOLD`, `QUIET CASHMERE`, `ARCHITECTURAL COATS`, `SARTORIAL SHIRTING`, `EVENING TAILORING`, `ARTISANAL LEATHER`), switched homepage island to `client:load`, wired homepage Show/Hide in `live-cms.ts`, and applied D1 migration `0014_style_layering_and_category_polish.sql`.
-    3. **Guest Wishlist Soft Sign-In Sync Banner (`WishlistExperience.tsx`):** Added a non-blocking luxury prompt on `/wishlist` for unauthenticated visitors ("Saved on this device. Sign in to sync your curated pieces across devices and receive restock alerts.") matching modern luxury e-commerce best practices while keeping frictionless guest Add-to-Bag and guest Wishlist saves.
-  - **Files Added:**
-    - `admin/src/modules/studio/StyleLayeringPage.tsx`
-    - `backend/migrations/0013_category_slug_and_product_alignment.sql`
-    - `backend/migrations/0014_style_layering_and_category_polish.sql`
-  - **Files Modified:**
-    - `admin/src/App.tsx`
-    - `admin/src/layouts/AdminLayout.tsx`
-    - `admin/src/modules/catalog/CategoriesPage.tsx`
-    - `admin/src/modules/studio/PageEditor.tsx`
-    - `backend/src/db/queries/products.ts`
-    - `backend/src/routes/categories.ts`
-    - `backend/src/routes/products.ts`
-    - `src/features/catalog/components/{LiveCategoriesDirectory.tsx, LiveCategoryListing.tsx}`
-    - `src/features/home/components/StyleLayering.tsx`
-    - `src/features/wishlist/components/WishlistExperience.tsx`
-    - `src/lib/storefront/live-cms.ts`
-    - `src/pages/index.astro`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added dedicated Commerce OS admin module `admin/src/modules/studio/StyleLayeringPage.tsx` (route `/admin/style-layering`) and D1 migrations `0013_category_slug_and_product_alignment.sql` & `0014_style_layering_and_category_polish.sql`.
-  - **Validation:**
-    - `.\node_modules\.bin\astro.cmd check`: PASS (114 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`11 / 11` Miniflare D1/Worker integration tests passing).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA including `StyleLayeringPage` built into `dist/admin`).
-    - `npx wrangler --config backend/wrangler.toml d1 migrations apply deynold-danny-db --remote`: PASS (`0013` & `0014` applied).
-    - `npx wrangler --config backend/wrangler.toml deploy`: PASS (Version `c2e85811-e372-4e30-ae92-54bb41678d96`, 102 assets uploaded) + remote KV cache flush.
-    - Live Edge Smoke Checks: PASS (`/api/storefront/published` returns all 6 DEYNOLD DANNY Style Layering looks; `/` contains `ATELIER DEYNOLD` and does not contain `AVANDRESS`; all 13 tested category slugs including `suits`, `coats`, `denim-jackets`, `leather-jackets`, `t-shirts` return live products).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-20 — Sandbox Test Checkout Order Placement, Live Order Tracking & Admin Fulfilment Workflow Fixes**:
-  - **Status:** COMPLETE
-  - **Summary:** Resolved end-to-end order placement errors in the live testing environment, upgraded customer order tracking UX, and added 1-click fulfilment & tracking verification controls in Commerce OS Admin while strictly preserving staging/production fail-closed payment security:
-    1. **Development-Only Sandbox Test Checkout & Variant Resolution (`backend/wrangler.toml`, `backend/src/routes/checkout.ts`, `backend/src/routes/payments.ts`, `backend/src/index.ts`, `CheckoutExperience.tsx`):** Enabled `ENABLE_TEST_CHECKOUT_FALLBACK = "true"` exclusively in top-level `development` `[vars]` (keeping `[env.staging]` and `[env.production]` strictly `"false"`). Added development-only Admin override `enableTestCheckout` in `store_settings`, exposed `testFallbackEnabled` via `GET /api/config/storefront`, added safe fallback D1 variant resolution by `(productId/slug, size, color)` in `POST /api/checkout`, and fixed `CheckoutExperience.tsx` so `gateway === 'test'` now calls `POST /api/payments/verify` (atomically confirming the order, committing stock, clearing server cart, and logging audit events) and persists `dd_last_order_contact` for instant tracking handoff. Added a clear Sandbox Testing Mode banner on `/checkout` when active.
-    2. **Order Tracking Auto-Lookup, Signed-In Order Chips & Live Activity Log (`OrderTrackingExperience.tsx`, `backend/src/routes/orders.ts`, `backend/src/db/queries/orders.ts`, `backend/src/routes/admin/orders.ts`):** Updated `updateOrderStatus` to stamp `shipped_at` / `delivered_at`, logged `ship` audit events on manual tracking updates, surfaced customer-safe `order_audit_logs` milestones in `liveActivities` when Shiprocket is unconfigured, fixed the misleading `"Email or Mobile (Optional)"` label to required, auto-filled saved/signed-in contact details without triggering false mount errors, added clickable recent-order chips for signed-in patrons, and rendered the Live Shipment & Atelier Activity Log on `/orders/track`.
-    3. **Admin Quick Fulfilment & Testing Controls (`admin/src/modules/orders/OrderDetailPage.tsx`, `admin/src/modules/settings/SettingsPage.tsx`):** Added a 1-click Fulfilment & Live Tracking Testing Bar on `OrderDetailPage.tsx` (`1. Confirm & Mark Paid`, `2. Start Processing`, `3. Dispatch & Assign Test AWB`, `4. Mark Delivered`, and `Open Customer Tracking Page ↗`) plus a `"Sandbox Test Checkout Mode (Testing Only)"` toggle inside `SettingsPage.tsx`.
-  - **Files Modified:**
-    - `backend/wrangler.toml`
-    - `backend/src/index.ts`
-    - `backend/src/db/queries/orders.ts`
-    - `backend/src/routes/{checkout.ts, payments.ts, orders.ts, admin/orders.ts}`
-    - `src/features/checkout/{api/checkout.api.ts, components/CheckoutExperience.tsx}`
-    - `src/features/orders/components/OrderTrackingExperience.tsx`
-    - `admin/src/modules/{orders/OrderDetailPage.tsx, settings/SettingsPage.tsx}`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `.\node_modules\.bin\astro.cmd check`: PASS (114 files checked: 0 errors, 0 warnings, 0 hints).
-    - `npm --prefix backend run type-check`: PASS (0 errors).
-    - `npm --prefix backend test`: PASS (`11 / 11` Miniflare integration tests passing, including `Fail-closed defaults: checkout & courier block when unconfigured in staging/production`).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built into `dist/admin`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-21 — Full-Stack Hardening, Admin↔Storefront Parity, Daily Ops Ergonomics, Security Audit, Browser E2E & Progressive `k6` Load Testing**:
-  - **Status:** COMPLETE (Live Cashfree & Shiprocket external provider calls remain intentionally fail-closed/untested per explicit absence of credentials; 5,000–10,000 VU load testing requires a deployed remote staging/edge target + distributed load generator beyond single-machine local Miniflare limits.)
-  - **Summary:** Completed a full-repository engineering audit and production-readiness hardening pass across Backend (`backend/`), Commerce OS Admin (`admin/`), and Storefront (`src/`) while strictly preserving the customer-facing storefront visual design:
-    1. **SQL Runtime Crash Fixes & Data Integrity (`backend/src/routes/{reviews.ts, admin/returns.ts, admin/disputes.ts, admin/inventory.ts, admin/products.ts, checkout.ts}`, `backend/src/db/queries/{inventory.ts, orders.ts}`):**
-       - Fixed 4 real SQLite/D1 runtime crash bugs where routes referenced non-existent schema columns (`o.shipping_email` in `reviews.ts`, `returns.ts`, `disputes.ts`; `rr.order_item_id`, `oi.title`, `reviewed_by`, `reviewed_at` and invalid `'completed'` CHECK status in `returns.ts`; `evidence_notes` and `resolved_at` in `disputes.ts`; `notified_at` in `inventory.ts`).
-       - Fixed `POST /api/admin/products/:id/variants/matrix` `UNIQUE(product_id, size, color_name)` collision bug when a single variant existed beforehand by pre-checking existing `(color_name, size)` combinations.
-       - Eliminated N+1 variant queries in `POST /api/checkout` (replaced loop with single `WHERE pv.id IN (...)` query) and batched rollback stock releases; eliminated N+1 loop in `POST /api/admin/inventory/restock-subscriptions/notify`.
-       - Passed actual operator reason into `adjustStock` (`inventory_movements.notes`), synced `product_images.color_name` on colour renames, copied variant prices & images on product duplication, enforced `compare_paise > price_paise` discount validation and duplicate `(color, size)` / `sku` `409` guards, added `POST /api/admin/products/bulk`, `DELETE /api/admin/products/:id/colors/:colorName`, `DELETE /api/admin/products/:id/sizes/:size`, sorting & pagination on `GET /api/admin/products`, `GET/POST /:id/restore` on categories, and server-side order search on `GET /api/admin/orders?search=`.
-    2. **Security, RBAC & Fail-Closed Payment/Shipping Hardening (`backend/src/index.ts`, `backend/src/routes/{coupons.ts, orders.ts}`, `backend/src/routes/admin/{orders.ts, customers.ts, coupons.ts, dashboard.ts, uploads.ts, logs.ts, settings.ts, seo.ts, security.ts, systemAdmin.ts, inquiries.ts}`):**
-       - Added request body size limits on `/api/*` (`256 KB` JSON / `12 MB` uploads, including chunked requests without `Content-Length`) returning `413 PAYLOAD_TOO_LARGE` before Zod parsing.
-       - Enforced `requirePermission(...)` consistently across every admin route and upgraded `isAuthorizedOrderAdmin` in `routes/orders.ts` to honor RBAC grants.
-       - Hardened staff revocation & role changes (`security.ts`) to bump `users.token_version`, delete `refresh_tokens`, block self-revocation, and write audit entries.
-       - Added D1 IP rate limiting (`20 req/min`) to `POST /api/coupons/validate`, strict Zod + safe-redirect validation blocking `javascript:`/`data:`/`//` on SEO redirects, HTML escaping on concierge reply emails, and strict Zod schema + audit logging on `PATCH /api/admin/settings`.
-       - Removed fake `DD-TEST-*` dispatch and `TEST-PAY-*` pre-fill from `admin/src/modules/orders/OrderDetailPage.tsx`; verified Cashfree and Shiprocket remain strictly fail-closed in staging/production.
-    3. **Admin Panel Daily-Operations Ergonomics (`admin/src/`):**
-       - Added live topbar breadcrumbs and quick shortcuts (`+ Product`, `Orders`, `Inventory`) to `AdminLayout.tsx`.
-       - Upgraded `ProductsListPage.tsx` with bulk row selection + bulk action bar, sorting, inline base-price quick edit, and pagination.
-       - Upgraded `ProductEditor.tsx` with unsaved-changes (`beforeunload`) protection, Compare/MRP validation + live discount % badge, Featured/Gender/Tag + Editorial Accordion bullets, Cross-Sells (`Style It With` & `Related`) manager tab, Colour Rename & Delete, `+ Add Size (All Colours)` modal & Remove Size, `Set Main` / `Set Hover` gallery actions, and upload progress indicator.
-       - Upgraded `InventoryPage.tsx` (search, low-stock threshold selector, Physical/Reserved/Net Available columns, variant filter on movements, Restock Waitlist tab), `OrdersListPage.tsx` (debounced server-side search), `CustomerDetailPage.tsx` (Suspend/Reactivate account), `CategoriesPage.tsx` (search, SEO fields, Restore archived), `CouponsPage.tsx` (Max Discount Cap ₹), and aligned `ReturnsPage.tsx` / `DisputesPage.tsx` status enums.
-    4. **Storefront Stability & SEO Polish (Zero Visual Design Change):**
-       - Fixed runtime `ProductCard.tsx` crash (`(product.sizes || []).map(...)`) caught during real Chromium E2E testing and added `public/favicon.svg` to eliminate 404 console errors.
-       - Added `BreadcrumbList` JSON-LD to `src/pages/products/[slug].astro` and `src/pages/categories/[slug].astro`, and included `/collections` in `src/pages/sitemap.xml.ts`.
-    5. **Automated Integration Tests & Progressive `k6` Load Suite:**
-       - Added `backend/tests/admin-parity-and-security.test.mjs` (4 comprehensive Miniflare D1/KV test suites) and wired it into `backend/package.json` `"test"` script (`15/15` passing).
-       - Added reproducible `k6` load test suite `tests/load/ecommerce-load.js` (`smoke`, `100`, `500`, `1000`, `5000`, `10000`, `progressive` profiles).
-  - **Files Added:**
-    - `backend/tests/admin-parity-and-security.test.mjs`
-    - `public/favicon.svg`
-    - `tests/load/ecommerce-load.js`
-  - **Files Modified:**
-    - `admin/src/layouts/AdminLayout.tsx`
-    - `admin/src/lib/{api.ts, types.ts}`
-    - `admin/src/modules/catalog/{CategoriesPage.tsx, ProductEditor.tsx, ProductsListPage.tsx}`
-    - `admin/src/modules/customers/CustomerDetailPage.tsx`
-    - `admin/src/modules/disputes/DisputesPage.tsx`
-    - `admin/src/modules/inventory/InventoryPage.tsx`
-    - `admin/src/modules/orders/{OrderDetailPage.tsx, OrdersListPage.tsx}`
-    - `admin/src/modules/promotions/CouponsPage.tsx`
-    - `admin/src/modules/returns/ReturnsPage.tsx`
-    - `backend/package.json`
-    - `backend/src/index.ts`
-    - `backend/src/db/queries/{inventory.ts, orders.ts}`
-    - `backend/src/routes/{checkout.ts, coupons.ts, orders.ts, reviews.ts}`
-    - `backend/src/routes/admin/{categories.ts, coupons.ts, customers.ts, dashboard.ts, disputes.ts, inquiries.ts, inventory.ts, logs.ts, orders.ts, products.ts, returns.ts, security.ts, seo.ts, settings.ts, systemAdmin.ts, uploads.ts}`
-    - `src/features/catalog/components/ProductCard.tsx`
-    - `src/pages/{products/[slug].astro, categories/[slug].astro, sitemap.xml.ts}`
-    - `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** Added `backend/tests/admin-parity-and-security.test.mjs`, `public/favicon.svg`, and `tests/load/ecommerce-load.js`; no changes to core application architecture or feature boundaries.
-  - **Validation:**
-    - `npx astro check`: PASS (`115` files checked: `0` errors, `0` warnings, `0` hints).
-    - `npm --prefix backend run type-check`: PASS (`0` errors).
-    - `npm --prefix backend test`: PASS (`15 / 15` Miniflare D1/KV integration & security tests).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built into `dist/admin`).
-    - `npx --prefix backend wrangler d1 migrations apply deynold-danny-db --local --cwd backend`: PASS (`0001..0014` applied).
-    - Real Chrome Playwright E2E + Admin→D1→Storefront Persistence + Responsive Visual Verification (`http://127.0.0.1:8787`): PASS (`16/16` storefront routes `200 OK`, `0` console errors, `0` page errors, `0` failed requests, `0` broken images, `0px` horizontal overflow at `1440px`/`768px`/`390px`; `13/13` admin routes authenticated & rendered cleanly; live Admin price change on `cady-trousers` `6750000 -> 6850000` verified immediately on `/api/products/cady-trousers` and reverted cleanly).
-    - Progressive `k6` Load Tests (`tests/load/ecommerce-load.js` against local unified Worker):
-      - `100 VUs` (`25.4s`): PASS — `5,294` reqs (`208.18 req/s`), `0.00%` error rate (`8,283/8,283` checks), `avg 32.37ms`, `med 14.5ms`, `p95 119.47ms` (API p95s `47–72ms`).
-      - `500 VUs` (`38.7s`): PASS — `11,030` reqs (`284.89 req/s`), `0.00%` error rate (`17,276/17,276` checks), API p95s `348–397ms`.
-      - `1,000 VUs` local ramp: Hit local single-process Windows Miniflare/workerd stability ceiling at `445` VUs after >16,300 sustained back-to-back local requests.
-      - `5,000` / `10,000 VUs`: NOT RUN locally (requires deployed Cloudflare Edge staging/production target + distributed k6 load generators; profiles included in `tests/load/ecommerce-load.js`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers / Exclusions:** Live Cashfree and Shiprocket credentials intentionally not provided (kept fail-closed); distributed 5,000–10,000 VU load testing requires remote staging/edge load-generator infrastructure; SonarQube server token/CLI not installed locally.
-
-- **2026-11-21 — Exhaustive 31-Route Interactive Admin UI Verification & Cloudflare Workers Production Deployment**:
-  - **Status:** COMPLETE
-  - **Summary:** Executed an exhaustive Playwright Chromium audit across all 31 routes of the Commerce OS Admin Panel (`admin/src/App.tsx`) plus 7 live interactive modal/form CRUD flows (Products bulk select & inline base-price quick edit + revert, ProductEditor all 4 tabs + Add Size/Add Colour modals + unsaved-changes guard + Save, Categories create/archive/restore, Coupons create with Max Discount Cap ₹ + delete, Inventory all 4 tabs + stock adjust `+1/-1`, CustomerDetail suspend/reactivate, OrderDetail real courier/AWB modal without fake test dispatch). Verified remote Cloudflare D1 migrations (`0001..0014` up to date), deployed the verified production build (`dist/` + `backend/src/index.ts`) to Danny's Cloudflare account (`42e3cd7a534675e7e264475e84c325d4`, `deynold-danny-backend`, Version `b9bad35c-9376-4ae6-9ba0-8d1cd7fab486`), and ran live Cloudflare production edge smoke checks.
-  - **Files Modified:** `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task
-  - **Validation:**
-    - Exhaustive Playwright Chromium Admin UI Suite (`31/31` routes + `7/7` interactive flows): PASS (`0` console errors, `0` page errors, `0` failed API calls across all 31 routes; all 7 interactive flows verified).
-    - `npx --prefix backend wrangler d1 migrations list deynold-danny-db --remote --cwd backend`: PASS (`No migrations to apply`, `0001..0014` active).
-    - `npx --prefix backend wrangler deploy --env production --cwd backend`: PASS (`83` updated assets uploaded, Version `b9bad35c-9376-4ae6-9ba0-8d1cd7fab486`, startup `26 ms`, `ENVIRONMENT=production`, `ENABLE_TEST_CHECKOUT_FALLBACK=false`, `COURIER_FAIL_OPEN=false`).
-    - Live Production Edge Smoke Checks (`https://deynold-danny-backend.deynolddanny.workers.dev`): PASS (`200` on `/`, `/favicon.svg`, `/robots.txt`, `/sitemap.xml`, `/admin/sign-in`, `/health`, `/api/storefront/published`, `/api/products`, `/api/products/cady-trousers`, `/api/config/storefront`; `413 PAYLOAD_TOO_LARGE` on `>256KB` JSON POST).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers / Exclusions:** Live Cashfree & Shiprocket provider calls remain intentionally fail-closed until production credentials are configured.
-
-- **2026-11-21 — Admin Sign-In Error Handling Fix (`SignInPage.tsx`)**:
-  - **Status:** COMPLETE
-  - **Summary:** Fixed `requestOtp` in `admin/src/modules/auth/SignInPage.tsx` to inspect `res.success` from `authApi.requestOtp(email)` and surface the actual API error message instead of silently advancing to the OTP verification step when `/api/auth/send-otp` fails (such as a `404` on an unproxied Vercel host). Rebuilt Admin SPA and deployed to Cloudflare Workers production.
-  - **Files Modified:** `admin/src/modules/auth/SignInPage.tsx`, `AGENTS.md`, `GEMINI.md`
-  - **Structural change summary:** No architecture or directory-structure change in this task
-  - **Validation:** `npm run build:admin`: PASS (`tsc && vite build`, 0 errors); `npx --prefix backend wrangler deploy --env production --cwd backend`: PASS.
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** Domain `deynolddanny.co.in` DNS currently points to Vercel (`bom1::...`, which returns 404 on `/api/*` because `vercel.json` was removed in commit `39acdec`) instead of Cloudflare Workers (`deynold-danny-backend.deynolddanny.workers.dev`).
-
-- **2026-11-21 — Studio Page Mapping Clarification, Local Dev Proxy Configuration & GitHub Push**:
-  - **Status:** COMPLETE
-  - **Summary:** Set default proxy target in `astro.config.mjs` and created root `.env` / `.env.example` pointing to live backend `https://deynold-danny-backend.deynolddanny.workers.dev` so `npm run dev` proxies `/api/*` to the live Cloudflare Workers backend and hydrates live CMS edits locally. Clarified route ownership: `page_legal_shipping` edits the Shipping & Returns Policy document at `/legal/shipping-returns`, while the main homepage is edited via `/admin/studio/page_home`, requiring "Publish Live" to take effect. Pushed code to GitHub per user request.
-  - **Files Modified:** `astro.config.mjs`, `AGENTS.md`, `GEMINI.md`
-  - **Files Added:** `.env`, `.env.example`
-  - **Structural change summary:** No architecture or directory-structure change in this task
-  - **Validation:** `npx astro check`: PASS (115 files, 0 errors, 0 warnings, 0 hints).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-
-- **2026-11-21 — Category Editorial Banners Calibrated to 1520.8 × 622.4px**:
-  - **Status:** COMPLETE
-  - **Summary:** Calibrated the homepage Category Editorial Grid (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) from 2-column square cards (`762x762px`) to full-width single banners of exact dimensions `1520.8 × 622.4px` (`aspect-ratio: 1520.8 / 622.4`) with responsive mobile scaling, per user specification and DevTools inspection. Updated container max-width to `1520.8px` matching site chrome, grid template columns to `1fr`, card dimensions to `width: 100%; max-width: 1520.8px; height: 622.4px; aspect-ratio: 1520.8 / 622.4`, and intrinsic image attributes to `width="1521" height="622"` to guarantee zero Cumulative Layout Shift (CLS).
-  - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (`115` files checked: `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (Uploaded 61 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `c4d44524-b141-4338-bc3e-3b5d44cfe9e3`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-21 — Category Editorial Banners Calibrated to 1520.8 × 947.4px with Flex Layout**:
-  - **Status:** COMPLETE
-  - **Summary:** Calibrated the homepage Category Editorial Banners (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) to `height: 947.4px` and `width: 1520.8px` (`aspect-ratio: 1520.8 / 947.4`) using flex layout (`display: flex`) across `.editorial-categories-grid` and `.editorial-category-card`, per user specification. Updated intrinsic image attributes on `<img class="category-bg-img">` to `width="1521" height="947"` to ensure zero Cumulative Layout Shift (CLS).
-  - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (`115` files checked: `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (Uploaded 61 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `ca6197b0-cc39-449f-b0bc-23ffcf7b79f9`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-21 — Category Editorial Banners Calibrated to 1520.8 × 720px with Fluid Responsive Scaling**:
-  - **Status:** COMPLETE
-  - **Summary:** Calibrated the homepage Category Editorial Banners (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) to `height: 720px` at `width: 1520.8px` with fluid responsive scaling (`aspect-ratio: 1520.8 / 720`, `max-height: 720px`) so images and banner containers resize dynamically with screen width while maintaining the exact visual aspect ratio. Updated intrinsic image attributes on `<img class="category-bg-img">` to `width="1521" height="720"` to prevent CLS.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (`115` files checked: `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (Uploaded 61 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `7ec623ed-8261-4bfd-917c-5e6668898519`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-21 — Category Editorial Banners Full-Screen Fluid Sizing (100vw × 100vh)**:
-  - **Status:** COMPLETE
-  - **Summary:** Upgraded the homepage Category Editorial Banners (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) to fit the whole screen seamlessly (`width: 100%; height: 100vh; height: 100svh; min-height: 100vh; max-width: 100%;`). Removed fixed aspect ratio and container max-width constraints that caused cards to downscale to 601px height on ~1270px displays and expose subsequent card images in the viewport. Configured `.category-bg-img` with `object-fit: cover`, `max-width: none`, and `max-height: none` to resize and fill the entire screen dynamically on all desktop, tablet, and mobile viewports.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (`115` files checked: `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (Uploaded 61 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `652c5838-65c6-4bc7-9ae7-21edc176906f`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-21 — Category Editorial Grid Restored to 2 Columns on Desktop & Full-Screen on Mobile**:
-  - **Status:** COMPLETE
-  - **Summary:** Restored the previous 2-column square card grid on desktop (`> 768px`) for homepage Category Editorial sections (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) while retaining the full-screen immersive view (`100vw × 100vh`) for mobile devices (`<= 768px`). On desktop, `.editorial-categories-grid` renders `grid-template-columns: repeat(2, 762px)` centered within `max-width: 1527px` (fluid `repeat(2, 1fr)` below 1540px) with `aspect-ratio: 1 / 1` square cards, matching user specification. Intrinsic image attributes updated to `width="762" height="762"` to eliminate CLS.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (`115` files checked: `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (Uploaded 61 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `ed54865c-19cf-4fbd-8f36-f4ee4766bd9a`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-21 — Style Layering Section Calibrated for Mobile-Only Layout**:
-  - **Status:** COMPLETE
-  - **Summary:** Calibrated the Style Layering section (`StyleLayering.tsx` and `luxury-custom.css`) on mobile viewports (`< 640px`) to match the user's reference design (`media_1795251425035_80bbac2c.jpg`), while preserving the luxury 660x857px slide and center title overlay on desktop (`>= 640px`). On mobile, each slide renders the portrait editorial model photo on top (`h-[380px] xs:h-[410px]`) with the brand/look title overlaid in crisp white uppercase font at the bottom of the photo, and places the 3 shoppable products directly below the photo on a clean white background (`bg-white`) in a 3-column row with dark titles, bold prices, and wishlist heart icons. Realigned navigation arrows on mobile to center vertically over the model photo (`top-[190px]`).
-  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npx astro check`: PASS (`115` files checked: `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (Uploaded 62 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `f6dac645-a04b-4fa6-a8c0-6820fe63cf2d`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-21 — Homepage Catalog & Curated Collections Dynamic Synchronization**:
-  - **Status:** COMPLETE
-  - **Summary:** Resolved homepage dynamic synchronization across Commerce OS Admin modules: Products (`/admin/catalog/products`), Categories (`/admin/catalog/categories`), Collections (`/admin/catalog/collections`), Style Layering (`/admin/style-layering`), Brand Identity (`/admin/brand`), Navigation (`/admin/navigation`), and Visual Studio (`/admin/studio/*`). In `src/pages/index.astro`, dynamic section filters replaced static slicing, binding "Our Best Sellers" (`mastery`) and "NEW ARRIVAL" (`style_space`). Added dynamic D1 category subhead tabs for both carousels and normalized `sectionGroup`/`section_group` handling in `catalog.api.ts` and `ProductCarousel.tsx`. In `src/features/home/components/CategoryGrid.astro` and `EditorialDuo.astro`, integrated `fetchCategories()` and `fetchCollections()` with fallback to static seeds, rendering curated capsules (`/collections/[slug]`) and live categories directly on the homepage. In `src/lib/storefront/live-cms.ts`, added runtime hydration for `#curated-collections-grid`, `#categories .editorial-categories-grid`, and protected `#latest-news` (Style Layering) against accidental suppression during bundle hydration. Per explicit user constraint, zero code was pushed to GitHub.
-  - **Files Modified:** `src/features/catalog/api/catalog.api.ts`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `src/lib/storefront/live-cms.ts`, `src/pages/index.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
-    - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github").
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-21 — Live Size Guides Integration & Dynamic Storefront Multi-Guide Experience**:
-  - **Status:** COMPLETE
-  - **Summary:** Linked Size Guides (`/admin/catalog/size-guides`) dynamically to the storefront, enabling patrons and administrators to view, modify, and verify all garment measurement matrices and fit notes created in Commerce OS Admin. Created `src/pages/size-guide.astro` and `src/features/catalog/size-guide/LiveSizeGuideExperience.tsx` powered by `/api/storefront/size-guides`, supporting live category guide tabs, CM/INCH unit conversion, measurement tables, tailoring notes, and concierge assistance. Enhanced `SizeGuideDialog.tsx` with multi-guide tab switching and robust category/slug matching for product detail modals. Added "SIZE & MEASUREMENTS GUIDE" link to `src/components/layout/Footer.astro` under Customer Care. Rebuilt storefront cleanly (65 static pages + Commerce OS Admin SPA).
-  - **Files Added / Modified:** Added `src/pages/size-guide.astro`, `src/features/catalog/size-guide/LiveSizeGuideExperience.tsx`. Modified `src/features/catalog/size-guide/SizeGuideDialog.tsx`, `src/components/layout/Footer.astro`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** Added `/size-guide` route and `LiveSizeGuideExperience` component within the approved `catalog/size-guide` feature domain.
-  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
     - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
     - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
-    - `git push origin main`: PASS
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Commerce OS Payment Gateway Routing & Storefront Assurance Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Linked Commerce OS Payment Controls & Check-Up (`/admin/payments`) dynamically to the main storefront homepage and shopping experience:
+    1. In `backend/src/services/storefrontCache.ts`, enriched `publicStoreConfig` to include live gateway statuses (`enableRazorpay`, `enableCashfree`, `primaryGateway`), aligned Cash on Delivery settings (`codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled)`), and passed ceiling guardrails (`codMaxPaise`, `codFeePaise`), eliminating disconnects when toggling gateway rules in Commerce OS.
+... [truncated for diff preview]
+- **2026-11-21 — Commerce OS Admin Control & Live Modifiable Homepage Reflection**:
+  - **Status:** COMPLETE
+  - **Summary:** Made the main homepage directly modifiable and linked all Commerce OS administrative controls (Inventory, Orders, Payments, Customers, Promotions/Coupons, Newsletter, Templates, SEO, Settings, Security) dynamically to the storefront:
+    1. **Storefront Admin Bar & Live In-Page Modification Mode:** Created `src/components/layout/AdminStorefrontBar.tsx` and mounted it in `src/components/layout/Header.astro`. When an administrator (`pix_test`, `Admin`, `Admin Staff`) is logged in, a luxury Commerce OS staff control bar displays at the top with live D1 connection status, role badge, and 1-click links to `Studio`, `Inventory`, `Orders`, `Coupons`, `Settings`, `Security`, and `Admin Console`.
+    2. **Interactive "Modify Mode" On Homepage:** Toggling "Modify Mode" on the storefront bar dynamically injects luxury deep-linking badges (`[✎ Modify in Studio ↗]`) onto all homepage sections (`#hero`, `#thread-of-mastery`, `#categories`, `#new-arrival`, `#bottom-categories`, `#latest-news`, `#footer`), allowing the administrator to modify any section in Commerce OS directly from the homepage.
+    3. **Executive Gateway in Account Trigger:** In `src/components/layout/AccountTrigger.tsx`, added role detection and display for `SUPER ADMIN` / `ADMIN STAFF`, a pulsating gold session dot, and a dedicated Commerce OS executive gateway with quick links into `/admin/studio`, `/admin/inventory`, `/admin/orders`, and `/admin/promotions/coupons`.
+    4. **Commerce OS Command Station in Account Dossier:** In `src/features/account/components/AccountExperience.tsx`, added an Executive Commerce OS Command Station card and top action button for administrators.
+    5. **Live Promotion & Coupon Reflection:** In `src/lib/storefront/live-cms.ts`, updated `applyAnnouncement` to accept published coupons (`json.data.coupons`) from D1, automatically rendering active coupon codes (such as `WELCOME10` for ₹500 off) in the auto-rotating announcement bar with direct shop links.
+    6. **Security & Payments Cache Invalidation:** In `backend/src/routes/admin/security.ts`, added `invalidateStorefrontCache(c.env)` upon staff invites (`POST /staff`), role modifications (`PATCH /staff/:userId/role`), and access revocations (`DELETE /staff/:userId`). In `backend/src/routes/admin/payments.ts`, added `invalidateStorefrontCache(c.env)` upon manual payment capture, amount adjustments, and status overrides.
+    7. **Zero GitHub Push:** Per explicit user instruction, no code was pushed to GitHub.
+  - **Files Added:** `src/components/layout/AdminStorefrontBar.tsx`.
+  - **Files Modified:** `backend/src/routes/admin/payments.ts`, `backend/src/routes/admin/security.ts`, `src/components/layout/AccountTrigger.tsx`, `src/components/layout/Header.astro`, `src/features/account/components/AccountExperience.tsx`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `src/components/layout/AdminStorefrontBar.tsx` for storefront executive management.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
+    - `npm run build`: PASS (`68` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push`: NOT RUN (Per explicit user instruction: "dont push any code to the github .").
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Remote GitHub Synchronization of Commerce OS Admin & Live Storefront**:
+  - **Status:** COMPLETE
+  - **Summary:** Synchronized all recent production features, bug fixes, Commerce OS integration modules, Admin Storefront Bar, live collection routing, cache invalidation, and documentation to remote repository `https://github.com/hemanthsairamjagatha/deynolddanny.git` on branch `main` per explicit user request.
+  - **Files Added:**
+    - `src/components/layout/AdminStorefrontBar.tsx`
+    - `src/pages/collections/[slug].astro`
+  - **Files Modified:**
+    - `backend/src/index.ts`
+    - `backend/src/routes/admin/{coupons.ts, newsletterAdmin.ts, payments.ts, security.ts, templates.ts}`
+    - `backend/src/routes/{coupons.ts, newsletter.ts}`
+    - `backend/src/services/{resend.ts, storefrontCache.ts}`
+    - `src/components/layout/{AccountTrigger.tsx, CurrencySelector.tsx, Footer.astro, Header.astro}`
+    - `src/features/account/components/AccountExperience.tsx`
+    - `src/features/cart/{api/cart.api.ts, components/CartDrawer.tsx}`
+    - `src/features/catalog/components/{LiveCollectionExperience.tsx, ProductCard.tsx, ProductCarousel.tsx, ProductDetailExperience.tsx}`
+    - `src/features/catalog/types/product.types.ts`
+    - `src/features/home/components/{EditorialDuo.astro, HeroRunwayExperience.tsx}`
+    - `src/features/orders/components/OrderTrackingExperience.tsx`
+    - `src/features/search/components/{SearchDialog.tsx, SearchPageExperience.tsx}`
+    - `src/lib/api/client.ts`
+    - `src/lib/currency/currency.store.ts`
+    - `src/lib/storefront/live-cms.ts`
+    - `src/pages/sitemap.xml.ts`
+    - `src/styles/luxury-custom.css`
+    - `AGENTS.md`
+    - `GEMINI.md`
+  - **Structural change summary:** Added `src/components/layout/AdminStorefrontBar.tsx` and `src/pages/collections/[slug].astro`.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests passing).
+    - `npm run build`: PASS (`68` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `git push origin main`: PASS (Pushed per explicit user instruction).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

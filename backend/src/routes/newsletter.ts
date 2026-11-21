@@ -12,6 +12,28 @@ const subscribeSchema = z.object({
   email: z.string().email().toLowerCase(),
 });
 
+// ─── GET /api/newsletter/status?email= ────────────────────────────────────────
+newsletter.get('/status', async (c) => {
+  const email = c.req.query('email')?.trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return c.json({ success: false, error: { message: 'Valid email required' } }, 400);
+  }
+  const row = await c.env.DB
+    .prepare(`SELECT id, email, status, created_at FROM newsletter_subscribers WHERE email = ?1`)
+    .bind(email)
+    .first<{ id: string; email: string; status: string; created_at: string }>();
+
+  return c.json({
+    success: true,
+    data: {
+      isSubscribed: row?.status === 'active',
+      status: row?.status || 'none',
+      email,
+      joinedAt: row?.created_at || null,
+    },
+  });
+});
+
 // ─── POST /api/newsletter/subscribe ─────────────────────────────────────────
 
 newsletter.post('/subscribe', zValidator('json', subscribeSchema), async (c) => {
@@ -19,6 +41,14 @@ newsletter.post('/subscribe', zValidator('json', subscribeSchema), async (c) => 
   const id = generateId(PREFIX_NEWSLETTER);
   const unsubToken = generateId('ut_');
   const now = nowIso();
+
+  const existing = await c.env.DB
+    .prepare(`SELECT id, status FROM newsletter_subscribers WHERE email = ?1`)
+    .bind(email)
+    .first<{ id: string; status: string }>();
+
+  const isAlreadyActive = existing?.status === 'active';
+  const isResubscribe = existing?.status === 'unsubscribed';
 
   await c.env.DB
     .prepare(
@@ -33,7 +63,26 @@ newsletter.post('/subscribe', zValidator('json', subscribeSchema), async (c) => 
 
   return c.json({
     success: true,
-    data: { subscribed: true, email },
+    data: {
+      subscribed: true,
+      email,
+      alreadySubscribed: isAlreadyActive,
+      isResubscribe,
+    },
+  });
+});
+
+// ─── POST /api/newsletter/unsubscribe ────────────────────────────────────────
+newsletter.post('/unsubscribe', zValidator('json', subscribeSchema), async (c) => {
+  const { email } = c.req.valid('json');
+  const res = await c.env.DB
+    .prepare(`UPDATE newsletter_subscribers SET status = 'unsubscribed' WHERE email = ?1`)
+    .bind(email)
+    .run();
+
+  return c.json({
+    success: true,
+    data: { unsubscribed: true, email, updated: (res.meta.changes ?? 0) > 0 },
   });
 });
 

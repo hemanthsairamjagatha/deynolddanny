@@ -397,17 +397,36 @@ export async function renderDbEmailTemplate(
   templateKey: string,
   variables: Record<string, string | number | undefined | null>,
 ): Promise<{ subject: string; html: string } | null> {
-  const row = await db
-    .prepare(
-      `SELECT subject_template, html_template, is_active FROM email_templates WHERE template_key = ?1 LIMIT 1`,
-    )
-    .bind(templateKey)
-    .first<{ subject_template: string; html_template: string; is_active: number }>();
+  const [row, brandRow] = await Promise.all([
+    db
+      .prepare(
+        `SELECT subject_template, html_template, is_active FROM email_templates WHERE template_key = ?1 LIMIT 1`,
+      )
+      .bind(templateKey)
+      .first<{ subject_template: string; html_template: string; is_active: number }>(),
+    db
+      .prepare(`SELECT published_json FROM brand_settings WHERE id = 'default' LIMIT 1`)
+      .first<{ published_json: string }>(),
+  ]);
 
   if (!row || row.is_active !== 1) return null;
+
+  let brand: Record<string, any> = {};
+  try {
+    if (brandRow?.published_json) brand = JSON.parse(brandRow.published_json);
+  } catch {}
+
+  const mergedVars: Record<string, string | number | undefined | null> = {
+    brandName: brand.displayName || brand.name || 'DEYNOLD DANNY',
+    conciergeEmail: brand.conciergeEmail || 'concierge@deynolddanny.com',
+    conciergePhone: brand.conciergePhone || '+91 99999 99999',
+    atelierAddress: brand.atelierAddress || 'New Delhi, India',
+    ...variables,
+  };
+
   return {
-    subject: interpolateTemplate(row.subject_template, variables, false),
-    html: interpolateTemplate(row.html_template, variables, true),
+    subject: interpolateTemplate(row.subject_template, mergedVars, false),
+    html: interpolateTemplate(row.html_template, mergedVars, true),
   };
 }
 

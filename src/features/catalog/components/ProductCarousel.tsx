@@ -67,6 +67,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   const [canScrollNext, setCanScrollNext] = useState<boolean>(true);
   const [liveCatalog, setLiveCatalog] = useState<ProductCardData[] | null>(null);
   const [cmsProps, setCmsProps] = useState<CarouselCmsProps | null>(null);
+  const [liveBundleCategories, setLiveBundleCategories] = useState<CarouselCategory[] | null>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -79,6 +80,31 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const applyBundle = (bundle: { categories?: Array<{ id?: string; slug?: string; title?: string }> }) => {
+      if (bundle && Array.isArray(bundle.categories) && bundle.categories.length > 0) {
+        const mapped: CarouselCategory[] = [
+          { label: 'ALL', value: 'all' },
+          ...bundle.categories.slice(0, 10).map((c) => ({
+            label: String(c.title || c.id || '').toUpperCase(),
+            value: String(c.slug || c.id || c.title || '').toLowerCase(),
+          })),
+        ];
+        setLiveBundleCategories(mapped);
+      }
+    };
+    const win = window as unknown as { __ddPublishedBundle?: { categories?: Array<{ id?: string; slug?: string; title?: string }> } };
+    if (win.__ddPublishedBundle?.categories?.length) {
+      applyBundle(win.__ddPublishedBundle);
+    }
+    const onBundle = (e: Event) => {
+      applyBundle((e as CustomEvent<{ categories?: Array<{ id?: string; slug?: string; title?: string }> }>).detail);
+    };
+    window.addEventListener('dd:storefront-bundle-ready', onBundle);
+    return () => window.removeEventListener('dd:storefront-bundle-ready', onBundle);
   }, []);
 
   useEffect(() => {
@@ -119,6 +145,10 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     if (Array.isArray(cmsProps?.categories) && cmsProps!.categories.length > 0) {
       return cmsProps!.categories.filter((c) => c && c.label && c.value);
     }
+    // Live categories from D1 categories table (managed in Commerce OS /admin/catalog/categories)
+    if (liveBundleCategories && liveBundleCategories.length > 0) {
+      return liveBundleCategories;
+    }
     if (Array.isArray(cmsProps?.tabs) && cmsProps!.tabs.length > 0) {
       const converted = cmsProps!.tabs
         .filter((t) => t && t.label)
@@ -133,7 +163,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
       }
     }
     return categories;
-  }, [cmsProps, categories]);
+  }, [cmsProps, categories, liveBundleCategories]);
 
   // Use live D1 catalog authoritatively so newly created, edited, and archived products reflect immediately
   const liveInitialProducts = useMemo(() => {
@@ -150,9 +180,21 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
       if (picked.length > 0) return picked.slice(0, effectiveLimit);
     }
     if (effectiveSectionGroup) {
-      const grouped = liveCatalog.filter(
-        (p) => (p.sectionGroup || (p as unknown as { section_group?: string }).section_group) === effectiveSectionGroup,
-      );
+      const targetGroup = effectiveSectionGroup.toLowerCase();
+      const grouped = liveCatalog.filter((p) => {
+        const pGroup = (
+          p.sectionGroup ||
+          (p as unknown as { section_group?: string }).section_group ||
+          ''
+        ).toLowerCase();
+        if (targetGroup === 'mastery' || targetGroup === 'best_sellers' || targetGroup === 'bestsellers') {
+          return pGroup === 'mastery' || pGroup === 'best_sellers' || pGroup === 'bestsellers';
+        }
+        if (targetGroup === 'style_space' || targetGroup === 'new-arrival' || targetGroup === 'new_arrival') {
+          return pGroup === 'style_space' || pGroup === 'new-arrival' || pGroup === 'new_arrival';
+        }
+        return pGroup === targetGroup;
+      });
       if (grouped.length > 0) return grouped.slice(0, effectiveLimit);
     }
     const bySlug = new Map(liveCatalog.map((p) => [p.slug || p.id, p]));
@@ -168,9 +210,23 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
       return liveInitialProducts;
     }
 
-    const scopedGroup = effectiveSectionGroup
+    const targetGroup = effectiveSectionGroup ? effectiveSectionGroup.toLowerCase() : null;
+    const scopedGroup = targetGroup
       ? (liveCatalog && liveCatalog.length > 0
-          ? liveCatalog.filter((p) => (p.sectionGroup || (p as unknown as { section_group?: string }).section_group) === effectiveSectionGroup)
+          ? liveCatalog.filter((p) => {
+              const pGroup = (
+                p.sectionGroup ||
+                (p as unknown as { section_group?: string }).section_group ||
+                ''
+              ).toLowerCase();
+              if (targetGroup === 'mastery' || targetGroup === 'best_sellers' || targetGroup === 'bestsellers') {
+                return pGroup === 'mastery' || pGroup === 'best_sellers' || pGroup === 'bestsellers';
+              }
+              if (targetGroup === 'style_space' || targetGroup === 'new-arrival' || targetGroup === 'new_arrival') {
+                return pGroup === 'style_space' || pGroup === 'new-arrival' || pGroup === 'new_arrival';
+              }
+              return pGroup === targetGroup;
+            })
           : liveInitialProducts)
       : null;
 
@@ -188,6 +244,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     const matches = source.filter((item) => {
       const itemCat = (item.category || '').toLowerCase();
       const itemSubCat = (item.subCategory || '').toLowerCase();
+      const itemCatId = (item.categoryId || (item as unknown as { category_id?: string }).category_id || '').toLowerCase();
       const itemTitle = (item.title || '').toLowerCase();
       const itemTag = (item.tag || '').toLowerCase();
 
@@ -196,6 +253,9 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
           itemCat.includes('tailor') ||
           itemCat.includes('abiti') ||
           itemCat.includes('suit') ||
+          itemCatId.includes('tailor') ||
+          itemCatId.includes('suit') ||
+          itemCatId.includes('abiti') ||
           itemTitle.includes('suit') ||
           itemTitle.includes('blazer') ||
           itemTitle.includes('jacket') ||
@@ -206,6 +266,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
         return (
           itemCat.includes('trouser') ||
           itemCat.includes('pantaloni') ||
+          itemCatId.includes('trouser') ||
+          itemCatId.includes('pantaloni') ||
           itemTitle.includes('trouser') ||
           itemTitle.includes('pant')
         );
@@ -214,6 +276,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
         return (
           itemCat.includes('shirt') ||
           itemCat.includes('camicie') ||
+          itemCatId.includes('shirt') ||
+          itemCatId.includes('camicie') ||
           itemTitle.includes('shirt')
         );
       }
@@ -223,6 +287,10 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
           itemCat.includes('maglieria') ||
           itemCat.includes('sweater') ||
           itemCat.includes('felpe') ||
+          itemCatId.includes('knit') ||
+          itemCatId.includes('maglieria') ||
+          itemCatId.includes('sweater') ||
+          itemCatId.includes('felpe') ||
           itemTitle.includes('sweater') ||
           itemTitle.includes('knit') ||
           itemTitle.includes('turtleneck')
@@ -234,6 +302,9 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
           itemCat.includes('overcoat') ||
           itemCat.includes('coat') ||
           itemCat.includes('capispalla') ||
+          itemCatId.includes('coat') ||
+          itemCatId.includes('capispalla') ||
+          itemCatId.includes('jacket') ||
           itemTitle.includes('coat') ||
           itemTitle.includes('jacket') ||
           itemTitle.includes('trench')
@@ -244,6 +315,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
           itemCat.includes('footwear') ||
           itemCat.includes('shoe') ||
           itemCat.includes('scarpe') ||
+          itemCatId.includes('footwear') ||
+          itemCatId.includes('scarpe') ||
           itemTitle.includes('oxford') ||
           itemTitle.includes('loafer') ||
           itemTitle.includes('boot') ||
@@ -255,6 +328,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
           itemCat.includes('accessori') ||
           itemCat.includes('borse') ||
           itemCat.includes('timepiece') ||
+          itemCatId.includes('accessori') ||
+          itemCatId.includes('borse') ||
           itemTitle.includes('scarf') ||
           itemTitle.includes('sunglasses') ||
           itemTitle.includes('weekender') ||
@@ -268,13 +343,14 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
       return (
         itemCat.includes(catLower) ||
         itemSubCat.includes(catLower) ||
+        itemCatId.includes(catLower) ||
         itemTitle.includes(catLower) ||
         itemTag.includes(catLower)
       );
     });
 
     return matches.length > 0 ? matches : liveInitialProducts;
-  }, [activeCategory, effectiveCategories, liveInitialProducts, liveCatalog, allCatalogProducts]);
+  }, [activeCategory, effectiveCategories, liveInitialProducts, liveCatalog, allCatalogProducts, effectiveSectionGroup]);
 
   // Distinct colour swatches available across the category-filtered products
   const availableColors = useMemo(() => {

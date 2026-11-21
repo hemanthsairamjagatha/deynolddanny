@@ -21,6 +21,7 @@ export interface ProductVariant {
   colorHex: string;
   stock: number;
   reservedStock: number;
+  availableStock?: number;
   inStock?: boolean;
   pricePaise?: number;
   price?: string;
@@ -58,6 +59,8 @@ export interface ProductCardData {
   variants?: ProductVariant[];
   sku?: string;
   sectionGroup?: string;
+  inStock?: boolean;
+  availableStock?: number;
   categoryId?: string | null;
   category?: string;
   subCategory?: string;
@@ -80,4 +83,6 @@ export interface CategoryCardData {
   tagline: string;
   image: string;
   link?: string;
+  focalX?: number;
+  focalY?: number;
 }

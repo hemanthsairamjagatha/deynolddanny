@@ -266,13 +266,35 @@ app.get('*', async (c, next) => {
     return next();
   }
 
+  const cleanPath = path.replace(/\/+$/, '') || '/';
+
+  // 1. Resolve active D1 SEO redirects FIRST so that 301/302 redirects configured in Admin take immediate effect
+  if (cleanPath !== '/') {
+    try {
+      const redirect = await c.env.DB
+        .prepare(
+          `SELECT id, target_path, status_code FROM cms_redirects WHERE source_path = ?1 AND is_active = 1 LIMIT 1`,
+        )
+        .bind(cleanPath)
+        .first<{ id: string; target_path: string; status_code: number }>();
+
+      if (redirect) {
+        c.executionCtx.waitUntil(
+          c.env.DB.prepare(`UPDATE cms_redirects SET hits = hits + 1 WHERE id = ?1`).bind(redirect.id).run().catch(() => {}),
+        );
+        return c.redirect(redirect.target_path, (redirect.status_code === 302 ? 302 : 301) as 301 | 302);
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }
+
   const assetRes = await c.env.ASSETS.fetch(c.req.raw);
   if (assetRes.status !== 404) {
     return assetRes;
   }
 
   // Dynamic live-shell routing for products, categories, collections, and custom CMS pages created in Admin OS
-  const cleanPath = path.replace(/\/+$/, '') || '/';
   try {
     const productMatch = /^\/products\/([a-z0-9-]+)$/i.exec(cleanPath);
     if (productMatch) {

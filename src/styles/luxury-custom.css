@@ -2515,6 +2515,22 @@ a.product-item-meta__title:hover {
   padding-bottom: 0;
 }
 
+#curated-collections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  #curated-collections-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+}
+
 
 /* ==========================================================================
    10. CART DRAWER & SLIDE-OVER BACKDROP (Referenced Nanà Luxury Style)

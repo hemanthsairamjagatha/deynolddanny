@@ -953,6 +953,20 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
 
               {sizeError && <p className="text-[11px] text-red-500">Please choose an available size</p>}
 
+              {selectedSize && (() => {
+                const v = getSizeVariant(selectedSize);
+                const qty = typeof v?.stock === 'number' ? v.stock : typeof (v as any)?.availableStock === 'number' ? (v as any).availableStock : undefined;
+                if (typeof qty === 'number' && qty > 0 && qty <= 5) {
+                  return (
+                    <p className="text-[11px] text-amber-700 font-medium tracking-wide flex items-center gap-1.5 mt-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600 inline-block animate-pulse" />
+                      Only {qty} left in stock — order soon
+                    </p>
+                  );
+                }
+                return null;
+              })()}
+
               <div
                 className="bg-white ProductDetailDescription__product-detail-description__cart-block mt-3"
                 style={{

@@ -1,0 +1,33 @@
+---
+// src/pages/collections/[slug].astro
+// Curated product collection and seasonal capsule page
+import StorefrontLayout from '../../layouts/StorefrontLayout.astro';
+import { LiveCollectionExperience } from '../../features/catalog/components/LiveCollectionExperience';
+import { fetchCollections } from '../../features/catalog/api/catalog.api';
+
+export async function getStaticPaths() {
+  const collections = await fetchCollections();
+  const safeCollections = Array.isArray(collections) && collections.length > 0
+    ? collections
+    : [
+        { id: 'aw26', slug: 'aw26-architectural', title: 'AW26 Architectural Tailoring', description: 'Curated seasonal capsule', eyebrow: 'Autumn / Winter 2026' },
+        { id: 'cashmere', slug: 'quiet-luxury-cashmere', title: 'Quiet Luxury Cashmere', description: 'Pure cashmere house', eyebrow: 'Pure Cashmere House' },
+        { id: 'archival', slug: 'archival-accessories', title: 'Archival Footwear & Leather', description: 'Calzature & pelletteria', eyebrow: 'Calzature & Pelletteria' },
+      ];
+
+  return safeCollections.map((col) => ({
+    params: { slug: String(col.slug || (col as { id?: string }).id || '').replace(/^\/collections\//, '') },
+    props: { collection: col }
+  }));
+}
+
+const { collection } = Astro.props;
+const pageTitle = `${collection.title} | DEYNOLD DANNY`;
+const pageDescription = collection.description || (collection as { eyebrow?: string }).eyebrow || 'Discover curated seasonal capsules and limited-edition collections from the house of DEYNOLD DANNY.';
+---
+
+<StorefrontLayout title={pageTitle} description={pageDescription}>
+  <main id="main-content" class="min-h-screen bg-white text-black">
+    <LiveCollectionExperience client:load mode="detail" />
+  </main>
+</StorefrontLayout>

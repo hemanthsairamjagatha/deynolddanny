@@ -1,11 +1,12 @@
 import type { APIRoute } from 'astro';
-import { fetchProducts } from '../features/catalog/api/catalog.api';
+import { fetchProducts, fetchCollections } from '../features/catalog/api/catalog.api';
 
 const STATIC_PUBLIC_PATHS = [
   '/',
   '/about',
   '/categories',
   '/collections',
+  '/size-guide',
   '/contact',
   '/legal/privacy-policy',
   '/legal/shipping-returns',
@@ -43,7 +44,10 @@ function escapeXml(value: string): string {
 
 export const GET: APIRoute = async ({ site }) => {
   const siteBase = site?.href || 'https://deynolddanny.com';
-  const products = await fetchProducts();
+  const [products, collections] = await Promise.all([
+    fetchProducts(),
+    fetchCollections()
+  ]);
   const seen = new Set<string>();
   const urls: Array<{ loc: string; changefreq: string; priority: string }> = [];
 
@@ -60,6 +64,12 @@ export const GET: APIRoute = async ({ site }) => {
 
   for (const slug of CATEGORY_SLUGS) {
     addUrl(`/categories/${encodeURIComponent(slug)}`, 'weekly', '0.8');
+  }
+
+  for (const col of collections) {
+    if (col?.slug) {
+      addUrl(`/collections/${encodeURIComponent(col.slug.replace(/^\/collections\//, ''))}`, 'weekly', '0.85');
+    }
   }
 
   for (const product of products) {
