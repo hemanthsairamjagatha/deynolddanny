@@ -2891,3 +2891,17 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-21 — Style Layering Navigation Buttons W Concept 55x55 Parity**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the Style Layering navigation controls with the user-provided inspector screenshot (`media_1795263544922_4dcf7c3c.jpg`). Implemented the exact `swiper-button-prev.v2` and `swiper-button-next.v2` button specifications: square 55x55px profile (`w-[55px] h-[55px]`), `#0000003D` background (`rgba(0, 0, 0, 0.24)`), crisp white centered chevron (`<svg>` stroke 2.2), and horizontal positioning aligned with the 1334px content boundary (`left-2 sm:left-4 xl:left-[calc(50%-667px)]` and `right-2 sm:right-4 xl:right-[calc(50%-667px)]`), vertically centered (`top-1/2 -translate-y-1/2`).
+  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `a6cae5fc-5589-4938-be7b-8084f08d2bd6`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

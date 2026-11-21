@@ -721,12 +721,13 @@ export const StyleLayering: React.FC = () => {
             })}
           </div>
 
-          {/* Navigation Arrows on Left and Right Side - Translucent Rounded Chevron Pill */}
+          {/* Navigation Arrows on Left and Right Side - Exactly matching W Concept swiper-button-prev.v2 55x55, #0000003D */}
           <button
             type="button"
             onClick={handlePrev}
-            aria-label="Previous Look"
-            className="style-layering-nav-btn absolute left-2 sm:left-4 md:left-[calc(50%-330px-24px)] top-1/2 -translate-y-1/2 z-30 w-[36px] h-[54px] sm:w-[42px] sm:h-[60px] bg-black/35 hover:bg-black/55 backdrop-blur-[2px] text-white flex items-center justify-center rounded-[2px] transition-all duration-200 cursor-pointer select-none p-0 border-0 outline-none shadow-md"
+            aria-label="Previous slide"
+            className="swiper-button-prev v2 style-layering-nav-btn absolute left-2 sm:left-4 xl:left-[calc(50%-667px)] top-1/2 -translate-y-1/2 z-30 w-[55px] h-[55px] bg-[#0000003D] hover:bg-black/45 text-white flex items-center justify-center transition-colors cursor-pointer select-none p-0 border-0 outline-none"
+            style={{ background: '#0000003D' }}
           >
             <svg
               width="24"
@@ -737,7 +738,7 @@ export const StyleLayering: React.FC = () => {
               strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="w-5 h-5 sm:w-6 sm:h-6 text-white"
+              className="w-6 h-6 text-white"
             >
               <polyline points="15 19 8 12 15 5" />
             </svg>
@@ -746,8 +747,9 @@ export const StyleLayering: React.FC = () => {
           <button
             type="button"
             onClick={handleNext}
-            aria-label="Next Look"
-            className="style-layering-nav-btn absolute right-2 sm:right-4 md:right-[calc(50%-330px-24px)] top-1/2 -translate-y-1/2 z-30 w-[36px] h-[54px] sm:w-[42px] sm:h-[60px] bg-black/35 hover:bg-black/55 backdrop-blur-[2px] text-white flex items-center justify-center rounded-[2px] transition-all duration-200 cursor-pointer select-none p-0 border-0 outline-none shadow-md"
+            aria-label="Next slide"
+            className="swiper-button-next v2 style-layering-nav-btn absolute right-2 sm:right-4 xl:right-[calc(50%-667px)] top-1/2 -translate-y-1/2 z-30 w-[55px] h-[55px] bg-[#0000003D] hover:bg-black/45 text-white flex items-center justify-center transition-colors cursor-pointer select-none p-0 border-0 outline-none"
+            style={{ background: '#0000003D' }}
           >
             <svg
               width="24"
@@ -758,7 +760,7 @@ export const StyleLayering: React.FC = () => {
               strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="w-5 h-5 sm:w-6 sm:h-6 text-white"
+              className="w-6 h-6 text-white"
             >
               <polyline points="9 19 16 12 9 5" />
             </svg>
