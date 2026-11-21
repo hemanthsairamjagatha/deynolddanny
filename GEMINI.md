@@ -2863,3 +2863,17 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-21 — Style Layering Lookbook Card W Concept Parity**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the Style Layering lookbook card directly with the user-provided reference design and inspection metrics (`media_1795261776175_06fa35cf.png` / `media_1795261799080_d2ceed9b.jpg` / `media_1795261817200_15cc86ea.jpg` / `media_1795261829906_0ed53532.jpg`). Implemented the centered brand title (`<p class="brand-look-title">` 40px Jost/sans-serif white text), the 551px-wide `.prd-wrap` container anchored at the bottom of the card, the underlined "Shop Now" link (`a.btn-type4.v4` 15px with `margin: 0 0 72px`), and the 3-column product grid with 173x230.78 aspect ratio, top-right white heart wishlist button, and 3-line product meta (Title, Strikethrough Original Price, Red Discount% + Bold White Current Price). Enhanced navigation controls with translucent chevron pills (`bg-black/35 hover:bg-black/55 backdrop-blur-[2px] rounded-[2px]`) positioned adjacent to the active card.
+  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `c1ca2116-677c-4741-b1d2-7127729dba74`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

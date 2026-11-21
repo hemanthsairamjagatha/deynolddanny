@@ -33,7 +33,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'atelier-deynold',
     title: 'ATELIER DEYNOLD',
     subtitle: 'Full-Canvas Virgin Wool Tailoring & Fine Knitwear',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/tailoring',
     modelImage: '/images/mastery-1-model.jpg',
     focalX: 50,
@@ -47,6 +47,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-1-product.jpg',
         price: '₹ 2,700.00',
         priceNum: 2700,
+        originalPrice: '₹ 3,000.00',
+        discount: '10%',
         link: '/products/tailored-virgin-wool-suit',
       },
       {
@@ -57,6 +59,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-3-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
+        originalPrice: '₹ 2,475.00',
+        discount: '20%',
         link: '/products/sartorial-poplin-and-twill-dress-shirts-trio',
       },
       {
@@ -67,6 +71,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-1-product.jpg',
         price: '₹ 1,170.00',
         priceNum: 1170,
+        originalPrice: '₹ 1,460.00',
+        discount: '20%',
         link: '/products/nappa-leather-chelsea-flat',
       },
     ],
@@ -75,7 +81,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'quiet-cashmere',
     title: 'QUIET CASHMERE',
     subtitle: 'Double-Faced Overcoats & Inner-Fleece Knitwear',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/knitwear',
     modelImage: '/images/mastery-2-model.jpg',
     focalX: 50,
@@ -89,6 +95,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-2-product.jpg',
         price: '₹ 4,500.00',
         priceNum: 4500,
+        originalPrice: '₹ 5,000.00',
+        discount: '10%',
         link: '/products/tailored-virgin-wool-overcoat-with-cashmere-scarf',
       },
       {
@@ -99,6 +107,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-4-product.jpg',
         price: '₹ 1,440.00',
         priceNum: 1440,
+        originalPrice: '₹ 1,800.00',
+        discount: '20%',
         link: '/products/merino-wool-ribbed-turtleneck',
       },
       {
@@ -109,6 +119,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-4-product.jpg',
         price: '₹ 540.00',
         priceNum: 540,
+        originalPrice: '₹ 675.00',
+        discount: '20%',
         link: '/products/cashmere-blend-ribbed-beanie',
       },
     ],
@@ -117,7 +129,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'architectural-coats',
     title: 'ARCHITECTURAL COATS',
     subtitle: 'Structured Car Coats & High-Rise Pleated Trousers',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/coats',
     modelImage: '/images/style-2-model.jpg',
     focalX: 50,
@@ -131,6 +143,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-2-product.jpg',
         price: '₹ 3,330.00',
         priceNum: 3330,
+        originalPrice: '₹ 3,700.00',
+        discount: '10%',
         link: '/products/stand-collar-virgin-wool-tailored-car-coat',
       },
       {
@@ -141,6 +155,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-3-product.jpg',
         price: '₹ 1,260.00',
         priceNum: 1260,
+        originalPrice: '₹ 1,575.00',
+        discount: '20%',
         link: '/products/pleated-high-rise-wool-trousers',
       },
       {
@@ -151,6 +167,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-2-product.jpg',
         price: '₹ 1,440.00',
         priceNum: 1440,
+        originalPrice: '₹ 1,800.00',
+        discount: '20%',
         link: '/products/hand-stitched-suede-loafer',
       },
     ],
@@ -159,7 +177,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'sartorial-shirting',
     title: 'SARTORIAL SHIRTING',
     subtitle: 'Crisp Poplin, Tailored Vests & Fluid Trousers',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/shirts',
     modelImage: '/images/mastery-3-model.jpg',
     focalX: 50,
@@ -173,6 +191,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-3-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
+        originalPrice: '₹ 2,475.00',
+        discount: '20%',
         link: '/products/sartorial-poplin-and-twill-dress-shirts-trio',
       },
       {
@@ -183,6 +203,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-3-product.jpg',
         price: '₹ 900.00',
         priceNum: 900,
+        originalPrice: '₹ 1,125.00',
+        discount: '20%',
         link: '/products/cady-crepe-tailored-vest',
       },
       {
@@ -193,6 +215,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/cady-trousers-product.jpg',
         price: '₹ 67,500.00',
         priceNum: 67500,
+        originalPrice: '₹ 75,000.00',
+        discount: '10%',
         link: '/products/cady-trousers',
       },
     ],
@@ -201,7 +225,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'evening-tailoring',
     title: 'EVENING TAILORING',
     subtitle: 'Peak-Lapel Dinner Jackets & Horological Accents',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/suits',
     modelImage: '/images/mastery-5-model.jpg',
     focalX: 50,
@@ -215,6 +239,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-5-product.jpg',
         price: '₹ 3,600.00',
         priceNum: 3600,
+        originalPrice: '₹ 4,000.00',
+        discount: '10%',
         link: '/products/full-canvas-peak-lapel-dinner-jacket',
       },
       {
@@ -225,6 +251,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-5-product.jpg',
         price: '₹ 7,200.00',
         priceNum: 7200,
+        originalPrice: '₹ 8,000.00',
+        discount: '10%',
         link: '/products/automatic-chronograph-timepiece-with-alligator-strap',
       },
       {
@@ -235,6 +263,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-3-product.jpg',
         price: '₹ 1,260.00',
         priceNum: 1260,
+        originalPrice: '₹ 1,575.00',
+        discount: '20%',
         link: '/products/pleated-high-rise-wool-trousers',
       },
     ],
@@ -243,7 +273,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     id: 'artisanal-leather',
     title: 'ARTISANAL LEATHER',
     subtitle: 'Hand-Burnished Footwear & Full-Grain Travel Goods',
-    ctaText: 'Shop Look',
+    ctaText: 'Shop Now',
     ctaLink: '/categories/accessories',
     modelImage: '/images/style-1-model.jpg',
     focalX: 50,
@@ -257,6 +287,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-5-product.jpg',
         price: '₹ 2,250.00',
         priceNum: 2250,
+        originalPrice: '₹ 2,500.00',
+        discount: '10%',
         link: '/products/grain-leather-structured-tote',
       },
       {
@@ -267,6 +299,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-4-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
+        originalPrice: '₹ 2,475.00',
+        discount: '20%',
         link: '/products/lambskin-crossbody-mini-bag',
       },
       {
@@ -277,6 +311,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-1-product.jpg',
         price: '₹ 1,170.00',
         priceNum: 1170,
+        originalPrice: '₹ 1,460.00',
+        discount: '20%',
         link: '/products/nappa-leather-chelsea-flat',
       },
     ],
@@ -599,36 +635,40 @@ export const StyleLayering: React.FC = () => {
                     {/* Interactive Content (Visible on active slide) */}
                     <div className={`transition-opacity duration-500 ${isActive ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
                       {/* Center Brand / Collection Title */}
-                      <div className="absolute top-[36%] sm:top-[40%] left-0 right-0 text-center px-6 z-10 pointer-events-none">
-                        <h3 className="brand-look-title text-[26px] sm:text-[38px] font-semibold tracking-[0.16em] text-white uppercase font-montserrat drop-shadow-md leading-tight">
+                      <div className="absolute top-[34%] sm:top-[38%] left-0 right-0 text-center px-4 z-10 pointer-events-none">
+                        <p className="brand-look-title text-[28px] sm:text-[40px] font-normal tracking-[0.02em] text-white uppercase font-montserrat drop-shadow-md leading-tight">
                           {look.title}
-                        </h3>
-                        {look.subtitle && (
-                          <p className="mt-2 text-[11px] sm:text-xs text-white/80 tracking-[0.12em] uppercase font-montserrat drop-shadow">
-                            {look.subtitle}
-                          </p>
-                        )}
+                        </p>
                       </div>
 
-                      {/* Bottom Row of Shoppable Product Cards */}
-                      <div className="absolute bottom-5 sm:bottom-7 left-0 right-0 flex justify-center px-3 sm:px-6 z-10">
-                        <div className="grid grid-cols-3 gap-2.5 sm:gap-[15px] max-w-[550px] w-full">
+                      {/* prd-wrap: 551px wide container holding Shop Now + 3 product cards */}
+                      <div className="prd-wrap absolute bottom-4 sm:bottom-8 left-1/2 -translate-x-1/2 w-[92%] sm:w-[551px] max-w-[551px] z-10 flex flex-col items-center">
+                        {/* a.btn-type4.v4: "Shop Now" with 72px bottom margin */}
+                        <a
+                          href={look.ctaLink || '/categories'}
+                          className="btn-type4 v4 text-white hover:text-white/90 text-[13px] sm:text-[15px] underline underline-offset-4 decoration-white/70 hover:decoration-white transition-opacity tracking-[0.04em] mb-4 xs:mb-6 sm:mb-[72px] block text-center"
+                        >
+                          {look.ctaText || 'Shop Now'}
+                        </a>
+
+                        {/* 3 Shoppable Product Cards Grid */}
+                        <div className="grid grid-cols-3 gap-2 sm:gap-[15px] w-full">
                           {look.products.slice(0, 3).map((prod) => (
                             <a
                               key={prod.id}
                               href={prod.link}
-                              className="style-layering-prod-card block text-left"
+                              className="style-layering-prod-card block text-left group"
                             >
-                              {/* White Product Image Container - 173x230.78 */}
-                              <div className="style-layering-prod-img-box relative w-full sm:w-[173px] h-auto sm:h-[230.78px] aspect-[173/230.78] bg-white rounded-sm overflow-hidden mb-2 shadow-sm">
+                              {/* Product Image Box - 173x230.78 with Wishlist heart icon */}
+                              <div className="style-layering-prod-img-box relative w-full aspect-[173/230.78] rounded-[2px] overflow-hidden mb-1.5 sm:mb-2 bg-[#1a1a1a]">
                                 <img
                                   src={prod.image}
                                   alt={prod.title}
-                                  className="w-full h-full sm:w-[173px] sm:h-[230.78px] object-cover object-center"
+                                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
                                   loading={isActive ? 'eager' : 'lazy'}
                                 />
-                                {/* Wishlist Button inside Image */}
-                                <div className="absolute top-1 right-1 sm:top-1.5 sm:right-1.5 z-10">
+                                {/* White Heart Wishlist Button in Top-Right Corner */}
+                                <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10">
                                   <WishlistButton
                                     item={{
                                       id: prod.slug || prod.id,
@@ -639,28 +679,33 @@ export const StyleLayering: React.FC = () => {
                                       image: prod.image,
                                       link: prod.link,
                                     }}
-                                    className="style-layering-wishlist-btn p-1 bg-transparent hover:bg-transparent text-neutral-400 hover:text-black shadow-none"
+                                    className="style-layering-wishlist-btn p-1 bg-transparent hover:bg-transparent text-white/90 hover:text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)] shadow-none"
                                   />
                                 </div>
                               </div>
 
-                              {/* Title & Pricing directly below Image */}
-                              <div className="px-0.5 pt-0.5">
-                                <p className="text-[11px] sm:text-[12px] font-medium text-white truncate tracking-tight font-montserrat mb-0.5">
+                              {/* Product Details - 3 Lines matching Image 1 */}
+                              <div className="px-0.5">
+                                {/* Line 1: Title */}
+                                <p className="text-[11px] sm:text-[13px] font-normal text-white truncate font-montserrat leading-tight mb-1 drop-shadow-sm">
                                   {prod.title}
                                 </p>
-                                {prod.originalPrice && (
-                                  <p className="text-[10px] sm:text-[11px] text-white/50 line-through font-montserrat leading-none mb-1">
-                                    {formatInrDisplayString(prod.originalPrice, selectedCountry, fx)}
-                                  </p>
-                                )}
-                                <p className="text-[11px] sm:text-[12px] font-montserrat leading-none flex items-center gap-1.5">
-                                  {prod.discount && (
-                                    <span className="text-[#ff4d4f] font-bold">
-                                      {prod.discount}
-                                    </span>
+
+                                {/* Line 2: Original Price (Strikethrough) */}
+                                <p className="text-[10px] sm:text-[11px] text-white/50 line-through font-montserrat leading-tight mb-0.5">
+                                  {formatInrDisplayString(
+                                    prod.originalPrice || `₹ ${Math.round(prod.priceNum * 1.15)}.00`,
+                                    selectedCountry,
+                                    fx
                                   )}
-                                  <span className="text-white font-semibold">
+                                </p>
+
+                                {/* Line 3: Discount in Orange-Red + Current Price in Bold White */}
+                                <p className="text-[11px] sm:text-[13px] font-montserrat leading-tight flex items-center">
+                                  <span className="text-[#ea3323] font-bold mr-1.5">
+                                    {prod.discount || '15%'}
+                                  </span>
+                                  <span className="text-white font-bold">
                                     {formatInrDisplayString(prod.price, selectedCountry, fx)}
                                   </span>
                                 </p>
@@ -676,24 +721,23 @@ export const StyleLayering: React.FC = () => {
             })}
           </div>
 
-          {/* Navigation Arrows on Left and Right Side - Transparent & Enlarged */}
+          {/* Navigation Arrows on Left and Right Side - Translucent Rounded Chevron Pill */}
           <button
             type="button"
             onClick={handlePrev}
             aria-label="Previous Look"
-            className="style-layering-nav-btn absolute left-2 sm:left-4 xl:left-[calc(50%-667px+12px)] top-1/2 -translate-y-1/2 z-30 w-[48px] h-[64px] bg-transparent hover:bg-transparent text-white/90 hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer select-none p-0 border-0 outline-none shadow-none"
-            style={{ background: 'transparent' }}
+            className="style-layering-nav-btn absolute left-2 sm:left-4 md:left-[calc(50%-330px-24px)] top-1/2 -translate-y-1/2 z-30 w-[36px] h-[54px] sm:w-[42px] sm:h-[60px] bg-black/35 hover:bg-black/55 backdrop-blur-[2px] text-white flex items-center justify-center rounded-[2px] transition-all duration-200 cursor-pointer select-none p-0 border-0 outline-none shadow-md"
           >
             <svg
-              width="48"
-              height="48"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="w-[36px] h-[36px] sm:w-[48px] sm:h-[48px] text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
+              className="w-5 h-5 sm:w-6 sm:h-6 text-white"
             >
               <polyline points="15 19 8 12 15 5" />
             </svg>
@@ -703,19 +747,18 @@ export const StyleLayering: React.FC = () => {
             type="button"
             onClick={handleNext}
             aria-label="Next Look"
-            className="style-layering-nav-btn absolute right-2 sm:right-4 xl:right-[calc(50%-667px+12px)] top-1/2 -translate-y-1/2 z-30 w-[48px] h-[64px] bg-transparent hover:bg-transparent text-white/90 hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer select-none p-0 border-0 outline-none shadow-none"
-            style={{ background: 'transparent' }}
+            className="style-layering-nav-btn absolute right-2 sm:right-4 md:right-[calc(50%-330px-24px)] top-1/2 -translate-y-1/2 z-30 w-[36px] h-[54px] sm:w-[42px] sm:h-[60px] bg-black/35 hover:bg-black/55 backdrop-blur-[2px] text-white flex items-center justify-center rounded-[2px] transition-all duration-200 cursor-pointer select-none p-0 border-0 outline-none shadow-md"
           >
             <svg
-              width="48"
-              height="48"
+              width="24"
+              height="24"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2"
+              strokeWidth="2.2"
               strokeLinecap="round"
               strokeLinejoin="round"
-              className="w-[36px] h-[36px] sm:w-[48px] sm:h-[48px] text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]"
+              className="w-5 h-5 sm:w-6 sm:h-6 text-white"
             >
               <polyline points="9 19 16 12 9 5" />
             </svg>
