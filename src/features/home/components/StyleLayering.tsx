@@ -598,7 +598,7 @@ export const StyleLayering: React.FC = () => {
             style={{
               transform: isDesktop
                 ? `translateX(calc(50% - 330px - ${slideIndex * 674}px))`
-                : `translateX(calc(50% - 45vw - ${slideIndex * 92}vw))`,
+                : `translateX(calc(50% - 206px - ${slideIndex * 426}px))`,
               transition: withTransition
                 ? 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)'
                 : 'none',
@@ -611,10 +611,10 @@ export const StyleLayering: React.FC = () => {
                 <div
                   key={uniqueKey}
                   onClick={() => handleSlideClick(idx)}
-                  className={`swiper-slide relative w-[90vw] sm:w-[660px] max-w-[660px] h-[640px] sm:h-[881px] flex-shrink-0 flex flex-col items-center select-none transition-opacity duration-500 ${isActive ? 'swiper-slide-active cursor-default' : 'cursor-pointer opacity-50 hover:opacity-75'
+                  className={`swiper-slide relative w-[412px] max-w-[100vw] sm:w-[660px] sm:max-w-[660px] h-[580px] xs:h-[640px] sm:h-[881px] flex-shrink-0 flex flex-col items-center select-none transition-opacity duration-500 ${isActive ? 'swiper-slide-active cursor-default' : 'cursor-pointer opacity-50 hover:opacity-75'
                     }`}
                 >
-                  <div className="img-box relative w-full sm:w-[660px] max-w-[660px] h-[640px] sm:h-[857px] rounded-sm overflow-hidden shadow-2xl bg-neutral-900">
+                  <div className="img-box relative w-[412px] max-w-[100vw] sm:w-[660px] sm:max-w-[660px] h-[580px] xs:h-[640px] sm:h-[857px] rounded-sm overflow-hidden shadow-2xl bg-neutral-900">
                     {/* Background Model Image */}
                     <img
                       src={look.modelImage}

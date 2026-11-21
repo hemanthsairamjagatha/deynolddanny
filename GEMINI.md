@@ -2877,3 +2877,17 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-21 — Style Layering Mobile Slide Width Set to 412px**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated the Style Layering lookbook card width on mobile responsive viewports to exactly 412px (`w-[412px] max-w-[100vw]` in `StyleLayering.tsx` and `.style-layering-section .swiper-slide` / `.style-layering-section .img-box` in `luxury-custom.css`) per user inspection requirement (`media_1795263060033_d18c8b04.png`), replacing the previous `90vw` calculation (which evaluated to 370.8px on 412px viewports). Updated the Swiper transform centering formula for mobile to `translateX(calc(50% - 206px - ${slideIndex * 426}px))` to ensure exact pixel-level slide centering with 14px gap. Preserved 660px desktop width intact.
+  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 63 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `fee86f44-aa5c-4166-a6b6-cacf901aa204`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

@@ -1269,8 +1269,8 @@ label:focus-visible {
 
 .style-layering-section .swiper-slide {
   position: relative;
-  width: 90vw;
-  max-width: 660px;
+  width: 412px;
+  max-width: 100vw;
   height: 580px;
   flex-shrink: 0;
 }
@@ -1283,8 +1283,8 @@ label:focus-visible {
 
 .style-layering-section .img-box {
   position: relative;
-  width: 100%;
-  max-width: 660px;
+  width: 412px;
+  max-width: 100vw;
   height: 580px;
   flex-shrink: 0;
 }
