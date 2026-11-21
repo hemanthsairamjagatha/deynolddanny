@@ -1230,7 +1230,7 @@ label:focus-visible {
   font-size: 14px;
   font-weight: 500;
   letter-spacing: 0.14em;
-  text-transform: none;
+  text-transform: uppercase;
   color: #111111;
   text-decoration: none;
   transition: opacity var(--transition-fast);

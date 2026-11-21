@@ -630,8 +630,14 @@ function applyHomepageSections(
         const link = secEl.querySelector<HTMLAnchorElement>('a.mastery-view-all');
         if (link) {
           link.href = ctaUrl;
-          if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
-            const ctaText = props.ctaLabel.trim() === 'Shop Our Best Sellers' ? 'Shop Best Sellers' : props.ctaLabel.trim();
+          if (targetId === 'thread-of-mastery') {
+            link.textContent = 'SHOP ALL';
+          } else if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
+            const raw = props.ctaLabel.trim();
+            const ctaText =
+              raw === 'Shop Our Best Sellers' || raw === 'Shop Best Sellers'
+                ? 'SHOP ALL'
+                : raw;
             link.textContent = ctaText;
           }
         }

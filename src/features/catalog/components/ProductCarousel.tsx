@@ -20,6 +20,7 @@ export interface CarouselCategory {
 interface ProductCarouselProps {
   id: string;
   title: string;
+  ctaLabel?: string;
   count?: number;
   viewAllLink?: string;
   products: ProductCardData[];
@@ -49,6 +50,7 @@ interface CarouselCmsProps {
 export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   id,
   title,
+  ctaLabel,
   count: _count,
   viewAllLink = '#',
   products,
@@ -105,7 +107,10 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   const effectiveTitle = rawTitle === 'Our Best Sellers' ? 'Best Sellers' : rawTitle;
   const effectiveViewAllLink = (typeof cmsProps?.ctaUrl === 'string' && cmsProps.ctaUrl.trim()) || viewAllLink;
   const rawCtaLabel = typeof cmsProps?.ctaLabel === 'string' && cmsProps.ctaLabel.trim() ? cmsProps.ctaLabel.trim() : null;
-  const effectiveCtaLabel = rawCtaLabel === 'Shop Our Best Sellers' ? 'Shop Best Sellers' : rawCtaLabel;
+  const effectiveCtaLabel =
+    rawCtaLabel === 'Shop Our Best Sellers' || rawCtaLabel === 'Shop Best Sellers'
+      ? 'SHOP ALL'
+      : rawCtaLabel || ctaLabel || (id === 'thread-of-mastery' ? 'SHOP ALL' : null);
   const effectiveShowModelView = typeof cmsProps?.showModelView === 'boolean' ? cmsProps.showModelView : showModelView;
   const effectiveLimit = typeof cmsProps?.limit === 'number' && cmsProps.limit > 0 ? cmsProps.limit : 16;
   const effectiveSectionGroup =
@@ -360,8 +365,8 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
 
           <a href={activeViewAllLink} className="mastery-view-all">
             {activeCategory && activeCategory !== 'all'
-              ? `Shop ${activeCategory}`
-              : effectiveCtaLabel || `Shop ${effectiveTitle}`}
+              ? `SHOP ${activeCategory.toUpperCase()}`
+              : (effectiveCtaLabel || (id === 'thread-of-mastery' ? 'SHOP ALL' : `Shop ${effectiveTitle}`))}
           </a>
         </div>
 

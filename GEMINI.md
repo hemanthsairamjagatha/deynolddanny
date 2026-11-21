@@ -276,7 +276,8 @@ deynold-danny-ecommerce/
 │   │   ├── 0012_multicolor_variants_and_image_fixes.sql
 │   │   ├── 0013_category_slug_and_product_alignment.sql
 │   │   ├── 0014_style_layering_and_category_polish.sql
-│   │   └── 0015_rename_best_sellers_title.sql
+│   │   ├── 0015_rename_best_sellers_title.sql
+│   │   └── 0016_best_sellers_shop_all_cta.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -2946,6 +2947,21 @@ task.
     - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
     - D1 Migration: PASS (Executed `0015_rename_best_sellers_title.sql` on remote `deynold-danny-db`, 1 row updated).
     - `npm --prefix backend run deploy`: PASS (Uploaded 99 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `7183a616-bcfb-4885-a651-126f488f5f85`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-21 — Best Sellers CTA Updated to "SHOP ALL"**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated the call-to-action link (`a.mastery-view-all`) in the "BEST SELLERS" section to `"SHOP ALL"` per user specification (`media_1795267180255_bc29beb2.png`). Passed `ctaLabel="SHOP ALL"` in `src/pages/index.astro`, updated `ProductCarouselProps` to accept `ctaLabel`, and configured `ProductCarousel.tsx` to display `"SHOP ALL"` by default (and uppercase `SHOP ${activeCategory.toUpperCase()}` when filtered). Updated `src/styles/luxury-custom.css` to enforce `text-transform: uppercase` on `.mastery-view-all` matching high-fashion styling. Updated `src/lib/storefront/live-cms.ts` to enforce `"SHOP ALL"` for `thread-of-mastery`, and created & executed D1 migration `backend/migrations/0016_best_sellers_shop_all_cta.sql` setting `"ctaLabel": "SHOP ALL"` in `cms_sections` for `mastery`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `backend/migrations/0016_best_sellers_shop_all_cta.sql`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0016_best_sellers_shop_all_cta.sql`.
+  - **Validation:**
+    - `npx astro check`: PASS (`117` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
+    - `npm run build`: PASS (`65` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - D1 Migration: PASS (Executed `0016_best_sellers_shop_all_cta.sql` on remote `deynold-danny-db`, 1 row updated).
+    - `npm --prefix backend run deploy`: PASS (Uploaded 66 updated static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `cc86c1ab-96d9-47de-9f9e-b5ed190ea95b`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
