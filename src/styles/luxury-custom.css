@@ -1190,11 +1190,12 @@ label:focus-visible {
   gap: 8px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .mastery-heading,
   .mastery-section-title {
-    font-size: 28px;
-    line-height: 36px;
+    font-size: 26px;
+    line-height: 34px;
+    color: #4e4e4e;
   }
 }
 
