@@ -3,14 +3,19 @@
 // Dynamic client-hydrated shell served by Cloudflare Worker for newly created Admin categories.
 import StorefrontLayout from '../../layouts/StorefrontLayout.astro';
 import { LiveCategoryListing } from '../../features/catalog/components/LiveCategoryListing';
+import { ORDERED_CANONICAL_CATEGORIES } from './[slug].astro';
 
 const pageTitle = 'Category | DEYNOLD DANNY';
 const pageDescription = 'Explore handcrafted luxury apparel and accessories from the house of DEYNOLD DANNY.';
+const serializableTabs = ORDERED_CANONICAL_CATEGORIES.map((c) => ({
+  slug: c.slug,
+  title: c.title,
+}));
 ---
 
-<StorefrontLayout title={pageTitle} description={pageDescription}>
+<StorefrontLayout title={pageTitle} description={pageDescription} noindex={true}>
   <main id="main-content" class="min-h-screen bg-white text-black">
-    <LiveCategoryListing client:load />
+    <LiveCategoryListing client:load initialTabs={serializableTabs} />
   </main>
 </StorefrontLayout>
 

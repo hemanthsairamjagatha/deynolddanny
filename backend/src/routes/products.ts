@@ -258,12 +258,14 @@ products.get('/', zValidator('query', listQuerySchema), async (c) => {
     resolvedCategoryIds = [query.categoryId];
   } else if (query.category) {
     const qCat = query.category.toLowerCase().trim();
-    const aliasGroup = CATEGORY_ALIASES[qCat];
-    if (aliasGroup && aliasGroup.length > 0) {
-      resolvedCategoryIds = aliasGroup;
-    } else {
-      const singleId = catIdBySlug.get(qCat) ?? query.category;
-      resolvedCategoryIds = [singleId];
+    if (qCat !== 'all') {
+      const aliasGroup = CATEGORY_ALIASES[qCat];
+      if (aliasGroup && aliasGroup.length > 0) {
+        resolvedCategoryIds = aliasGroup;
+      } else {
+        const singleId = catIdBySlug.get(qCat) ?? query.category;
+        resolvedCategoryIds = [singleId];
+      }
     }
   }
 

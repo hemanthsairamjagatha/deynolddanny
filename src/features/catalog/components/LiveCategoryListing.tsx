@@ -4,6 +4,7 @@ import { fetchProducts } from '../api/catalog.api';
 import { ProductCard } from './ProductCard';
 import { apiFetch } from '../../../lib/api/client';
 import { enrichCategoryProducts } from '../data/category-catalog';
+import { getSubcategoriesForCategory } from '../data/subcategories.data';
 
 export interface CategoryListingInitialMeta {
   slug: string;
@@ -63,8 +64,55 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const [selectedTag, setSelectedTag] = useState<string>('all');
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [headerOffset, setHeaderOffset] = useState<number>(0);
+
+  // Subcategory carousel states
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
+  const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
+  const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
   const sortRef = useRef<HTMLDivElement>(null);
   const mobileSortRef = useRef<HTMLDivElement>(null);
+  const subcategoryScrollerRef = useRef<HTMLDivElement>(null);
+
+  // Reset subcategory when category changes
+  useEffect(() => {
+    setSelectedSubcategory('all');
+  }, [category?.slug]);
+
+  // Check subcategory carousel scroll arrows
+  const checkSubcategoryScroll = () => {
+    const el = subcategoryScrollerRef.current;
+    if (!el) return;
+    const atStart = el.scrollLeft <= 4;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    setCanScrollLeft(!atStart);
+    setCanScrollRight(!atEnd);
+  };
+
+  useEffect(() => {
+    checkSubcategoryScroll();
+    const el = subcategoryScrollerRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', checkSubcategoryScroll, { passive: true });
+    window.addEventListener('resize', checkSubcategoryScroll, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', checkSubcategoryScroll);
+      window.removeEventListener('resize', checkSubcategoryScroll);
+    };
+  }, [category?.slug]);
+
+  const handleSubcategoryScroll = (dir: 'left' | 'right') => {
+    const el = subcategoryScrollerRef.current;
+    if (!el) return;
+    const delta = Math.max(220, Math.round(el.clientWidth * 0.65));
+    const isReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollBy({
+      left: dir === 'left' ? -delta : delta,
+      behavior: isReduced ? 'auto' : 'smooth',
+    });
+  };
 
   // Close sort dropdown on outside click
   useEffect(() => {
@@ -136,6 +184,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
     }
 
     let active = true;
+    const isAllCategory = slug.toLowerCase() === 'all';
 
     Promise.all([
       apiFetch<{
@@ -153,8 +202,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
           image_url?: string;
         }>;
       }>('/api/categories', { skipAuthRefresh: true }).catch(() => null),
-      fetchProducts({ category: slug }).catch(() => null),
-      fetchProducts().catch(() => null),
+      isAllCategory
+        ? fetchProducts({ category: 'all' }).catch(() => null)
+        : fetchProducts({ category: slug }).catch(() => null),
+      isAllCategory ? Promise.resolve(null) : fetchProducts().catch(() => null),
     ])
       .then(([catsRes, catProds, allLiveProds]) => {
         if (!active) return;
@@ -183,7 +234,25 @@ export const LiveCategoryListing: React.FC<Props> = ({
             (altSlug ? allCats.find((c: any) => (c.slug || '').toLowerCase() === altSlug) : undefined);
         }
 
-        if (matchedCat) {
+        if (isAllCategory) {
+          if (!initialCategory) {
+            setCategory({
+              slug: 'all',
+              title: 'All',
+              subtitle: 'Collezione Completa — All Categories',
+              description:
+                'Explore every handcrafted garment and accessory across the DEYNOLD DANNY archive: full-canvas tailoring, virgin wool overcoats, Giza cotton shirts, pleated trousers, Mongolian cashmere knitwear, eveningwear, footwear, and leather goods.',
+              heroEditorialImg: '/hero-banner.jpg',
+              heroEditorialTitle: 'The Complete Atelier Archive',
+              heroEditorialSubtitle: 'Collezione Completa',
+              duoEditorialLeftImg: '/images/mastery-1-model.jpg',
+              duoEditorialLeftTitle: 'Architectural Tailoring',
+              duoEditorialRightImg: '/images/style-2-model.jpg',
+              duoEditorialRightTitle: 'Noble Fibers & Craft',
+            });
+          }
+          setNotFound(false);
+        } else if (matchedCat) {
           const catTitle = matchedCat.title || matchedCat.name || initialCategory?.title || '';
           const catHeroTitle = matchedCat.heroTitle || matchedCat.hero_title || catTitle || initialCategory?.heroEditorialTitle || '';
           const catSubtitle = matchedCat.eyebrow || matchedCat.subtitle || matchedCat.description || initialCategory?.subtitle || 'Collezione Atelier';
@@ -280,7 +349,13 @@ export const LiveCategoryListing: React.FC<Props> = ({
     new Set(products.map((p) => p.tag).filter(Boolean) as string[]),
   );
 
+  const currentSubcategories = getSubcategoriesForCategory(category.slug);
+  const activeSubcatDef = currentSubcategories.find((s) => s.id === selectedSubcategory);
+
   const filteredProducts = products.filter((p) => {
+    if (selectedSubcategory !== 'all' && activeSubcatDef?.matches) {
+      if (!activeSubcatDef.matches(p)) return false;
+    }
     if (inStockOnly && p.badge === 'SOLD OUT') return false;
     if (selectedPriceRange === 'under-100k' && p.priceNum >= 100000) return false;
     if (selectedPriceRange === '100k-200k' && (p.priceNum < 100000 || p.priceNum > 200000)) return false;
@@ -302,12 +377,14 @@ export const LiveCategoryListing: React.FC<Props> = ({
   });
 
   const activeFilterCount =
+    (selectedSubcategory !== 'all' ? 1 : 0) +
     (selectedPriceRange !== 'all' ? 1 : 0) +
     (selectedSize !== 'all' ? 1 : 0) +
     (selectedTag !== 'all' ? 1 : 0) +
     (inStockOnly ? 1 : 0);
 
   const resetFilters = () => {
+    setSelectedSubcategory('all');
     setSelectedPriceRange('all');
     setSelectedSize('all');
     setSelectedTag('all');
@@ -319,37 +396,128 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const remainingProducts = sortedProducts.slice(7);
 
   return (
-    <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 pt-8 pb-24">
-      <nav aria-label="Breadcrumb" className="mb-8">
-        <ol className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-neutral-400 font-mono">
-          <li>
-            <a href="/" className="hover:text-black transition-colors underline underline-offset-4">
-              Home
-            </a>
-          </li>
-          <li className="select-none text-neutral-300">/</li>
-          <li>
-            <a href="/categories" className="hover:text-black transition-colors">
-              Categories
-            </a>
-          </li>
-          <li className="select-none text-neutral-300">/</li>
-          <li className="text-neutral-900 font-medium" aria-current="page">
-            {category.title}
-          </li>
-        </ol>
-      </nav>
+    <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8 pb-24">
+      {/* Category Header with Split Left Column (Breadcrumb + H1 + Count) & Right Column (Subcategory Arch Carousel) */}
+      <section className="subcategory-header-section mb-6 sm:mb-8" aria-label="Category Overview and Subcategories">
+        <div className="subcategory-header-split">
+          {/* Left Column: Breadcrumbs, Title, Products Count (DevTools Inspected Layout & Typography) */}
+          <div className="subcategory-left-col">
+            <nav aria-label="Breadcrumb" className="subcategory-breadcrumb">
+              <ol className="breadcrumb align-items-center text-uppercase mb-2 mb-xl-6">
+                <li className="breadcrumb-item">
+                  <a href="/">HOME</a>
+                </li>
+                <li className="breadcrumb-separator select-none" aria-hidden="true">
+                  <svg
+                    className="svg-icon h-3 w-3 inline-block"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </li>
+                <li className="breadcrumb-item active" aria-current="page">
+                  {category.title.toUpperCase()}
+                </li>
+                <li className="breadcrumb-separator select-none" aria-hidden="true">
+                  <svg
+                    className="svg-icon h-3 w-3 inline-block"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </li>
+              </ol>
+            </nav>
 
-      <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
-        <h1 className="text-[26px] sm:text-[34px] font-normal tracking-wider text-neutral-900 uppercase font-montserrat">
-          {category.title}
-        </h1>
-        {category.description && (
-          <p className="text-xs sm:text-sm text-neutral-600 font-light mt-2 max-w-lg mx-auto">
-            {category.description}
-          </p>
-        )}
-      </div>
+            <h1 className="titolo-collezione fw-extrabold mb-1 pe-4 pe-xl-0 subcategory-title">
+              {category.title}
+            </h1>
+
+            <p className="subcategory-count" aria-live="polite">
+              {sortedProducts.length} {sortedProducts.length === 1 ? 'product' : 'products'}
+            </p>
+          </div>
+
+          {/* Right Column: Carousel Arrows & Arched Subcategory Cards */}
+          <div className="subcategory-right-col">
+            {/* Carousel Arrows */}
+            <div className="subcategory-nav-arrows">
+              <button
+                type="button"
+                onClick={() => handleSubcategoryScroll('left')}
+                disabled={!canScrollLeft}
+                aria-label="Previous subcategories"
+                className={`subcategory-arrow-btn ${!canScrollLeft ? 'opacity-25 cursor-not-allowed' : 'opacity-80 hover:opacity-100 hover:scale-105'}`}
+              >
+                <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M10 13L5 8L10 3" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSubcategoryScroll('right')}
+                disabled={!canScrollRight}
+                aria-label="Next subcategories"
+                className={`subcategory-arrow-btn ${!canScrollRight ? 'opacity-25 cursor-not-allowed' : 'opacity-80 hover:opacity-100 hover:scale-105'}`}
+              >
+                <svg className="w-4 h-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M6 3L11 8L6 13" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Subcategory Track */}
+            <div
+              ref={subcategoryScrollerRef}
+              className="subcategory-carousel-track"
+              role="tablist"
+              aria-label={`${category.title} subcategories`}
+            >
+              {currentSubcategories.map((subcat) => {
+                const isActive = selectedSubcategory === subcat.id;
+                return (
+                  <button
+                    key={subcat.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setSelectedSubcategory(subcat.id)}
+                    className={`subcategory-card group ${isActive ? 'is-active' : ''}`}
+                    aria-label={`Filter by ${subcat.title}`}
+                  >
+                    <div className="subcategory-arch-wrap">
+                      <img
+                        src={subcat.image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="subcategory-arch-img"
+                      />
+                    </div>
+                    <span className="subcategory-label">
+                      {subcat.title}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Sticky Category Controls Bar (Product count, Model view toggle, Sort by, Filters) */}
       <div
@@ -416,11 +584,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
                           setSortBy(opt.value);
                           setIsSortOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${
-                          sortBy === opt.value
-                            ? 'bg-neutral-900 text-white font-medium'
-                            : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
-                        }`}
+                        className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${sortBy === opt.value
+                          ? 'bg-neutral-900 text-white font-medium'
+                          : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
+                          }`}
                       >
                         {opt.label}
                       </button>
@@ -479,11 +646,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
                           setSortBy(opt.value);
                           setIsSortOpen(false);
                         }}
-                        className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${
-                          sortBy === opt.value
-                            ? 'bg-neutral-900 text-white font-medium'
-                            : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
-                        }`}
+                        className={`w-full text-left px-4 py-2.5 text-[11px] font-montserrat tracking-wider uppercase transition-colors ${sortBy === opt.value
+                          ? 'bg-neutral-900 text-white font-medium'
+                          : 'text-neutral-700 hover:bg-neutral-100 hover:text-black'
+                          }`}
                       >
                         {opt.label}
                       </button>
@@ -732,11 +898,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedSize('all')}
-                      className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider border transition-colors ${
-                        selectedSize === 'all'
-                          ? 'border-neutral-900 bg-neutral-900 text-white'
-                          : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
-                      }`}
+                      className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider border transition-colors ${selectedSize === 'all'
+                        ? 'border-neutral-900 bg-neutral-900 text-white'
+                        : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
+                        }`}
                     >
                       All
                     </button>
@@ -745,11 +910,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
                         key={size}
                         type="button"
                         onClick={() => setSelectedSize(selectedSize === size ? 'all' : size)}
-                        className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider border transition-colors ${
-                          selectedSize === size
-                            ? 'border-neutral-900 bg-neutral-900 text-white'
-                            : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
-                        }`}
+                        className={`px-3 py-1.5 text-xs font-mono uppercase tracking-wider border transition-colors ${selectedSize === size
+                          ? 'border-neutral-900 bg-neutral-900 text-white'
+                          : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
+                          }`}
                       >
                         {size}
                       </button>
@@ -768,11 +932,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedTag('all')}
-                      className={`px-3 py-1.5 text-xs font-montserrat uppercase tracking-wider border transition-colors ${
-                        selectedTag === 'all'
-                          ? 'border-neutral-900 bg-neutral-900 text-white'
-                          : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
-                      }`}
+                      className={`px-3 py-1.5 text-xs font-montserrat uppercase tracking-wider border transition-colors ${selectedTag === 'all'
+                        ? 'border-neutral-900 bg-neutral-900 text-white'
+                        : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
+                        }`}
                     >
                       All
                     </button>
@@ -781,11 +944,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
                         key={tag}
                         type="button"
                         onClick={() => setSelectedTag(selectedTag.toLowerCase() === tag.toLowerCase() ? 'all' : tag)}
-                        className={`px-3 py-1.5 text-xs font-montserrat uppercase tracking-wider border transition-colors ${
-                          selectedTag.toLowerCase() === tag.toLowerCase()
-                            ? 'border-neutral-900 bg-neutral-900 text-white'
-                            : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
-                        }`}
+                        className={`px-3 py-1.5 text-xs font-montserrat uppercase tracking-wider border transition-colors ${selectedTag.toLowerCase() === tag.toLowerCase()
+                          ? 'border-neutral-900 bg-neutral-900 text-white'
+                          : 'border-neutral-200 text-neutral-700 hover:border-neutral-400'
+                          }`}
                       >
                         {tag}
                       </button>

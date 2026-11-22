@@ -12,9 +12,10 @@ interface Props {
   canonical?: string;
   ogType?: 'website' | 'product' | 'article';
   ogImage?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
-const { title, description, noindex, canonical, ogType, ogImage } = Astro.props;
+const { title, description, noindex, canonical, ogType, ogImage, jsonLd } = Astro.props;
 ---
 
 <BaseLayout
@@ -24,7 +25,9 @@ const { title, description, noindex, canonical, ogType, ogImage } = Astro.props;
   canonical={canonical}
   ogType={ogType}
   ogImage={ogImage}
+  jsonLd={jsonLd}
 >
+  <slot name="head" slot="head" />
   <Header />
   <slot />
   <Footer />

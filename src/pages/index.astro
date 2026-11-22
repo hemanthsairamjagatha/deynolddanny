@@ -27,31 +27,52 @@ const styleSpaceProducts = liveStyleSpace.length > 0
   : (liveProducts.length >= 8 ? liveProducts.slice(4, 8) : defaultStyleSpace);
 
 const siteOrigin = Astro.site?.href.replace(/\/$/, '') || 'https://deynolddanny.com';
-const organizationJsonLd = JSON.stringify({
+const organizationJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
+  '@id': `${siteOrigin}/#organization`,
   name: 'DEYNOLD DANNY',
+  legalName: 'DEYNOLD DANNY Atelier Pvt. Ltd.',
   url: siteOrigin,
   logo: `${siteOrigin}/logo.png`,
-  sameAs: []
-}).replace(/</g, '\\u003c');
+  description:
+    'Contemporary Indian luxury fashion house specializing in full-canvas virgin wool tailoring, Grade-A Mongolian cashmere knitwear, Goodyear welted calfskin footwear, and architectural outerwear.',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Sartorial House',
+    addressLocality: 'New Delhi',
+    addressRegion: 'Delhi',
+    addressCountry: 'IN'
+  },
+  contactPoint: {
+    '@type': 'ContactPoint',
+    telephone: '+91-11-4820-9000',
+    email: 'concierge@deynolddanny.com',
+    contactType: 'customer service',
+    areaServed: ['IN', 'US', 'GB', 'AE', 'SG', 'AU', 'CA', 'CH', 'JP', 'SA', 'QA'],
+    availableLanguage: ['English']
+  },
+  sameAs: ['https://instagram.com/deynolddanny']
+};
 
-const webSiteJsonLd = JSON.stringify({
+const webSiteJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
+  '@id': `${siteOrigin}/#website`,
   name: 'DEYNOLD DANNY',
   url: siteOrigin,
+  publisher: {
+    '@id': `${siteOrigin}/#organization`
+  },
   potentialAction: {
     '@type': 'SearchAction',
     target: `${siteOrigin}/search?q={search_term_string}`,
     'query-input': 'required name=search_term_string'
   }
-}).replace(/</g, '\\u003c');
+};
 ---
 
-<Layout>
-  <script type="application/ld+json" set:html={organizationJsonLd} />
-  <script type="application/ld+json" set:html={webSiteJsonLd} />
+<Layout jsonLd={[organizationJsonLd, webSiteJsonLd]}>
 
   <!-- Header with Two Tiers, Mobile Drawer & Cart Trigger -->
   <Header />

@@ -185,12 +185,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <img
             src={displayedPrimaryImg}
             alt={`${product.title}${activeColor?.name ? ` - ${activeColor.name}` : ''}`}
+            width={600}
+            height={800}
+            decoding="async"
             className="mastery-product-img mastery-img-primary default-img product-item__primary-image"
             loading="lazy"
           />
           <img
             src={displayedHoverImg}
             alt={`${product.title} - Alternate View`}
+            width={600}
+            height={800}
+            decoding="async"
             className="mastery-product-img mastery-img-hover hover-img product-item__secondary-image"
             loading="lazy"
           />

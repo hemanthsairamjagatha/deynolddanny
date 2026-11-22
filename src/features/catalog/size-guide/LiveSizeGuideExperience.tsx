@@ -74,10 +74,22 @@ export const LiveSizeGuideExperience: React.FC = () => {
           setActiveGuideId(items[0].id || items[0].slug);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const activeGuide = guides.find((g) => (g.id || g.slug) === activeGuideId) || guides[0];
+
+  const formatCellForUnit = (header: string | undefined, value: string): string => {
+    if (unit === 'cm') return value;
+    if (!header || !/\(cm\)/i.test(header)) return value;
+    return value.replace(/\d+(?:\.\d+)?/g, (numStr) => {
+      const parsed = Number.parseFloat(numStr);
+      return Number.isFinite(parsed) ? (parsed / 2.54).toFixed(1) : numStr;
+    });
+  };
+
+  const formatHeaderForUnit = (header: string): string =>
+    unit === 'in' ? header.replace(/\(cm\)/gi, '(in)') : header;
 
   return (
     <div className="w-full">
@@ -92,11 +104,10 @@ export const LiveSizeGuideExperience: React.FC = () => {
                 key={key}
                 type="button"
                 onClick={() => setActiveGuideId(key)}
-                className={`text-xs px-4 py-2 rounded-full font-mono uppercase tracking-wider transition-all ${
-                  isActive
+                className={`text-xs px-4 py-2 rounded-full font-mono uppercase tracking-wider transition-all ${isActive
                     ? 'bg-neutral-900 text-white font-medium shadow-sm'
                     : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
-                }`}
+                  }`}
               >
                 {g.title}
               </button>
@@ -109,22 +120,20 @@ export const LiveSizeGuideExperience: React.FC = () => {
           <button
             type="button"
             onClick={() => setUnit('cm')}
-            className={`px-3.5 py-1.5 rounded-full transition-colors ${
-              unit === 'cm'
+            className={`px-3.5 py-1.5 rounded-full transition-colors ${unit === 'cm'
                 ? 'bg-neutral-900 text-white shadow-sm'
                 : 'text-neutral-600 hover:text-black'
-            }`}
+              }`}
           >
             CM
           </button>
           <button
             type="button"
             onClick={() => setUnit('in')}
-            className={`px-3.5 py-1.5 rounded-full transition-colors ${
-              unit === 'in'
+            className={`px-3.5 py-1.5 rounded-full transition-colors ${unit === 'in'
                 ? 'bg-neutral-900 text-white shadow-sm'
                 : 'text-neutral-600 hover:text-black'
-            }`}
+              }`}
           >
             INCH
           </button>
@@ -162,7 +171,7 @@ export const LiveSizeGuideExperience: React.FC = () => {
                           <tr className="border-b border-neutral-200 bg-neutral-50/50 text-neutral-500 uppercase tracking-wider text-[11px] font-mono">
                             {tbl.headers.map((h, hi) => (
                               <th key={hi} className="py-3 px-4 font-medium whitespace-nowrap">
-                                {h}
+                                {formatHeaderForUnit(h)}
                               </th>
                             ))}
                           </tr>
@@ -174,11 +183,10 @@ export const LiveSizeGuideExperience: React.FC = () => {
                             {row.map((cell, cIdx) => (
                               <td
                                 key={cIdx}
-                                className={`py-3.5 px-4 whitespace-nowrap ${
-                                  cIdx === 0 ? 'font-semibold text-neutral-950' : 'text-neutral-600'
-                                }`}
+                                className={`py-3.5 px-4 whitespace-nowrap ${cIdx === 0 ? 'font-semibold text-neutral-950' : 'text-neutral-600'
+                                  }`}
                               >
-                                {cell}
+                                {formatCellForUnit(tbl.headers?.[cIdx], cell)}
                               </td>
                             ))}
                           </tr>

@@ -628,3 +628,49 @@ test('Admin local media upload (chunked >500KB PNG without R2), live serving, de
     await worker.dispose();
   }
 });
+
+test('SEO Worker endpoints: environment-aware /robots.txt and live D1 /sitemap.xml excluding non-canonical aliases', async () => {
+  const prodWorker = await createTestWorker({ ENVIRONMENT: 'production' });
+  try {
+    const robotsRes = await prodWorker.request('/robots.txt');
+    assert.equal(robotsRes.status, 200);
+    assert.ok(robotsRes.text.includes('Allow: /'));
+    assert.ok(robotsRes.text.includes('Disallow: /products/live'));
+    assert.ok(robotsRes.text.includes('Sitemap: https://deynolddanny.com/sitemap.xml'));
+
+    const sitemapRes = await prodWorker.request('/sitemap.xml');
+    assert.equal(sitemapRes.status, 200);
+    assert.ok(sitemapRes.headers.get('content-type')?.includes('application/xml'));
+    assert.ok(sitemapRes.text.includes('<loc>https://deynolddanny.com/size-guide</loc>'));
+    assert.ok(sitemapRes.text.includes('<loc>https://deynolddanny.com/products/cady-trousers</loc>'));
+    assert.ok(sitemapRes.text.includes('<loc>https://deynolddanny.com/collections/aw26-architectural</loc>'));
+    assert.equal(
+      sitemapRes.text.includes('<loc>https://deynolddanny.com/categories/abiti</loc>'),
+      false,
+      'Non-canonical Italian alias category abiti must not appear in sitemap.xml',
+    );
+
+    const storefrontRes = await prodWorker.request('/api/storefront/published');
+    assert.equal(storefrontRes.status, 200);
+    const footerJson = JSON.stringify(storefrontRes.json?.data?.navigation?.footer_columns ?? {});
+    assert.ok(footerJson.includes('/size-guide'), 'Live D1 footer navigation must include /size-guide');
+    const sectionsJson = JSON.stringify(storefrontRes.json?.data?.homepageSections ?? []);
+    assert.equal(sectionsJson.includes('"/categories/suits"'), false, 'Homepage CMS sections must not link to alias /categories/suits');
+    assert.equal(sectionsJson.includes('"/categories/coats"'), false, 'Homepage CMS sections must not link to alias /categories/coats');
+    assert.equal(sectionsJson.includes('"/categories/sweaters"'), false, 'Homepage CMS sections must not link to alias /categories/sweaters');
+    assert.equal(sectionsJson.includes('"/categories/denim-jackets"'), false, 'Homepage CMS sections must not link to alias /categories/denim-jackets');
+  } finally {
+    await prodWorker.dispose();
+  }
+
+  const stagingWorker = await createTestWorker({ ENVIRONMENT: 'staging' });
+  try {
+    const stagingRobots = await stagingWorker.request('/robots.txt');
+    assert.equal(stagingRobots.status, 200);
+    assert.equal(stagingRobots.headers.get('x-robots-tag'), 'noindex, nofollow');
+    assert.ok(stagingRobots.text.includes('Disallow: /'));
+    assert.equal(stagingRobots.text.includes('Allow: /'), false);
+  } finally {
+    await stagingWorker.dispose();
+  }
+});

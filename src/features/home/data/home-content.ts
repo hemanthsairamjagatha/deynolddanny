@@ -43,30 +43,30 @@ export const mainCategories: CategoryCardData[] = [
   },
   {
     id: 'cat-felpe',
-    title: 'FELPE',
-    subtitle: 'Collezione Felpe Uomo - DEYNOLD DANNY',
+    title: 'Knitwear',
+    subtitle: 'Artisanal Cashmere & Merino Knitwear — DEYNOLD DANNY',
     tagline: 'SCOPRI ORA',
     image: '/images/category-felpe.jpg',
-    link: '/categories/felpe'
+    link: '/categories/knitwear'
   }
 ];
 
 export const bottomCategories: CategoryCardData[] = [
   {
     id: 'cat-scarpe',
-    title: 'SCARPE',
-    subtitle: 'Collezione Scarpe Uomo - DEYNOLD DANNY',
+    title: 'Footwear',
+    subtitle: 'Hand-Burnished Goodyear Welted Footwear — DEYNOLD DANNY',
     tagline: 'SCOPRI ORA',
     image: '/images/category-scarpe.jpg',
-    link: '/categories/scarpe'
+    link: '/categories/footwear'
   },
   {
     id: 'cat-accessori',
-    title: 'ACCESSORI',
-    subtitle: 'Collezione Accessori Uomo - DEYNOLD DANNY',
+    title: 'Accessories',
+    subtitle: 'Cashmere Scarves, Eyewear & Tuscan Leather Goods — DEYNOLD DANNY',
     tagline: 'SCOPRI ORA',
     image: '/images/category-accessori.jpg',
-    link: '/categories/accessori'
+    link: '/categories/accessories'
   }
 ];
 

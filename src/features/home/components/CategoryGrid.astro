@@ -11,15 +11,16 @@ const categories = fetched && fetched.length > 0 ? fetched.slice(0, 6) : fallbac
   <div class="editorial-categories-container">
     <div class="editorial-categories-grid">
       {categories.map(cat => (
-        <a href={cat.link || `/categories/${cat.id}`} class="editorial-category-card" aria-label={`Scopri la collezione ${cat.title}`}>
+        <a href={cat.link || `/categories/${cat.id}`} class="editorial-category-card" aria-label={`Explore ${cat.title} collection`}>
           <div class="category-image-wrap">
             <img
               src={cat.image.startsWith('/') ? cat.image : `/${cat.image}`}
-              alt={cat.subtitle || cat.title}
+              alt={cat.subtitle || `${cat.title} — DEYNOLD DANNY`}
               class="category-bg-img"
               width="762"
               height="762"
               loading="lazy"
+              decoding="async"
               style={cat.focalX !== undefined && cat.focalY !== undefined ? `object-position: ${cat.focalX}% ${cat.focalY}%` : undefined}
             />
             <div class="category-gradient-overlay" aria-hidden="true" />

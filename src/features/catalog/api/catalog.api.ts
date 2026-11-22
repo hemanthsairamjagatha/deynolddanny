@@ -14,6 +14,9 @@ export interface CatalogListResponse {
   items: ProductCardData[];
   nextCursor?: string | null;
   total?: number;
+  page?: number;
+  pageSize?: number;
+  totalPages?: number;
 }
 
 /**
@@ -98,11 +101,16 @@ export async function fetchProducts(params: {
   limit?: number;
   cursor?: string;
 } = {}): Promise<ProductCardData[]> {
+  const isAllCategory = params.category?.toLowerCase().trim() === 'all';
   const query = new URLSearchParams();
-  if (params.category) query.set('category', params.category);
+  if (params.category && !isAllCategory) query.set('category', params.category);
   if (params.section) query.set('section', params.section);
   if (params.sort) query.set('sort', params.sort);
-  if (params.limit) query.set('limit', params.limit.toString());
+  if (params.limit) {
+    query.set('limit', params.limit.toString());
+  } else if (isAllCategory) {
+    query.set('limit', '48');
+  }
   if (params.cursor) query.set('cursor', params.cursor);
 
   const endpoint = `/api/products${query.toString() ? `?${query.toString()}` : ''}`;
@@ -110,7 +118,26 @@ export async function fetchProducts(params: {
 
   // When backend responds authoritatively in the browser, honor live D1 catalog (including archives & newly created items)
   if (res.success && Array.isArray(res.data?.items)) {
-    const normalized = res.data.items.map(normalizeProduct);
+    let allItems = [...res.data.items];
+    if (isAllCategory && typeof res.data.totalPages === 'number' && res.data.totalPages > 1) {
+      const maxPages = Math.min(res.data.totalPages, 20);
+      const pagePromises: Array<Promise<ProductCardData[]>> = [];
+      for (let page = 2; page <= maxPages; page++) {
+        const pageQuery = new URLSearchParams(query);
+        pageQuery.set('page', String(page));
+        pagePromises.push(
+          apiFetch<CatalogListResponse>(`/api/products?${pageQuery.toString()}`, { skipAuthRefresh: true })
+            .then((r) => (r.success && Array.isArray(r.data?.items) ? r.data.items : []))
+            .catch(() => []),
+        );
+      }
+      const extraPages = await Promise.all(pagePromises);
+      for (const pageItems of extraPages) {
+        allItems = allItems.concat(pageItems);
+      }
+    }
+
+    const normalized = allItems.map(normalizeProduct);
     if (params.category) {
       return enrichCategoryProducts(params.category, normalized);
     }
@@ -119,7 +146,9 @@ export async function fetchProducts(params: {
 
   // Graceful fallback to static seed catalog during offline build or network failure
   if (params.category) {
-    const matched = allProducts.filter((p) => p.category?.toLowerCase() === params.category?.toLowerCase());
+    const matched = isAllCategory
+      ? allProducts
+      : allProducts.filter((p) => p.category?.toLowerCase() === params.category?.toLowerCase());
     return enrichCategoryProducts(params.category, matched);
   }
   return allProducts;

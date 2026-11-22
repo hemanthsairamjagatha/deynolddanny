@@ -11,6 +11,7 @@ export interface Props {
   canonical?: string;
   ogType?: 'website' | 'product' | 'article';
   ogImage?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const {
@@ -19,12 +20,15 @@ const {
   noindex = false,
   canonical,
   ogType = 'website',
-  ogImage = '/hero-banner.jpg'
+  ogImage = '/hero-banner.jpg',
+  jsonLd
 } = Astro.props;
 
-const siteBase = Astro.site?.href || 'https://deynolddanny.com';
-const canonicalUrl = canonical || new URL(Astro.url.pathname, siteBase).href;
-const ogImageUrl = ogImage.startsWith('http') ? ogImage : new URL(ogImage, siteBase).href;
+const siteBase = (Astro.site?.href || 'https://deynolddanny.com').replace(/\/$/, '');
+const normalizedPath = Astro.url.pathname.replace(/\/+$/, '') || '/';
+const canonicalUrl = canonical || `${siteBase}${normalizedPath === '/' ? '/' : normalizedPath}`;
+const ogImageUrl = ogImage.startsWith('http') ? ogImage : new URL(ogImage, `${siteBase}/`).href;
+const jsonLdItems = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 ---
 
 <!DOCTYPE html>
@@ -34,6 +38,7 @@ const ogImageUrl = ogImage.startsWith('http') ? ogImage : new URL(ogImage, siteB
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <meta name="description" content={description} />
   <meta name="robots" content={noindex ? 'noindex, nofollow' : 'index, follow'} />
+  <meta name="theme-color" content="#111111" />
   <title>{title}</title>
 
   <link rel="canonical" href={canonicalUrl} />
@@ -45,22 +50,31 @@ const ogImageUrl = ogImage.startsWith('http') ? ogImage : new URL(ogImage, siteB
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonicalUrl} />
   <meta property="og:image" content={ogImageUrl} />
+  <meta property="og:image:alt" content={title} />
   <meta property="og:locale" content="en_IN" />
 
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={title} />
   <meta name="twitter:description" content={description} />
   <meta name="twitter:image" content={ogImageUrl} />
+  <meta name="twitter:image:alt" content={title} />
 
   <!-- Google Fonts Preconnect & Primary Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
 
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" href={siteConfig.favicon} />
+  <link rel="apple-touch-icon" href={siteConfig.logo} />
+
+  {jsonLdItems.map((item) => (
+    <script type="application/ld+json" set:html={JSON.stringify(item).replace(/</g, '\\u003c')} />
+  ))}
+  <slot name="head" />
 </head>
 <body>
   <a

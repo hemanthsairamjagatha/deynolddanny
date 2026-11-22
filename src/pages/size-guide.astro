@@ -1,63 +1,461 @@
 ---
 // src/pages/size-guide.astro
-// Dedicated Size & Measurements Guide page powered by live D1 Size Guides from Commerce OS Admin
+// Authoritative DEYNOLD DANNY Sartorial Size & Measurements Guide
+// Combines full crawlable SSR conversion matrices with live D1 Commerce OS Size Guides
 import StorefrontLayout from '../layouts/StorefrontLayout.astro';
 import { LiveSizeGuideExperience } from '../features/catalog/size-guide/LiveSizeGuideExperience';
+
+const title = 'Size & Measurements Guide — Italian Tailoring, Trousers & Footwear | DEYNOLD DANNY';
+const description =
+  'Official DEYNOLD DANNY international size conversion and garment measurement charts for Italian full-canvas suits (IT 46–54), tailored trousers, Giza cotton dress shirts, womenswear, and Goodyear welted footwear.';
+
+const siteOrigin = (Astro.site?.toString() || 'https://deynolddanny.com').replace(/\/$/, '');
+
+const tailoringRows = [
+  { it: 'IT 46', intl: 'S', usUk: '36', fr: '46', chestCm: '92 – 95', chestIn: '36.2 – 37.4', waistCm: '78 – 81', waistIn: '30.7 – 31.9', shoulderCm: '44.5', shoulderIn: '17.5' },
+  { it: 'IT 48', intl: 'M', usUk: '38', fr: '48', chestCm: '96 – 99', chestIn: '37.8 – 39.0', waistCm: '82 – 85', waistIn: '32.3 – 33.5', shoulderCm: '46.0', shoulderIn: '18.1' },
+  { it: 'IT 50', intl: 'L', usUk: '40', fr: '50', chestCm: '100 – 103', chestIn: '39.4 – 40.6', waistCm: '86 – 89', waistIn: '33.9 – 35.0', shoulderCm: '47.5', shoulderIn: '18.7' },
+  { it: 'IT 52', intl: 'XL', usUk: '42', fr: '52', chestCm: '104 – 107', chestIn: '40.9 – 42.1', waistCm: '90 – 94', waistIn: '35.4 – 37.0', shoulderCm: '49.0', shoulderIn: '19.3' },
+  { it: 'IT 54', intl: 'XXL', usUk: '44', fr: '54', chestCm: '108 – 112', chestIn: '42.5 – 44.1', waistCm: '95 – 99', waistIn: '37.4 – 39.0', shoulderCm: '50.5', shoulderIn: '19.9' },
+];
+
+const mensTrouserRows = [
+  { it: 'IT 46', intl: 'S', usUk: '30', fr: '40', waistCm: '76 – 80', waistIn: '29.9 – 31.5', hipCm: '94 – 97', hipIn: '37.0 – 38.2', inseamCm: '82', inseamIn: '32.3' },
+  { it: 'IT 48', intl: 'M', usUk: '32', fr: '42', waistCm: '81 – 85', waistIn: '31.9 – 33.5', hipCm: '98 – 101', hipIn: '38.6 – 39.8', inseamCm: '83', inseamIn: '32.7' },
+  { it: 'IT 50', intl: 'L', usUk: '34', fr: '44', waistCm: '86 – 90', waistIn: '33.9 – 35.4', hipCm: '102 – 105', hipIn: '40.2 – 41.3', inseamCm: '84', inseamIn: '33.1' },
+  { it: 'IT 52', intl: 'XL', usUk: '36', fr: '46', waistCm: '91 – 95', waistIn: '35.8 – 37.4', hipCm: '106 – 109', hipIn: '41.7 – 42.9', inseamCm: '84', inseamIn: '33.1' },
+  { it: 'IT 54', intl: 'XXL', usUk: '38', fr: '48', waistCm: '96 – 100', waistIn: '37.8 – 39.4', hipCm: '110 – 113', hipIn: '43.3 – 44.5', inseamCm: '85', inseamIn: '33.5' },
+];
+
+const womensTrouserRows = [
+  { it: 'IT 36', intl: 'XXS', us: '0', uk: '4', fr: '32', waistCm: '60 – 63', waistIn: '23.6 – 24.8', hipCm: '86 – 89', hipIn: '33.9 – 35.0', inseamCm: '79', inseamIn: '31.1' },
+  { it: 'IT 38', intl: 'XS', us: '2', uk: '6', fr: '34', waistCm: '64 – 67', waistIn: '25.2 – 26.4', hipCm: '90 – 93', hipIn: '35.4 – 36.6', inseamCm: '80', inseamIn: '31.5' },
+  { it: 'IT 40', intl: 'S', us: '4', uk: '8', fr: '36', waistCm: '68 – 71', waistIn: '26.8 – 28.0', hipCm: '94 – 97', hipIn: '37.0 – 38.2', inseamCm: '80', inseamIn: '31.5' },
+  { it: 'IT 42', intl: 'M', us: '6', uk: '10', fr: '38', waistCm: '72 – 75', waistIn: '28.3 – 29.5', hipCm: '98 – 101', hipIn: '38.6 – 39.8', inseamCm: '81', inseamIn: '31.9' },
+  { it: 'IT 44', intl: 'L', us: '8', uk: '12', fr: '40', waistCm: '76 – 80', waistIn: '29.9 – 31.5', hipCm: '102 – 106', hipIn: '40.2 – 41.7', inseamCm: '81', inseamIn: '31.9' },
+  { it: 'IT 46', intl: 'XL', us: '10', uk: '14', fr: '42', waistCm: '81 – 85', waistIn: '31.9 – 33.5', hipCm: '107 – 111', hipIn: '42.1 – 43.7', inseamCm: '82', inseamIn: '32.3' },
+];
+
+const shirtRows = [
+  { collarCm: '38', collarIn: '15.0', it: 'IT 46', intl: 'S', chestCm: '92 – 95', chestIn: '36.2 – 37.4', sleeveCm: '64.0', sleeveIn: '25.2' },
+  { collarCm: '39', collarIn: '15.5', it: 'IT 48', intl: 'M', chestCm: '96 – 99', chestIn: '37.8 – 39.0', sleeveCm: '65.0', sleeveIn: '25.6' },
+  { collarCm: '40', collarIn: '15.75', it: 'IT 50', intl: 'L', chestCm: '100 – 103', chestIn: '39.4 – 40.6', sleeveCm: '66.0', sleeveIn: '26.0' },
+  { collarCm: '41', collarIn: '16.0', it: 'IT 50/52', intl: 'L/XL', chestCm: '103 – 106', chestIn: '40.6 – 41.7', sleeveCm: '66.5', sleeveIn: '26.2' },
+  { collarCm: '42', collarIn: '16.5', it: 'IT 52', intl: 'XL', chestCm: '106 – 109', chestIn: '41.7 – 42.9', sleeveCm: '67.0', sleeveIn: '26.4' },
+  { collarCm: '43', collarIn: '17.0', it: 'IT 54', intl: 'XXL', chestCm: '110 – 113', chestIn: '43.3 – 44.5', sleeveCm: '67.5', sleeveIn: '26.6' },
+];
+
+const footwearRows = [
+  { eu: 'EU 39', uk: '5.5', usMen: '6.5', usWomen: '8.5', footCm: '24.8', footIn: '9.8' },
+  { eu: 'EU 40', uk: '6.5', usMen: '7.5', usWomen: '9.5', footCm: '25.4', footIn: '10.0' },
+  { eu: 'EU 41', uk: '7.5', usMen: '8.5', usWomen: '10.5', footCm: '26.0', footIn: '10.2' },
+  { eu: 'EU 42', uk: '8.0', usMen: '9.0', usWomen: '11.0', footCm: '26.7', footIn: '10.5' },
+  { eu: 'EU 43', uk: '9.0', usMen: '10.0', usWomen: '—', footCm: '27.3', footIn: '10.7' },
+  { eu: 'EU 44', uk: '9.5', usMen: '10.5', usWomen: '—', footCm: '28.0', footIn: '11.0' },
+  { eu: 'EU 45', uk: '10.5', usMen: '11.5', usWomen: '—', footCm: '28.6', footIn: '11.3' },
+];
+
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteOrigin}/` },
+    { '@type': 'ListItem', position: 2, name: 'Size & Measurements Guide', item: `${siteOrigin}/size-guide` }
+  ]
+};
+
+const webPageJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: title,
+  description,
+  url: `${siteOrigin}/size-guide`,
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'DEYNOLD DANNY',
+    url: siteOrigin
+  }
+};
 ---
 
-<StorefrontLayout
-  title="Size & Measurements Guide | DEYNOLD DANNY"
-  description="Explore precision garment measurement charts, international conversions, and tailoring recommendations across the House of DEYNOLD DANNY collections."
->
-  <main id="main-content" class="min-h-screen bg-white">
-    <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24">
-      {/* Breadcrumbs */}
+<StorefrontLayout title={title} description={description} jsonLd={[breadcrumbJsonLd, webPageJsonLd]}>
+  <main id="main-content" class="min-h-screen bg-white text-neutral-900">
+    <article class="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-24">
       <nav aria-label="Breadcrumb" class="mb-8">
-        <ol class="flex items-center space-x-2 text-xs font-mono tracking-widest text-neutral-400 uppercase">
-          <li>
-            <a href="/" class="hover:text-black transition-colors">Home</a>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li class="text-neutral-900 font-medium" aria-current="page">Size Guide</li>
+        <ol class="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-neutral-400 font-mono">
+          <li><a href="/" class="hover:text-black transition-colors underline underline-offset-4">Home</a></li>
+          <li class="select-none text-neutral-300">/</li>
+          <li class="text-neutral-900 font-medium" aria-current="page">Size &amp; Measurements Guide</li>
         </ol>
       </nav>
 
-      {/* Header */}
-      <div class="mb-12">
-        <span class="text-xs font-mono uppercase tracking-[0.25em] text-neutral-400 block mb-2">
-          Atelier Specifications
-        </span>
-        <h1 class="text-3xl sm:text-4xl font-light tracking-tight text-neutral-950 font-display">
-          Size &amp; Measurements Guide
-        </h1>
-        <p class="mt-3 text-sm text-neutral-600 max-w-2xl leading-relaxed font-light">
-          Our garments are cut with architectural precision, balancing noble natural fibers with contemporary proportions. Consult our detailed dimension tables below or reach out to our client concierge for bespoke tailoring assistance.
-        </p>
-      </div>
-
-      {/* Live Interactive Size Guide */}
-      <LiveSizeGuideExperience client:load />
-
-      {/* Concierge Assistance Banner */}
-      <div class="mt-16 p-8 bg-neutral-950 text-white flex flex-col sm:flex-row items-center justify-between gap-6">
+      <header class="mb-12 border-b border-neutral-200 pb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
         <div>
-          <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 block mb-1">
-            Private Atelier Assistance
+          <span class="text-[11px] uppercase tracking-[0.28em] font-mono text-neutral-500 block mb-2.5">
+            Sartorial Specifications &middot; Drop-7 Architecture
           </span>
-          <h3 class="text-xl font-light tracking-wide">
-            Need Guidance on Sizing or Alterations?
-          </h3>
-          <p class="text-xs text-neutral-400 mt-1 max-w-xl">
-            Our private client concierge provides customized garment measurements, fit recommendations, and bespoke alteration consultations.
+          <h1 class="text-3xl sm:text-4xl font-light tracking-tight text-neutral-900 font-serif">
+            Size &amp; Measurements Guide
+          </h1>
+          <p class="text-xs sm:text-sm text-neutral-600 font-light mt-3 max-w-2xl leading-relaxed">
+            Every DEYNOLD DANNY garment is drafted in our New Delhi atelier to classical Italian sartorial proportions. Use the conversion matrices below to translate between Italian (IT), International, US, UK, and French sizing.
           </p>
         </div>
-        <a
-          href="/contact"
-          class="inline-block px-6 py-3 border border-white text-xs font-mono uppercase tracking-[0.18em] text-white hover:bg-white hover:text-black transition-colors whitespace-nowrap"
-        >
-          Contact Concierge
+
+        <div class="inline-flex items-center p-1 bg-neutral-100 rounded-full text-xs font-mono self-start sm:self-auto shrink-0" role="group" aria-label="Select measurement unit">
+          <button
+            type="button"
+            id="unit-btn-cm"
+            data-unit-toggle="cm"
+            aria-pressed="true"
+            class="px-4 py-1.5 rounded-full bg-neutral-900 text-white shadow-sm transition-colors cursor-pointer"
+          >
+            CM
+          </button>
+          <button
+            type="button"
+            id="unit-btn-in"
+            data-unit-toggle="in"
+            aria-pressed="false"
+            class="px-4 py-1.5 rounded-full text-neutral-600 hover:text-black transition-colors cursor-pointer"
+          >
+            INCHES
+          </button>
+        </div>
+      </header>
+
+      <!-- Quick Category Jump Links -->
+      <div class="mb-12 flex flex-wrap gap-2.5">
+        <a href="#tailoring-matrix" class="px-4 py-2 border border-neutral-300 text-[11px] uppercase tracking-[0.15em] text-neutral-800 hover:border-black transition-colors">
+          1. Suits, Overcoats &amp; Knitwear
+        </a>
+        <a href="#trousers-matrix" class="px-4 py-2 border border-neutral-300 text-[11px] uppercase tracking-[0.15em] text-neutral-800 hover:border-black transition-colors">
+          2. Men&rsquo;s Tailored Trousers
+        </a>
+        <a href="#womens-matrix" class="px-4 py-2 border border-neutral-300 text-[11px] uppercase tracking-[0.15em] text-neutral-800 hover:border-black transition-colors">
+          3. Women&rsquo;s Tailoring &amp; Cady Trousers
+        </a>
+        <a href="#shirting-matrix" class="px-4 py-2 border border-neutral-300 text-[11px] uppercase tracking-[0.15em] text-neutral-800 hover:border-black transition-colors">
+          4. Sartorial Dress Shirts
+        </a>
+        <a href="#footwear-matrix" class="px-4 py-2 border border-neutral-300 text-[11px] uppercase tracking-[0.15em] text-neutral-800 hover:border-black transition-colors">
+          5. Goodyear Welted Footwear
         </a>
       </div>
-    </div>
+
+      <div class="space-y-14">
+        <!-- 1. Men's Tailoring, Overcoats & Knitwear -->
+        <section id="tailoring-matrix" class="scroll-mt-28 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-serif uppercase tracking-wider text-neutral-900 font-medium">
+                1. Italian Tailoring, Overcoats &amp; Cashmere Knitwear (Men)
+              </h2>
+              <p class="text-xs text-neutral-500 mt-1">
+                All tailored blazers, full-canvas suits, and overcoats follow an Italian Drop-7 architectural cut. For layering over heavy-gauge cashmere, consider selecting one size up.
+              </p>
+            </div>
+            <div class="flex items-center gap-4 text-[11px] font-mono uppercase tracking-wider shrink-0">
+              <a href="/categories/tailoring" class="underline hover:text-black">Shop Tailoring</a>
+              <a href="/categories/overcoats" class="underline hover:text-black">Shop Overcoats</a>
+              <a href="/categories/knitwear" class="underline hover:text-black">Shop Knitwear</a>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-neutral-200">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase tracking-wider text-[11px] font-mono">
+                <tr>
+                  <th class="py-3.5 px-4 font-medium">IT Size</th>
+                  <th class="py-3.5 px-4 font-medium">INTL</th>
+                  <th class="py-3.5 px-4 font-medium">US / UK</th>
+                  <th class="py-3.5 px-4 font-medium">FR / EU</th>
+                  <th class="py-3.5 px-4 font-medium">Chest (<span data-unit-label>cm</span>)</th>
+                  <th class="py-3.5 px-4 font-medium">Natural Waist (<span data-unit-label>cm</span>)</th>
+                  <th class="py-3.5 px-4 font-medium">Shoulder (<span data-unit-label>cm</span>)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-100 font-mono text-neutral-800">
+                {tailoringRows.map((r) => (
+                  <tr class="hover:bg-neutral-50/70 transition-colors">
+                    <td class="py-3 px-4 font-semibold text-neutral-950">{r.it}</td>
+                    <td class="py-3 px-4">{r.intl}</td>
+                    <td class="py-3 px-4">{r.usUk}</td>
+                    <td class="py-3 px-4">{r.fr}</td>
+                    <td class="py-3 px-4" data-cm={r.chestCm} data-in={r.chestIn}>{r.chestCm}</td>
+                    <td class="py-3 px-4" data-cm={r.waistCm} data-in={r.waistIn}>{r.waistCm}</td>
+                    <td class="py-3 px-4" data-cm={r.shoulderCm} data-in={r.shoulderIn}>{r.shoulderCm}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 2. Men's Tailored Trousers -->
+        <section id="trousers-matrix" class="scroll-mt-28 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-serif uppercase tracking-wider text-neutral-900 font-medium">
+                2. Men&rsquo;s Tailored Trousers &amp; Gurkha Silhouettes
+              </h2>
+              <p class="text-xs text-neutral-500 mt-1">
+                Tailored virgin wool and flannel trousers include a 5 cm interior seam reserve for complimentary waist and hem adjustment.
+              </p>
+            </div>
+            <a href="/categories/trousers" class="text-[11px] font-mono uppercase tracking-wider underline hover:text-black shrink-0">
+              Shop Trousers
+            </a>
+          </div>
+
+          <div class="overflow-x-auto border border-neutral-200">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase tracking-wider text-[11px] font-mono">
+                <tr>
+                  <th class="py-3.5 px-4 font-medium">IT Size</th>
+                  <th class="py-3.5 px-4 font-medium">INTL</th>
+                  <th class="py-3.5 px-4 font-medium">US / UK Waist</th>
+                  <th class="py-3.5 px-4 font-medium">FR</th>
+                  <th class="py-3.5 px-4 font-medium">Waist (<span data-unit-label>cm</span>)</th>
+                  <th class="py-3.5 px-4 font-medium">Seat / Hip (<span data-unit-label>cm</span>)</th>
+                  <th class="py-3.5 px-4 font-medium">Inseam (<span data-unit-label>cm</span>)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-100 font-mono text-neutral-800">
+                {mensTrouserRows.map((r) => (
+                  <tr class="hover:bg-neutral-50/70 transition-colors">
+                    <td class="py-3 px-4 font-semibold text-neutral-950">{r.it}</td>
+                    <td class="py-3 px-4">{r.intl}</td>
+                    <td class="py-3 px-4">{r.usUk}&Prime;</td>
+                    <td class="py-3 px-4">{r.fr}</td>
+                    <td class="py-3 px-4" data-cm={r.waistCm} data-in={r.waistIn}>{r.waistCm}</td>
+                    <td class="py-3 px-4" data-cm={r.hipCm} data-in={r.hipIn}>{r.hipCm}</td>
+                    <td class="py-3 px-4" data-cm={r.inseamCm} data-in={r.inseamIn}>{r.inseamCm}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. Women's Tailoring & Cady Trousers -->
+        <section id="womens-matrix" class="scroll-mt-28 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-serif uppercase tracking-wider text-neutral-900 font-medium">
+                3. Women&rsquo;s Tailoring, Eveningwear &amp; Cady Trousers
+              </h2>
+              <p class="text-xs text-neutral-500 mt-1">
+                Relaxed elasticated waistbands on our signature Cady Trousers accommodate half-size ease.
+              </p>
+            </div>
+            <div class="flex items-center gap-4 text-[11px] font-mono uppercase tracking-wider shrink-0">
+              <a href="/products/cady-trousers" class="underline hover:text-black">Cady Trousers</a>
+              <a href="/categories/clothing" class="underline hover:text-black">Shop Womenswear</a>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-neutral-200">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase tracking-wider text-[11px] font-mono">
+                <tr>
+                  <th class="py-3.5 px-4 font-medium">IT Size</th>
+                  <th class="py-3.5 px-4 font-medium">INTL</th>
+                  <th class="py-3.5 px-4 font-medium">US</th>
+                  <th class="py-3.5 px-4 font-medium">UK</th>
+                  <th class="py-3.5 px-4 font-medium">FR</th>
+                  <th class="py-3.5 px-4 font-medium">Waist (<span data-unit-label>cm</span>)</th>
+                  <th class="py-3.5 px-4 font-medium">Hip (<span data-unit-label>cm</span>)</th>
+                  <th class="py-3.5 px-4 font-medium">Inseam (<span data-unit-label>cm</span>)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-100 font-mono text-neutral-800">
+                {womensTrouserRows.map((r) => (
+                  <tr class="hover:bg-neutral-50/70 transition-colors">
+                    <td class="py-3 px-4 font-semibold text-neutral-950">{r.it}</td>
+                    <td class="py-3 px-4">{r.intl}</td>
+                    <td class="py-3 px-4">{r.us}</td>
+                    <td class="py-3 px-4">{r.uk}</td>
+                    <td class="py-3 px-4">{r.fr}</td>
+                    <td class="py-3 px-4" data-cm={r.waistCm} data-in={r.waistIn}>{r.waistCm}</td>
+                    <td class="py-3 px-4" data-cm={r.hipCm} data-in={r.hipIn}>{r.hipCm}</td>
+                    <td class="py-3 px-4" data-cm={r.inseamCm} data-in={r.inseamIn}>{r.inseamCm}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4. Sartorial Dress Shirts -->
+        <section id="shirting-matrix" class="scroll-mt-28 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-serif uppercase tracking-wider text-neutral-900 font-medium">
+                4. Sartorial Dress Shirts &amp; Collar Sizing
+              </h2>
+              <p class="text-xs text-neutral-500 mt-1">
+                Measured around the base of the neck with one finger of breathing room inside the collar band.
+              </p>
+            </div>
+            <a href="/categories/shirts" class="text-[11px] font-mono uppercase tracking-wider underline hover:text-black shrink-0">
+              Shop Shirts
+            </a>
+          </div>
+
+          <div class="overflow-x-auto border border-neutral-200">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase tracking-wider text-[11px] font-mono">
+                <tr>
+                  <th class="py-3.5 px-4 font-medium">Collar (<span data-unit-label>cm</span>)</th>
+                  <th class="py-3.5 px-4 font-medium">IT Equivalent</th>
+                  <th class="py-3.5 px-4 font-medium">INTL</th>
+                  <th class="py-3.5 px-4 font-medium">Chest (<span data-unit-label>cm</span>)</th>
+                  <th class="py-3.5 px-4 font-medium">Sleeve Length (<span data-unit-label>cm</span>)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-100 font-mono text-neutral-800">
+                {shirtRows.map((r) => (
+                  <tr class="hover:bg-neutral-50/70 transition-colors">
+                    <td class="py-3 px-4 font-semibold text-neutral-950" data-cm={r.collarCm} data-in={r.collarIn}>{r.collarCm}</td>
+                    <td class="py-3 px-4">{r.it}</td>
+                    <td class="py-3 px-4">{r.intl}</td>
+                    <td class="py-3 px-4" data-cm={r.chestCm} data-in={r.chestIn}>{r.chestCm}</td>
+                    <td class="py-3 px-4" data-cm={r.sleeveCm} data-in={r.sleeveIn}>{r.sleeveCm}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 5. Goodyear Welted Footwear -->
+        <section id="footwear-matrix" class="scroll-mt-28 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-serif uppercase tracking-wider text-neutral-900 font-medium">
+                5. Goodyear Welted Calfskin &amp; Suede Footwear
+              </h2>
+              <p class="text-xs text-neutral-500 mt-1">
+                Hand-lasted to standard European D/EE medium width. If between sizes on Goodyear welted oxfords, we recommend the larger half size.
+              </p>
+            </div>
+            <a href="/categories/footwear" class="text-[11px] font-mono uppercase tracking-wider underline hover:text-black shrink-0">
+              Shop Footwear
+            </a>
+          </div>
+
+          <div class="overflow-x-auto border border-neutral-200">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase tracking-wider text-[11px] font-mono">
+                <tr>
+                  <th class="py-3.5 px-4 font-medium">EU / IT</th>
+                  <th class="py-3.5 px-4 font-medium">UK / India</th>
+                  <th class="py-3.5 px-4 font-medium">US Men</th>
+                  <th class="py-3.5 px-4 font-medium">US Women</th>
+                  <th class="py-3.5 px-4 font-medium">Foot Length (<span data-unit-label>cm</span>)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-neutral-100 font-mono text-neutral-800">
+                {footwearRows.map((r) => (
+                  <tr class="hover:bg-neutral-50/70 transition-colors">
+                    <td class="py-3 px-4 font-semibold text-neutral-950">{r.eu}</td>
+                    <td class="py-3 px-4">{r.uk}</td>
+                    <td class="py-3 px-4">{r.usMen}</td>
+                    <td class="py-3 px-4">{r.usWomen}</td>
+                    <td class="py-3 px-4" data-cm={r.footCm} data-in={r.footIn}>{r.footCm}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Live Commerce OS D1 Size Guides (Admin-editable matrices) -->
+        <section id="atelier-live-guides" class="pt-10 border-t border-neutral-200">
+          <div class="mb-6">
+            <span class="text-[10px] font-mono uppercase tracking-[0.2em] text-neutral-400 block mb-1">
+              Live Atelier Specifications
+            </span>
+            <h2 class="text-xl font-serif text-neutral-900">
+              Interactive Category Size Matrices
+            </h2>
+          </div>
+          <LiveSizeGuideExperience client:load />
+        </section>
+
+        <!-- How to Measure Guide -->
+        <section class="pt-10 border-t border-neutral-200">
+          <h2 class="text-base font-serif uppercase tracking-wider text-neutral-900 font-medium mb-6">
+            How to Take Your Sartorial Measurements
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs text-neutral-600 leading-relaxed">
+            <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-1.5">
+              <p class="font-mono uppercase tracking-widest text-[10px] text-neutral-400">01 &middot; Upper Body</p>
+              <h3 class="text-sm font-medium text-neutral-900">Chest &amp; Shoulder</h3>
+              <p>Measure horizontally under the arms across the fullest expansion of the chest, keeping the tape level. For shoulder width, measure from acromion bone to acromion bone across the upper back.</p>
+            </div>
+            <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-1.5">
+              <p class="font-mono uppercase tracking-widest text-[10px] text-neutral-400">02 &middot; Shirting</p>
+              <h3 class="text-sm font-medium text-neutral-900">Collar &amp; Sleeve</h3>
+              <p>Wrap the tape around the base of your neck where a shirt collar naturally rests, placing one index finger inside the tape for comfortable ease.</p>
+            </div>
+            <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-1.5">
+              <p class="font-mono uppercase tracking-widest text-[10px] text-neutral-400">03 &middot; Trousers</p>
+              <h3 class="text-sm font-medium text-neutral-900">Natural Waist &amp; Seat</h3>
+              <p>Measure around the narrowest point of your natural waistline for high-rise pleated trousers, and horizontally around the fullest point of the seat.</p>
+            </div>
+            <div class="p-5 border border-neutral-200 bg-neutral-50/50 space-y-1.5">
+              <p class="font-mono uppercase tracking-widest text-[10px] text-neutral-400">04 &middot; Leg Length</p>
+              <h3 class="text-sm font-medium text-neutral-900">Inside Leg (Inseam)</h3>
+              <p>Standing upright in dress shoes, measure from the top of the inner thigh seam straight down to your desired break at the ankle bone.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Private Concierge CTA -->
+        <aside class="pt-8 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-xs text-neutral-600">
+          <p>
+            Require bespoke made-to-measure adjustments or guidance between two sizes? Our New Delhi master tailors are available Monday–Saturday, 10:00–19:00 IST.
+          </p>
+          <a
+            href="/contact"
+            class="inline-flex items-center justify-center px-6 py-3 bg-neutral-900 text-white text-[11px] uppercase tracking-[0.16em] hover:bg-black transition-colors shrink-0"
+          >
+            Consult Private Concierge
+          </a>
+        </aside>
+      </div>
+    </article>
   </main>
+
+  <script>
+    const btnCm = document.getElementById('unit-btn-cm');
+    const btnIn = document.getElementById('unit-btn-in');
+    const cells = document.querySelectorAll<HTMLElement>('[data-cm][data-in]');
+    const unitLabels = document.querySelectorAll<HTMLElement>('[data-unit-label]');
+
+    function setUnit(unit: 'cm' | 'in') {
+      const isCm = unit === 'cm';
+      cells.forEach((cell) => {
+        cell.textContent = (isCm ? cell.dataset.cm : cell.dataset.in) || '';
+      });
+      unitLabels.forEach((lbl) => {
+        lbl.textContent = isCm ? 'cm' : 'in';
+      });
+      if (btnCm && btnIn) {
+        btnCm.setAttribute('aria-pressed', isCm ? 'true' : 'false');
+        btnIn.setAttribute('aria-pressed', !isCm ? 'true' : 'false');
+        btnCm.className = isCm
+          ? 'px-4 py-1.5 rounded-full bg-neutral-900 text-white shadow-sm transition-colors cursor-pointer'
+          : 'px-4 py-1.5 rounded-full text-neutral-600 hover:text-black transition-colors cursor-pointer';
+        btnIn.className = !isCm
+          ? 'px-4 py-1.5 rounded-full bg-neutral-900 text-white shadow-sm transition-colors cursor-pointer'
+          : 'px-4 py-1.5 rounded-full text-neutral-600 hover:text-black transition-colors cursor-pointer';
+      }
+    }
+
+    btnCm?.addEventListener('click', () => setUnit('cm'));
+    btnIn?.addEventListener('click', () => setUnit('in'));
+  </script>
 </StorefrontLayout>

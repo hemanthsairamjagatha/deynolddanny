@@ -1,35 +1,21 @@
 import type { APIRoute } from 'astro';
-import { fetchProducts } from '../features/catalog/api/catalog.api';
+import { fetchProducts, fetchCollections } from '../features/catalog/api/catalog.api';
+import { getAllCuratedProducts } from '../features/catalog/data/category-catalog';
+import { getProductSlug } from '../features/catalog/utils/product.utils';
+import { CANONICAL_CATEGORIES } from './categories/[slug].astro';
+import { SEEDED_COLLECTIONS } from './collections/[slug].astro';
 
 const STATIC_PUBLIC_PATHS = [
   '/',
   '/about',
   '/categories',
   '/collections',
+  '/size-guide',
   '/contact',
   '/legal/privacy-policy',
   '/legal/shipping-returns',
   '/legal/terms',
   '/legal/cookie-policy'
-];
-
-const CATEGORY_SLUGS = [
-  'shirts',
-  'trousers',
-  'knitwear',
-  'overcoats',
-  'footwear',
-  'accessories',
-  'clothing',
-  'denim-sweatshirts',
-  'polo-t-shirts',
-  'hoodies',
-  'denim-shirts',
-  'felpe',
-  'scarpe',
-  'accessori',
-  'outerwear',
-  'tailoring'
 ];
 
 function escapeXml(value: string): string {
@@ -42,29 +28,46 @@ function escapeXml(value: string): string {
 }
 
 export const GET: APIRoute = async ({ site }) => {
-  const siteBase = site?.href || 'https://deynolddanny.com';
-  const products = await fetchProducts();
+  const siteBase = (site?.href || 'https://deynolddanny.com').replace(/\/$/, '');
+  const [liveProducts, liveCollections] = await Promise.all([
+    fetchProducts(),
+    fetchCollections(),
+  ]);
+  const curatedProducts = getAllCuratedProducts();
+
   const seen = new Set<string>();
   const urls: Array<{ loc: string; changefreq: string; priority: string }> = [];
 
   const addUrl = (path: string, changefreq: string, priority: string) => {
-    const absolute = new URL(path, siteBase).href;
+    const cleanPath = path === '/' ? '/' : path.replace(/\/+$/, '');
+    const absolute = `${siteBase}${cleanPath.startsWith('/') ? '' : '/'}${cleanPath}`;
     if (seen.has(absolute)) return;
     seen.add(absolute);
     urls.push({ loc: absolute, changefreq, priority });
   };
 
   for (const path of STATIC_PUBLIC_PATHS) {
-    addUrl(path, path === '/' ? 'daily' : 'monthly', path === '/' ? '1.0' : '0.6');
+    addUrl(
+      path,
+      path === '/' ? 'daily' : path === '/categories' || path === '/collections' ? 'weekly' : 'monthly',
+      path === '/' ? '1.0' : path === '/categories' || path === '/collections' || path === '/size-guide' ? '0.8' : '0.6',
+    );
   }
 
-  for (const slug of CATEGORY_SLUGS) {
-    addUrl(`/categories/${encodeURIComponent(slug)}`, 'weekly', '0.8');
+  for (const cat of CANONICAL_CATEGORIES) {
+    addUrl(`/categories/${encodeURIComponent(cat.slug)}`, 'weekly', '0.8');
   }
 
-  for (const product of products) {
-    if (product?.slug) {
-      addUrl(`/products/${encodeURIComponent(product.slug)}`, 'weekly', '0.9');
+  for (const col of [...SEEDED_COLLECTIONS, ...liveCollections]) {
+    if (col?.slug && col.slug !== 'live') {
+      addUrl(`/collections/${encodeURIComponent(col.slug)}`, 'weekly', '0.8');
+    }
+  }
+
+  for (const product of [...liveProducts, ...curatedProducts]) {
+    const slug = getProductSlug(product);
+    if (slug && slug !== 'live') {
+      addUrl(`/products/${encodeURIComponent(slug)}`, 'weekly', '0.9');
     }
   }
 

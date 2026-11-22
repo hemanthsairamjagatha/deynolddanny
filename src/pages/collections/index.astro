@@ -2,14 +2,54 @@
 // src/pages/collections/index.astro
 import StorefrontLayout from '../../layouts/StorefrontLayout.astro';
 import { LiveCollectionExperience } from '../../features/catalog/components/LiveCollectionExperience';
+import { SEEDED_COLLECTIONS } from './[slug].astro';
 
-const title = 'Collections | DEYNOLD DANNY';
-const description = 'Discover curated seasonal capsules and limited-edition collections from the house of DEYNOLD DANNY.';
+const title = 'Seasonal Capsules & Luxury Collections — AW26 Tailoring & Cashmere | DEYNOLD DANNY';
+const description =
+  'Discover curated seasonal capsules and limited-edition luxury collections from DEYNOLD DANNY: AW26 Architectural Tailoring, Quiet Luxury Cashmere, and Archival Footwear & Leather.';
+
+const siteOrigin = (Astro.site?.toString() || 'https://deynolddanny.com').replace(/\/$/, '');
+const initialCollections = SEEDED_COLLECTIONS.map((c) => ({
+  id: c.id,
+  slug: c.slug,
+  title: c.title,
+  eyebrow: c.eyebrow,
+  description: c.description,
+  heroImage: c.heroImage,
+  mobileImage: c.mobileImage,
+}));
+
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteOrigin}/` },
+    { '@type': 'ListItem', position: 2, name: 'Collections', item: `${siteOrigin}/collections` },
+  ],
+};
+
+const collectionPageJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: `${siteOrigin}/collections`,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: initialCollections.length,
+    itemListElement: initialCollections.map((c, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: c.title,
+      url: `${siteOrigin}/collections/${c.slug}`,
+    })),
+  },
+};
 ---
 
-<StorefrontLayout title={title} description={description}>
+<StorefrontLayout title={title} description={description} jsonLd={[breadcrumbJsonLd, collectionPageJsonLd]}>
   <main id="main-content" class="min-h-screen bg-white text-black">
-    <LiveCollectionExperience client:load mode="index" />
+    <LiveCollectionExperience client:load mode="index" initialCollections={initialCollections} />
   </main>
 </StorefrontLayout>
 

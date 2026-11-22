@@ -1,0 +1,146 @@
+---
+// src/pages/collections/[slug].astro
+import StorefrontLayout from '../../layouts/StorefrontLayout.astro';
+import { LiveCollectionExperience } from '../../features/catalog/components/LiveCollectionExperience';
+import { getCuratedCategoryProducts } from '../../features/catalog/data/category-catalog';
+import type { ProductCardData } from '../../features/catalog/types/product.types';
+
+export interface CuratedCollectionDef {
+  id: string;
+  slug: string;
+  title: string;
+  seoTitle: string;
+  eyebrow: string;
+  description: string;
+  heroImage: string;
+  mobileImage: string;
+  categories: string[];
+}
+
+export const SEEDED_COLLECTIONS: CuratedCollectionDef[] = [
+  {
+    id: 'col_aw26',
+    slug: 'aw26-architectural',
+    title: 'AW26 Architectural Tailoring',
+    seoTitle: 'AW26 Architectural Tailoring — Full-Canvas Suits & Virgin Wool Overcoats | DEYNOLD DANNY',
+    eyebrow: 'Autumn / Winter 2026',
+    description:
+      'Structured shoulders, sculptural drape, and Super 150s virgin wool suits and overcoats engineered for quiet sartorial presence. Handcrafted in India.',
+    heroImage: '/hero-banner.jpg',
+    mobileImage: '/hero-banner.jpg',
+    categories: ['tailoring', 'overcoats', 'trousers'],
+  },
+  {
+    id: 'col_cashmere',
+    slug: 'quiet-luxury-cashmere',
+    title: 'Quiet Luxury Cashmere',
+    seoTitle: 'Quiet Luxury Cashmere — Mongolian Inner-Fleece Knitwear & Scarves | DEYNOLD DANNY',
+    eyebrow: 'Pure Cashmere House',
+    description:
+      'Grade-A Mongolian inner-fleece cashmere spun to featherlight thermal warmth across English-rib cardigans, mock-neck sweaters, and hand-loomed stoles.',
+    heroImage: '/images/mastery-2-model.jpg',
+    mobileImage: '/images/mastery-2-model.jpg',
+    categories: ['knitwear', 'overcoats'],
+  },
+  {
+    id: 'col_atelier',
+    slug: 'archival-accessories',
+    title: 'Archival Footwear & Leather',
+    seoTitle: 'Archival Footwear & Leather Goods — Goodyear Welted Oxfords & Weekenders | DEYNOLD DANNY',
+    eyebrow: 'Calzature & Pelletteria',
+    description:
+      'Goodyear welted French calfskin oxfords, hand-stitched Tuscan suede loafers, vegetable-tanned travel weekenders, and polarized Japanese titanium eyewear.',
+    heroImage: '/images/category-scarpe.jpg',
+    mobileImage: '/images/category-scarpe.jpg',
+    categories: ['footwear', 'accessories'],
+  },
+];
+
+export async function getStaticPaths() {
+  return SEEDED_COLLECTIONS.map((col) => {
+    const products: ProductCardData[] = [];
+    const seen = new Set<string>();
+    for (const cat of col.categories) {
+      for (const p of getCuratedCategoryProducts(cat).slice(0, 6)) {
+        const s = p.slug || p.id;
+        if (!seen.has(s)) {
+          seen.add(s);
+          products.push(p);
+        }
+      }
+    }
+    return {
+      params: { slug: col.slug },
+      props: {
+        collection: col,
+        products: products.slice(0, 12),
+      },
+    };
+  });
+}
+
+const { collection, products } = Astro.props;
+const siteOrigin = (Astro.site?.toString() || 'https://deynolddanny.com').replace(/\/$/, '');
+const canonicalUrl = `${siteOrigin}/collections/${collection.slug}`;
+
+const initialDetail = {
+  id: collection.id,
+  slug: collection.slug,
+  title: collection.title,
+  eyebrow: collection.eyebrow,
+  description: collection.description,
+  heroImage: collection.heroImage,
+  mobileImage: collection.mobileImage,
+  products: products.map((p: ProductCardData) => ({
+    id: p.id,
+    slug: p.slug || p.id,
+    title: p.title,
+    badge: p.badge ?? null,
+    defaultImg: p.defaultImg,
+    hoverImg: p.hoverImg || p.defaultImg,
+    link: p.link || `/products/${p.slug || p.id}`,
+    price: p.price,
+    priceNum: p.priceNum,
+  })),
+};
+
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteOrigin}/` },
+    { '@type': 'ListItem', position: 2, name: 'Collections', item: `${siteOrigin}/collections` },
+    { '@type': 'ListItem', position: 3, name: collection.title, item: canonicalUrl },
+  ],
+};
+
+const collectionPageJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  name: collection.seoTitle,
+  description: collection.description,
+  url: canonicalUrl,
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: initialDetail.products.length,
+    itemListElement: initialDetail.products.map((p: { title: string; slug: string }, idx: number) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: p.title,
+      url: `${siteOrigin}/products/${p.slug}`,
+    })),
+  },
+};
+---
+
+<StorefrontLayout
+  title={collection.seoTitle}
+  description={collection.description}
+  canonical={canonicalUrl}
+  ogImage={collection.heroImage}
+  jsonLd={[breadcrumbJsonLd, collectionPageJsonLd]}
+>
+  <main id="main-content" class="min-h-screen bg-white text-black">
+    <LiveCollectionExperience client:load mode="detail" initialDetail={initialDetail} />
+  </main>
+</StorefrontLayout>

@@ -3465,3 +3465,204 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — End-to-End Evidence-Driven Technical SEO, Structured Data, Catalog Content & Edge Parity Overhaul**:
+  - **Status:** COMPLETE (local codebase, build, and automated validation complete; live Cloudflare deployment & remote D1 migration `0019` pending)
+  - **Summary:** Executed full 11-phase SEO transformation across storefront, catalog data, and Cloudflare Worker edge layer while preserving existing visual design, responsive behavior, and Commerce OS CMS parity:
+    1. **Crawlability, Canonicalization & Anti-Cannibalization:** Normalized non-root canonical URLs to omit trailing slashes in `BaseLayout.astro`; relocated all JSON-LD blocks into `<head>` across `BaseLayout`, `StorefrontLayout`, and `Layout`; consolidated 11 overlapping/Italian category alias routes onto 12 canonical English categories (`noindex` + canonical `<link>` pointing to primary English category); set `noindex` on dynamic shell templates (`/products/live`, `/categories/live`, `/collections/live`, `/pages/live`) and returned HTTP `404` + `X-Robots-Tag: noindex, nofollow` on direct requests in `backend/src/index.ts`; added canonical `/orders/track` target on `/track`.
+    2. **Edge Worker Dynamic SEO & Live CMS Parity:** Added environment-aware `GET /robots.txt` (`staging` disallows `/`), live D1-merged `GET /sitemap.xml` (264 unique static URLs + live D1 products, canonical categories, collections, published CMS pages), and `enrichLiveShellHtml()` edge HTML metadata/JSON-LD rewriting for newly created D1 entities in `backend/src/index.ts`; added D1 migration `0019_seo_canonical_links_and_size_guide.sql` to include `/size-guide` in live `footer_columns` and eliminate alias category links across `announcement_bar`, `sec_home_best_sellers`, `sec_home_categories`, and `sec_home_style_layering`.
+    3. **Structured Data & Currency Accuracy:** Fixed `cady-trousers` and `bordeaux-sheath-dress-with-asymmetrical-draping` EUR/INR pricing mismatch (`€` prefix causing EUR currency with rupee numeric amount in `Product` JSON-LD); upgraded all 238 PDP `Product` schemas with INR `Offer`/`AggregateOffer`, `mpn`, `category`, `material`, `color`, `countryOfOrigin`, `audience`, `seller`, `OfferShippingDetails`, and `MerchantReturnPolicy`; enriched homepage `Organization` + `WebSite` JSON-LD (`@id`, New Delhi `PostalAddress`, `contactPoint`, `sameAs`) and added `CollectionPage`, `ItemList`, `AboutPage`, `ContactPage`, `WebPage`, and `BreadcrumbList` schemas across public routes (546 valid JSON-LD blocks total).
+    4. **Content Uniqueness, Collections, Size Guide & Internal Linking:** Replaced identical boilerplate descriptions across 217 curated products in `category-catalog.ts` with category- and fiber-specific descriptions, materials, fit, care, and shipping notes; added deterministic `StyleItWith` (3) and `RelatedProducts` (4) cross-links on all 238 PDPs; added pre-rendered seasonal capsule routes in `src/pages/collections/[slug].astro`; added D1 seed products missing from offline fallback (`products.ts`) and replaced 6 dead `#` cross-sell links; normalized PDP breadcrumb category slugs; enriched `/size-guide` with full crawlable SSR conversion charts while preserving live D1 `LiveSizeGuideExperience` and fixing its CM/INCH unit conversion; added explicit image `width`/`height`/`decoding="async"` on `Header.astro`, `AuthLayout.astro`, and `ProductCard.tsx`.
+  - **Files Added:**
+    - `src/pages/collections/[slug].astro`
+    - `backend/migrations/0019_seo_canonical_links_and_size_guide.sql`
+  - **Files Modified:**
+    - `backend/src/index.ts`, `backend/tests/db-and-worker.test.mjs`
+    - `src/components/layout/Header.astro`
+    - `src/features/catalog/components/{LiveCollectionExperience.tsx, ProductCard.tsx, ProductDetailExperience.tsx}`
+    - `src/features/catalog/data/{category-catalog.ts, products.ts}`
+    - `src/features/catalog/size-guide/LiveSizeGuideExperience.tsx`
+    - `src/features/home/components/{CategoryGrid.astro, StyleLayering.tsx}`
+    - `src/features/home/data/home-content.ts`
+    - `src/layouts/{AuthLayout.astro, BaseLayout.astro, Layout.astro, StorefrontLayout.astro}`
+    - `src/pages/{about.astro, contact.astro, index.astro, robots.txt.ts, sitemap.xml.ts, size-guide.astro, track.astro}`
+    - `src/pages/categories/{[slug].astro, index.astro, live.astro}`
+    - `src/pages/collections/{index.astro, live.astro}`
+    - `src/pages/legal/{cookie-policy.astro, privacy-policy.astro, shipping-returns.astro, terms.astro}`
+    - `src/pages/pages/live.astro`
+    - `src/pages/products/{[slug].astro, live.astro}`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** Added `src/pages/collections/[slug].astro` static capsule route and `backend/migrations/0019_seo_canonical_links_and_size_guide.sql` D1 SEO link-alignment migration; preserved canonical Astro + React + Tailwind + Nano Stores frontend and Hono + Cloudflare Workers backend architecture.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`6 / 6` tests, including 217 curated product uniqueness & INR currency/link verification).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` tests across Miniflare D1 with migrations `0001..0019`, including `/robots.txt`, `/sitemap.xml`, and `/api/storefront/published` canonical parity).
+    - `npm run build`: PASS (`295` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - Compiled `dist/` HTML & SEO audits (`audit-dist.mjs` + `deep-audit-dist.mjs`): PASS (`264` indexable pages == `264` unique sitemap URLs, `546` valid JSON-LD blocks, `0` duplicate titles/descriptions, `0` broken internal links, `0` internal links to `noindex` aliases, `0` missing/multi H1, `0` missing/empty `img alt`, `0` bad product currencies, `14/14` live-shell HTML rewrite regexes verified).
+    - Browser E2E / Lighthouse CI / Live GSC & CWV field verification: NOT RUN (Playwright/Lighthouse CI not installed in repo; live deployment & external Search Console / Analytics accounts not accessible).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers / Follow-up:** Apply `backend/migrations/0019_seo_canonical_links_and_size_guide.sql` to remote Cloudflare D1 and deploy updated Worker + `dist/` assets (`npm --prefix backend run deploy`); submit updated `/sitemap.xml` in Google Search Console post-deploy.
+
+- **2026-11-22 — Horizontal Luxury Category Quick-Navigation Ribbon Above Filters Toolbar**:
+  - **Status:** COMPLETE
+  - **Summary:** Added a crisp, single-row uppercase horizontal category quick-navigation ribbon directly above the sticky controls bar (`N PRODUCTS`, `MODEL VIEW`, `SORT BY`, `FILTERS`) on category listing pages matching the user's reference visual (`media_1795289261689_b62c903a.png`):
+    1. **Canonical Taxonomy & Live D1 Sync:** Added shared helpers (`DEFAULT_CATEGORY_RIBBON_ITEMS`, `CATEGORY_RIBBON_ORDER`, `resolveCanonicalCategorySlug`, `mergeCategoryRibbonItems`) in `src/features/catalog/utils/product.utils.ts` and exported `ORDERED_CANONICAL_CATEGORIES` from `src/pages/categories/[slug].astro` so all 12 canonical English categories render immediately on SSR (`/categories/[slug]`, `/categories/live`), live Admin categories merge cleanly from `/api/categories`, and zero `noindex` alias slugs ever enter the navigation bar.
+    2. **Accessible Semantics & Current-Page Treatment:** Rendered as `<nav aria-label="Product categories">` with a semantic `<ul>` list of native `<a>` links in standard `Tab` order; current category is marked with `aria-current="page"` (resolving alias routes to their canonical entry) and highlighted with both bold weight and a high-contrast `1.5px` underline (with `forced-colors: active` and `prefers-reduced-motion: reduce` support, plus 40px–44px vertical touch targets).
+    3. **Modern Horizontal Scroll Affordances & Fallbacks:** Added CSS scroll-driven inline edge fade masks (`@property --fade-start` / `--fade-end`, `mask: ... no-clip subtract`, `animation-timeline: scroll(self inline)`, `scroll-padding-inline`, `:dir(rtl)` support) backed by an `IntersectionObserver` fallback when `CSS.supports('animation-timeline', 'scroll()')` is false, plus accessible `scrollbar-color`/`scrollbar-width: thin` styling with a `@supports not (scrollbar-color: auto)` WebKit fallback and gentle horizontal reveal of the active link on narrow viewports.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/utils/product.utils.ts`
+    - `src/pages/categories/[slug].astro`
+    - `src/pages/categories/live.astro`
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`7 / 7` tests, including canonical ribbon helper, alias exclusion, and live admin category merge tests).
+    - `npm run build`: PASS (`295` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - Compiled `dist/` HTML & CSS verification (`shirts`, `overcoats`, `suits`, `live` + `_astro/*.css`): PASS (`<nav aria-label="Product categories">` rendered directly above `.category-sticky-bar` with 12 canonical links, accurate `aria-current="page"` mapping including alias `/categories/suits` -> `/categories/tailoring`, and verified `@property`, `animation-timeline`, `scrollbar-color`, and WebKit fallback rules in production CSS).
+    - Browser E2E / Playwright / live deployment: NOT RUN (Playwright not installed in repo; deployment not requested).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Hide Horizontal Scrollbar Under Category Quick-Navigation Ribbon**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the visible horizontal scrollbar rendered underneath `.category-ribbon-scroller` per user screenshot (`media_1795289833529_4bc3b0b2.png`) by switching `.category-ribbon-scroller` in `src/styles/luxury-custom.css` to `scrollbar-width: none`, `-ms-overflow-style: none`, and `.category-ribbon-scroller::-webkit-scrollbar { display: none; }`, while tightening horizontal link spacing (`gap: clamp(1.25rem, 1.8vw, 2.15rem)`) and retaining the CSS scroll-driven edge fade masks + `IntersectionObserver` fallback for horizontal overflow cues.
+  - **Files Added:** None.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`7 / 7` tests).
+    - `npm run build`: PASS (`295` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - Compiled CSS check (`dist/_astro/*.css`): PASS (`scrollbar-width:none`, `.category-ribbon-scroller::-webkit-scrollbar{display:none}`, no `scrollbar-color`, fade masks preserved).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Add Canonical "All" Category Aggregating Every Product Across All Categories**:
+  - **Status:** COMPLETE
+  - **Summary:** Added the canonical `"All"` category (`/categories/all`) as the first item in the category quick-navigation ribbon, aggregating every deduplicated live D1 and curated product across all categories (238 unique garments on SSR build + paginated live D1 hydration):
+    1. **Catalog Aggregation & Deduplication:** Updated `getCuratedCategoryProducts('all')` and `enrichCategoryProducts('all', liveProducts)` in `src/features/catalog/data/category-catalog.ts` to combine all live products with all 217 curated pieces across all primary category datasets deduplicated by `id` and `slug` with zero truncation.
+    2. **API & Backend Parity:** Updated `fetchProducts` in `src/features/catalog/api/catalog.api.ts` to paginate all live D1 pages (`limit=48`, up to `totalPages`) when `category === 'all'`, and updated `GET /api/products` in `backend/src/routes/products.ts` so `category=all` leaves category filtering unfiltered across all active products.
+    3. **Ribbon, Route & Live Hydration:** Added `'all'` as the first entry in `CATEGORY_RIBBON_ORDER` / `DEFAULT_CATEGORY_RIBBON_ITEMS` (`src/features/catalog/utils/product.utils.ts`), added the canonical `all` category definition to `CATEGORIES` in `src/pages/categories/[slug].astro` (automatically included in `/sitemap.xml`), and handled `slug === 'all'` hydration in `src/features/catalog/components/LiveCategoryListing.tsx`.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/utils/product.utils.ts`
+    - `src/features/catalog/data/category-catalog.ts`
+    - `src/features/catalog/api/catalog.api.ts`
+    - `src/pages/categories/[slug].astro`
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `backend/src/routes/products.ts`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`7 / 7` tests, including `All` ribbon ordering, 217 curated + flagship aggregation, and deduplication assertions).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` tests across Miniflare D1).
+    - `npm run build`: PASS (`296` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - Compiled output check (`dist/categories/all/index.html`, `dist/sitemap.xml`): PASS (`238 PRODUCTS` displayed, `238` rendered product cards, `13` canonical ribbon links starting with `/categories/all` marked `aria-current="page"`, and `/categories/all` present in `dist/sitemap.xml`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Interactive Arched Subcategories Carousel & Split Category Header (Rinascimento Architecture)**:
+  - **Status:** COMPLETE
+  - **Summary:** Added the luxury interactive subcategory carousel and split header layout above the sticky controls bar across category listing pages, faithfully implementing the Rinascimento reference inspect layout (`media_1795294184880_2763b1a1.png` through `media_1795294184887_0018ccf2.png`):
+    1. **Taxonomy & Subcategory Registry:** Created `src/features/catalog/data/subcategories.data.ts` registering curated subcategories for all 13 canonical categories (`all`, `tailoring`, `overcoats`, `shirts`, `trousers`, `knitwear`, `clothing`, `polo-t-shirts`, `hoodies`, `denim-shirts`, `denim-sweatshirts`, `footwear`, `accessories`). Every category features a leading `"See all"` card (`id: 'all'`) followed by category-specific subcategories (e.g. for `clothing`: `See all`, `Dresses`, `Jumpsuits`, `Coats`, `Jackets`, `Trousers`, `Suits` matching the user reference screenshot).
+    2. **Arched Thumbnail Silhouette & Typography:** Styled arched cards (`.subcategory-arch-wrap` / `.subcategory-arch-img`) at `85px x 110px` with rounded arch top (`border-radius: 42.5px 42.5px 0 0`), `10px` bottom margin, and centered `12px` label (`.subcategory-label`), with active card feedback (bold black text and high-contrast outline).
+    3. **Split 2-Column Responsive Layout:** Replaced the previous centered category title with the responsive split layout:
+       - **Left Column:** Breadcrumbs (`HOME > CATEGORIES > {CATEGORY} >`), prominent bold `h1` (`.subcategory-title`, 24px–28px Poppins/Montserrat), and reactive product count (`.subcategory-count`, `{N} products`).
+       - **Right Column:** Top-right `<` and `>` arrow navigation buttons (`.subcategory-arrow-btn`) with disabled boundary states and touch-friendly horizontal scroll track (`.subcategory-carousel-track`) with hidden scrollbar.
+    4. **Reactive Real-Time Product Filtering:** Integrated `selectedSubcategory` in `src/features/catalog/components/LiveCategoryListing.tsx` with matcher predicates that filter products instantly in-memory, dynamically update the product count and mosaic grid, and reset cleanly on category navigation or "See all" / filter reset.
+  - **Files Added:**
+    - `src/features/catalog/data/subcategories.data.ts`
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** Added `src/features/catalog/data/subcategories.data.ts` to manage category subcategories and filter predicates.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed, including subcategory registry, arch card specs, leading "See all", and reference clothing filter assertions).
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` Miniflare D1 tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Subcategory Header Left Column DevTools Inspection Typography & Spacing Precision**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the subcategory header's left column with the exact DevTools inspection properties provided by the user (media_1795295804949_94954f01.png to media_1795295916678_6ab2c77d.png):
+    1. **Breadcrumbs (`ol.breadcrumb`):** Updated layout and typography to `14px Poppins, sans-serif` in solid black (`#000000`), uppercase (`text-uppercase`), with exact responsive margin `margin-bottom: 8px` on mobile/tablet (`mb-2`) and `margin-bottom: 32px` on desktop (`mb-xl-6`). Applied inline SVG chevron icons (`16x16`, `h-3 w-3`, stroke `#000000`) for separators between `HOME` and `{CATEGORY}` as well as the active item trailing separator.
+    2. **Collection Title (`h1.titolo-collezione.fw-extrabold`):** Matched exact DevTools inspect spec: `24px Poppins, sans-serif`, `font-weight: 800` (`fw-extrabold`), `line-height: 36px`, color `#000000`, and margin `0 0 4px 0` (`mb-1`).
+    3. **Product Count (`p.subcategory-count`):** Matched exact inspect spec: `14px Poppins, sans-serif`, font weight `400`, `line-height: 21px`, color `#000000`, and margin `0px`.
+    4. **Typography & Font Preconnect:** Added `Poppins:wght@400;500;600;700;800` to Google Fonts preconnect in `BaseLayout.astro` and registered `--font-poppins` in `variables.css`. Set left and right column desktop width to 50% split (`col-12 col-md-6`).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/layouts/BaseLayout.astro`
+    - `src/styles/variables.css`
+    - `src/styles/luxury-custom.css`
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`breadcrumb ol: true`, `titolo-collezione: true`, `subcategory-count: true`, `Poppins link: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Style Layering Mobile Responsiveness Full Screen Width Fit**:
+  - **Status:** COMPLETE
+  - **Summary:** Resolved mobile viewport rendering issue in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` where slides displayed as two cut-off halves split across the screen (media_1795342196941_dfda74bf.png):
+    1. **Mobile Full-Width Fit:** Updated `.style-layering-section .swiper-slide` and `.style-layering-section .img-box` to `width: 100% !important; min-width: 100% !important; max-width: 100% !important;` with `border-radius: 0;` on mobile (`< 640px`), ensuring the background model image fits the entire screen width edge-to-edge.
+    2. **Zero-Gap Pure Percent Transform:** Removed the 14px gap on mobile and updated the mobile track transform to `translateX(calc(var(--slide-index, 0) * -100%))` in CSS and `translateX(calc(-${slideIndex} * 100%))` in React, eliminating drift caused by hardcoded pixel math on variable phone widths.
+    3. **Desktop Parity:** Maintained exact 660x857px active card dimensions, 14px gap, side peek cards, and center alignment on desktop (`min-width: 640px`).
+    4. **Automated Unit Testing:** Added a dedicated unit test in `tests/frontend-unit.test.mjs` verifying the mobile responsive full-width CSS rules and component transform calculation (9/9 pass).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/home/components/StyleLayering.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`9 / 9` unit tests passed).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` Miniflare D1 tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

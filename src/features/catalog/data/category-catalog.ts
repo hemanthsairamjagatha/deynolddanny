@@ -11,6 +11,160 @@
 
 import type { ProductCardData } from '../types/product.types';
 
+function buildSartorialEditorialSpecs(params: {
+  title: string;
+  category: string;
+  tag: string;
+  sizes: string[];
+}): {
+  description: string;
+  material: string;
+  sizeAndFit: string[];
+  compositionAndCare: string[];
+  shippingAndReturns: string[];
+} {
+  const t = params.title.toLowerCase();
+  const cat = params.category.toLowerCase();
+  const tag = params.tag.toUpperCase();
+
+  let material = '100% Extra-Fine Virgin Wool';
+  if (t.includes('cashmere') && t.includes('silk')) {
+    material = '70% Grade-A Mongolian Cashmere, 30% Mulberry Silk';
+  } else if (t.includes('cashmere') || tag.includes('CASHMERE')) {
+    material = '100% Grade-A Inner-Fleece Mongolian Cashmere';
+  } else if (t.includes('merino') || tag.includes('MERINO')) {
+    material = '100% Superfine 18.5-Micron Merino Wool';
+  } else if (t.includes('alpaca') || tag.includes('ALPACA')) {
+    material = '100% Brushed Suri Alpaca Fleece';
+  } else if (t.includes('mohair') || tag.includes('MOHAIR')) {
+    material = '68% Kid Mohair, 32% Virgin Wool';
+  } else if (t.includes('linen') || t.includes('flax') || tag.includes('LINEN')) {
+    material = '100% Certified Normandy Long-Staple Linen';
+  } else if (t.includes('sea island') || tag.includes('SEA ISLAND')) {
+    material = '100% West Indian Sea Island Cotton';
+  } else if (t.includes('poplin') || t.includes('twill') || t.includes('oxford') || t.includes('cotton') || cat === 'shirts') {
+    material = t.includes('denim') || t.includes('chambray')
+      ? '100% Japanese Selvedge Indigo Cotton Twill'
+      : t.includes('silk')
+        ? '65% Egyptian Giza Cotton, 35% Mulberry Silk'
+        : '100% Egyptian Giza 87 Long-Staple Cotton';
+  } else if (t.includes('cady') || tag.includes('CADY')) {
+    material = '71% Triacetate, 29% Polyethylene Sartorial Cady';
+  } else if (t.includes('suede') || tag.includes('SUEDE')) {
+    material = '100% Vegetable-Tanned Tuscan Kid Suede';
+  } else if (t.includes('deerskin')) {
+    material = '100% Supple Deerskin Leather with Cashmere Lining';
+  } else if (t.includes('calfskin') || t.includes('leather') || t.includes('oxford') || t.includes('loafer') || t.includes('boot') || cat === 'footwear') {
+    material = '100% Full-Grain Hand-Burnished French Calfskin';
+  } else if (t.includes('titanium') || t.includes('sunglasses') || t.includes('glasses')) {
+    material = 'Hand-Polished Japanese Titanium & Mazzucchelli Cellulose Acetate';
+  } else if (t.includes('silk') || tag.includes('SILK')) {
+    material = '100% Hand-Rolled 22-Momme Mulberry Silk';
+  }
+
+  let description = '';
+  let sizeAndFit: string[] = [];
+  let compositionAndCare: string[] = [];
+
+  if (cat === 'knitwear') {
+    description = `${params.title} spun from ${material.toLowerCase()} in the DEYNOLD DANNY atelier. Engineered with linked seam construction, balanced rib recovery, and breathable thermal softness for effortless layering across seasons. Handcrafted in India.`;
+    sizeAndFit = [
+      'Model is 187 cm / 6\'1" and wears size IT 48.',
+      'Tailored sartorial knit silhouette with natural shoulder ease.',
+      'Ribbed collar, cuffs, and hem retain elasticity and architectural drape.'
+    ];
+    compositionAndCare = [
+      `Primary fiber: ${material}.`,
+      'Hand-finished in India with horn or mother-of-pearl hardware where applicable.',
+      'Hand wash cold with specialist wool/cashmere detergent or dry clean gently.',
+      'Dry flat away from direct heat; never hang wet knitwear.'
+    ];
+  } else if (cat === 'shirts') {
+    description = `${params.title} tailored from ${material.toLowerCase()} with single-needle 22-stitches-per-inch seam work, articulated gussets, and genuine Australian mother-of-pearl buttons. Cut in our New Delhi atelier for crisp poise under tailoring or standalone wear.`;
+    sizeAndFit = [
+      'Model is 186 cm / 6\'1" and wears size IT 48 / Collar 40.',
+      'Contemporary tailored fit with tapered waist and high armhole mobility.',
+      'Includes removable collar stays where collar construction permits.'
+    ];
+    compositionAndCare = [
+      `Fabric: ${material}.`,
+      'Buttons: Genuine mother-of-pearl stitched with thermo-fused shank.',
+      'Machine wash 30°C gentle cycle or professional launder; iron while slightly damp.'
+    ];
+  } else if (cat === 'trousers') {
+    description = `${params.title} cut from ${material.toLowerCase()} with a curtain-lined tailored waistband, hand-pressed leg creases, and balanced rise geometry. Patterned and finished in India for fluid movement and enduring crease recovery.`;
+    sizeAndFit = [
+      'Model is 187 cm / 6\'1" and wears size IT 48.',
+      'Architectural mid-to-high rise with clean drape through the knee and hem.',
+      'Interior seam allowance supports complimentary atelier waist and hem alterations.'
+    ];
+    compositionAndCare = [
+      `Outer cloth: ${material}.`,
+      'Pocket & knee lining: 100% breathable Bemberg Cupro.',
+      'Specialist dry clean only; press with a damp cloth at moderate heat.'
+    ];
+  } else if (cat === 'overcoats') {
+    description = `${params.title} sculpted from ${material.toLowerCase()} using architectural shoulder canvas, hand-felled seams, and engraved buffalo horn closures. Conceived in the DEYNOLD DANNY New Delhi atelier to layer smoothly over bespoke suiting or fine gauge knitwear.`;
+    sizeAndFit = [
+      'Model is 188 cm / 6\'2" and wears size IT 50.',
+      'Italian drop-7 overcoat proportion engineered to accommodate a blazer or heavy knit underneath.',
+      'Center-back walking vent for unrestricted stride.'
+    ];
+    compositionAndCare = [
+      `Exterior: ${material}.`,
+      'Lining: 100% Bemberg Cupro with hand-stitched interior breast pockets.',
+      'Specialist dry clean only; store on a wide-shouldered contoured wooden hanger.'
+    ];
+  } else if (cat === 'tailoring') {
+    description = `${params.title} constructed from ${material.toLowerCase()} over a floating horsehair-and-linen chest canvas that molds naturally to the wearer. Features hand-padded lapels, working surgeon cuffs, and horn buttons crafted in India.`;
+    sizeAndFit = [
+      'Model is 188 cm / 6\'2" and wears size IT 50.',
+      'Full-canvas architectural tailoring with high armholes and sculpted waist suppression.',
+      'Trousers (where paired) feature unfinished or tailored 82 cm inseam with 5 cm let-out reserve.'
+    ];
+    compositionAndCare = [
+      `Cloth: ${material}.`,
+      'Interlining: Natural horsehair and linen floating canvas; Lining: 100% Cupro.',
+      'Specialist dry clean only; steam lightly and rest 24 hours between wears.'
+    ];
+  } else if (cat === 'footwear') {
+    description = `${params.title} hand-lasted from ${material.toLowerCase()} by master cordwainers. Built on an oak-bark tanned leather sole with natural cork footbed filler that conforms to your footprint and develops a rich patina over decades of wear.`;
+    sizeAndFit = [
+      'True to European (EU/IT) luxury footwear sizing with balanced standard D/EE instep.',
+      'Includes contoured arch support and breathable vegetable-tanned calfskin lining.',
+      `Available sizes: ${params.sizes.join(', ')}.`
+    ];
+    compositionAndCare = [
+      `Upper: ${material}.`,
+      'Lining & Insole: 100% Vegetable-tanned calf leather; Sole: Channeled leather or Vibram storm welt.',
+      'Insert cedar shoe trees immediately after wear; condition with neutral beeswax cream.'
+    ];
+  } else {
+    description = `${params.title} crafted from ${material.toLowerCase()} with hand-burnished edges and signature DEYNOLD DANNY atelier detailing. Designed in New Delhi as an enduring wardrobe signature and presented in archival keepsake packaging.`;
+    sizeAndFit = [
+      'Proportionally scaled for versatile everyday and formal styling.',
+      `Available sizing: ${params.sizes.join(', ')}.`
+    ];
+    compositionAndCare = [
+      `Material: ${material}.`,
+      'Hand-finished in India under multi-point atelier quality control.',
+      'Store in the provided breathable cotton dust bag away from direct moisture and heat.'
+    ];
+  }
+
+  return {
+    description,
+    material,
+    sizeAndFit,
+    compositionAndCare,
+    shippingAndReturns: [
+      'Complimentary insured express delivery across India and 12+ international markets.',
+      'Dispatched in FSC-certified DEYNOLD DANNY magnetic archival keepsake box.',
+      'Complimentary 14-day returns and size exchanges via Private Client Concierge.'
+    ],
+  };
+}
+
 function createCuratedGarment(params: {
   id: string;
   slug: string;
@@ -33,6 +187,13 @@ function createCuratedGarment(params: {
     { name: 'Oatmeal', hex: '#E3DAC9', img: params.defaultImg, hoverImg: params.hoverImg, swatchImg: params.defaultImg },
     { name: 'Charcoal', hex: '#2C2C2C', img: params.hoverImg, hoverImg: params.defaultImg, swatchImg: params.hoverImg },
   ];
+  const effectiveTag = params.tag || 'ATELIER';
+  const specs = buildSartorialEditorialSpecs({
+    title: params.title,
+    category: params.category,
+    tag: effectiveTag,
+    sizes: defaultSizes,
+  });
 
   return {
     id: params.id,
@@ -45,13 +206,17 @@ function createCuratedGarment(params: {
     images: [params.defaultImg, params.hoverImg],
     category: params.category,
     gender: 'Men',
-    tag: params.tag || 'ATELIER',
+    tag: effectiveTag,
     badge: params.badge,
     sizes: defaultSizes,
     colors: colors,
     link: `/products/${params.slug}`,
     sku: `DD-${params.slug.toUpperCase().slice(0, 10)}-${params.priceNum}`,
-    description: `${params.title} crafted in artisanal ateliers using world-class noble fibers and sustainable finishing processes.`,
+    description: specs.description,
+    material: specs.material,
+    sizeAndFit: specs.sizeAndFit,
+    compositionAndCare: specs.compositionAndCare,
+    shippingAndReturns: specs.shippingAndReturns,
     variants: defaultSizes.map((sz, idx) => ({
       id: `${params.id}-var-${idx}`,
       size: sz,
@@ -2287,12 +2452,42 @@ const ACCESSORIES_ITEMS: ProductCardData[] = [
   }),
 ];
 
+export const CURATED_CATEGORY_KEYS = [
+  'knitwear',
+  'shirts',
+  'trousers',
+  'overcoats',
+  'tailoring',
+  'footwear',
+  'accessories',
+] as const;
+
 /**
- * Returns 31 curated luxury pieces for the given category slug.
+ * Returns all unique curated luxury pieces across all 7 primary category datasets (217 garments).
+ */
+export function getAllCuratedProducts(): ProductCardData[] {
+  const seen = new Set<string>();
+  const all: ProductCardData[] = [];
+  for (const key of CURATED_CATEGORY_KEYS) {
+    for (const item of getCuratedCategoryProducts(key)) {
+      const slug = item.slug || item.id;
+      if (!slug || seen.has(slug)) continue;
+      seen.add(slug);
+      all.push(item);
+    }
+  }
+  return all;
+}
+
+/**
+ * Returns 31 curated luxury pieces for the given category slug, or all 217 unique pieces for 'all'.
  */
 export function getCuratedCategoryProducts(categorySlug: string): ProductCardData[] {
   const s = (categorySlug || '').toLowerCase().trim();
 
+  if (s === 'all') {
+    return getAllCuratedProducts();
+  }
   if (s === 'knitwear' || s === 'maglieria' || s === 'felpe' || s === 'hoodies') {
     return KNITWEAR_ITEMS;
   }
@@ -2321,12 +2516,28 @@ export function getCuratedCategoryProducts(categorySlug: string): ProductCardDat
 
 /**
  * Combines authoritative live backend products with the curated collection.
- * Ensures the resulting array has at least 31 garments so the editorial grid
+ * For 'all', returns every unique live and curated garment across all categories without truncation.
+ * For individual categories, ensures the resulting array has at least 31 garments so the editorial grid
  * (4 in 2x2 mosaic + 3 in row 2 + 24 in remaining 3-col rows) is always 100% full.
  */
 export function enrichCategoryProducts(categorySlug: string, liveProducts: ProductCardData[] = []): ProductCardData[] {
-  const curated = getCuratedCategoryProducts(categorySlug);
+  const s = (categorySlug || '').toLowerCase().trim();
+  const curated = getCuratedCategoryProducts(s);
   const live = Array.isArray(liveProducts) ? liveProducts : [];
+
+  if (s === 'all') {
+    const seenIds = new Set<string>();
+    const seenSlugs = new Set<string>();
+    const combinedAll: ProductCardData[] = [];
+    for (const item of [...live, ...curated]) {
+      const slug = (item.slug || '').toLowerCase().trim();
+      if (seenIds.has(item.id) || (slug && seenSlugs.has(slug))) continue;
+      seenIds.add(item.id);
+      if (slug) seenSlugs.add(slug);
+      combinedAll.push(item);
+    }
+    return combinedAll;
+  }
 
   if (live.length === 0) {
     return curated;

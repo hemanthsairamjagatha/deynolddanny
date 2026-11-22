@@ -24,11 +24,21 @@ const clauses = [
     body: 'You may inspect, modify, or withdraw optional cookie permissions at any time using the Manage Cookie Preferences button below, via the Cookie Preferences link in the site footer, or through your browser privacy settings. Withdrawing optional consent never limits your ability to browse, purchase, or track orders.'
   }
 ];
+const siteOrigin = (Astro.site?.toString() || 'https://deynolddanny.com').replace(/\/$/, '');
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteOrigin}/` },
+    { '@type': 'ListItem', position: 2, name: 'Cookie Policy', item: `${siteOrigin}/legal/cookie-policy` }
+  ]
+};
 ---
 
 <StorefrontLayout
   title="Cookie & Storage Policy | DEYNOLD DANNY"
   description="How DEYNOLD DANNY uses strictly necessary cookies, functional regional preferences, and opt-in analytics under DPDP Act 2023 and GDPR."
+  jsonLd={breadcrumbJsonLd}
 >
   <main id="main-content" class="min-h-screen bg-white">
     <article

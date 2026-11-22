@@ -260,3 +260,159 @@ test('catalog.api normalizes products cleanly and supports offline fallback sear
   const escaped = JSON.stringify({ name: dangerous }).replace(/</g, '\\u003c');
   assert.equal(escaped.includes('<'), false);
 });
+
+test('SEO catalog integrity: 217 unique curated products have fiber-specific specs and zero broken # cross-sell links', async () => {
+  setupBrowserGlobals();
+  const categoryCatalog = await bundleTsModule('src/features/catalog/data/category-catalog.ts', tmpBundleDir, 'category-catalog');
+  const productsData = await bundleTsModule('src/features/catalog/data/products.ts', tmpBundleDir, 'products-data');
+
+  const allCurated = categoryCatalog.getAllCuratedProducts();
+  assert.equal(allCurated.length, 217, 'Expected 217 unique curated luxury products across 7 primary categories');
+
+  const descriptions = new Set();
+  for (const item of allCurated) {
+    assert.ok(item.slug && item.link === `/products/${item.slug}`, `Invalid link for ${item.id}`);
+    assert.ok(item.material && item.material.length > 5, `Missing material for ${item.slug}`);
+    assert.ok(Array.isArray(item.sizeAndFit) && item.sizeAndFit.length >= 2, `Missing sizeAndFit for ${item.slug}`);
+    assert.ok(
+      Array.isArray(item.compositionAndCare) && item.compositionAndCare.length >= 2,
+      `Missing compositionAndCare for ${item.slug}`,
+    );
+    assert.equal(
+      item.description.includes('crafted in artisanal ateliers using world-class noble fibers'),
+      false,
+      `Generic boilerplate description still present on ${item.slug}`,
+    );
+    descriptions.add(item.description);
+  }
+  assert.equal(descriptions.size, 217, 'Every curated product must have a unique description');
+
+  // Verify cady-trousers & bordeaux-sheath-dress use authoritative INR currency and real /products/* cross-sell links
+  assert.ok(productsData.cadyTrousersProduct.price.startsWith('₹'), 'cady-trousers must use INR display currency');
+  assert.ok(productsData.bordeauxSheathDressProduct.price.startsWith('₹'), 'bordeaux-sheath-dress must use INR display currency');
+
+  for (const rel of [
+    ...(productsData.cadyTrousersProduct.styleItWith || []),
+    ...(productsData.cadyTrousersProduct.relatedProducts || []),
+  ]) {
+    assert.ok(rel.link.startsWith('/products/'), `Expected valid /products/ link, got ${rel.link}`);
+  }
+});
+
+test('category ribbon helpers preserve canonical URLs, exclude noindex aliases, and merge live admin categories', async () => {
+  setupBrowserGlobals();
+  const productUtils = await bundleTsModule('src/features/catalog/utils/product.utils.ts', tmpBundleDir, 'product-utils-ribbon');
+  const categoryCatalog = await bundleTsModule('src/features/catalog/data/category-catalog.ts', tmpBundleDir, 'category-catalog-all');
+  const productsData = await bundleTsModule('src/features/catalog/data/products.ts', tmpBundleDir, 'products-data-all');
+
+  assert.equal(productUtils.DEFAULT_CATEGORY_RIBBON_ITEMS[0].slug, 'all', 'All category must be first in ribbon');
+  assert.equal(productUtils.DEFAULT_CATEGORY_RIBBON_ITEMS[0].title, 'All');
+
+  assert.equal(productUtils.resolveCanonicalCategorySlug('all'), 'all');
+  assert.equal(productUtils.resolveCanonicalCategorySlug('suits'), 'tailoring');
+  assert.equal(productUtils.resolveCanonicalCategorySlug('coats'), 'overcoats');
+  assert.equal(productUtils.resolveCanonicalCategorySlug('abiti'), 'tailoring');
+  assert.equal(productUtils.resolveCanonicalCategorySlug('denim-jackets'), 'denim-sweatshirts');
+  assert.equal(productUtils.resolveCanonicalCategorySlug('knitwear'), 'knitwear');
+
+  const merged = productUtils.mergeCategoryRibbonItems(productUtils.DEFAULT_CATEGORY_RIBBON_ITEMS, [
+    { slug: 'abiti', title: 'Abiti' },
+    { slug: 'coats', title: 'Coats' },
+    { slug: 'suits', title: 'Suits' },
+    { slug: 'shirts', title: 'Dress Shirts' },
+    { slug: 'bespoke-evening', title: 'Bespoke Evening' },
+    { slug: 'live', title: 'Live' },
+  ]);
+
+  const slugs = merged.map((item) => item.slug);
+  assert.equal(slugs[0], 'all', 'All category must remain first after live merge');
+  assert.equal(slugs.includes('abiti'), false, 'Italian alias slug must never enter ribbon');
+  assert.equal(slugs.includes('coats'), false, 'Non-canonical alias slug must never enter ribbon');
+  assert.equal(slugs.includes('suits'), false, 'Non-canonical alias slug must never enter ribbon');
+  assert.equal(slugs.includes('live'), false, 'Dynamic shell slug must never enter ribbon');
+  assert.equal(slugs.includes('overcoats'), true, 'Canonical overcoats route must remain present');
+  assert.equal(slugs.includes('bespoke-evening'), true, 'New live admin category must be appended');
+  assert.equal(
+    merged.find((item) => item.slug === 'shirts')?.title,
+    'Dress Shirts',
+    'Live title update for canonical category must apply',
+  );
+
+  // Verify 'all' category returns EVERY curated + flagship product across all categories without truncation
+  const allCurated = categoryCatalog.getCuratedCategoryProducts('all');
+  assert.equal(allCurated.length, 217, 'All category curated set must contain all 217 unique pieces');
+
+  const allCombined = categoryCatalog.enrichCategoryProducts('all', productsData.allProducts);
+  assert.ok(allCombined.length > 217, `Expected >217 products in All category, got ${allCombined.length}`);
+  const combinedSlugs = new Set(allCombined.map((p) => (p.slug || p.id).toLowerCase()));
+  assert.equal(combinedSlugs.size, allCombined.length, 'All category must deduplicate products by slug');
+  assert.equal(combinedSlugs.has('cady-trousers'), true, 'All category must include flagship cady-trousers');
+  assert.equal(combinedSlugs.has('cashmere-english-rib-cardigan'), true, 'All category must include knitwear items');
+  assert.equal(combinedSlugs.has('horological-leather-strap-keepsake'), true, 'All category must include accessories items');
+});
+
+test('subcategories mapping defines valid arch cards, leading "See all", and filters category products accurately', async () => {
+  setupBrowserGlobals();
+  const subcatModule = await bundleTsModule('src/features/catalog/data/subcategories.data.ts', tmpBundleDir, 'subcategories-data');
+  const categoryCatalog = await bundleTsModule('src/features/catalog/data/category-catalog.ts', tmpBundleDir, 'category-catalog-subcat');
+  const productUtils = await bundleTsModule('src/features/catalog/utils/product.utils.ts', tmpBundleDir, 'product-utils-subcat');
+
+  // Verify all 13 canonical categories have defined subcategories
+  const expectedCategories = productUtils.CATEGORY_RIBBON_ORDER;
+  assert.ok(expectedCategories.length >= 13, 'Expected at least 13 canonical categories');
+
+  for (const catSlug of expectedCategories) {
+    const subcats = subcatModule.getSubcategoriesForCategory(catSlug);
+    assert.ok(Array.isArray(subcats), `Subcategories for ${catSlug} must be an array`);
+    assert.ok(subcats.length >= 4, `Category ${catSlug} must have at least 4 subcategories`);
+
+    // First card must always be "See all"
+    assert.equal(subcats[0].id, 'all', `First subcategory of ${catSlug} must have id 'all'`);
+    assert.equal(subcats[0].title, 'See all', `First subcategory of ${catSlug} must be titled 'See all'`);
+    assert.ok(subcats[0].image.length > 0, `First subcategory of ${catSlug} must have a valid thumbnail image`);
+
+    // Every subcategory must have non-empty fields
+    for (const sub of subcats) {
+      assert.ok(sub.id.length > 0, `Subcategory id must not be empty`);
+      assert.ok(sub.slug.length > 0, `Subcategory slug must not be empty`);
+      assert.ok(sub.title.length > 0, `Subcategory title must not be empty`);
+      assert.ok(sub.image.startsWith('/'), `Subcategory ${sub.title} image path must start with '/'`);
+    }
+
+    // Verify subcategories match real products in this category
+    const catProds = categoryCatalog.enrichCategoryProducts(catSlug, []);
+    assert.ok(catProds.length > 0, `Category ${catSlug} must have products`);
+
+    // Specific verification for 'clothing' matching reference inspect screenshot
+    if (catSlug === 'clothing') {
+      const titles = subcats.map((s) => s.title);
+      assert.deepEqual(titles, ['See all', 'Dresses', 'Jumpsuits', 'Coats', 'Jackets', 'Trousers', 'Suits'],
+        'Clothing subcategories must exactly match reference screenshot layout');
+
+      const dressesMatch = subcats.find((s) => s.id === 'dresses');
+      assert.ok(dressesMatch && dressesMatch.matches, 'Dresses must have a matcher');
+      const dressProds = catProds.filter(dressesMatch.matches);
+      assert.ok(dressProds.length > 0, 'Dresses subcategory must match at least 1 product');
+
+      const suitsMatch = subcats.find((s) => s.id === 'suits');
+      assert.ok(suitsMatch && suitsMatch.matches, 'Suits must have a matcher');
+      const suitProds = catProds.filter(suitsMatch.matches);
+      assert.ok(suitProds.length > 0, 'Suits subcategory must match at least 1 product');
+    }
+  }
+});
+
+test('StyleLayering mobile responsiveness: background image and slide fit 100% screen width', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+  const tsx = fs.readFileSync('src/features/home/components/StyleLayering.tsx', 'utf8');
+
+  // Verify CSS enforces 100% width on mobile viewports (< 640px)
+  assert.ok(css.includes('@media (max-width: 639px)'), 'CSS must include max-width: 639px mobile media query');
+  assert.ok(css.includes('transform: translateX(calc(var(--slide-index, 0) * -100%))'), 'CSS must shift by -100% per slide on mobile');
+
+  // Verify slide and img-box are 100% width on mobile
+  assert.ok(tsx.includes('w-full min-w-full max-w-full sm:w-[660px]'), 'Slide must be 100% width on mobile');
+  assert.ok(tsx.includes('translateX(calc(-${slideIndex} * 100%))'), 'Component must use -100% slide transform calculation on mobile');
+});
+

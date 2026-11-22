@@ -3,11 +3,12 @@
 import StorefrontLayout from '../layouts/StorefrontLayout.astro';
 import { OrderTrackingExperience } from '../features/orders/components/OrderTrackingExperience';
 
+const siteOrigin = (Astro.site?.toString() || 'https://deynolddanny.com').replace(/\/$/, '');
 const title = "Track Order Shipment | DEYNOLD DANNY";
 const description = "Track your DEYNOLD DANNY sartorial commission. Live milestone updates from tailoring to white-glove express delivery.";
 ---
 
-<StorefrontLayout title={title} description={description} noindex={true}>
+<StorefrontLayout title={title} description={description} canonical={`${siteOrigin}/orders/track`} noindex={true}>
   <main id="main-content" class="bg-[#FFFFFF] min-h-screen">
     {/* Breadcrumbs */}
     <div class="border-b border-neutral-100 bg-white">

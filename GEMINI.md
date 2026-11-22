@@ -1409,6 +1409,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-13 — Full Payment Gateway Integration & End-to-End Order Tracking System**:
   - **Status:** COMPLETE
   - **Summary:** Engineered robust multi-gateway payment processing and an end-to-end luxury order tracking system:
@@ -1457,6 +1475,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-13 — Vercel Subdomain API Proxy Rewrites Configuration**:
   - **Status:** COMPLETE
   - **Summary:** Added `vercel.json` with edge rewrites proxying `/api/:path*` and `/health` from `deynolddanny.pixenox.com` directly to `https://deynold-danny-backend.deynolddanny.workers.dev`. Allows visiting `https://deynolddanny.pixenox.com/health` and `https://deynolddanny.pixenox.com/api/*` directly on the primary subdomain.
@@ -1486,6 +1522,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-13 — Checkout Saved Addresses System, High-Precision Nominatim Village Search & Detailed GPS Location Detection**:
   - **Status:** COMPLETE
   - **Summary:** Engineered high-accuracy address handling and returning-customer address persistence in `src/features/checkout/components/CheckoutExperience.tsx`:
@@ -1503,6 +1557,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-13 — Automated Guest-to-User Cart Merge and Smooth Checkout Order Placement**:
   - **Status:** COMPLETE
@@ -1523,6 +1595,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-13 — Live Resend Email Service Configuration & Cloudflare Worker Deployment**:
   - **Status:** COMPLETE
@@ -1548,6 +1638,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-13 — End-to-End Coupon Persistence, Price Alignment, and Smooth Checkout Order Authorization**:
   - **Status:** COMPLETE
   - **Summary:** Engineered seamless end-to-end coupon synchronization, retail luxury price alignment, and butter-smooth order authorization:
@@ -1572,6 +1680,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-13 — Resolution of D1 Database Payment Status Constraint & Smooth Sandbox Order Confirmation**:
   - **Status:** COMPLETE
   - **Summary:** Resolved checkout order initialization failure:
@@ -1593,6 +1719,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-14 — Seamless One-Time OTP Verification, Client Profile Auto-Creation, Phone Sanitization & Resilient Order Placement**:
   - **Status:** COMPLETE
@@ -1634,6 +1778,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-14 — Persistent 30-Day Client Authentication, Dynamic Header Account Trigger, D1 SQL Parameter Binding Fix & Butter-Smooth Checkout Placement**:
   - **Status:** COMPLETE
@@ -1695,6 +1857,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Renamed Homepage Section Heading to "Our Best Sellers"**:
   - **Status:** COMPLETE
   - **Summary:** Updated the first product carousel section title on the homepage (`src/pages/index.astro`) from "THREAD OF MASTERY" to "Our Best Sellers", ensuring exact heading match and automatic luxury uppercase styling via `.mastery-heading`.
@@ -1709,6 +1889,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Added Category Filter Navigation under "Our Best Sellers" Section Heading**:
   - **Status:** COMPLETE
@@ -1727,6 +1925,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Updated Section Heading Font Size to 36px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the `.mastery-heading` and `.mastery-section-title` CSS font size from 24px to 36px (`line-height: 44px`) in `src/styles/luxury-custom.css` as requested in the user-provided Chrome DevTools inspection screenshot (`media_1794706791685_1d70d584.png`). Added responsive scaling (`28px`, `line-height: 36px`) below 640px viewport for flawless mobile presentation.
@@ -1742,6 +1958,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Updated Category Tab Font Size to 14px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the `.mastery-category-tab` CSS font size from 13px to 14px in `src/styles/luxury-custom.css` as requested in the user-provided Chrome DevTools inspection screenshot (`media_1794706900897_c1813906.png`).
@@ -1756,6 +1990,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Updated Category Tab Bottom Padding to 12px with Active Indicator**:
   - **Status:** COMPLETE
@@ -1773,6 +2025,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Removed Bottom Margin from Mastery Subhead Row**:
   - **Status:** COMPLETE
   - **Summary:** Removed the `0px 0px 12px` bottom margin from `.mastery-subhead-row` in `src/styles/luxury-custom.css` (`margin: 0`), seamlessly tightening vertical rhythm under the category navigation bar as requested in the Chrome DevTools inspection screenshot (`media_1794707528074_81377527.png`).
@@ -1787,6 +2057,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Removed Padding from Mastery Categories Bar**:
   - **Status:** COMPLETE
@@ -1803,6 +2091,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Removed Active Underline Element from Category Tabs**:
   - **Status:** COMPLETE
   - **Summary:** Removed the black underline indicator bar element (`<span className="absolute left-0 bottom-0 h-[2px] w-full bg-black..." />`) from under the active category tab in `src/features/catalog/components/ProductCarousel.tsx` as requested in the user-provided screenshot (`media_1794707871724_e8ebf4ec.png`), restoring pure minimalist editorial typography.
@@ -1817,6 +2123,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Removed Editorial Duo Section Below Style Space**:
   - **Status:** COMPLETE
@@ -1833,6 +2157,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Removed Latest News Carousel Section**:
   - **Status:** COMPLETE
   - **Summary:** Removed the "LATEST NEWS" product carousel section and its associated data loading (`newsProducts`) from `src/pages/index.astro`, leaving a streamlined homepage ending after the "STYLE SPACE" collection carousel.
@@ -1847,6 +2189,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Added Style Layering Editorial Lookbook Section**:
   - **Status:** COMPLETE
@@ -1866,6 +2226,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Updated Style Layering Center Image to 660x880px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the central lookbook card in `src/features/home/components/StyleLayering.tsx` to match the exact `660 × 880px` dimensions shown in the user-provided DevTools inspection screenshot (`media_1794709568287_4b763246.jpg`). Assigned the inspected class `.img-box` with `w-full sm:w-[660px] max-w-[660px] h-[640px] sm:h-[760px] lg:h-[880px]` and established explicit CSS rules in `src/styles/luxury-custom.css`. Proportionally adjusted the slider viewport min-height (`min-h-[640px] sm:min-h-[760px] lg:min-h-[880px]`), side peek preview cards (`w-[280px] lg:w-[340px] h-[680px] lg:h-[800px]`), centered brand title positioning (`top-[38%] sm:top-[42%]`), and shoppable product cards container with discrete lines for original and discounted prices.
@@ -1881,6 +2259,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Calibrated Style Layering Image to 660x857px**:
   - **Status:** COMPLETE
@@ -1898,6 +2294,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Calibrated Style Layering Inside Product Images to 173x230.78px**:
   - **Status:** COMPLETE
   - **Summary:** Refined the shoppable product card images inside the Style Layering lookbook card in `src/features/home/components/StyleLayering.tsx` to exact `173 × 230.78px` matching the user's DevTools inspection screenshot (`media_1794710206248_14b946c9.jpg`). Added `.style-layering-prod-img-box` container with `aspect-[173/230.78]` and explicit `@media (min-width: 640px) { width: 173px; height: 230.78px; }` rules for both container and inner `img` in `src/styles/luxury-custom.css`. Centered the 3-column product grid (`max-w-[550px]`) with `gap-[15px]` inside the `660px` card.
@@ -1913,6 +2327,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Configured Style Layering 1334x929 Swiper Container and Brand Navigation Tabs**:
   - **Status:** COMPLETE
@@ -1930,6 +2362,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Full-Bleed Edge-to-Edge Grid Coverage for Style Layering Slider**:
   - **Status:** COMPLETE
   - **Summary:** Updated the Style Layering lookbook slider in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` to span 100% full viewport width edge-to-edge as shown in the reference screenshot (`media_1794710782746_6b3dac5a.jpg`). Removed boxing constraints from the slider wrapper, made the left and right peek cards `flex-1` with full `857px` height matching the center card, and positioned clean white chevron arrows (`<` / `>`) over the side peek panels at `calc(50% - 330px - 48px)`.
@@ -1945,6 +2395,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Calibrated Uniform Slide Dimensions to 660x881px and img-box to 660x857px**:
   - **Status:** COMPLETE
@@ -1962,6 +2430,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Smooth Animated Scrolling on Brand Tabs & Infinite Looping Swiper in Style Layering**:
   - **Status:** COMPLETE
   - **Summary:** Enabled continuous, smooth animated transitions on the Style Layering swiper when clicking top brand navigation tabs (`AVANDRESS`, `AMBLER`, `MINIMAL PROJECT`, `BASEMOMENT`, `THEWEATHER#&SOMETHING`, `SEARCH410`, `MAINTAIN`, `MATHEMATIK`). Implemented infinite loop buffer using tripled collection array (`[0..7, 8..15, 16..23]`) with modular shortest-path angular navigation (`handleTabClick`), hardware-accelerated CSS cubic-bezier transition (`transform 700ms cubic-bezier(0.22, 1, 0.36, 1)`), seamless non-transition boundary normalization (`handleTransitionEnd`), and container-contained smooth auto-centering for top brand tabs (`container.scrollTo`). Integrated touch swipe gesture navigation and maintained uniform slide dimensions (`660px × 881px` container, `660px × 857px` img-box, and `173px × 230.78px` shoppable product cards).
@@ -1977,6 +2463,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Style Layering Rupees Currency Alignment & Card Hover Movement Removal**:
   - **Status:** COMPLETE
@@ -1994,6 +2498,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Style Layering Brand Look Title Font Size Calibrated to 40px**:
   - **Status:** COMPLETE
   - **Summary:** Configured the active brand collection title (`h3.brand-look-title`) in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` with exact `font-size: 40px !important; line-height: 40px !important;` (inspectable as `40px Montserrat` in DevTools) matching the user-provided DevTools inspection screenshot (`media_1794713094269_f71e2613.jpg`).
@@ -2010,6 +2532,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Style Layering Removal of 'Shop Now' CTA Link**:
   - **Status:** COMPLETE
   - **Summary:** Removed the 'Shop Now' call-to-action anchor link (`a.inline-block...` `{look.ctaText}`) situated below the brand look title in `src/features/home/components/StyleLayering.tsx` as requested in the user-provided screenshot (`media_1794713140902_0c11ca7a.jpg`). The active brand look title remains cleanly presented in 40px typography without distracting callouts.
@@ -2024,6 +2564,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Style Layering Wishlist Button Background Removal**:
   - **Status:** COMPLETE
@@ -2041,6 +2599,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Style Layering Navigation Arrows Repositioned to Left & Right Flanks**:
   - **Status:** COMPLETE
   - **Summary:** Repositioned the carousel navigation buttons to the outer left and right flanks (`left-3 sm:left-6 xl:left-[calc(50%-667px+16px)]` and `right-3 sm:right-6 xl:right-[calc(50%-667px+16px)]`) in `src/features/home/components/StyleLayering.tsx` as requested in the user-provided screenshot (`media_1794713518162_2e05461f.jpg`). Styled the navigation controls with semi-transparent dark square buttons (`w-[46px] h-[46px] sm:w-[50px] sm:h-[50px] bg-black/60 hover:bg-black/85`) housing crisp white chevron SVGs (`<` and `>`), aligning with the reference UI.
@@ -2055,6 +2631,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Style Layering Navigation Buttons and Icons Calibrated to 27x27px**:
   - **Status:** COMPLETE
@@ -2072,6 +2666,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Style Layering Navigation Chevron Polyline Geometry Calibrated to 27x27px**:
   - **Status:** COMPLETE
   - **Summary:** Re-engineered the SVG chevron polyline geometry in `src/features/home/components/StyleLayering.tsx` (`viewBox="0 0 27 27"` with `<polyline points="27 0 0 13.5 27 27" />` for left and `points="0 0 27 13.5 0 27"` for right) so that Chrome DevTools element inspection on the `<polyline>` element calculates and displays exact `27 × 27` (resolving the `polyline 6.75 × 13.5` shown in user inspection screenshots `media_1794717937618_2351f51b.png` and `media_1794717965384_be7892c5.png`). Ensured unclipped rendering with `overflow-visible` and matching CSS in `src/styles/luxury-custom.css`.
@@ -2088,6 +2700,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Style Layering Navigation Buttons Enlarged & Made 100% Transparent**:
   - **Status:** COMPLETE
   - **Summary:** Enlarged the Style Layering lookbook carousel navigation chevrons to 48px (`w-[36px] h-[36px] sm:w-[48px] sm:h-[48px]`) and removed the dark square background box completely (`background: transparent !important; box-shadow: none !important; border: none !important;`) as requested by the user (`make this more bigger and transparrent` with screenshot `media_1794718145366_37d56be3.png`). Added `drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]` to ensure high-contrast visibility against both light and dark imagery, with sleek opacity and scale transitions on hover.
@@ -2103,6 +2733,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-15 — Unified Category Filter Tabs Across STYLE SPACE & Catalog Pages**:
   - **Status:** COMPLETE
@@ -2121,6 +2769,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-15 — Renamed Second Homepage Product Carousel Heading to \"NEW ARRIVAL\"**:
   - **Status:** COMPLETE
   - **Summary:** Updated the carousel heading in `src/pages/index.astro` from \"STYLE SPACE\" to \"NEW ARRIVAL\" as requested in user-provided screenshot (`media_1794719104214_654f499d.png`). Updated section id to `new-arrival` and viewAllLink to `#new-arrival` while maintaining full category tab filtering and model view support.
@@ -2135,6 +2801,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-16 — Production Security, Database, Payment, Storefront, Accessibility & SEO Hardening + Test Suites**:
   - **Status:** COMPLETE (Codebase Hardening & Automated Test Suites Complete; External Approvals `BD-01..BD-13` & Live Browser/Staging Verification Pending)
@@ -2233,6 +2917,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-19 — Global Multi-Country Live FX Engine, Complete Footer Fix, World-Class Legal Governance & Structured Admin CMS Editor**:
   - **Status:** COMPLETE
   - **Summary:** Replaced the static footer `IN (INR ₹)` button with a live multi-country Region & Currency engine targeting 12 global luxury markets (`IN/INR`, `US/USD`, `GB/GBP`, `EU/EUR`, `AE/AED`, `SG/SGD`, `AU/AUD`, `CA/CAD`, `CH/CHF`, `JP/JPY`, `SA/SAR`, `QA/QAR`) backed by auto-refreshing Cloudflare KV exchange rates (`GET /api/storefront/exchange-rates`, 6-hour TTL) and Admin FX controls (`SettingsPage.tsx`: Auto vs Manual mode, international spread %, market toggles, live Refresh Now). Wired reactive price updates across `ProductCard`, `ProductDetailExperience`, `CartDrawer`, `WishlistExperience`, `SearchDialog`, `StyleLayering`, `StyleItWith`, and `RelatedProducts` while preserving authoritative INR (₹) server settlement with transparent disclosure. Fixed broken footer `SEARCH` trigger (`open-search-modal` listener in `SearchDialog.tsx`), upgraded all legal policies (`privacy-policy`, `shipping-returns`, `terms`, new `cookie-policy`) to comprehensive India DPDP Act 2023 / Consumer Protection (E-Commerce) Rules 2020 / GDPR / CCPA legal standards, added `/about` ("The House of Deynold Danny"), wired live CMS page hydration in `src/lib/storefront/live-cms.ts`, aligned all CMS API routes in `admin/src/lib/api.ts`, and built a visual clause-by-clause Legal Document Editor in `admin/src/modules/studio/PageEditor.tsx`. Applied D1 migration `0007_legal_and_fx_upgrade.sql` and redeployed `deynold-danny-backend` live.
@@ -2262,6 +2964,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-19 — Email Delivery Readiness & Superadmin Role Hardening**:
   - **Status:** COMPLETE
   - **Summary:** Verified Resend transactional email readiness following user domain DNS verification on GoDaddy (SPF/DKIM/DMARC). Verified Cloudflare production secret `RESEND_API_KEY` on `deynold-danny-backend`. Elevated `vemudanny@gmail.com` to `role = 'superadmin'` with `admin_role_id = 'role_super_admin'` in remote D1 database. Refined `backend/src/middleware/adminAuth.ts` to grant bootstrap allowlisted superadmins immediate privileged access without failing closed on default signup roles. Redeployed Cloudflare Worker `deynold-danny-backend` live.
@@ -2280,6 +3000,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-19 — Automatic Edge GeoIP Location Detection & Dynamic Localized Pricing**:
   - **Status:** COMPLETE
@@ -2301,6 +3039,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-19 — Full Admin Panel Cross-Check, Zero-Code Visual Nav/Footer/Hero/Brand Builders, End-to-End API Alignment & Live Storefront Hydration**:
   - **Status:** COMPLETE
@@ -2331,6 +3087,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-19 — Complete Vercel Removal & Unified Cloudflare Workers Static Assets Deployment + Live Product Carousel Hydration**:
   - **Status:** COMPLETE
   - **Summary:** Removed all Vercel configuration (`vercel.json`) and references across the entire repository in favor of a single unified Cloudflare Workers deployment using Workers Static Assets (`[assets]` -> `../dist` bound as `ASSETS`). Scoped API `securityHeaders` & `cors` in `backend/src/index.ts` strictly to `/api/*`, `/media/*`, and `/health*`, added dedicated `/admin` and `/admin/*` SPA routing with `X-Robots-Tag: noindex, nofollow` and `X-Frame-Options: DENY`, added D1 `cms_redirects` resolution and branded `/404.html` fallback, created `public/_headers`, updated `cors.ts` to allow `https://deynold-danny-backend.deynolddanny.workers.dev` and `deynolddanny.com`, added unified `npm run deploy` script in root `package.json`, and wired shared live `/api/products` hydration inside `src/features/catalog/components/ProductCarousel.tsx` so product price/title/image changes in Admin reflect live on the homepage without rebuilding.
@@ -2355,6 +3129,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-20 — Size-Wise Variant Pricing, Payments Command Center & Check-Up, Audited Admin Payment Manipulation, Newsletter Manager & System Health**:
   - **Status:** COMPLETE
@@ -2389,6 +3181,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-20 — 100% Menswear 3D-Depth Interactive Runway Hero + Native Runway Video Support & Admin Studio Controls**:
   - **Status:** COMPLETE
   - **Summary:** Replaced the static studio hero with a cinema-grade **100% Menswear 3D-Depth Interactive Runway Hero** (`src/features/home/components/HeroRunwayExperience.tsx` mounted in `src/features/home/components/HeroBanner.astro`) plus full native looping `.mp4`/`.webm` video support:
@@ -2419,6 +3229,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-20 — Live 1080p Veo 3.1 Menswear Walking Runway Film Deployed to Homepage Hero**:
   - **Status:** COMPLETE
   - **Summary:** Generated a cinema-grade 8-second **1080p Veo 3.1 - Quality** real-life menswear walking runway film (`public/hero-runway.mp4`, `4.32 MB`) via Google Flow Frames-to-Video depicting three tailored male models striding sequentially along the floating travertine reflecting-pool runway (Obsidian Double-Breasted Overcoat -> Brushed Camel Cashmere Overcoat -> Ivory Bespoke Suiting). Upgraded `HeroRunwayExperience.tsx` to play `/hero-runway.mp4` automatically on load (`autoPlay muted loop playsInline preload="auto"`, instant poster fallback, edge-to-edge `scale(1.06)` framing) with **real-time video-synced Look `01 / 02 / 03` progress indicators & dynamic "Shop This Look" CTAs** (clicking `01`/`02`/`03` seeks the video directly to each model's runway entrance), added Cloudflare edge caching for `/hero-runway.mp4` in `public/_headers`, synced D1 CMS via `backend/migrations/0011_menswear_runway_video.sql`, flushed KV cache, and deployed live.
@@ -2441,6 +3269,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-20 — End-to-End Admin Local Media Upload/Removal, Full Admin API Repair & Live Storefront Synchronization**:
   - **Status:** COMPLETE
@@ -2502,6 +3348,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-20 — Product Detail Defaults (`/products/*`) Full Visual Editor, Working Draft Preview & Complete Live PDP Hydration**:
   - **Status:** COMPLETE
   - **Summary:** Completed end-to-end Visual Content Studio control, Draft Preview routing, and live storefront hydration for **Product Detail Defaults (`page_pdp_global` / `/products/*`)**:
@@ -2524,6 +3388,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-20 — Locked Pixenox Footer Attribution, Complete "Our Best Sellers" / "New Arrival" Visual Editor, Multi-Colour Shift, Colour-Wise Filters & Colour/Size Pricing Matrix + Missing Image Resolution**:
   - **Status:** COMPLETE
@@ -2565,6 +3447,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-20 — Category Slug React Error #310 Crash Fix, Complete Category Alias Coverage, Dedicated Admin Style Layering Studio & Guest Wishlist Sync Prompt**:
   - **Status:** COMPLETE
   - **Summary:** Resolved all `/categories` and `/categories/[slug]` rendering failures, replaced placeholder `Style Layering` looks (`AVANDRESS` / `ZARA BASIC`) with authentic Deynold Danny menswear lookbooks, built a dedicated Admin Style Layering Studio, and refined guest wishlist UX:
@@ -2603,6 +3503,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-20 — Sandbox Test Checkout Order Placement, Live Order Tracking & Admin Fulfilment Workflow Fixes**:
   - **Status:** COMPLETE
   - **Summary:** Resolved end-to-end order placement errors in the live testing environment, upgraded customer order tracking UX, and added 1-click fulfilment & tracking verification controls in Commerce OS Admin while strictly preserving staging/production fail-closed payment security:
@@ -2628,6 +3546,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Full-Stack Hardening, Admin↔Storefront Parity, Daily Ops Ergonomics, Security Audit, Browser E2E & Progressive `k6` Load Testing**:
   - **Status:** COMPLETE (Live Cashfree & Shiprocket external provider calls remain intentionally fail-closed/untested per explicit absence of credentials; 5,000–10,000 VU load testing requires a deployed remote staging/edge target + distributed load generator beyond single-machine local Miniflare limits.)
@@ -2742,6 +3678,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Category Editorial Banners Calibrated to 1520.8 × 947.4px with Flex Layout**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the homepage Category Editorial Banners (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) to `height: 947.4px` and `width: 1520.8px` (`aspect-ratio: 1520.8 / 947.4`) using flex layout (`display: flex`) across `.editorial-categories-grid` and `.editorial-category-card`, per user specification. Updated intrinsic image attributes on `<img class="category-bg-img">` to `width="1521" height="947"` to ensure zero Cumulative Layout Shift (CLS).
@@ -2755,6 +3709,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Category Editorial Banners Calibrated to 1520.8 × 720px with Fluid Responsive Scaling**:
   - **Status:** COMPLETE
@@ -2770,6 +3742,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Category Editorial Banners Full-Screen Fluid Sizing (100vw × 100vh)**:
   - **Status:** COMPLETE
   - **Summary:** Upgraded the homepage Category Editorial Banners (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) to fit the whole screen seamlessly (`width: 100%; height: 100vh; height: 100svh; min-height: 100vh; max-width: 100%;`). Removed fixed aspect ratio and container max-width constraints that caused cards to downscale to 601px height on ~1270px displays and expose subsequent card images in the viewport. Configured `.category-bg-img` with `object-fit: cover`, `max-width: none`, and `max-height: none` to resize and fill the entire screen dynamically on all desktop, tablet, and mobile viewports.
@@ -2783,6 +3773,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Category Editorial Grid Restored to 2 Columns on Desktop & Full-Screen on Mobile**:
   - **Status:** COMPLETE
@@ -2798,6 +3806,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Style Layering Section Calibrated for Mobile-Only Layout**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the Style Layering section (`StyleLayering.tsx` and `luxury-custom.css`) on mobile viewports (`< 640px`) to match the user's reference design (`media_1795251425035_80bbac2c.jpg`), while preserving the luxury 660x857px slide and center title overlay on desktop (`>= 640px`). On mobile, each slide renders the portrait editorial model photo on top (`h-[380px] xs:h-[410px]`) with the brand/look title overlaid in crisp white uppercase font at the bottom of the photo, and places the 3 shoppable products directly below the photo on a clean white background (`bg-white`) in a 3-column row with dark titles, bold prices, and wishlist heart icons. Realigned navigation arrows on mobile to center vertically over the model photo (`top-[190px]`).
@@ -2812,6 +3838,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Homepage Catalog & Curated Collections Dynamic Synchronization**:
   - **Status:** COMPLETE
   - **Summary:** Resolved homepage dynamic synchronization across Commerce OS Admin modules: Products (`/admin/catalog/products`), Categories (`/admin/catalog/categories`), Collections (`/admin/catalog/collections`), Style Layering (`/admin/style-layering`), Brand Identity (`/admin/brand`), Navigation (`/admin/navigation`), and Visual Studio (`/admin/studio/*`). In `src/pages/index.astro`, dynamic section filters replaced static slicing, binding "Our Best Sellers" (`mastery`) and "NEW ARRIVAL" (`style_space`). Added dynamic D1 category subhead tabs for both carousels and normalized `sectionGroup`/`section_group` handling in `catalog.api.ts` and `ProductCarousel.tsx`. In `src/features/home/components/CategoryGrid.astro` and `EditorialDuo.astro`, integrated `fetchCategories()` and `fetchCollections()` with fallback to static seeds, rendering curated capsules (`/collections/[slug]`) and live categories directly on the homepage. In `src/lib/storefront/live-cms.ts`, added runtime hydration for `#curated-collections-grid`, `#categories .editorial-categories-grid`, and protected `#latest-news` (Style Layering) against accidental suppression during bundle hydration. Per explicit user constraint, zero code was pushed to GitHub.
@@ -2824,6 +3868,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Live Size Guides Integration & Dynamic Storefront Multi-Guide Experience**:
   - **Status:** COMPLETE
@@ -2838,6 +3900,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Product Carousel Colour Filter Division Removed**:
   - **Status:** COMPLETE
   - **Summary:** Removed the colour filter division (`div.flex.items-center.gap-2.overflow-x-auto.hide-scrollbar.py-2.mb-3` / `aria-label="Filter {title} by colour"`) from `ProductCarousel.tsx` per user screenshot and instruction. Cleaned up associated `activeColor` state, `availableColors` computation, and preferred colour props, while preserving category tabs, model view switch, and smooth carousel navigation.
@@ -2851,6 +3931,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Style Layering Mobile Full-Card Image & Overlaid Products Inside Card**:
   - **Status:** COMPLETE
@@ -2868,6 +3966,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Style Layering Lookbook Card W Concept Parity**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the Style Layering lookbook card directly with the user-provided reference design and inspection metrics (`media_1795261776175_06fa35cf.png` / `media_1795261799080_d2ceed9b.jpg` / `media_1795261817200_15cc86ea.jpg` / `media_1795261829906_0ed53532.jpg`). Implemented the centered brand title (`<p class="brand-look-title">` 40px Jost/sans-serif white text), the 551px-wide `.prd-wrap` container anchored at the bottom of the card, the underlined "Shop Now" link (`a.btn-type4.v4` 15px with `margin: 0 0 72px`), and the 3-column product grid with 173x230.78 aspect ratio, top-right white heart wishlist button, and 3-line product meta (Title, Strikethrough Original Price, Red Discount% + Bold White Current Price). Enhanced navigation controls with translucent chevron pills (`bg-black/35 hover:bg-black/55 backdrop-blur-[2px] rounded-[2px]`) positioned adjacent to the active card.
@@ -2881,6 +3997,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Style Layering Mobile Slide Width Set to 412px**:
   - **Status:** COMPLETE
@@ -2896,6 +4030,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Style Layering Navigation Buttons W Concept 55x55 Parity**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the Style Layering navigation controls with the user-provided inspector screenshot (`media_1795263544922_4dcf7c3c.jpg`). Implemented the exact `swiper-button-prev.v2` and `swiper-button-next.v2` button specifications: square 55x55px profile (`w-[55px] h-[55px]`), `#0000003D` background (`rgba(0, 0, 0, 0.24)`), crisp white centered chevron (`<svg>` stroke 2.2), and horizontal positioning aligned with the 1334px content boundary (`left-2 sm:left-4 xl:left-[calc(50%-667px)]` and `right-2 sm:right-4 xl:right-[calc(50%-667px)]`), vertically centered (`top-1/2 -translate-y-1/2`).
@@ -2909,6 +4061,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Editorial Duo Section Removed from Homepage**:
   - **Status:** COMPLETE
@@ -2924,6 +4094,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Mastery Heading Font Size Calibrated to 34px Desktop / 26px Mobile**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the section headings font size (`h2.mastery-heading` and `.mastery-section-title`) in `src/styles/luxury-custom.css` to exact specification (`media_1795266585524_9d42428a.jpg`): `34px` on desktop (`line-height: 42px`) and `26px` on mobile responsive viewports (`@media (max-width: 768px)`, `line-height: 34px`), replacing the previous 36px/28px rules across the "Our Best Sellers", "NEW ARRIVAL", and "STYLE LAYERING" homepage sections.
@@ -2937,6 +4125,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Renamed First Product Carousel to "BEST SELLERS"**:
   - **Status:** COMPLETE
@@ -2953,6 +4159,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Best Sellers CTA Updated to "SHOP ALL"**:
   - **Status:** COMPLETE
   - **Summary:** Updated the call-to-action link (`a.mastery-view-all`) in the "BEST SELLERS" section to `"SHOP ALL"` per user specification (`media_1795267180255_bc29beb2.png`). Passed `ctaLabel="SHOP ALL"` in `src/pages/index.astro`, updated `ProductCarouselProps` to accept `ctaLabel`, and configured `ProductCarousel.tsx` to display `"SHOP ALL"` by default (and uppercase `SHOP ${activeCategory.toUpperCase()}` when filtered). Updated `src/styles/luxury-custom.css` to enforce `text-transform: uppercase` on `.mastery-view-all` matching high-fashion styling. Updated `src/lib/storefront/live-cms.ts` to enforce `"SHOP ALL"` for `thread-of-mastery`, and created & executed D1 migration `backend/migrations/0016_best_sellers_shop_all_cta.sql` setting `"ctaLabel": "SHOP ALL"` in `cms_sections` for `mastery`.
@@ -2967,6 +4191,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Global Standardization of Section CTAs to "SHOP ALL"**:
   - **Status:** COMPLETE
@@ -2983,6 +4225,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Removal of Carousel Category Filter Tabs**:
   - **Status:** COMPLETE
   - **Summary:** Removed the subhead category filter tabs (`ALL`, `TAILORING`, `SHIRTS`, `TROUSERS`, `KNITWEAR`, `OUTERWEAR`, `FOOTWEAR`, `ACCESSORIES`) from the Best Sellers and New Arrival carousels per user request (`media_1795269027022_45608d53.png`). In `src/features/catalog/components/ProductCarousel.tsx`, added `showCategories?: boolean` (defaulting to `false`) and updated `effectiveCategories` to only render tabs when explicitly enabled. In `src/pages/index.astro`, removed `BEST_SELLER_CATEGORIES` and omitted category props from both carousels. Created and executed D1 migration `backend/migrations/0018_remove_carousel_category_tabs.sql` setting `"categories": []` and `"showCategories": false` in `cms_sections` for `mastery` and `new-collection`. In `admin/src/modules/studio/PageEditor.tsx`, added a toggle for "Category Filter Tabs" under display toggles.
@@ -2998,6 +4258,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Removal of Category Page Colour Swatch Filter**:
   - **Status:** COMPLETE
   - **Summary:** Removed the category page colour swatch filter bar (`COLOUR: ALL [swatches]...`) from `src/features/catalog/components/LiveCategoryListing.tsx` per user request (`media_1795270855015_5597efa1.png`). Cleaned up unused `activeColor` state, `availableColors` computation, and `preferredColorName` props on category grid cards, preserving native product card swatch interactions.
@@ -3011,6 +4289,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Category Storefront Editorial Mosaic & Rhythm Grid Calibration**:
   - **Status:** COMPLETE
@@ -3031,6 +4327,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
 
 - **2026-11-21 — Sticky Category Controls Bar, Model View Toggle, Sort By & Filter Drawer**:
   - **Status:** COMPLETE
@@ -3053,6 +4367,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Mobile-Responsive 2-Tier Category Control Toolbar**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the sticky category control toolbar in `src/features/catalog/components/LiveCategoryListing.tsx` specifically for mobile viewports (`< md`) to match the user's reference screenshots (`media_1795274548326_4cc53c65.png`, `media_1795274625041_81ad2ef4.png`, `media_1795274638555_160f275e.png`, `media_1795274667980_913c152c.png`, `media_1795274678994_e01570e7.png`):
@@ -3073,6 +4405,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Category Sticky Toolbar Model View Toggle Homepage Parity**:
   - **Status:** COMPLETE
   - **Summary:** Replaced custom toggle switch markup in `src/features/catalog/components/LiveCategoryListing.tsx` on both desktop and mobile viewports with the exact homepage `model-view-form-control` component (`MuiFormControlLabel-root`, `MuiSwitch-root`, `MuiSwitch-track`, `MuiSwitch-thumb`, `MuiTypography-root`):
@@ -3091,6 +4441,24 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
 - **2026-11-21 — Removal of Category Tabs Bar on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal category tabs bar (`div.mastery-categories-bar`) from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795274968518_2b123275.png`). Cleaned up unused `tabs` state and initial tabs mapping so the category heading and description lead directly into the sticky control toolbar with zero diagnostic warnings across all 118 files.
@@ -3102,6 +4470,315 @@ task.
     - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5` tests).
     - `npm run build`: PASS (`280` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
     - `npm --prefix backend run deploy`: PASS (Uploaded 18 static assets; Cloudflare Worker deployed live at `https://deynold-danny-backend.deynolddanny.workers.dev`, Version `c3786fc4-41c8-43ab-bed0-f99ca62cfd35`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-22 — End-to-End Evidence-Driven Technical SEO, Structured Data, Catalog Content & Edge Parity Overhaul**:
+  - **Status:** COMPLETE (local codebase, build, and automated validation complete; live Cloudflare deployment & remote D1 migration `0019` pending)
+  - **Summary:** Executed full 11-phase SEO transformation across storefront, catalog data, and Cloudflare Worker edge layer while preserving existing visual design, responsive behavior, and Commerce OS CMS parity:
+    1. **Crawlability, Canonicalization & Anti-Cannibalization:** Normalized non-root canonical URLs to omit trailing slashes in `BaseLayout.astro`; relocated all JSON-LD blocks into `<head>` across `BaseLayout`, `StorefrontLayout`, and `Layout`; consolidated 11 overlapping/Italian category alias routes onto 12 canonical English categories (`noindex` + canonical `<link>` pointing to primary English category); set `noindex` on dynamic shell templates (`/products/live`, `/categories/live`, `/collections/live`, `/pages/live`) and returned HTTP `404` + `X-Robots-Tag: noindex, nofollow` on direct requests in `backend/src/index.ts`; added canonical `/orders/track` target on `/track`.
+    2. **Edge Worker Dynamic SEO & Live CMS Parity:** Added environment-aware `GET /robots.txt` (`staging` disallows `/`), live D1-merged `GET /sitemap.xml` (264 unique static URLs + live D1 products, canonical categories, collections, published CMS pages), and `enrichLiveShellHtml()` edge HTML metadata/JSON-LD rewriting for newly created D1 entities in `backend/src/index.ts`; added D1 migration `0019_seo_canonical_links_and_size_guide.sql` to include `/size-guide` in live `footer_columns` and eliminate alias category links across `announcement_bar`, `sec_home_best_sellers`, `sec_home_categories`, and `sec_home_style_layering`.
+    3. **Structured Data & Currency Accuracy:** Fixed `cady-trousers` and `bordeaux-sheath-dress-with-asymmetrical-draping` EUR/INR pricing mismatch (`€` prefix causing EUR currency with rupee numeric amount in `Product` JSON-LD); upgraded all 238 PDP `Product` schemas with INR `Offer`/`AggregateOffer`, `mpn`, `category`, `material`, `color`, `countryOfOrigin`, `audience`, `seller`, `OfferShippingDetails`, and `MerchantReturnPolicy`; enriched homepage `Organization` + `WebSite` JSON-LD (`@id`, New Delhi `PostalAddress`, `contactPoint`, `sameAs`) and added `CollectionPage`, `ItemList`, `AboutPage`, `ContactPage`, `WebPage`, and `BreadcrumbList` schemas across public routes (546 valid JSON-LD blocks total).
+    4. **Content Uniqueness, Collections, Size Guide & Internal Linking:** Replaced identical boilerplate descriptions across 217 curated products in `category-catalog.ts` with category- and fiber-specific descriptions, materials, fit, care, and shipping notes; added deterministic `StyleItWith` (3) and `RelatedProducts` (4) cross-links on all 238 PDPs; added pre-rendered seasonal capsule routes in `src/pages/collections/[slug].astro`; added D1 seed products missing from offline fallback (`products.ts`) and replaced 6 dead `#` cross-sell links; normalized PDP breadcrumb category slugs; enriched `/size-guide` with full crawlable SSR conversion charts while preserving live D1 `LiveSizeGuideExperience` and fixing its CM/INCH unit conversion; added explicit image `width`/`height`/`decoding="async"` on `Header.astro`, `AuthLayout.astro`, and `ProductCard.tsx`.
+  - **Files Added:**
+    - `src/pages/collections/[slug].astro`
+    - `backend/migrations/0019_seo_canonical_links_and_size_guide.sql`
+  - **Files Modified:**
+    - `backend/src/index.ts`, `backend/tests/db-and-worker.test.mjs`
+    - `src/components/layout/Header.astro`
+    - `src/features/catalog/components/{LiveCollectionExperience.tsx, ProductCard.tsx, ProductDetailExperience.tsx}`
+    - `src/features/catalog/data/{category-catalog.ts, products.ts}`
+    - `src/features/catalog/size-guide/LiveSizeGuideExperience.tsx`
+    - `src/features/home/components/{CategoryGrid.astro, StyleLayering.tsx}`
+    - `src/features/home/data/home-content.ts`
+    - `src/layouts/{AuthLayout.astro, BaseLayout.astro, Layout.astro, StorefrontLayout.astro}`
+    - `src/pages/{about.astro, contact.astro, index.astro, robots.txt.ts, sitemap.xml.ts, size-guide.astro, track.astro}`
+    - `src/pages/categories/{[slug].astro, index.astro, live.astro}`
+    - `src/pages/collections/{index.astro, live.astro}`
+    - `src/pages/legal/{cookie-policy.astro, privacy-policy.astro, shipping-returns.astro, terms.astro}`
+    - `src/pages/pages/live.astro`
+    - `src/pages/products/{[slug].astro, live.astro}`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** Added `src/pages/collections/[slug].astro` static capsule route and `backend/migrations/0019_seo_canonical_links_and_size_guide.sql` D1 SEO link-alignment migration; preserved canonical Astro + React + Tailwind + Nano Stores frontend and Hono + Cloudflare Workers backend architecture.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`6 / 6` tests, including 217 curated product uniqueness & INR currency/link verification).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` tests across Miniflare D1 with migrations `0001..0019`, including `/robots.txt`, `/sitemap.xml`, and `/api/storefront/published` canonical parity).
+    - `npm run build`: PASS (`295` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - Compiled `dist/` HTML & SEO audits (`audit-dist.mjs` + `deep-audit-dist.mjs`): PASS (`264` indexable pages == `264` unique sitemap URLs, `546` valid JSON-LD blocks, `0` duplicate titles/descriptions, `0` broken internal links, `0` internal links to `noindex` aliases, `0` missing/multi H1, `0` missing/empty `img alt`, `0` bad product currencies, `14/14` live-shell HTML rewrite regexes verified).
+    - Browser E2E / Lighthouse CI / Live GSC & CWV field verification: NOT RUN (Playwright/Lighthouse CI not installed in repo; live deployment & external Search Console / Analytics accounts not accessible).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers / Follow-up:** Apply `backend/migrations/0019_seo_canonical_links_and_size_guide.sql` to remote Cloudflare D1 and deploy updated Worker + `dist/` assets (`npm --prefix backend run deploy`); submit updated `/sitemap.xml` in Google Search Console post-deploy.
+
+- **2026-11-22 — Horizontal Luxury Category Quick-Navigation Ribbon Above Filters Toolbar**:
+  - **Status:** COMPLETE
+  - **Summary:** Added a crisp, single-row uppercase horizontal category quick-navigation ribbon directly above the sticky controls bar (`N PRODUCTS`, `MODEL VIEW`, `SORT BY`, `FILTERS`) on category listing pages matching the user's reference visual (`media_1795289261689_b62c903a.png`):
+    1. **Canonical Taxonomy & Live D1 Sync:** Added shared helpers (`DEFAULT_CATEGORY_RIBBON_ITEMS`, `CATEGORY_RIBBON_ORDER`, `resolveCanonicalCategorySlug`, `mergeCategoryRibbonItems`) in `src/features/catalog/utils/product.utils.ts` and exported `ORDERED_CANONICAL_CATEGORIES` from `src/pages/categories/[slug].astro` so all 12 canonical English categories render immediately on SSR (`/categories/[slug]`, `/categories/live`), live Admin categories merge cleanly from `/api/categories`, and zero `noindex` alias slugs ever enter the navigation bar.
+    2. **Accessible Semantics & Current-Page Treatment:** Rendered as `<nav aria-label="Product categories">` with a semantic `<ul>` list of native `<a>` links in standard `Tab` order; current category is marked with `aria-current="page"` (resolving alias routes to their canonical entry) and highlighted with both bold weight and a high-contrast `1.5px` underline (with `forced-colors: active` and `prefers-reduced-motion: reduce` support, plus 40px–44px vertical touch targets).
+    3. **Modern Horizontal Scroll Affordances & Fallbacks:** Added CSS scroll-driven inline edge fade masks (`@property --fade-start` / `--fade-end`, `mask: ... no-clip subtract`, `animation-timeline: scroll(self inline)`, `scroll-padding-inline`, `:dir(rtl)` support) backed by an `IntersectionObserver` fallback when `CSS.supports('animation-timeline', 'scroll()')` is false, plus accessible `scrollbar-color`/`scrollbar-width: thin` styling with a `@supports not (scrollbar-color: auto)` WebKit fallback and gentle horizontal reveal of the active link on narrow viewports.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/utils/product.utils.ts`
+    - `src/pages/categories/[slug].astro`
+    - `src/pages/categories/live.astro`
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`7 / 7` tests, including canonical ribbon helper, alias exclusion, and live admin category merge tests).
+    - `npm run build`: PASS (`295` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - Compiled `dist/` HTML & CSS verification (`shirts`, `overcoats`, `suits`, `live` + `_astro/*.css`): PASS (`<nav aria-label="Product categories">` rendered directly above `.category-sticky-bar` with 12 canonical links, accurate `aria-current="page"` mapping including alias `/categories/suits` -> `/categories/tailoring`, and verified `@property`, `animation-timeline`, `scrollbar-color`, and WebKit fallback rules in production CSS).
+    - Browser E2E / Playwright / live deployment: NOT RUN (Playwright not installed in repo; deployment not requested).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-22 — Hide Horizontal Scrollbar Under Category Quick-Navigation Ribbon**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the visible horizontal scrollbar rendered underneath `.category-ribbon-scroller` per user screenshot (`media_1795289833529_4bc3b0b2.png`) by switching `.category-ribbon-scroller` in `src/styles/luxury-custom.css` to `scrollbar-width: none`, `-ms-overflow-style: none`, and `.category-ribbon-scroller::-webkit-scrollbar { display: none; }`, while tightening horizontal link spacing (`gap: clamp(1.25rem, 1.8vw, 2.15rem)`) and retaining the CSS scroll-driven edge fade masks + `IntersectionObserver` fallback for horizontal overflow cues.
+  - **Files Added:** None.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`7 / 7` tests).
+    - `npm run build`: PASS (`295` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - Compiled CSS check (`dist/_astro/*.css`): PASS (`scrollbar-width:none`, `.category-ribbon-scroller::-webkit-scrollbar{display:none}`, no `scrollbar-color`, fade masks preserved).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-22 — Add Canonical "All" Category Aggregating Every Product Across All Categories**:
+  - **Status:** COMPLETE
+  - **Summary:** Added the canonical `"All"` category (`/categories/all`) as the first item in the category quick-navigation ribbon, aggregating every deduplicated live D1 and curated product across all categories (238 unique garments on SSR build + paginated live D1 hydration):
+    1. **Catalog Aggregation & Deduplication:** Updated `getCuratedCategoryProducts('all')` and `enrichCategoryProducts('all', liveProducts)` in `src/features/catalog/data/category-catalog.ts` to combine all live products with all 217 curated pieces across all primary category datasets deduplicated by `id` and `slug` with zero truncation.
+    2. **API & Backend Parity:** Updated `fetchProducts` in `src/features/catalog/api/catalog.api.ts` to paginate all live D1 pages (`limit=48`, up to `totalPages`) when `category === 'all'`, and updated `GET /api/products` in `backend/src/routes/products.ts` so `category=all` leaves category filtering unfiltered across all active products.
+    3. **Ribbon, Route & Live Hydration:** Added `'all'` as the first entry in `CATEGORY_RIBBON_ORDER` / `DEFAULT_CATEGORY_RIBBON_ITEMS` (`src/features/catalog/utils/product.utils.ts`), added the canonical `all` category definition to `CATEGORIES` in `src/pages/categories/[slug].astro` (automatically included in `/sitemap.xml`), and handled `slug === 'all'` hydration in `src/features/catalog/components/LiveCategoryListing.tsx`.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/utils/product.utils.ts`
+    - `src/features/catalog/data/category-catalog.ts`
+    - `src/features/catalog/api/catalog.api.ts`
+    - `src/pages/categories/[slug].astro`
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `backend/src/routes/products.ts`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`119` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`7 / 7` tests, including `All` ribbon ordering, 217 curated + flagship aggregation, and deduplication assertions).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` tests across Miniflare D1).
+    - `npm run build`: PASS (`296` Astro pages + Commerce OS Admin SPA built cleanly into `dist/admin`).
+    - Compiled output check (`dist/categories/all/index.html`, `dist/sitemap.xml`): PASS (`238 PRODUCTS` displayed, `238` rendered product cards, `13` canonical ribbon links starting with `/categories/all` marked `aria-current="page"`, and `/categories/all` present in `dist/sitemap.xml`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-22 — Interactive Arched Subcategories Carousel & Split Category Header (Rinascimento Architecture)**:
+  - **Status:** COMPLETE
+  - **Summary:** Added the luxury interactive subcategory carousel and split header layout above the sticky controls bar across category listing pages, faithfully implementing the Rinascimento reference inspect layout (`media_1795294184880_2763b1a1.png` through `media_1795294184887_0018ccf2.png`):
+    1. **Taxonomy & Subcategory Registry:** Created `src/features/catalog/data/subcategories.data.ts` registering curated subcategories for all 13 canonical categories (`all`, `tailoring`, `overcoats`, `shirts`, `trousers`, `knitwear`, `clothing`, `polo-t-shirts`, `hoodies`, `denim-shirts`, `denim-sweatshirts`, `footwear`, `accessories`). Every category features a leading `"See all"` card (`id: 'all'`) followed by category-specific subcategories (e.g. for `clothing`: `See all`, `Dresses`, `Jumpsuits`, `Coats`, `Jackets`, `Trousers`, `Suits` matching the user reference screenshot).
+    2. **Arched Thumbnail Silhouette & Typography:** Styled arched cards (`.subcategory-arch-wrap` / `.subcategory-arch-img`) at `85px x 110px` with rounded arch top (`border-radius: 42.5px 42.5px 0 0`), `10px` bottom margin, and centered `12px` label (`.subcategory-label`), with active card feedback (bold black text and high-contrast outline).
+    3. **Split 2-Column Responsive Layout:** Replaced the previous centered category title with the responsive split layout:
+       - **Left Column:** Breadcrumbs (`HOME > CATEGORIES > {CATEGORY} >`), prominent bold `h1` (`.subcategory-title`, 24px–28px Poppins/Montserrat), and reactive product count (`.subcategory-count`, `{N} products`).
+       - **Right Column:** Top-right `<` and `>` arrow navigation buttons (`.subcategory-arrow-btn`) with disabled boundary states and touch-friendly horizontal scroll track (`.subcategory-carousel-track`) with hidden scrollbar.
+    4. **Reactive Real-Time Product Filtering:** Integrated `selectedSubcategory` in `src/features/catalog/components/LiveCategoryListing.tsx` with matcher predicates that filter products instantly in-memory, dynamically update the product count and mosaic grid, and reset cleanly on category navigation or "See all" / filter reset.
+  - **Files Added:**
+    - `src/features/catalog/data/subcategories.data.ts`
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** Added `src/features/catalog/data/subcategories.data.ts` to manage category subcategories and filter predicates.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed, including subcategory registry, arch card specs, leading "See all", and reference clothing filter assertions).
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` Miniflare D1 tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`category-ribbon-nav: false`, `subcategory-header-section: true`, `subcategory-carousel-track: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-22 — Subcategory Header Left Column DevTools Inspection Typography & Spacing Precision**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the subcategory header's left column with the exact DevTools inspection properties provided by the user (media_1795295804949_94954f01.png to media_1795295916678_6ab2c77d.png):
+    1. **Breadcrumbs (`ol.breadcrumb`):** Updated layout and typography to `14px Poppins, sans-serif` in solid black (`#000000`), uppercase (`text-uppercase`), with exact responsive margin `margin-bottom: 8px` on mobile/tablet (`mb-2`) and `margin-bottom: 32px` on desktop (`mb-xl-6`). Applied inline SVG chevron icons (`16x16`, `h-3 w-3`, stroke `#000000`) for separators between `HOME` and `{CATEGORY}` as well as the active item trailing separator.
+    2. **Collection Title (`h1.titolo-collezione.fw-extrabold`):** Matched exact DevTools inspect spec: `24px Poppins, sans-serif`, `font-weight: 800` (`fw-extrabold`), `line-height: 36px`, color `#000000`, and margin `0 0 4px 0` (`mb-1`).
+    3. **Product Count (`p.subcategory-count`):** Matched exact inspect spec: `14px Poppins, sans-serif`, font weight `400`, `line-height: 21px`, color `#000000`, and margin `0px`.
+    4. **Typography & Font Preconnect:** Added `Poppins:wght@400;500;600;700;800` to Google Fonts preconnect in `BaseLayout.astro` and registered `--font-poppins` in `variables.css`. Set left and right column desktop width to 50% split (`col-12 col-md-6`).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/layouts/BaseLayout.astro`
+    - `src/styles/variables.css`
+    - `src/styles/luxury-custom.css`
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`8 / 8` unit tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - Output verification (`dist/categories/clothing/index.html`): PASS (`breadcrumb ol: true`, `titolo-collezione: true`, `subcategory-count: true`, `Poppins link: true`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Style Layering Mobile Responsiveness Full Screen Width Fit**:
+  - **Status:** COMPLETE
+  - **Summary:** Resolved mobile viewport rendering issue in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` where slides displayed as two cut-off halves split across the screen (media_1795342196941_dfda74bf.png):
+    1. **Mobile Full-Width Fit:** Updated `.style-layering-section .swiper-slide` and `.style-layering-section .img-box` to `width: 100% !important; min-width: 100% !important; max-width: 100% !important;` with `border-radius: 0;` on mobile (`< 640px`), ensuring the background model image fits the entire screen width edge-to-edge.
+    2. **Zero-Gap Pure Percent Transform:** Removed the 14px gap on mobile and updated the mobile track transform to `translateX(calc(var(--slide-index, 0) * -100%))` in CSS and `translateX(calc(-${slideIndex} * 100%))` in React, eliminating drift caused by hardcoded pixel math on variable phone widths.
+    3. **Desktop Parity:** Maintained exact 660x857px active card dimensions, 14px gap, side peek cards, and center alignment on desktop (`min-width: 640px`).
+    4. **Automated Unit Testing:** Added a dedicated unit test in `tests/frontend-unit.test.mjs` verifying the mobile responsive full-width CSS rules and component transform calculation (9/9 pass).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/home/components/StyleLayering.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npx astro check`: PASS (`120` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`9 / 9` unit tests passed).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` Miniflare D1 tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

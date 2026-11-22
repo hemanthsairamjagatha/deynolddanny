@@ -9,11 +9,13 @@ interface Props {
   canonical?: string;
   ogType?: 'website' | 'product' | 'article';
   ogImage?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
 
 const props = Astro.props;
 ---
 
 <BaseLayout {...props}>
+  <slot name="head" slot="head" />
   <slot />
 </BaseLayout>

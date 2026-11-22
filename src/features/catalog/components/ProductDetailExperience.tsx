@@ -472,14 +472,14 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
 
   const activeVariant: ProductVariant | undefined = selectedSize
     ? activeColorVariants.find((v) => v.size.toLowerCase() === selectedSize.toLowerCase()) ||
-      liveVariants.find((v) => v.size.toLowerCase() === selectedSize.toLowerCase())
+    liveVariants.find((v) => v.size.toLowerCase() === selectedSize.toLowerCase())
     : undefined;
 
   const colorLeadVariant: ProductVariant | undefined =
     activeColorVariants.length > 0
       ? [...activeColorVariants].sort(
-          (a, b) => (a.pricePaise ?? a.priceNum ?? livePriceNum) - (b.pricePaise ?? b.priceNum ?? livePriceNum),
-        )[0]
+        (a, b) => (a.pricePaise ?? a.priceNum ?? livePriceNum) - (b.pricePaise ?? b.priceNum ?? livePriceNum),
+      )[0]
       : undefined;
 
   const colorHasMultipleSizePrices =
@@ -741,7 +741,40 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
               </a>
               <span>&gt;</span>
               <a
-                href={product.category ? `/categories/${encodeURIComponent(product.category)}` : '/categories'}
+                href={
+                  product.category
+                    ? `/categories/${encodeURIComponent(
+                      (() => {
+                        const normalized = product.category
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, '-')
+                          .replace(/^-|-$/g, '');
+                        const aliasMap: Record<string, string> = {
+                          timepieces: 'accessories',
+                          borse: 'accessories',
+                          accessori: 'accessories',
+                          shoes: 'footwear',
+                          scarpe: 'footwear',
+                          outerwear: 'overcoats',
+                          coats: 'overcoats',
+                          capispalla: 'overcoats',
+                          'leather-jackets': 'overcoats',
+                          suits: 'tailoring',
+                          abiti: 'tailoring',
+                          sweaters: 'knitwear',
+                          maglieria: 'knitwear',
+                          felpe: 'knitwear',
+                          jackets: 'denim-sweatshirts',
+                          'denim-jackets': 'denim-sweatshirts',
+                          't-shirts': 'polo-t-shirts',
+                          camicie: 'shirts',
+                          pantaloni: 'trousers',
+                        };
+                        return aliasMap[normalized] || normalized;
+                      })(),
+                    )}`
+                    : '/categories'
+                }
                 className="hover:text-black transition-colors"
               >
                 {product.category ? product.category.toUpperCase() : 'ATELIER'}

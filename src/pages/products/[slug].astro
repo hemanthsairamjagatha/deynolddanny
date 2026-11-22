@@ -2,17 +2,16 @@
 // src/pages/products/[slug].astro
 import StorefrontLayout from '../../layouts/StorefrontLayout.astro';
 import { fetchProducts, fetchProductBySlug } from '../../features/catalog/api/catalog.api';
-import { getCuratedCategoryProducts } from '../../features/catalog/data/category-catalog';
+import { getAllCuratedProducts, getCuratedCategoryProducts } from '../../features/catalog/data/category-catalog';
 import { getProductSlug } from '../../features/catalog/utils/product.utils';
 import { ProductDetailExperience } from '../../features/catalog/components/ProductDetailExperience';
 import StyleItWith from '../../features/catalog/components/StyleItWith.astro';
 import RelatedProducts from '../../features/catalog/components/RelatedProducts.astro';
-import type { ProductCardData } from '../../features/catalog/types/product.types';
+import type { ProductCardData, RelatedItem } from '../../features/catalog/types/product.types';
 
 export async function getStaticPaths() {
   const baseProducts = await fetchProducts();
-  const categoryKeys = ['knitwear', 'shirts', 'trousers', 'overcoats', 'tailoring', 'footwear', 'accessories'];
-  const curatedProducts = categoryKeys.flatMap(getCuratedCategoryProducts);
+  const curatedProducts = getAllCuratedProducts();
 
   const seen = new Set<string>();
   const combined = [...baseProducts, ...curatedProducts].filter((product) => {
@@ -36,16 +35,90 @@ interface Props {
 }
 
 const { slug } = Astro.params;
-const product = Astro.props.product || (slug ? await fetchProductBySlug(slug) : undefined);
+const rawProduct = Astro.props.product || (slug ? await fetchProductBySlug(slug) : undefined);
 
-if (!product) {
+if (!rawProduct) {
   return Astro.redirect('/404');
 }
 
-const pageTitle = `${product.title} | DEYNOLD DANNY`;
-const pageDescription = product.description || `Explore ${product.title} in the DEYNOLD DANNY luxury collection.`;
+const currentSlug = getProductSlug(rawProduct);
+const categoryKey = (rawProduct.category || 'knitwear').toLowerCase().trim();
+
+// Complementary category pairing for deterministic server-rendered "Style it with" internal linking
+const COMPLEMENTARY_CATEGORY_MAP: Record<string, string[]> = {
+  knitwear: ['trousers', 'overcoats', 'footwear'],
+  shirts: ['tailoring', 'trousers', 'accessories'],
+  trousers: ['shirts', 'knitwear', 'footwear'],
+  overcoats: ['knitwear', 'trousers', 'accessories'],
+  outerwear: ['knitwear', 'trousers', 'footwear'],
+  tailoring: ['shirts', 'footwear', 'accessories'],
+  clothing: ['footwear', 'accessories', 'overcoats'],
+  footwear: ['trousers', 'tailoring', 'accessories'],
+   shoes: ['trousers', 'tailoring', 'accessories'],
+  accessories: ['tailoring', 'overcoats', 'knitwear'],
+  timepieces: ['tailoring', 'shirts', 'footwear'],
+};
+
+const toRelatedItem = (p: ProductCardData): RelatedItem => ({
+  id: p.slug || p.id,
+  title: p.title,
+  price: p.price.includes('€')
+    ? `₹ ${p.priceNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : p.price,
+  priceNum: p.priceNum,
+  image: p.defaultImg,
+  link: `/products/${getProductSlug(p)}`,
+  badge: p.badge ?? undefined,
+});
+
+const sameCategoryPool = getCuratedCategoryProducts(categoryKey).filter(
+  (p) => getProductSlug(p) !== currentSlug,
+);
+
+// Deterministic offset based on slug characters so different PDPs link to diverse peer products across the catalog
+const slugHash = currentSlug.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+
+const fallbackRelated: RelatedItem[] = [];
+if (sameCategoryPool.length > 0) {
+  for (let i = 0; i < Math.min(4, sameCategoryPool.length); i++) {
+    const pick = sameCategoryPool[(slugHash + i * 3) % sameCategoryPool.length];
+    if (pick && !fallbackRelated.some((r) => r.link === `/products/${getProductSlug(pick)}`)) {
+      fallbackRelated.push(toRelatedItem(pick));
+    }
+  }
+}
+
+const pairingCats = COMPLEMENTARY_CATEGORY_MAP[categoryKey] || ['trousers', 'footwear', 'accessories'];
+const fallbackStyleItWith: RelatedItem[] = [];
+for (let i = 0; i < pairingCats.length && fallbackStyleItWith.length < 3; i++) {
+  const pool = getCuratedCategoryProducts(pairingCats[i]).filter((p) => getProductSlug(p) !== currentSlug);
+  if (pool.length > 0) {
+    const pick = pool[(slugHash + i * 5) % pool.length];
+    if (pick) fallbackStyleItWith.push(toRelatedItem(pick));
+  }
+}
+
+const validStyleItWith = (rawProduct.styleItWith || []).filter((item) => item.link && !item.link.startsWith('#'));
+const validRelated = (rawProduct.relatedProducts || []).filter((item) => item.link && !item.link.startsWith('#'));
+
+const product: ProductCardData = {
+  ...rawProduct,
+  price: rawProduct.price.includes('€')
+    ? `₹ ${rawProduct.priceNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+    : rawProduct.price,
+  styleItWith: validStyleItWith.length > 0 ? validStyleItWith : fallbackStyleItWith,
+  relatedProducts: validRelated.length > 0 ? validRelated : fallbackRelated,
+};
+
+const categoryLabel = product.category || 'Luxury Tailoring';
+const materialContext = product.material ? ` in ${product.material}` : '';
+const pageTitle = `${product.title} — ${categoryLabel} | DEYNOLD DANNY`;
+const pageDescription =
+  product.description ||
+  `Shop ${product.title}${materialContext} from the DEYNOLD DANNY online flagship. Handcrafted in India with complimentary express shipping and 14-day returns.`;
 
 const siteOrigin = (Astro.site?.toString() || 'https://deynolddanny.com').replace(/\/$/, '');
+const productCanonicalUrl = `${siteOrigin}/products/${currentSlug}`;
 const rawImages = product.images && product.images.length > 0 ? product.images : [product.defaultImg];
 const absoluteImages = rawImages.map((img) => (img.startsWith('http') ? img : `${siteOrigin}${img.startsWith('/') ? '' : '/'}${img}`));
 const hasLiveVariants = product.variants && product.variants.length > 0;
@@ -55,47 +128,166 @@ const isProductAvailable =
   (!hasLiveVariants || product.variants!.some((v) => Math.max(0, v.stock - v.reservedStock) > 0));
 const priceValidUntil = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-// JSON-LD structured data
-const jsonLd = {
+const variantPriceNums = (product.variants || [])
+  .map((v) => v.priceNum ?? (typeof v.pricePaise === 'number' ? v.pricePaise / 100 : undefined))
+  .filter((n): n is number => typeof n === 'number' && n > 0);
+const lowPrice = variantPriceNums.length > 0 ? Math.min(...variantPriceNums) : product.priceNum;
+const highPrice = variantPriceNums.length > 0 ? Math.max(...variantPriceNums) : product.priceNum;
+
+const shippingDetailsSchema = {
+  "@type": "OfferShippingDetails",
+  "shippingRate": {
+    "@type": "MonetaryAmount",
+    "value": 0,
+    "currency": "INR"
+  },
+  "shippingDestination": {
+    "@type": "DefinedRegion",
+    "addressCountry": "IN"
+  },
+  "deliveryTime": {
+    "@type": "ShippingDeliveryTime",
+    "handlingTime": {
+      "@type": "QuantitativeValue",
+      "minValue": 1,
+      "maxValue": 2,
+      "unitCode": "DAY"
+    },
+    "transitTime": {
+      "@type": "QuantitativeValue",
+      "minValue": 2,
+      "maxValue": 5,
+      "unitCode": "DAY"
+    }
+  }
+};
+
+const returnPolicySchema = {
+  "@type": "MerchantReturnPolicy",
+  "applicableCountry": "IN",
+  "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+  "merchantReturnDays": 14,
+  "returnMethod": "https://schema.org/ReturnByMail",
+  "returnFees": "https://schema.org/FreeReturn"
+};
+
+const offerSchema =
+  lowPrice !== highPrice
+    ? {
+        "@type": "AggregateOffer",
+        "url": productCanonicalUrl,
+        "priceCurrency": "INR",
+        "lowPrice": lowPrice,
+        "highPrice": highPrice,
+        "offerCount": product.variants?.length || product.sizes.length || 1,
+        "availability": isProductAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        "itemCondition": "https://schema.org/NewCondition",
+        "seller": {
+          "@type": "Organization",
+          "name": "DEYNOLD DANNY"
+        }
+      }
+    : {
+        "@type": "Offer",
+        "url": productCanonicalUrl,
+        "priceCurrency": "INR",
+        "price": product.priceNum,
+        "priceValidUntil": priceValidUntil,
+        "availability": isProductAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        "itemCondition": "https://schema.org/NewCondition",
+        "seller": {
+          "@type": "Organization",
+          "name": "DEYNOLD DANNY"
+        },
+        "shippingDetails": shippingDetailsSchema,
+        "hasMerchantReturnPolicy": returnPolicySchema
+      };
+
+const jsonLd: Record<string, unknown> = {
   "@context": "https://schema.org",
   "@type": "Product",
   "name": product.title,
   "image": absoluteImages,
   "description": pageDescription,
   "sku": product.sku || product.id,
-  "url": `${siteOrigin}/products/${product.slug}`,
+  "mpn": product.sku || product.id,
+  "url": productCanonicalUrl,
+  "category": categoryLabel,
+  ...(product.material ? { "material": product.material } : {}),
+  ...(product.colors && product.colors.length > 0
+    ? { "color": product.colors.map((c) => c.name).join(', ') }
+    : {}),
+  "countryOfOrigin": {
+    "@type": "Country",
+    "name": "India"
+  },
+  ...(product.gender
+    ? {
+        "audience": {
+          "@type": "PeopleAudience",
+          "suggestedGender": product.gender.toLowerCase()
+        }
+      }
+    : {}),
   "brand": {
     "@type": "Brand",
     "name": "DEYNOLD DANNY"
   },
-  "offers": {
-    "@type": "Offer",
-    "url": `${siteOrigin}/products/${product.slug}`,
-    "priceCurrency": product.price.includes('€') ? 'EUR' : 'INR',
-    "price": product.priceNum,
-    "priceValidUntil": priceValidUntil,
-    "availability": isProductAvailable ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-    "itemCondition": "https://schema.org/NewCondition"
-  }
+  "offers": offerSchema
 };
+
+const rawCategorySlugForBreadcrumb = (product.category || 'knitwear')
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+
+const BREADCRUMB_CATEGORY_ALIASES: Record<string, string> = {
+  timepieces: 'accessories',
+  borse: 'accessories',
+  accessori: 'accessories',
+  shoes: 'footwear',
+  scarpe: 'footwear',
+  outerwear: 'overcoats',
+  coats: 'overcoats',
+  capispalla: 'overcoats',
+  'leather-jackets': 'overcoats',
+  suits: 'tailoring',
+  abiti: 'tailoring',
+  sweaters: 'knitwear',
+  maglieria: 'knitwear',
+  felpe: 'knitwear',
+  jackets: 'denim-sweatshirts',
+  'denim-jackets': 'denim-sweatshirts',
+  't-shirts': 'polo-t-shirts',
+  camicie: 'shirts',
+  pantaloni: 'trousers',
+};
+
+const categorySlugForBreadcrumb =
+  BREADCRUMB_CATEGORY_ALIASES[rawCategorySlugForBreadcrumb] || rawCategorySlugForBreadcrumb;
+
 const breadcrumbJsonLd = {
   "@context": "https://schema.org",
   "@type": "BreadcrumbList",
   "itemListElement": [
     { "@type": "ListItem", "position": 1, "name": "Home", "item": `${siteOrigin}/` },
+    { "@type": "ListItem", "position": 2, "name": "Categories", "item": `${siteOrigin}/categories` },
     ...(product.category
-      ? [{ "@type": "ListItem", "position": 2, "name": product.category, "item": `${siteOrigin}/categories/${encodeURIComponent(product.category.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}` }]
+      ? [{ "@type": "ListItem", "position": 3, "name": product.category, "item": `${siteOrigin}/categories/${encodeURIComponent(categorySlugForBreadcrumb)}` }]
       : []),
-    { "@type": "ListItem", "position": product.category ? 3 : 2, "name": product.title, "item": `${siteOrigin}/products/${product.slug}` }
+    { "@type": "ListItem", "position": product.category ? 4 : 3, "name": product.title, "item": productCanonicalUrl }
   ]
 };
 ---
 
-<StorefrontLayout title={pageTitle} description={pageDescription} ogType="product" ogImage={absoluteImages[0]}>
-  {/* SEO JSON-LD */}
-  <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
-  <script type="application/ld+json" set:html={JSON.stringify(breadcrumbJsonLd).replace(/</g, '\\u003c')} />
-
+<StorefrontLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonical={productCanonicalUrl}
+  ogType="product"
+  ogImage={absoluteImages[0]}
+  jsonLd={[jsonLd, breadcrumbJsonLd]}
+>
   <main id="main-content" class="min-h-screen bg-white">
     {/* Primary Interactive Island: Split-screen Gallery + Sticky Purchase Panel */}
     <ProductDetailExperience client:load product={product} />

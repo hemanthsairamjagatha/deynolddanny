@@ -130,7 +130,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     title: 'ARCHITECTURAL COATS',
     subtitle: 'Structured Car Coats & High-Rise Pleated Trousers',
     ctaText: 'Shop Now',
-    ctaLink: '/categories/coats',
+    ctaLink: '/categories/overcoats',
     modelImage: '/images/style-2-model.jpg',
     focalX: 50,
     focalY: 20,
@@ -226,7 +226,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     title: 'EVENING TAILORING',
     subtitle: 'Peak-Lapel Dinner Jackets & Horological Accents',
     ctaText: 'Shop Now',
-    ctaLink: '/categories/suits',
+    ctaLink: '/categories/tailoring',
     modelImage: '/images/mastery-5-model.jpg',
     focalX: 50,
     focalY: 20,
@@ -440,7 +440,12 @@ export const StyleLayering: React.FC = () => {
 
   const [withTransition, setWithTransition] = useState<boolean>(true);
   const [slideIndex, setSlideIndex] = useState<number>(LOOKS_COUNT);
-  const [isDesktop, setIsDesktop] = useState<boolean>(true);
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 640;
+    }
+    return false;
+  });
 
   useEffect(() => {
     setWithTransition(false);
@@ -597,12 +602,13 @@ export const StyleLayering: React.FC = () => {
           onTouchEnd={handleTouchEnd}
         >
           <div
-            className="swiper-wrapper flex items-center gap-[14px] will-change-transform"
+            className="swiper-wrapper flex items-center will-change-transform"
             onTransitionEnd={handleTransitionEnd}
             style={{
+              ['--slide-index' as string]: slideIndex,
               transform: isDesktop
                 ? `translateX(calc(50% - 330px - ${slideIndex * 674}px))`
-                : `translateX(calc(50% - 206px - ${slideIndex * 426}px))`,
+                : `translateX(calc(-${slideIndex} * 100%))`,
               transition: withTransition
                 ? 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)'
                 : 'none',
@@ -615,10 +621,10 @@ export const StyleLayering: React.FC = () => {
                 <div
                   key={uniqueKey}
                   onClick={() => handleSlideClick(idx)}
-                  className={`swiper-slide relative w-[412px] max-w-[100vw] sm:w-[660px] sm:max-w-[660px] h-[580px] xs:h-[640px] sm:h-[881px] flex-shrink-0 flex flex-col items-center select-none transition-opacity duration-500 ${isActive ? 'swiper-slide-active cursor-default' : 'cursor-pointer opacity-50 hover:opacity-75'
+                  className={`swiper-slide relative w-full min-w-full max-w-full sm:w-[660px] sm:min-w-[660px] sm:max-w-[660px] h-[580px] xs:h-[640px] sm:h-[881px] flex-shrink-0 flex flex-col items-center select-none transition-opacity duration-500 ${isActive ? 'swiper-slide-active cursor-default' : 'cursor-pointer sm:opacity-50 sm:hover:opacity-75'
                     }`}
                 >
-                  <div className="img-box relative w-[412px] max-w-[100vw] sm:w-[660px] sm:max-w-[660px] h-[580px] xs:h-[640px] sm:h-[857px] rounded-sm overflow-hidden shadow-2xl bg-neutral-900">
+                  <div className="img-box relative w-full min-w-full max-w-full sm:w-[660px] sm:min-w-[660px] sm:max-w-[660px] h-[580px] xs:h-[640px] sm:h-[857px] rounded-none sm:rounded-sm overflow-hidden shadow-2xl bg-neutral-900">
                     {/* Background Model Image */}
                     <img
                       src={look.modelImage}

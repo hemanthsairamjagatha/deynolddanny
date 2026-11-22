@@ -1,8 +1,19 @@
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = ({ site }) => {
-  const siteBase = site?.href || 'https://deynolddanny.com';
-  const sitemapUrl = new URL('/sitemap.xml', siteBase).href;
+  const siteBase = (site?.href || 'https://deynolddanny.com').replace(/\/$/, '');
+  const sitemapUrl = `${siteBase}/sitemap.xml`;
+  const isStaging = import.meta.env.PUBLIC_ENVIRONMENT === 'staging';
+
+  if (isStaging) {
+    return new Response(['User-agent: *', 'Disallow: /', ''].join('\n'), {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'X-Robots-Tag': 'noindex, nofollow',
+      },
+    });
+  }
 
   const body = [
     'User-agent: *',
@@ -21,6 +32,10 @@ export const GET: APIRoute = ({ site }) => {
     'Disallow: /track',
     'Disallow: /login',
     'Disallow: /signup',
+    'Disallow: /products/live',
+    'Disallow: /categories/live',
+    'Disallow: /collections/live',
+    'Disallow: /pages/live',
     '',
     `Sitemap: ${sitemapUrl}`
   ].join('\n');

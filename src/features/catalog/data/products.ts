@@ -6,7 +6,7 @@ export const cadyTrousersProduct: ProductCardData = {
   id: "cady-trousers",
   slug: "cady-trousers",
   title: "Cady trousers",
-  price: "€ 750.00",
+  price: "₹ 75,000.00",
   priceNum: 75000,
   badge: "NEW IN",
   tag: "JOGGING",
@@ -24,6 +24,7 @@ export const cadyTrousersProduct: ProductCardData = {
   sku: "PAD216F336M28900000145",
   category: "Trousers",
   gender: "Women",
+  material: "71% Triacetate, 29% Polyethylene Cady",
   description:
     "Wide leg trousers in cady with an elasticated waist for refined comfort. Filo diamante adds a luminous and discreet accent, enhancing the design with natural sophistication. Made in India through sustainable processes.",
   colors: [
@@ -73,54 +74,54 @@ export const cadyTrousersProduct: ProductCardData = {
   ],
   styleItWith: [
     {
-      id: "cady-vest",
-      title: "Cady vest",
-      price: "€ 580.00",
-      priceNum: 58000,
+      id: "cady-crepe-tailored-vest",
+      title: "Cady Crêpe Tailored Vest",
+      price: "₹ 52,000.00",
+      priceNum: 52000,
       image: "/images/cady-vest.jpg",
-      link: "#cady-vest"
+      link: "/products/cady-crepe-tailored-vest"
     },
     {
-      id: "nappa-leather-flat",
-      title: "Nappa leather flat",
-      price: "€ 720.00",
-      priceNum: 72000,
+      id: "nappa-leather-chelsea-flat",
+      title: "Nappa Leather Chelsea Flat",
+      price: "₹ 64,800.00",
+      priceNum: 64800,
       image: "/images/nappa-flat.jpg",
-      link: "#nappa-leather-flat"
+      link: "/products/nappa-leather-chelsea-flat"
     }
   ],
   relatedProducts: [
     {
-      id: "suggest-1",
-      title: "Jacquard jogging pants in lurex-linen blend",
-      price: "€ 850.00",
-      priceNum: 85000,
+      id: "pleated-high-rise-wool-trousers",
+      title: "Pleated High-Rise Wool Trousers",
+      price: "₹ 82,000.00",
+      priceNum: 82000,
       image: "/images/suggest-pants-1.jpg",
-      link: "#"
+      link: "/products/pleated-high-rise-wool-trousers"
     },
     {
-      id: "suggest-2",
-      title: "Regular fit houndstooth trousers",
-      price: "€ 970.00",
-      priceNum: 97000,
+      id: "virgin-wool-flannel-tailored-trousers",
+      title: "Virgin Wool Flannel Tailored Trousers",
+      price: "₹ 79,000.00",
+      priceNum: 79000,
       image: "/images/suggest-pants-2.jpg",
-      link: "#"
+      link: "/products/virgin-wool-flannel-tailored-trousers"
     },
     {
-      id: "suggest-3",
-      title: "Flared trousers in mohair-wool blend satin",
-      price: "€ 910.00",
-      priceNum: 91000,
+      id: "wide-leg-cady-sartorial-pant",
+      title: "Wide-Leg Cady Sartorial Pant",
+      price: "₹ 78,000.00",
+      priceNum: 78000,
       image: "/images/suggest-pants-3.jpg",
-      link: "#"
+      link: "/products/wide-leg-cady-sartorial-pant"
     },
     {
-      id: "suggest-4",
-      title: "Satin jogging trousers in Milano stitch jersey",
-      price: "€ 760.00",
-      priceNum: 76000,
+      id: "cashmere-wool-jogging-trousers",
+      title: "Cashmere-Wool Jogging Trousers",
+      price: "₹ 85,000.00",
+      priceNum: 85000,
       image: "/images/suggest-pants-4.jpg",
-      link: "#"
+      link: "/products/cashmere-wool-jogging-trousers"
     }
   ]
 };
@@ -130,7 +131,7 @@ export const bordeauxSheathDressProduct: ProductCardData = {
   id: "bordeaux-sheath-dress-with-asymmetrical-draping",
   slug: "bordeaux-sheath-dress-with-asymmetrical-draping",
   title: "Bordeaux sheath dress with asymmetrical draping",
-  price: "€ 189.00",
+  price: "₹ 18,900.00",
   priceNum: 18900,
   badge: "SOLD OUT",
   tag: "SHEATH DRESS",
@@ -589,7 +590,7 @@ export const newsProducts: ProductCardData[] = [
     sizes: ["46", "48", "50", "52", "54"],
     link: "/products/suede-and-calfskin-zip-biker-jacket",
     sku: "JKT701S400C990000015",
-    category: "Outerwear",
+    category: "Overcoats",
     gender: "Men",
     description:
       "Velvety goat suede tanned with natural tannins. Made in India. Features two-way brushed palladium zippers, silk-cupro lining, and snap cuffs.",
@@ -725,7 +726,7 @@ export const newsProducts: ProductCardData[] = [
     sizes: ["UNI"],
     link: "/products/automatic-chronograph-timepiece-with-alligator-strap",
     sku: "WCH999M100S770000001",
-    category: "Timepieces",
+    category: "Accessories",
     gender: "Unisex",
     description:
       "Swiss-made COSC certified automatic chronometer movement with 68-hour power reserve. Housed in a hand-polished 40mm 316L stainless steel case with Louisiana alligator strap.",
@@ -762,8 +763,9 @@ export const nappaLeatherChelseaFlatProduct: ProductCardData = {
   sizes: ["EU 35", "EU 36", "EU 37", "EU 38", "EU 39", "EU 40", "EU 41"],
   link: "/products/nappa-leather-chelsea-flat",
   sku: "DD-ST1-01",
-  category: "Shoes",
+  category: "Footwear",
   gender: "Women",
+  material: "100% Nappa Leather upper; Natural Crepe sole",
   description:
     "The definitive Chelsea flat. Supple nappa leather upper, elastic side gussets, and a featherweight crepe sole that walks as beautifully as it looks.",
   colors: [
@@ -783,13 +785,219 @@ export const nappaLeatherChelseaFlatProduct: ProductCardData = {
   ]
 };
 
+export const d1SeedExtraProducts: ProductCardData[] = [
+  {
+    id: "mastery-4-seed",
+    slug: "merino-wool-ribbed-turtleneck",
+    title: "Merino Wool Ribbed Turtleneck",
+    price: "₹ 88,000.00",
+    priceNum: 88000,
+    badge: "NEW IN",
+    tag: "MERINO WOOL",
+    defaultImg: "/images/mastery-4-model.jpg",
+    hoverImg: "/images/mastery-4-product.jpg",
+    images: [
+      "/images/mastery-4-model.jpg",
+      "/images/mastery-4-product.jpg",
+      "/images/mastery-4-detail.jpg"
+    ],
+    sizes: ["XS", "S", "M", "L", "XL", "XXL"],
+    link: "/products/merino-wool-ribbed-turtleneck",
+    sku: "DD-MS4-01",
+    category: "Knitwear",
+    gender: "Men",
+    material: "100% Superfine 18.5-Micron Merino Wool",
+    description:
+      "Spun from superfine 18.5-micron merino wool, this turtleneck is ribbed for architectural structure and thermal warmth without weight, finished with a double-folded neck roll. Handcrafted in India.",
+    colors: [
+      { name: "Ivory", hex: "#FFFFF0", img: "/images/mastery-4-model.jpg" },
+      { name: "Castagno Brown", hex: "#4A2E1B", img: "/images/mastery-men-4.jpg" },
+      { name: "Slate Blue", hex: "#4E6D82", img: "/images/mastery-4-back.jpg" }
+    ],
+    sizeAndFit: [
+      "Model is 187 cm / 6'1\" and wears size M.",
+      "Regular fit with relaxed body and fitted sleeves.",
+      "Neck roll height: 16 cm."
+    ],
+    compositionAndCare: [
+      "100% Superfine Merino Wool (18.5 micron).",
+      "Hand wash cold or dry clean only. Dry flat away from direct heat."
+    ],
+    shippingAndReturns: [
+      "Complimentary express shipping on all orders.",
+      "14-day return privilege."
+    ]
+  },
+  {
+    id: "style-3-seed",
+    slug: "cady-crepe-tailored-vest",
+    title: "Cady Crêpe Tailored Vest",
+    price: "₹ 52,000.00",
+    priceNum: 52000,
+    badge: "NEW IN",
+    tag: "CADY CRÊPE",
+    defaultImg: "/images/style-3-model.jpg",
+    hoverImg: "/images/style-3-product.jpg",
+    images: [
+      "/images/style-3-model.jpg",
+      "/images/style-3-product.jpg",
+      "/images/style-3-detail.jpg"
+    ],
+    sizes: ["IT 36", "IT 38", "IT 40", "IT 42", "IT 44", "IT 46"],
+    link: "/products/cady-crepe-tailored-vest",
+    sku: "DD-ST3-01",
+    category: "Tailoring",
+    gender: "Women",
+    material: "72% Viscose, 28% Polyester (Cady Crêpe)",
+    description:
+      "Cut from structured cady crêpe in a sculpted double-breasted silhouette, this tailored waistcoat bridges formal atelier tailoring and effortless day dressing. Handcrafted in India.",
+    colors: [
+      { name: "Butter", hex: "#F9F5EC", img: "/images/style-3-model.jpg" },
+      { name: "Taupe Melange", hex: "#8A7E72", img: "/images/style-space-3.jpg" }
+    ],
+    sizeAndFit: [
+      "Model is 175 cm / 5'9\" and wears size IT 40.",
+      "Slim tailored fit with hip-grazing hemline."
+    ],
+    compositionAndCare: [
+      "Outer: 72% Viscose, 28% Polyester (Cady Crêpe); Lining: 100% Cupro.",
+      "Dry clean recommended. Iron on low heat inside-out."
+    ],
+    shippingAndReturns: [
+      "Complimentary express shipping on all orders.",
+      "14-day return privilege."
+    ]
+  },
+  {
+    id: "style-5-seed",
+    slug: "grain-leather-structured-tote",
+    title: "Grain Leather Structured Tote",
+    price: "₹ 135,000.00",
+    priceNum: 135000,
+    badge: "NEW IN",
+    tag: "FULL-GRAIN LEATHER",
+    defaultImg: "/images/style-5-model.jpg",
+    hoverImg: "/images/style-5-product.jpg",
+    images: [
+      "/images/style-5-model.jpg",
+      "/images/style-5-product.jpg",
+      "/images/style-5-detail.jpg"
+    ],
+    sizes: ["UNI"],
+    link: "/products/grain-leather-structured-tote",
+    sku: "DD-ST5-01",
+    category: "Accessories",
+    gender: "Unisex",
+    material: "100% Full-Grain Vegetable-Tanned Calfskin Leather",
+    description:
+      "A precisely constructed architectural tote in full-grain vegetable-tanned Tuscan calfskin leather, featuring a removable zip pouch, hand-painted edges, and solid brass fittings.",
+    colors: [
+      { name: "Cognac", hex: "#9B4722", img: "/images/style-5-model.jpg" },
+      { name: "Havana Amber", hex: "#754C24", img: "/images/style-space-5.jpg" }
+    ],
+    sizeAndFit: [
+      "Dimensions: 38 W × 30 H × 14 D cm; Handle drop: 22 cm.",
+      "Detachable zipped interior pouch included."
+    ],
+    compositionAndCare: [
+      "Exterior: 100% Full-Grain Vegetable-Tanned Leather; Lining: 100% Cotton Canvas.",
+      "Condition periodically with neutral leather balm; store in provided dust bag."
+    ],
+    shippingAndReturns: [
+      "Complimentary express shipping on all orders.",
+      "14-day return privilege."
+    ]
+  },
+  {
+    id: "news-1-seed",
+    slug: "silk-satin-bias-cut-slip-dress",
+    title: "Silk Satin Bias-Cut Slip Dress",
+    price: "₹ 118,000.00",
+    priceNum: 118000,
+    badge: "NEW IN",
+    tag: "22-MOMME SILK",
+    defaultImg: "/images/news-1-model.jpg",
+    hoverImg: "/images/news-1-product.jpg",
+    images: [
+      "/images/news-1-model.jpg",
+      "/images/news-1-product.jpg",
+      "/images/news-1-back.jpg",
+      "/images/news-1-detail.jpg"
+    ],
+    sizes: ["IT 34", "IT 36", "IT 38", "IT 40", "IT 42", "IT 44", "IT 46"],
+    link: "/products/silk-satin-bias-cut-slip-dress",
+    sku: "DD-NW1-01",
+    category: "Clothing",
+    gender: "Women",
+    material: "100% 22-Momme Mulberry Silk Satin",
+    description:
+      "Bias-cut from pure 22-momme mulberry silk satin, falling in liquid lines along the silhouette with adjustable straps and a draped cowl neckline. Handcrafted in India.",
+    colors: [
+      { name: "Champagne", hex: "#F7E7CE", img: "/images/news-1-model.jpg" }
+    ],
+    sizeAndFit: [
+      "Model is 175 cm / 5'9\" and wears size IT 38.",
+      "Fluid bias-cut drape; true to Italian sizing."
+    ],
+    compositionAndCare: [
+      "100% Mulberry Silk Satin (22 momme).",
+      "Specialist dry clean or hand wash cold with silk detergent."
+    ],
+    shippingAndReturns: [
+      "Complimentary express shipping on all orders.",
+      "14-day return privilege."
+    ]
+  },
+  {
+    id: "news-2-seed",
+    slug: "hand-stitched-suede-loafer",
+    title: "Hand-Stitched Suede Loafer",
+    price: "₹ 64,000.00",
+    priceNum: 64000,
+    badge: "NEW IN",
+    tag: "TUSCAN SUEDE",
+    defaultImg: "/images/news-2-model.jpg",
+    hoverImg: "/images/news-2-product.jpg",
+    images: [
+      "/images/news-2-model.jpg",
+      "/images/news-2-product.jpg",
+      "/images/news-2-detail.jpg",
+      "/images/news-2-back.jpg"
+    ],
+    sizes: ["EU 39", "EU 40", "EU 41", "EU 42", "EU 43", "EU 44", "EU 45", "EU 46"],
+    link: "/products/hand-stitched-suede-loafer",
+    sku: "DD-NW2-01",
+    category: "Footwear",
+    gender: "Men",
+    material: "100% Vegetable-Tanned Kid Suede; Oak-Bark Leather Sole",
+    description:
+      "Hand-lasted on an almond-toe Italian last, this water-repellent Tuscan suede loafer features a hand-stitched apron and a flexible channeled leather sole.",
+    colors: [
+      { name: "Cognac", hex: "#9B4722", img: "/images/news-2-model.jpg" }
+    ],
+    sizeAndFit: [
+      "True to European shoe sizing (EU 39–46).",
+      "Heel height: 20 mm with rubber quarter-tap."
+    ],
+    compositionAndCare: [
+      "Upper: 100% Kid Suede; Lining: 100% Calf Leather; Sole: Oak-bark leather.",
+      "Brush gently with a crepe suede brush; protect with hydrophobic suede mist."
+    ],
+    shippingAndReturns: [
+      "Complimentary express shipping on all orders.",
+      "14-day return privilege."
+    ]
+  }
+];
+
 export const allProducts: ProductCardData[] = [
   bordeauxSheathDressProduct,
   cadyTrousersProduct,
   nappaLeatherChelseaFlatProduct,
   ...masteryProducts,
   ...styleSpaceProducts,
-  ...newsProducts
+  ...newsProducts,
+  ...d1SeedExtraProducts
 ];
 
 export function getProductBySlug(slug: string): ProductCardData | undefined {

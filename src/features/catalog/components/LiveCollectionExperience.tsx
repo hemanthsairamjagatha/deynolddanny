@@ -29,12 +29,20 @@ interface CollectionDetail extends CollectionSummary {
 
 interface Props {
   mode: 'index' | 'detail';
+  initialCollections?: CollectionSummary[];
+  initialDetail?: CollectionDetail | null;
 }
 
-export const LiveCollectionExperience: React.FC<Props> = ({ mode }) => {
-  const [collections, setCollections] = useState<CollectionSummary[]>([]);
-  const [detail, setDetail] = useState<CollectionDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+export const LiveCollectionExperience: React.FC<Props> = ({
+  mode,
+  initialCollections = [],
+  initialDetail = null,
+}) => {
+  const [collections, setCollections] = useState<CollectionSummary[]>(initialCollections);
+  const [detail, setDetail] = useState<CollectionDetail | null>(initialDetail);
+  const [loading, setLoading] = useState(
+    mode === 'index' ? initialCollections.length === 0 : !initialDetail,
+  );
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {

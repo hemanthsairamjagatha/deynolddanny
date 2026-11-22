@@ -24,11 +24,43 @@ const clauses = [
     body: 'From our New Delhi flagship atelier, we serve patrons across India, the United States, the United Kingdom, the European Union, the United Arab Emirates, Singapore, Australia, Canada, Switzerland, Japan, Saudi Arabia, and Qatar with insured international express logistics and personal sizing consultation.'
   }
 ];
+const siteOrigin = (Astro.site?.toString() || 'https://deynolddanny.com').replace(/\/$/, '');
+const pageTitle = 'The House of Deynold Danny | Artisanal Luxury Tailoring — Made in India';
+const pageDescription =
+  'Discover the heritage, architectural full-canvas tailoring, noble natural fibers, and New Delhi flagship atelier of DEYNOLD DANNY.';
+
+const breadcrumbJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteOrigin}/` },
+    { '@type': 'ListItem', position: 2, name: 'About The House', item: `${siteOrigin}/about` }
+  ]
+};
+
+const aboutPageJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: pageTitle,
+  description: pageDescription,
+  url: `${siteOrigin}/about`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: 'DEYNOLD DANNY',
+    legalName: 'DEYNOLD DANNY Atelier Pvt. Ltd.',
+    url: siteOrigin,
+    foundingLocation: {
+      '@type': 'Place',
+      name: 'New Delhi, India'
+    }
+  }
+};
 ---
 
 <StorefrontLayout
-  title="The House of Deynold Danny | Artisanal Luxury Tailoring — Made in India"
-  description="Discover the heritage, architectural tailoring, noble natural fibers, and New Delhi flagship atelier of DEYNOLD DANNY."
+  title={pageTitle}
+  description={pageDescription}
+  jsonLd={[breadcrumbJsonLd, aboutPageJsonLd]}
 >
   <main id="main-content" class="min-h-screen bg-white">
     <article
