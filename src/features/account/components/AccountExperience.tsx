@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   getStoredClientEmail,
+  setStoredClientName,
   hasSessionHint,
   ensureAuthenticatedSession,
 } from '../../../lib/api/client';
@@ -97,6 +98,9 @@ export const AccountExperience: React.FC = () => {
         setEmail(profileRes.data.email || getStoredClientEmail());
         setEditName(profileRes.data.fullName || '');
         setEditPhone(profileRes.data.phone || '');
+        if (profileRes.data.fullName) {
+          setStoredClientName(profileRes.data.fullName);
+        }
       }
 
       if (ordersRes.success && ordersRes.data?.items) {
@@ -141,6 +145,12 @@ export const AccountExperience: React.FC = () => {
       });
       if (res.success && res.data) {
         setProfile(res.data);
+        if (res.data.fullName) {
+          setStoredClientName(res.data.fullName);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('dd:client-profile-updated', { detail: res.data }));
+          }
+        }
         setFeedback({ type: 'success', text: 'Profile updated successfully.' });
       } else {
         setFeedback({ type: 'error', text: res.error?.message || 'Unable to update profile.' });
@@ -333,14 +343,32 @@ export const AccountExperience: React.FC = () => {
     return '₹ 0.00 INR';
   };
 
+  const isAdmin = Boolean(
+    profile?.role &&
+      ['role_super_admin', 'superadmin', 'admin', 'staff', 'super_admin'].includes(
+        profile.role.toLowerCase().trim(),
+      ),
+  );
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16" style={fontStyle}>
       {/* Profile Header */}
       <div className="bg-white border border-neutral-200/90 rounded-2xl p-6 sm:p-8 shadow-sm mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <span className="text-[11px] uppercase tracking-[0.25em] font-mono text-neutral-400 block mb-1">
-            Private Client Profile
-          </span>
+          <div className="flex items-center gap-2 mb-1">
+            <span
+              className={`text-[11px] uppercase tracking-[0.25em] font-mono font-semibold block ${
+                isAdmin ? 'text-amber-700' : 'text-neutral-400'
+              }`}
+            >
+              {isAdmin ? `${profile?.role?.replace(/_/g, ' ').toUpperCase()} PROFILE` : 'Private Client Profile'}
+            </span>
+            {isAdmin && (
+              <span className="px-2 py-0.5 text-[9px] font-mono tracking-wider bg-amber-100 text-amber-900 rounded font-bold uppercase">
+                Staff Grant
+              </span>
+            )}
+          </div>
           <h1 className="text-2xl sm:text-3xl font-light text-neutral-900 font-serif">
             {profile?.fullName || 'Valued Client'}
           </h1>
@@ -348,6 +376,19 @@ export const AccountExperience: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {isAdmin && (
+            <a
+              href="/admin"
+              className="px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs uppercase tracking-widest font-semibold transition-colors flex items-center gap-2 shadow-sm"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                <path d="M2 17l10 5 10-5" />
+                <path d="M2 12l10 5 10-5" />
+              </svg>
+              <span>Commerce OS</span>
+            </a>
+          )}
           <a
             href="/orders/track"
             className="px-5 py-2.5 border border-neutral-300 text-neutral-800 hover:border-black hover:text-black rounded-lg text-xs uppercase tracking-widest font-medium transition-colors"
@@ -369,6 +410,86 @@ export const AccountExperience: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Executive Commerce OS Station */}
+      {isAdmin && (
+        <div className="bg-neutral-950 border border-amber-500/40 text-white rounded-2xl p-6 sm:p-7 shadow-lg mb-8">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-neutral-800">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-[10px] uppercase tracking-[0.22em] font-mono text-amber-400 font-semibold">
+                  Executive Privilege Active · {profile?.role?.replace(/_/g, ' ').toUpperCase()}
+                </span>
+              </div>
+              <h3 className="text-xl font-serif text-white tracking-wide">
+                Commerce OS Command Station
+              </h3>
+              <p className="text-xs text-neutral-400 mt-1">
+                Your credentials authorize live storefront layout control, inventory adjustments, orders fulfillment, and staff RBAC grants.
+              </p>
+            </div>
+            <a
+              href="/admin"
+              className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-black font-semibold text-xs uppercase tracking-widest rounded-lg transition-colors whitespace-nowrap shadow"
+            >
+              Open Admin Console ↗
+            </a>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mt-4 text-xs font-mono">
+            <a
+              href="/admin/studio"
+              className="p-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all hover:border-amber-500/50 flex flex-col justify-between"
+            >
+              <span className="text-neutral-400 text-[10px] uppercase">Storefront</span>
+              <span className="text-white font-medium mt-1">Visual Studio</span>
+            </a>
+            <a
+              href="/admin/inventory"
+              className="p-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all hover:border-amber-500/50 flex flex-col justify-between"
+            >
+              <span className="text-neutral-400 text-[10px] uppercase">Catalog</span>
+              <span className="text-white font-medium mt-1">Inventory Matrix</span>
+            </a>
+            <a
+              href="/admin/orders"
+              className="p-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all hover:border-amber-500/50 flex flex-col justify-between"
+            >
+              <span className="text-neutral-400 text-[10px] uppercase">Operations</span>
+              <span className="text-white font-medium mt-1">Orders ({orders.length})</span>
+            </a>
+            <a
+              href="/admin/promotions/coupons"
+              className="p-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all hover:border-amber-500/50 flex flex-col justify-between"
+            >
+              <span className="text-neutral-400 text-[10px] uppercase">Marketing</span>
+              <span className="text-white font-medium mt-1">Coupons</span>
+            </a>
+            <a
+              href="/admin/settings"
+              className="p-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all hover:border-amber-500/50 flex flex-col justify-between"
+            >
+              <span className="text-neutral-400 text-[10px] uppercase">Global</span>
+              <span className="text-white font-medium mt-1">Store Config</span>
+            </a>
+            <a
+              href="/admin/security"
+              className="p-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all hover:border-amber-500/50 flex flex-col justify-between"
+            >
+              <span className="text-neutral-400 text-[10px] uppercase">System</span>
+              <span className="text-white font-medium mt-1">Security</span>
+            </a>
+            <a
+              href="/admin/system/health"
+              className="p-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all hover:border-amber-500/50 flex flex-col justify-between"
+            >
+              <span className="text-neutral-400 text-[10px] uppercase">Edge Ops</span>
+              <span className="text-white font-medium mt-1">System Health</span>
+            </a>
+          </div>
+        </div>
+      )}
 
       {feedback && (
         <div

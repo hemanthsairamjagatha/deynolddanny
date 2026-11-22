@@ -125,15 +125,16 @@ export const HeroRunwayExperience: React.FC = () => {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const applyPayload = (detail: HeroCmsPayload) => {
-      setCms({
+      setCms((prev) => ({
+        ...prev,
         ...detail,
         videoUrl:
           typeof detail.videoUrl === 'string' && detail.videoUrl.trim()
             ? detail.videoUrl.trim()
             : detail.videoUrl === ''
               ? ''
-              : DEFAULT_VIDEO_URL,
-      });
+              : prev.videoUrl || DEFAULT_VIDEO_URL,
+      }));
       setVideoFailed(false);
     };
 
@@ -147,7 +148,29 @@ export const HeroRunwayExperience: React.FC = () => {
       }
     };
     window.addEventListener('dd:hero-cms-update', handler);
-    return () => window.removeEventListener('dd:hero-cms-update', handler);
+
+    // Also hydrate Brand Identity defaults (Tagline, Display Name, Origin Badge) from /admin/brand
+    const brandHandler = (e: Event) => {
+      const b = (e as CustomEvent<Record<string, unknown>>).detail;
+      if (b && typeof b === 'object') {
+        setCms((prev) => ({
+          ...prev,
+          headline: prev.headline || (typeof b.displayName === 'string' && b.displayName.trim() ? b.displayName.trim() : undefined),
+          tagline: prev.tagline || (typeof b.editorialTagline === 'string' && b.editorialTagline.trim() ? b.editorialTagline.trim() : undefined),
+          eyebrow: prev.eyebrow || (typeof b.originBadgeText === 'string' && b.originBadgeText.trim() ? `${b.originBadgeText.trim()} · MENSWEAR RUNWAY` : undefined),
+        }));
+      }
+    };
+    const win = window as unknown as { __ddBrandCms?: Record<string, unknown> };
+    if (win.__ddBrandCms) {
+      brandHandler({ detail: win.__ddBrandCms } as unknown as Event);
+    }
+    window.addEventListener('dd:brand-cms-update', brandHandler);
+
+    return () => {
+      window.removeEventListener('dd:hero-cms-update', handler);
+      window.removeEventListener('dd:brand-cms-update', brandHandler);
+    };
   }, []);
 
   // Build effective runway looks list

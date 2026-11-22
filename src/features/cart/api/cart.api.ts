@@ -106,3 +106,46 @@ export async function clearCartApi() {
   });
 }
 
+/**
+ * Validate a promotional code against backend rules
+ */
+export async function validateCouponApi(
+  code: string,
+  cartSubtotalPaise: number,
+) {
+  return apiFetch<{
+    valid: boolean;
+    code?: string;
+    discountType?: 'percentage' | 'fixed_amount';
+    discountValue?: number;
+    discountPaise?: number;
+    discountFormatted?: string;
+    maxDiscountPaise?: number | null;
+    minOrderPaise?: number;
+    minOrderFormatted?: string;
+    error?: string;
+  }>('/api/coupons/validate', {
+    method: 'POST',
+    body: JSON.stringify({ code: code.trim(), cartSubtotalPaise }),
+    skipAuthRefresh: true,
+  });
+}
+
+/**
+ * Fetch active public promotional offers for the storefront
+ */
+export async function fetchActiveCouponsApi() {
+  return apiFetch<{
+    items: Array<{
+      code: string;
+      discountType: string;
+      discountValue: number;
+      minOrderPaise: number;
+      minOrderFormatted: string;
+      maxDiscountPaise: number | null;
+      benefit: string;
+    }>;
+  }>('/api/coupons/active', { skipAuthRefresh: true });
+}
+
+

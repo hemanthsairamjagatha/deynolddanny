@@ -54,6 +54,7 @@ export const CurrencySelector: React.FC = () => {
   const filteredByRegion = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = fx.markets.filter((m) => {
+      if (m.enabled === false) return false;
       if (!q) return true;
       return (
         m.countryName.toLowerCase().includes(q) ||

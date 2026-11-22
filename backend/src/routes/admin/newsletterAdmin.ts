@@ -3,6 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { Env } from '../../types/bindings.js';
 import { requirePermission, auditAdminAction } from '../../middleware/adminAuth.js';
+import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 
 const newsletterAdmin = new Hono<{ Bindings: Env }>();
 
@@ -63,6 +64,7 @@ newsletterAdmin.patch(
       .bind(status, id)
       .run();
     await auditAdminAction(c, 'UPDATE_NEWSLETTER_SUBSCRIBER', 'newsletter_subscriber', id, { status });
+    await invalidateStorefrontCache(c.env);
     return c.json({ success: true, data: { id, status } });
   },
 );
@@ -72,6 +74,7 @@ newsletterAdmin.delete('/:id', requirePermission('customers.read'), async (c) =>
   const id = c.req.param('id');
   await c.env.DB.prepare(`DELETE FROM newsletter_subscribers WHERE id = ?1`).bind(id).run();
   await auditAdminAction(c, 'DELETE_NEWSLETTER_SUBSCRIBER', 'newsletter_subscriber', id);
+  await invalidateStorefrontCache(c.env);
   return c.json({ success: true, data: { deleted: true } });
 });
 

@@ -10,6 +10,7 @@ import {
   generateBackupCodes,
 } from '../../services/mfa.js';
 import { generateId } from '../../services/crypto.js';
+import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 
 const security = new Hono<{ Bindings: Env }>();
 
@@ -87,6 +88,7 @@ security.post('/staff', requirePermission('security.manage'), async (c) => {
   ).bind(user.id, roleRow.id, actor).run();
 
   await auditAdminAction(c, 'INVITE_ADMIN_STAFF', 'user', user.id, { email, roleId: roleRow.id, roleSlug: roleRow.slug });
+  await invalidateStorefrontCache(c.env);
 
   return c.json({ success: true, data: { userId: user.id, roleId: roleRow.id } }, 201);
 });
@@ -119,6 +121,7 @@ security.patch('/staff/:userId/role', requirePermission('security.manage'), asyn
   ]);
 
   await auditAdminAction(c, 'UPDATE_STAFF_ROLE', 'user', userId, { roleId: roleRow.id, roleSlug: roleRow.slug });
+  await invalidateStorefrontCache(c.env);
 
   return c.json({ success: true });
 });
@@ -142,6 +145,7 @@ security.delete('/staff/:userId', requirePermission('security.manage'), async (c
     c.env.DB.prepare(`DELETE FROM refresh_tokens WHERE user_id = ?`).bind(userId),
   ]);
   await auditAdminAction(c, 'REVOKE_ADMIN_STAFF', 'user', userId);
+  await invalidateStorefrontCache(c.env);
   return c.json({ success: true });
 });
 

@@ -6,6 +6,11 @@ import {
   $totalCount,
   $subtotalNum,
   $formattedSubtotal,
+  $appliedCoupon,
+  $discountNum,
+  $totalPayableNum,
+  applyCoupon,
+  removeCoupon,
   closeCart,
   incrementQuantity,
   decrementQuantity,
@@ -14,6 +19,7 @@ import {
   initInspectListeners
 } from '../store/cart.store';
 import { fetchStorefrontConfigApi } from '../../checkout/api/checkout.api';
+import { validateCouponApi, fetchActiveCouponsApi } from '../api/cart.api';
 import { ecommerceConfig } from '../../../config/ecommerce.config';
 import {
   $fxSnapshot,
@@ -29,12 +35,20 @@ export const CartDrawer: React.FC = () => {
   const count = useStore($totalCount);
   const subtotalNum = useStore($subtotalNum);
   const formattedSubtotal = useStore($formattedSubtotal);
+  const appliedCoupon = useStore($appliedCoupon);
+  const discountNum = useStore($discountNum);
+  const totalPayableNum = useStore($totalPayableNum);
   const selectedCountry = useStore($selectedCountry);
   const fx = useStore($fxSnapshot);
   const activeMarket = getActiveMarket(selectedCountry, fx);
   const [freeShippingThreshold, setFreeShippingThreshold] = useState<number>(
     ecommerceConfig.freeShippingThreshold,
   );
+  const [couponCodeInput, setCouponCodeInput] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState('');
+  const [couponSuccess, setCouponSuccess] = useState('');
+  const [activePromos, setActivePromos] = useState<Array<{ code: string; benefit: string; minOrderPaise: number }>>([]);
 
   const drawerRef = useRef<HTMLElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -49,7 +63,46 @@ export const CartDrawer: React.FC = () => {
         }
       })
       .catch(() => {});
+
+    fetchActiveCouponsApi()
+      .then((res) => {
+        if (res.success && res.data?.items) {
+          setActivePromos(res.data.items);
+        }
+      })
+      .catch(() => {});
   }, []);
+
+  const handleApplyCoupon = async (codeToApply?: string) => {
+    const code = (codeToApply || couponCodeInput).trim().toUpperCase();
+    if (!code) return;
+    setCouponBusy(true);
+    setCouponError('');
+    setCouponSuccess('');
+    try {
+      const subtotalPaise = Math.round(subtotalNum * 100);
+      const res = await validateCouponApi(code, subtotalPaise);
+      if (res.success && res.data && res.data.valid) {
+        applyCoupon({
+          code: res.data.code || code,
+          discountType: res.data.discountType || 'fixed_amount',
+          discountValue: res.data.discountValue || 0,
+          discountPaise: res.data.discountPaise || 0,
+          discountNum: Math.round((res.data.discountPaise || 0) / 100),
+          maxDiscountPaise: res.data.maxDiscountPaise,
+          minOrderPaise: res.data.minOrderPaise,
+        });
+        setCouponSuccess(`Privilege coupon ${res.data.code || code} applied!`);
+        setCouponCodeInput('');
+      } else {
+        setCouponError(res.data?.error || res.error?.message || 'Invalid promotional code');
+      }
+    } catch {
+      setCouponError('Unable to apply coupon. Please try again.');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) {
@@ -298,6 +351,82 @@ export const CartDrawer: React.FC = () => {
                       : `${formatInrAmount(subtotalNum, selectedCountry, fx)} ${activeMarket.currency}`}
                 </span>
               </div>
+              {/* Promotional Privilege Code Section */}
+              {items.length > 0 && (
+                <div className="py-2.5 my-2 border-y border-neutral-100">
+                  {appliedCoupon ? (
+                    <div className="flex items-center justify-between bg-gold-50/60 border border-gold-200/80 px-3 py-2 rounded text-xs text-neutral-900">
+                      <div className="flex items-center gap-1.5 font-medium">
+                        <span className="text-gold-700 font-mono font-bold tracking-wider">{appliedCoupon.code}</span>
+                        <span className="text-emerald-700">(-{formatInrAmount(discountNum, selectedCountry, fx)})</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={removeCoupon}
+                        className="text-[10px] tracking-wider uppercase text-neutral-500 hover:text-red-700 underline font-mono"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5">
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          handleApplyCoupon();
+                        }}
+                        className="flex gap-1.5"
+                      >
+                        <input
+                          type="text"
+                          value={couponCodeInput}
+                          onChange={(e) => setCouponCodeInput(e.target.value)}
+                          placeholder="PROMO / PRIVILEGE CODE"
+                          className="flex-1 text-xs uppercase tracking-wider px-3 py-2 border border-neutral-300 rounded focus:border-neutral-900 focus:outline-none placeholder:text-neutral-400 font-mono"
+                          disabled={couponBusy}
+                        />
+                        <button
+                          type="submit"
+                          disabled={couponBusy || !couponCodeInput.trim()}
+                          className="px-3 py-2 bg-neutral-900 text-white text-xs font-medium tracking-wider uppercase rounded hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                        >
+                          {couponBusy ? '...' : 'Apply'}
+                        </button>
+                      </form>
+                      {activePromos.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 items-center pt-1">
+                          <span className="text-[10px] tracking-wider uppercase text-neutral-400 font-mono">Available:</span>
+                          {activePromos.map((p) => (
+                            <button
+                              key={p.code}
+                              type="button"
+                              onClick={() => handleApplyCoupon(p.code)}
+                              className="inline-flex items-center gap-1 text-[10px] font-mono tracking-wider font-semibold px-2 py-0.5 bg-neutral-100 hover:bg-gold-50 hover:border-gold-300 border border-neutral-200 rounded text-neutral-700 transition-colors"
+                            >
+                              <span>{p.code}</span>
+                              <span className="text-neutral-500 font-normal">({p.benefit})</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {couponError && <p className="text-[11px] text-red-600 mt-1">{couponError}</p>}
+                      {couponSuccess && <p className="text-[11px] text-emerald-600 mt-1">{couponSuccess}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
+              {discountNum > 0 && (
+                <div className="flex items-center justify-between text-xs text-emerald-700 py-1">
+                  <span>Privilege Discount ({appliedCoupon?.code}):</span>
+                  <span className="font-medium font-mono">-{formatInrAmount(discountNum, selectedCountry, fx)}</span>
+                </div>
+              )}
+              {discountNum > 0 && (
+                <div className="flex items-center justify-between font-serif text-sm font-semibold text-neutral-900 border-t border-neutral-100 pt-1.5">
+                  <span>Total Payable:</span>
+                  <span className="font-mono">{formatInrAmount(totalPayableNum, selectedCountry, fx)} {activeMarket.currency}</span>
+                </div>
+              )}
               <div className="cart-drawer__summary-actions">
                 <button
                   type="button"
@@ -327,6 +456,9 @@ export const CartDrawer: React.FC = () => {
                 </a>
               </div>
               <p className="cart-drawer__summary-tax center">Tax included</p>
+              <div className="pt-2 text-center text-[10px] uppercase tracking-[0.16em] font-mono text-neutral-400">
+                <span>🔒 256-Bit SSL Encrypted · UPI &amp; Cards Accepted</span>
+              </div>
             </div>
           </div>
         </div>

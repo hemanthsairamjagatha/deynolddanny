@@ -6,6 +6,7 @@ import type { DbCoupon } from '../../types/models.js';
 import { generateId } from '../../services/crypto.js';
 import { nowIso } from '../../db/client.js';
 import { requirePermission } from '../../middleware/adminAuth.js';
+import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 
 const adminCoupons = new Hono<{ Bindings: Env }>();
 
@@ -105,6 +106,7 @@ adminCoupons.post('/', requirePermission('coupons.write'), zValidator('json', cr
     .run();
 
   await logCouponAction(c.env.DB, adminId, 'CREATE_COUPON', id, body, ip);
+  await invalidateStorefrontCache(c.env);
 
   const coupon = await c.env.DB.prepare(`SELECT * FROM coupons WHERE id = ?1`).bind(id).first<DbCoupon>();
   return c.json({ success: true, data: coupon }, 201);
@@ -175,6 +177,7 @@ adminCoupons.patch('/:id', requirePermission('coupons.write'), zValidator('json'
     .run();
 
   await logCouponAction(c.env.DB, adminId, 'UPDATE_COUPON', id, body, ip);
+  await invalidateStorefrontCache(c.env);
 
   const updated = await c.env.DB.prepare(`SELECT * FROM coupons WHERE id = ?1`).bind(id).first<DbCoupon>();
   return c.json({ success: true, data: updated });
@@ -193,11 +196,13 @@ adminCoupons.delete('/:id', requirePermission('coupons.write'), async (c) => {
   if (Number(redemptionRow?.cnt ?? 0) > 0) {
     await c.env.DB.prepare(`UPDATE coupons SET is_active = 0 WHERE id = ?1`).bind(id).run();
     await logCouponAction(c.env.DB, adminId, 'DEACTIVATE_COUPON_WITH_REDEMPTIONS', id, {}, ip);
+    await invalidateStorefrontCache(c.env);
     return c.json({ success: true, data: { deactivated: true, reason: 'Coupon has historical redemptions and was deactivated instead of hard-deleted.' } });
   }
 
   await c.env.DB.prepare(`DELETE FROM coupons WHERE id = ?1`).bind(id).run();
   await logCouponAction(c.env.DB, adminId, 'DELETE_COUPON', id, {}, ip);
+  await invalidateStorefrontCache(c.env);
 
   return c.json({ success: true, data: { deleted: true } });
 });

@@ -57,16 +57,18 @@ export const LiveCollectionExperience: React.FC<Props> = ({
           if (active) setLoading(false);
         });
     } else {
-      const slug =
+      const pathSlug =
         typeof window !== 'undefined'
           ? decodeURIComponent(window.location.pathname.replace(/^\/collections\//, '').replace(/\/+$/, ''))
           : '';
-      if (!slug || slug === 'live') {
+      const urlParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      const effectiveSlug = pathSlug && pathSlug !== 'live' ? pathSlug : (urlParams?.get('slug') || '');
+      if (!effectiveSlug) {
         setNotFound(true);
         setLoading(false);
         return;
       }
-      apiFetch<CollectionDetail>(`/api/storefront/collections/${encodeURIComponent(slug)}`, {
+      apiFetch<CollectionDetail>(`/api/storefront/collections/${encodeURIComponent(effectiveSlug)}`, {
         skipAuthRefresh: true,
       })
         .then((res) => {

@@ -21,6 +21,7 @@ export interface ApiResponse<T = unknown> {
 
 const SESSION_HINT_KEY = 'dd_has_session';
 const CLIENT_EMAIL_KEY = 'dd_client_email';
+const CLIENT_NAME_KEY = 'dd_client_name';
 const SESSION_ID_KEY = 'dd_cart_session_id';
 
 // Legacy localStorage token keys cleaned proactively on load/logout
@@ -146,10 +147,33 @@ export function setStoredClientEmail(email: string | null): void {
   }
 }
 
+export function getStoredClientName(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return localStorage.getItem(CLIENT_NAME_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredClientName(name: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (name) {
+      localStorage.setItem(CLIENT_NAME_KEY, name);
+    } else {
+      localStorage.removeItem(CLIENT_NAME_KEY);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function clearClientSession(): void {
   memoryAccessToken = null;
   setSessionHint(false);
   setStoredClientEmail(null);
+  setStoredClientName(null);
   purgeLegacyWebStorageTokens();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('dd:session-cleared'));

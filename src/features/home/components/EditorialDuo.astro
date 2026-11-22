@@ -6,11 +6,11 @@ import { bottomCategories } from '../data/home-content';
 const collections = await fetchCollections();
 const hasCollections = collections && collections.length > 0;
 const items = hasCollections
-  ? collections.slice(0, 2).map((col) => ({
+  ? collections.slice(0, 4).map((col) => ({
       title: col.title,
       subtitle: col.eyebrow || col.description || 'Curated Capsule',
       image: col.heroImage || '/images/category-scarpe.jpg',
-      link: `/collections/${col.slug}`,
+      link: `/collections/${String(col.slug || col.id || '').replace(/^\/collections\//, '')}`,
       focalX: col.focalX,
       focalY: col.focalY,
     }))

@@ -83,6 +83,24 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     activeColor?.price ||
     `₹ ${effectivePriceNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+  // Live Inventory State from active colour variants & overall product
+  const isColorOutOfStock =
+    colorVariants.length > 0 &&
+    colorVariants.every((v) => v.inStock === false || (typeof v.availableStock === 'number' && v.availableStock <= 0));
+
+  const isProductOutOfStock =
+    (product.variants &&
+      product.variants.length > 0 &&
+      product.variants.every((v) => v.inStock === false || (typeof v.availableStock === 'number' && v.availableStock <= 0))) ||
+    product.inStock === false;
+
+  const totalAvailableStock =
+    colorVariants.length > 0
+      ? colorVariants.reduce((sum, v) => sum + (typeof v.availableStock === 'number' ? v.availableStock : v.inStock !== false ? 10 : 0), 0)
+      : (product.availableStock ?? (product.inStock !== false ? 10 : 0));
+
+  const isLowStock = !isColorOutOfStock && !isProductOutOfStock && totalAvailableStock > 0 && totalAvailableStock <= 5;
+
   // Dynamic Image shift for the selected colour swatch
   const colorPrimaryImg =
     activeColor?.img ||
@@ -161,9 +179,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       data-selected-color={activeColor?.name || ''}
     >
       <div className="mastery-image-box mastery-card-media">
-        {product.badge && (
+        {isColorOutOfStock || isProductOutOfStock ? (
+          <span className="mastery-badge bg-neutral-900 text-white font-mono text-[9px] uppercase tracking-widest px-2 py-0.5">
+            Sold Out
+          </span>
+        ) : isLowStock ? (
+          <span className="mastery-badge bg-amber-700 text-white font-mono text-[9px] uppercase tracking-widest px-2 py-0.5">
+            {totalAvailableStock === 1 ? 'Last 1 Left' : `Only ${totalAvailableStock} Left`}
+          </span>
+        ) : product.badge ? (
           <span className="mastery-badge">{product.badge}</span>
-        )}
+        ) : null}
 
         {/* Wishlist Heart Button in Top-Right Corner */}
         <div className="absolute top-2.5 right-2.5 z-10">
@@ -213,7 +239,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           >
             {(product.sizes || []).map(size => {
               const sizeVar = findSizeVariant(size);
-              const outOfStock = sizeVar ? sizeVar.inStock === false : false;
+              const outOfStock = sizeVar
+                ? sizeVar.inStock === false || (typeof sizeVar.availableStock === 'number' && sizeVar.availableStock <= 0)
+                : false;
+              const isVarLowStock =
+                sizeVar && typeof sizeVar.availableStock === 'number' && sizeVar.availableStock > 0 && sizeVar.availableStock <= 5;
               const sizePriceNum =
                 sizeVar?.priceNum ??
                 (typeof sizeVar?.pricePaise === 'number' ? sizeVar.pricePaise / 100 : undefined);
@@ -227,9 +257,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   title={
                     outOfStock
                       ? `${size} — Sold Out`
-                      : sizePriceNum
-                        ? `${size} — ${formatInrAmount(sizePriceNum, selectedCountry, fx)}`
-                        : size
+                      : isVarLowStock
+                        ? `${size} — Only ${sizeVar.availableStock} Left`
+                        : sizePriceNum
+                          ? `${size} — ${formatInrAmount(sizePriceNum, selectedCountry, fx)}`
+                          : size
                   }
                   className={`quick-size-btn ${selectedSize === size ? 'is-selected' : ''} ${outOfStock ? 'opacity-40 line-through cursor-not-allowed' : ''}`}
                   data-size={size}
@@ -242,6 +274,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                       {formatInrAmount(sizePriceNum!, selectedCountry, fx)}
                     </span>
                   )}
+                  {isVarLowStock && !outOfStock && !hasDiffSizePrice && (
+                    <span className="block text-[8px] leading-none text-amber-700 font-medium mt-0.5">
+                      {sizeVar.availableStock} left
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -251,11 +288,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {!isSizePickerOpen && (
             <button
               type="button"
-              className="product-item__quick-buy-button"
-              aria-label={`Quick buy ${product.title} - Select size`}
+              disabled={isColorOutOfStock || isProductOutOfStock}
+              className={`product-item__quick-buy-button ${
+                isColorOutOfStock || isProductOutOfStock ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''
+              }`}
+              aria-label={
+                isColorOutOfStock || isProductOutOfStock
+                  ? `${product.title} - Sold Out`
+                  : `Quick buy ${product.title} - Select size`
+              }
               aria-expanded={isSizePickerOpen}
-              title="Select size"
-              onClick={handleToggleSizePicker}
+              title={isColorOutOfStock || isProductOutOfStock ? 'Sold Out' : 'Select size'}
+              onClick={isColorOutOfStock || isProductOutOfStock ? undefined : handleToggleSizePicker}
             >
               <span className="loader-button__text">
                 <span className="visually-hidden">Quick view</span>

@@ -71,7 +71,7 @@ export function getActiveMarket(countryCode?: string, snapshot?: FxSnapshot): Ma
   const snap = snapshot ?? $fxSnapshot.get();
   const code = (countryCode ?? $selectedCountry.get()).toUpperCase();
   return (
-    snap.markets.find((m) => m.countryCode === code) ??
+    snap.markets.find((m) => m.countryCode === code && m.enabled !== false) ??
     snap.markets.find((m) => m.countryCode === 'IN') ??
     DEFAULT_MARKETS[0]
   );
@@ -232,4 +232,36 @@ export async function initCurrencyStore(): Promise<void> {
   } catch {
     // Silent fallback to baseline rates
   }
+}
+
+if (typeof window !== 'undefined') {
+  const handleStoreConfig = (config: Record<string, unknown> | undefined) => {
+    if (!config || !Array.isArray(config.enabledMarkets)) return;
+    const allowed = new Set(['IN', ...(config.enabledMarkets as string[]).map((c) => String(c).toUpperCase())]);
+    const currentSnap = $fxSnapshot.get();
+    const updatedMarkets = currentSnap.markets.map((m) => ({
+      ...m,
+      enabled: allowed.has(m.countryCode),
+    }));
+    $fxSnapshot.set({
+      ...currentSnap,
+      markets: updatedMarkets,
+    });
+    const currentSelected = $selectedCountry.get();
+    if (!allowed.has(currentSelected)) {
+      $selectedCountry.set('IN');
+    }
+    syncStaticDomPrices();
+  };
+
+  window.addEventListener('dd:store-config-update', (e: Event) => {
+    handleStoreConfig((e as CustomEvent<Record<string, unknown>>).detail);
+  });
+
+  window.addEventListener('dd:storefront-bundle-ready', (e: Event) => {
+    const bundle = (e as CustomEvent<{ storeConfig?: Record<string, unknown> }>).detail;
+    if (bundle?.storeConfig) {
+      handleStoreConfig(bundle.storeConfig);
+    }
+  });
 }
