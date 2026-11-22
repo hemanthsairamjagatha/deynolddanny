@@ -4782,3 +4782,20 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — GitHub Repository Synchronization and Clean Merge to main**:
+  - **Status:** COMPLETE
+  - **Summary:** Merged all pending local work (SEO overhaul, category subcategories arched carousel, subcategory left column DevTools specifications, and Style Layering mobile full-width responsive fix) with incoming `origin/main` commits (`d64d03b` incorporating Commerce OS storefront live reflection, admin storefront bar, edge cache invalidation, and collection routes). Resolved merge conflicts across `backend/src/index.ts`, `src/pages/collections/[slug].astro`, `src/pages/sitemap.xml.ts`, and documentation without discarding any work. Validated with `npx astro check` (121 files, 0 errors), `node --test tests/frontend-unit.test.mjs` (9/9 pass), `npm --prefix backend run type-check` (0 errors), `npm --prefix backend test` (16/16 pass), and `npm run build` (296 static pages + Commerce OS Admin SPA). Successfully pushed merge commit `a8a4d69` to `origin/main`.
+  - **Files Added:** `src/components/layout/AdminStorefrontBar.tsx` (from remote), `backend/migrations/0019_seo_canonical_links_and_size_guide.sql`, `src/features/catalog/data/subcategories.data.ts`, `src/pages/collections/[slug].astro`.
+  - **Files Modified:** `AGENTS.md`, `GEMINI.md`, and 46 storefront and backend files.
+  - **Structural change summary:** Cleanly merged and fast-forwarded all storefront and backend enhancements with remote Commerce OS controls into `origin/main`.
+  - **Validation:**
+    - `npx astro check`: PASS (`121` files checked: `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`9 / 9` unit tests passed).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `npm --prefix backend test`: PASS (`16 / 16` Miniflare D1 tests passed).
+    - `npm run build`: PASS (`296` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/admin`).
+    - `git push origin main`: PASS (Commit `a8a4d69` pushed to `https://github.com/hemanthsairamjagatha/deynolddanny.git`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
