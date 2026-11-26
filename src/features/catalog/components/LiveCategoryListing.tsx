@@ -357,9 +357,9 @@ export const LiveCategoryListing: React.FC<Props> = ({
       if (!activeSubcatDef.matches(p)) return false;
     }
     if (inStockOnly && p.badge === 'SOLD OUT') return false;
-    if (selectedPriceRange === 'under-100k' && p.priceNum >= 100000) return false;
-    if (selectedPriceRange === '100k-200k' && (p.priceNum < 100000 || p.priceNum > 200000)) return false;
-    if (selectedPriceRange === 'over-200k' && p.priceNum <= 200000) return false;
+    if (selectedPriceRange === 'under-1000' && p.priceNum >= 1000) return false;
+    if (selectedPriceRange === '1000-1500' && (p.priceNum < 1000 || p.priceNum > 1500)) return false;
+    if (selectedPriceRange === '1500-2000' && (p.priceNum <= 1500 || p.priceNum >= 2000)) return false;
     if (selectedSize !== 'all' && (!p.sizes || !p.sizes.includes(selectedSize))) return false;
     if (selectedTag !== 'all' && (!p.tag || p.tag.toLowerCase() !== selectedTag.toLowerCase())) return false;
     return true;
@@ -391,9 +391,86 @@ export const LiveCategoryListing: React.FC<Props> = ({
     setInStockOnly(false);
   };
 
-  const mosaicProducts = sortedProducts.slice(0, 4);
-  const secondRowProducts = sortedProducts.slice(4, 7);
-  const remainingProducts = sortedProducts.slice(7);
+  // Curated list of editorial imagery for alternating category layout
+  const availableEditorialImages = [
+    category.heroEditorialImg,
+    category.duoEditorialLeftImg,
+    category.duoEditorialRightImg,
+    '/images/category-denim-sweatshirts.jpg',
+    '/images/category-shirts.jpg',
+    '/images/category-cappotti.jpg',
+    '/images/style-space-1.jpg',
+    '/images/style-space-3.jpg',
+    '/hero-banner.jpg',
+  ].filter(Boolean) as string[];
+
+  type CategorySection =
+    | { id: string; type: 'mosaic-right'; products: ProductCardData[]; editorialImg: string; isFirst?: boolean }
+    | { id: string; type: 'row-4'; products: ProductCardData[] }
+    | { id: string; type: 'mosaic-left'; products: ProductCardData[]; editorialImg: string }
+    | { id: string; type: 'trailing-grid'; products: ProductCardData[] };
+
+  const categorySections: CategorySection[] = [];
+  let pIdx = 0;
+  let patternStep = 0; // 0: mosaic-right (2x2 left + editorial right), 1: row-4, 2: mosaic-left (editorial left + 2x2 right), 3: row-4, ...
+  let editorialIdx = 0;
+
+  while (pIdx < sortedProducts.length) {
+    const remaining = sortedProducts.length - pIdx;
+
+    if (patternStep % 4 === 0) {
+      // Step 0, 4, 8...: 2 cards in first row + 2 cards in 2 row (left) + 1 in 2 rows & 2 columns (right)
+      if (remaining >= 4) {
+        categorySections.push({
+          id: `sec-mosaic-right-${patternStep}`,
+          type: 'mosaic-right',
+          products: sortedProducts.slice(pIdx, pIdx + 4),
+          editorialImg: availableEditorialImages[editorialIdx % availableEditorialImages.length],
+          isFirst: pIdx === 0,
+        });
+        pIdx += 4;
+        editorialIdx++;
+        patternStep++;
+      } else {
+        categorySections.push({
+          id: `sec-trailing-${patternStep}`,
+          type: 'trailing-grid',
+          products: sortedProducts.slice(pIdx),
+        });
+        break;
+      }
+    } else if (patternStep % 4 === 1 || patternStep % 4 === 3) {
+      // Step 1, 3, 5, 7...: 4 cards in a row
+      const take = Math.min(4, remaining);
+      categorySections.push({
+        id: `sec-row4-${patternStep}`,
+        type: 'row-4',
+        products: sortedProducts.slice(pIdx, pIdx + take),
+      });
+      pIdx += take;
+      patternStep++;
+    } else if (patternStep % 4 === 2) {
+      // Step 2, 6, 10...: 1 in 2 rows & 2 columns (left) + 2 cards in first row + 2 cards in 2 row (right)
+      if (remaining >= 4) {
+        categorySections.push({
+          id: `sec-mosaic-left-${patternStep}`,
+          type: 'mosaic-left',
+          products: sortedProducts.slice(pIdx, pIdx + 4),
+          editorialImg: availableEditorialImages[editorialIdx % availableEditorialImages.length],
+        });
+        pIdx += 4;
+        editorialIdx++;
+        patternStep++;
+      } else {
+        categorySections.push({
+          id: `sec-trailing-${patternStep}`,
+          type: 'trailing-grid',
+          products: sortedProducts.slice(pIdx),
+        });
+        break;
+      }
+    }
+  }
 
   return (
     <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8 pb-24">
@@ -744,68 +821,75 @@ export const LiveCategoryListing: React.FC<Props> = ({
         </div>
       ) : (
         <div className="catalog-editorial-grid">
-          {mosaicProducts.length > 0 && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-10 lg:mb-12">
-              <div className="grid grid-cols-2 gap-4 sm:gap-6">
-                {mosaicProducts.map((product) => (
+          {categorySections.map((sec) => {
+            if (sec.type === 'mosaic-right') {
+              // 2 cards in first row + 2 cards in 2 row (left) + 1 in 2 rows & 2 columns (right)
+              return (
+                <div
+                  key={sec.id}
+                  className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-10 lg:mb-12"
+                >
+                  <div className="grid grid-cols-2 gap-4 sm:gap-6">
+                    {sec.products.map((product) => (
+                      <div key={product.id} className="flex justify-center w-full">
+                        <ProductCard product={product} isModelView={isModelView} />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
+                    <img
+                      src={sec.editorialImg}
+                      alt={`${category.title} Atelier Editorial`}
+                      className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
+                      loading={sec.isFirst ? 'eager' : 'lazy'}
+                    />
+                  </div>
+                </div>
+              );
+            }
+
+            if (sec.type === 'mosaic-left') {
+              // 1 in 2 rows & 2 columns (left) + 2 cards in first row + 2 cards in 2 row (right)
+              return (
+                <div
+                  key={sec.id}
+                  className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-10 lg:mb-12"
+                >
+                  <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
+                    <img
+                      src={sec.editorialImg}
+                      alt={`${category.title} Atelier Editorial`}
+                      className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 sm:gap-6">
+                    {sec.products.map((product) => (
+                      <div key={product.id} className="flex justify-center w-full">
+                        <ProductCard product={product} isModelView={isModelView} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            }
+
+            // 'row-4' and 'trailing-grid': 4 cards in a row
+            return (
+              <div
+                key={sec.id}
+                className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-12"
+              >
+                {sec.products.map((product) => (
                   <div key={product.id} className="flex justify-center w-full">
                     <ProductCard product={product} isModelView={isModelView} />
                   </div>
                 ))}
               </div>
-
-              <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
-                <img
-                  src={category.heroEditorialImg}
-                  alt={category.heroEditorialTitle || category.title}
-                  className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
-                  loading="eager"
-                />
-              </div>
-            </div>
-          )}
-
-          {secondRowProducts.length > 0 && (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-12">
-              {secondRowProducts.map((product) => (
-                <div key={product.id} className="flex justify-center w-full">
-                  <ProductCard product={product} isModelView={isModelView} />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {category.duoEditorialLeftImg && category.duoEditorialRightImg && (
-            <div className="grid grid-cols-2 gap-4 sm:gap-6 lg:gap-8 my-10 lg:my-14">
-              <div className="group relative aspect-[4/5] overflow-hidden bg-neutral-100">
-                <img
-                  src={category.duoEditorialLeftImg}
-                  alt={category.duoEditorialLeftTitle || category.title}
-                  className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                  loading="lazy"
-                />
-              </div>
-
-              <div className="group relative aspect-[4/5] overflow-hidden bg-neutral-100">
-                <img
-                  src={category.duoEditorialRightImg}
-                  alt={category.duoEditorialRightTitle || category.title}
-                  className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                  loading="lazy"
-                />
-              </div>
-            </div>
-          )}
-
-          {remainingProducts.length > 0 && (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-14">
-              {remainingProducts.map((product) => (
-                <div key={product.id} className="flex justify-center w-full">
-                  <ProductCard product={product} isModelView={isModelView} />
-                </div>
-              ))}
-            </div>
-          )}
+            );
+          })}
         </div>
       )}
 
@@ -869,9 +953,9 @@ export const LiveCategoryListing: React.FC<Props> = ({
                 <div className="space-y-2">
                   {[
                     { id: 'all', label: 'All Prices' },
-                    { id: 'under-100k', label: 'Under ₹1,00,000' },
-                    { id: '100k-200k', label: '₹1,00,000 – ₹2,00,000' },
-                    { id: 'over-200k', label: 'Over ₹2,00,000' },
+                    { id: 'under-1000', label: 'Under ₹1,000' },
+                    { id: '1000-1500', label: '₹1,000 – ₹1,500' },
+                    { id: '1500-2000', label: '₹1,500 – ₹1,999' },
                   ].map((range) => (
                     <label key={range.id} className="flex items-center gap-3 cursor-pointer text-xs text-neutral-700 hover:text-black">
                       <input

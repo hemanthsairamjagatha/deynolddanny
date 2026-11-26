@@ -45,10 +45,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         title: 'Tailored Virgin Wool Suit',
         subtitle: '100% Virgin Wool • Charcoal',
         image: '/images/mastery-1-product.jpg',
-        price: '₹ 2,700.00',
-        priceNum: 2700,
-        originalPrice: '₹ 3,000.00',
-        discount: '10%',
+        price: '₹ 1,800.00',
+        priceNum: 1800,
         link: '/products/tailored-virgin-wool-suit',
       },
       {
@@ -59,8 +57,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-3-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
-        originalPrice: '₹ 2,475.00',
-        discount: '20%',
         link: '/products/sartorial-poplin-and-twill-dress-shirts-trio',
       },
       {
@@ -71,8 +67,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-1-product.jpg',
         price: '₹ 1,170.00',
         priceNum: 1170,
-        originalPrice: '₹ 1,460.00',
-        discount: '20%',
         link: '/products/nappa-leather-chelsea-flat',
       },
     ],
@@ -93,10 +87,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         title: 'Virgin Wool Overcoat & Scarf',
         subtitle: 'Virgin Wool & Cashmere',
         image: '/images/mastery-2-product.jpg',
-        price: '₹ 4,500.00',
-        priceNum: 4500,
-        originalPrice: '₹ 5,000.00',
-        discount: '10%',
+        price: '₹ 1,500.00',
+        priceNum: 1500,
         link: '/products/tailored-virgin-wool-overcoat-with-cashmere-scarf',
       },
       {
@@ -107,8 +99,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-4-product.jpg',
         price: '₹ 1,440.00',
         priceNum: 1440,
-        originalPrice: '₹ 1,800.00',
-        discount: '20%',
         link: '/products/merino-wool-ribbed-turtleneck',
       },
       {
@@ -119,8 +109,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-4-product.jpg',
         price: '₹ 540.00',
         priceNum: 540,
-        originalPrice: '₹ 675.00',
-        discount: '20%',
         link: '/products/cashmere-blend-ribbed-beanie',
       },
     ],
@@ -141,10 +129,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         title: 'Stand-Collar Tailored Car Coat',
         subtitle: 'Heavyweight Virgin Wool',
         image: '/images/style-2-product.jpg',
-        price: '₹ 3,330.00',
-        priceNum: 3330,
-        originalPrice: '₹ 3,700.00',
-        discount: '10%',
+        price: '₹ 1,330.00',
+        priceNum: 1330,
         link: '/products/stand-collar-virgin-wool-tailored-car-coat',
       },
       {
@@ -155,8 +141,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-3-product.jpg',
         price: '₹ 1,260.00',
         priceNum: 1260,
-        originalPrice: '₹ 1,575.00',
-        discount: '20%',
         link: '/products/pleated-high-rise-wool-trousers',
       },
       {
@@ -167,8 +151,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-2-product.jpg',
         price: '₹ 1,440.00',
         priceNum: 1440,
-        originalPrice: '₹ 1,800.00',
-        discount: '20%',
         link: '/products/hand-stitched-suede-loafer',
       },
     ],
@@ -191,8 +173,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/mastery-3-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
-        originalPrice: '₹ 2,475.00',
-        discount: '20%',
         link: '/products/sartorial-poplin-and-twill-dress-shirts-trio',
       },
       {
@@ -203,8 +183,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-3-product.jpg',
         price: '₹ 900.00',
         priceNum: 900,
-        originalPrice: '₹ 1,125.00',
-        discount: '20%',
         link: '/products/cady-crepe-tailored-vest',
       },
       {
@@ -213,10 +191,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         title: 'CADY-TROUSERS',
         subtitle: 'Double-Pleated Silhouette',
         image: '/images/cady-trousers-product.jpg',
-        price: '₹ 67,500.00',
-        priceNum: 67500,
-        originalPrice: '₹ 75,000.00',
-        discount: '10%',
+        price: '₹ 1,500.00',
+        priceNum: 1500,
         link: '/products/cady-trousers',
       },
     ],
@@ -237,10 +213,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         title: 'Peak Lapel Dinner Jacket',
         subtitle: 'Silk Grosgrain Facings',
         image: '/images/mastery-5-product.jpg',
-        price: '₹ 3,600.00',
-        priceNum: 3600,
-        originalPrice: '₹ 4,000.00',
-        discount: '10%',
+        price: '₹ 1,600.00',
+        priceNum: 1600,
         link: '/products/full-canvas-peak-lapel-dinner-jacket',
       },
       {
@@ -249,10 +223,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         title: 'Automatic Chronograph',
         subtitle: 'Swiss Calibre • Leather Strap',
         image: '/images/news-5-product.jpg',
-        price: '₹ 7,200.00',
-        priceNum: 7200,
-        originalPrice: '₹ 8,000.00',
-        discount: '10%',
+        price: '₹ 1,990.00',
+        priceNum: 1990,
         link: '/products/automatic-chronograph-timepiece-with-alligator-strap',
       },
       {
@@ -263,8 +235,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-3-product.jpg',
         price: '₹ 1,260.00',
         priceNum: 1260,
-        originalPrice: '₹ 1,575.00',
-        discount: '20%',
         link: '/products/pleated-high-rise-wool-trousers',
       },
     ],
@@ -285,10 +255,8 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         title: 'Grain Leather Structured Tote',
         subtitle: 'Vegetable-Tanned Calfskin',
         image: '/images/style-5-product.jpg',
-        price: '₹ 2,250.00',
-        priceNum: 2250,
-        originalPrice: '₹ 2,500.00',
-        discount: '10%',
+        price: '₹ 1,890.00',
+        priceNum: 1890,
         link: '/products/grain-leather-structured-tote',
       },
       {
@@ -299,8 +267,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/news-4-product.jpg',
         price: '₹ 1,980.00',
         priceNum: 1980,
-        originalPrice: '₹ 2,475.00',
-        discount: '20%',
         link: '/products/lambskin-crossbody-mini-bag',
       },
       {
@@ -311,8 +277,6 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
         image: '/images/style-1-product.jpg',
         price: '₹ 1,170.00',
         priceNum: 1170,
-        originalPrice: '₹ 1,460.00',
-        discount: '20%',
         link: '/products/nappa-leather-chelsea-flat',
       },
     ],
@@ -701,20 +665,20 @@ export const StyleLayering: React.FC = () => {
                                   {prod.title}
                                 </p>
 
-                                {/* Line 2: Original Price (Strikethrough) */}
-                                <p className="text-[10px] sm:text-[11px] text-white/50 line-through font-montserrat leading-tight mb-0.5">
-                                  {formatInrDisplayString(
-                                    prod.originalPrice || `₹ ${Math.round(prod.priceNum * 1.15)}.00`,
-                                    selectedCountry,
-                                    fx
-                                  )}
-                                </p>
+                                {/* Line 2: Original Price (Strikethrough, only when explicitly provided) */}
+                                {prod.originalPrice && (
+                                  <p className="text-[10px] sm:text-[11px] text-white/50 line-through font-montserrat leading-tight mb-0.5">
+                                    {formatInrDisplayString(prod.originalPrice, selectedCountry, fx)}
+                                  </p>
+                                )}
 
-                                {/* Line 3: Discount in Orange-Red + Current Price in Bold White */}
+                                {/* Line 3: Optional Discount + Current Price in Bold White */}
                                 <p className="text-[11px] sm:text-[13px] font-montserrat leading-tight flex items-center">
-                                  <span className="text-[#ea3323] font-bold mr-1.5">
-                                    {prod.discount || '15%'}
-                                  </span>
+                                  {prod.discount && (
+                                    <span className="text-[#ea3323] font-bold mr-1.5">
+                                      {prod.discount}
+                                    </span>
+                                  )}
                                   <span className="text-white font-bold">
                                     {formatInrDisplayString(prod.price, selectedCountry, fx)}
                                   </span>

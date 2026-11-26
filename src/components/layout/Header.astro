@@ -3,6 +3,7 @@ import CartTrigger from '../../features/cart/components/CartTrigger';
 import SearchTrigger from '../../features/search/components/SearchTrigger';
 import SearchDialog from '../../features/search/components/SearchDialog';
 import { AccountTrigger } from './AccountTrigger';
+import { MobileDrawerActions } from './MobileDrawerActions';
 import { AdminStorefrontBar } from './AdminStorefrontBar';
 ---
 
@@ -40,19 +41,21 @@ import { AdminStorefrontBar } from './AdminStorefrontBar';
         <a href="/" class="brand-logo" aria-label="DEYNOLD DANNY Home">
           <img src="/logo.png" alt="DEYNOLD DANNY" width="100" height="88" class="brand-logo-img" />
         </a>
-        <span data-brand-origin-badge class="header-origin-badge text-[9px] uppercase tracking-[0.22em] text-neutral-400 -mt-1 hidden sm:inline-block">MADE IN INDIA</span>
       </div>
 
       <!-- Right: 4 Utility Icons (Search, Account, Wishlist/Heart, Bag) -->
+      <!-- Account and Wishlist are hidden on mobile responsive and placed inside the mobile drawer menu -->
       <div class="header-right">
         <!-- 1. Search Icon -->
         <SearchTrigger client:load />
 
-        <!-- 2. Account Icon (Dynamic Interactive Island) -->
-        <AccountTrigger client:load />
+        <!-- 2. Account Icon (Desktop only: hidden on mobile, placed in mobile menu drawer) -->
+        <div class="header-account-wrap hidden md:inline-flex">
+          <AccountTrigger client:load />
+        </div>
 
-        <!-- 3. Wishlist (Heart) Icon -->
-        <a href="/wishlist" class="header-icon-link" aria-label="Saved Wishlist">
+        <!-- 3. Wishlist (Heart) Icon (Desktop only: hidden on mobile, placed in mobile menu drawer) -->
+        <a href="/wishlist" class="header-icon-link header-wishlist-link hidden md:inline-flex" aria-label="Saved Wishlist">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
           </svg>
@@ -80,9 +83,8 @@ import { AdminStorefrontBar } from './AdminStorefrontBar';
 
   <!-- SIDE-DRAWER NAVIGATION (Pure CSS Toggle via #nav-toggle) -->
   <aside class="side-drawer" id="side-drawer" aria-label="Navigation Drawer">
-    <!-- Drawer Header -->
+    <!-- 1. Drawer Header (Top Bar: Close X, Logo, Account, Bag) -->
     <div class="drawer-header">
-      <img src="/logo.png" alt="DEYNOLD DANNY" width="100" height="88" loading="lazy" decoding="async" class="drawer-brand-img" />
       <label
         for="nav-toggle"
         class="drawer-close-btn"
@@ -91,80 +93,307 @@ import { AdminStorefrontBar } from './AdminStorefrontBar';
         aria-controls="side-drawer"
         aria-label="Close menu"
       >
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
       </label>
-    </div>
 
-    <!-- Drawer Content -->
-    <div class="drawer-content">
-      <div>
-        <span class="drawer-section-title">The Collections</span>
-        <div class="drawer-links-main">
-          <a href="/categories/clothing" class="drawer-link-serif">
-            <span>Women</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </a>
-          <a href="/categories/shirts" class="drawer-link-serif">
-            <span>Men</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </a>
-          <a href="/#new-arrival" class="drawer-link-serif">
-            <span>Shop by Occasion</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </a>
-          <a href="/categories" class="drawer-link-serif">
-            <span>Shop by Category</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </a>
-          <a href="/#thread-of-mastery" class="drawer-link-serif">
-            <span>Shop by Fabric</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </a>
-          <a href="/#latest-news" class="drawer-link-serif">
-            <span>Journal</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
-          </a>
-        </div>
-      </div>
+      <a href="/" class="drawer-brand-logo" aria-label="DEYNOLD DANNY Home">
+        <img src="/logo.png" alt="DEYNOLD DANNY" width="78" height="78" loading="eager" decoding="async" class="drawer-brand-img" />
+      </a>
 
-      <div>
-        <span class="drawer-section-title">Client Services</span>
-        <div class="drawer-links-sub">
-          <a href="/orders/track" class="drawer-link-sans">Track Order Shipment</a>
-          <a href="/account/sign-in" class="drawer-link-sans">My Client Account</a>
-          <a href="/wishlist" class="drawer-link-sans">Saved Wishlist</a>
-          <a href="/contact" class="drawer-link-sans">Private Styling Concierge</a>
-          <a href="/legal/shipping-returns" class="drawer-link-sans">Global Delivery & Returns</a>
-          <a href="/contact" class="drawer-link-sans">Atelier Contact</a>
-        </div>
+      <div class="drawer-header-actions">
+        <!-- Account Icon -->
+        <a href="/account" class="drawer-header-action-btn" aria-label="My Account">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="7" r="4"></circle>
+            <path d="M5.5 21a6.5 6.5 0 0 1 13 0"></path>
+          </svg>
+        </a>
+
+        <!-- Shopping Bag / Cart Trigger with Count Badge -->
+        <CartTrigger client:load />
       </div>
     </div>
 
-    <!-- Drawer Footer -->
+    <!-- 2. Drawer Search Bar (Search Icon, Placeholder, Right Arrow Submit) -->
+    <div class="drawer-search-bar-wrap">
+      <form action="/search" method="GET" class="drawer-search-form" role="search">
+        <svg class="drawer-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="search"
+          name="q"
+          placeholder="Type your search request"
+          class="drawer-search-input"
+          autocomplete="off"
+          aria-label="Type your search request"
+        />
+        <button type="submit" class="drawer-search-submit-btn" aria-label="Submit search">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </form>
+    </div>
+
+    <!-- 3. Scrollable Category Navigation List with Images and Chevrons -->
+    <div class="drawer-menu-list">
+      <!-- 1. NEW ARRIVALS -->
+      <a href="/#new-arrival" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/style-2-model.jpg"
+            alt="New Arrivals"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">NEW ARRIVALS</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 2. OUTERWEAR AND JACKETS -->
+      <a href="/categories/overcoats" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/category-cappotti.jpg"
+            alt="Outerwear and Jackets"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">OUTERWEAR AND JACKETS</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 3. CLOTHING -->
+      <a href="/categories/clothing" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/bordeaux-dress-model.jpg"
+            alt="Clothing"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">CLOTHING</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 4. TAILORING -->
+      <a href="/categories/tailoring" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/news-1-model.jpg"
+            alt="Tailoring"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">TAILORING</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 5. KNITWEAR -->
+      <a href="/categories/knitwear" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/category-maglieria.jpg"
+            alt="Knitwear"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">KNITWEAR</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 6. SHIRTS -->
+      <a href="/categories/shirts" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/category-shirts.jpg"
+            alt="Shirts"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">SHIRTS</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 7. TROUSERS -->
+      <a href="/categories/trousers" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/category-pantaloni.jpg"
+            alt="Trousers"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">TROUSERS</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 8. FOOTWEAR -->
+      <a href="/categories/footwear" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/category-scarpe.jpg"
+            alt="Footwear"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">FOOTWEAR</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 9. ACCESSORIES -->
+      <a href="/categories/accessories" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/images/category-accessori.jpg"
+            alt="Accessories"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">ACCESSORIES</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- 10. ALL CATEGORIES -->
+      <a href="/categories/all" class="header-nav-item --item-has-image">
+        <div class="--menu-image-mobile__image-container-wrap">
+          <img
+            src="/hero-banner.jpg"
+            alt="All Categories"
+            width="60"
+            height="80"
+            loading="lazy"
+            decoding="async"
+            class="--menu-image-mobile__image-container"
+          />
+        </div>
+        <span class="header-nav-item-title">ALL CATEGORIES</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <!-- Text-only items per reference design (ICONS, RUNWAY, JOURNAL, ABOUT) -->
+      <a href="/#thread-of-mastery" class="header-nav-item">
+        <span class="header-nav-item-title">ICONS & BESPOKE</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <a href="/#menswear-runway" class="header-nav-item">
+        <span class="header-nav-item-title">RUNWAY</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <a href="/#latest-news" class="header-nav-item">
+        <span class="header-nav-item-title">THE ATELIER & JOURNAL</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+
+      <a href="/about" class="header-nav-item">
+        <span class="header-nav-item-title">ABOUT THE HOUSE</span>
+        <span class="link-icon icon-arrowR" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </span>
+      </a>
+    </div>
+
+    <!-- 4. Drawer Footer (Bottom Sticky Actions: Contact us, Boutique, Wishlist) -->
     <div class="drawer-footer">
-      <span>Region: India &bull; INR (₹)</span>
-      <span>&copy; 2026 DEYNOLD DANNY. All rights reserved.</span>
+      <MobileDrawerActions client:load />
     </div>
   </aside>
 

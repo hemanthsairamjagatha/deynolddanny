@@ -10,7 +10,7 @@ export const ecommerceConfig: EcommerceConfig = {
   currencySymbol: '₹',
   currencyCode: 'INR',
   locale: 'en-IN',
-  freeShippingThreshold: 50000,
+  freeShippingThreshold: 1500,
   standardShippingRate: 0
 };
 

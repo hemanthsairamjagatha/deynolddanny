@@ -416,3 +416,429 @@ test('StyleLayering mobile responsiveness: background image and slide fit 100% s
   assert.ok(tsx.includes('translateX(calc(-${slideIndex} * 100%))'), 'Component must use -100% slide transform calculation on mobile');
 });
 
+test('mobile responsive header and drawer navigation: follows MaxMara luxury mobile menu inspection specs', async () => {
+  const fs = await import('node:fs');
+  const header = fs.readFileSync('src/components/layout/Header.astro', 'utf8');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+  const drawerActions = fs.readFileSync('src/components/layout/MobileDrawerActions.tsx', 'utf8');
+
+  // Verify Header hides Account and Wishlist on desktop mobile header
+  assert.ok(header.includes('header-account-wrap hidden md:inline-flex'), 'Header Account must be hidden on mobile');
+  assert.ok(header.includes('header-wishlist-link hidden md:inline-flex'), 'Header Wishlist must be hidden on mobile');
+
+  // Verify mobile header brand logo size is 78px x 78px per user inspect spec
+  assert.ok(css.includes('width: 78px !important;') && css.includes('height: 78px !important;'),
+    'CSS must enforce 78px x 78px on .brand-logo-img on mobile responsive per user inspect spec');
+
+  // Verify mobile drawer brand logo size is 78px x 78px per user inspect spec
+  assert.ok(css.includes('.drawer-brand-img') && css.includes('max-width: 78px !important;') && css.includes('max-height: 78px !important;'),
+    'CSS must enforce 78px x 78px on .drawer-brand-img on mobile responsive per user inspect spec');
+
+  // Verify mobile drawer brand logo is centered at the exact middle of the screen
+  assert.ok(css.includes('.drawer-brand-logo') && css.includes('left: 50% !important;') && css.includes('transform: translate(-50%, -50%) !important;'),
+    'CSS must enforce exact horizontal and vertical centering on .drawer-brand-logo on mobile responsive');
+
+  // Verify CSS hides them on max-width: 768px
+  assert.ok(css.includes('.header-account-wrap') && css.includes('.header-wishlist-link'),
+    'CSS must include selectors for header account wrap and wishlist link');
+  assert.ok(css.includes('display: none !important;'),
+    'CSS must hide Account and Wishlist on mobile viewports (<= 768px)');
+
+  // Verify Drawer Header has Close button, Brand Logo, Account button and Cart Trigger
+  assert.ok(header.includes('drawer-header'), 'Drawer must have top drawer-header');
+  assert.ok(header.includes('drawer-close-btn'), 'Drawer must have close button');
+  assert.ok(header.includes('drawer-brand-img'), 'Drawer must have brand logo image');
+  assert.ok(header.includes('drawer-header-actions'), 'Drawer must have header action buttons');
+  assert.ok(header.includes('href="/account"'), 'Drawer header must include Account link');
+  assert.ok(header.includes('<CartTrigger client:load />'), 'Drawer header must include CartTrigger');
+  assert.ok(css.includes('height: 80px !important;') && css.includes('.drawer-header'),
+    'CSS must enforce 80px height on .drawer-header on mobile responsive per user inspect spec');
+
+  // Verify Drawer Search Bar matches inspect: search icon, placeholder, submit button
+  assert.ok(header.includes('drawer-search-bar-wrap'), 'Drawer must have search bar wrap');
+  assert.ok(header.includes('placeholder="Type your search request"'), 'Drawer search must have "Type your search request" placeholder');
+  assert.ok(header.includes('drawer-search-submit-btn'), 'Drawer search must have submit button');
+
+  // Verify Category Menu items match inspect specs:
+  // - a.header-nav-item.--item-has-image (90px height, 5px 24px padding)
+  // - img.--menu-image-mobile__image-container (60 x 80px)
+  // - span title (14px uppercase)
+  // - link-icon icon-arrowR (20 x 20px)
+  assert.ok(header.includes('header-nav-item --item-has-image'), 'Must include items with images');
+  assert.ok(header.includes('--menu-image-mobile__image-container'), 'Must include 60x80 image container class');
+  assert.ok(header.includes('header-nav-item-title'), 'Must include item title class');
+  assert.ok(header.includes('link-icon icon-arrowR'), 'Must include right chevron arrow');
+
+  // Verify CSS conforms to DevTools inspection specs
+  assert.ok(css.includes('width: 100vw !important;'), 'Drawer must be 100vw full width on mobile');
+  assert.ok(css.includes('height: 90px !important;') && css.includes('padding: 5px 24px !important;'),
+    'CSS must enforce 90px height and 5px 24px padding on --item-has-image');
+  assert.ok(css.includes('width: 60px !important;') && css.includes('height: 80px !important;'),
+    'CSS must enforce 60px x 80px on --menu-image-mobile__image-container');
+  assert.ok(css.includes('width: 20px !important;') && css.includes('height: 20px !important;'),
+    'CSS must enforce 20px x 20px on right arrow icon');
+
+  // Verify Drawer Footer matches inspect: 3 columns (Contact us, Boutique, Wishlist) with 24x24 icons
+  assert.ok(header.includes('<MobileDrawerActions client:load />'), 'Drawer footer must include MobileDrawerActions');
+  assert.ok(drawerActions.includes('href="/contact"'), 'Drawer footer must have Contact us link');
+  assert.ok(drawerActions.includes('href="/about"'), 'Drawer footer must have Boutique link');
+  assert.ok(drawerActions.includes('href="/wishlist"'), 'Drawer footer must have Wishlist link');
+  assert.ok(drawerActions.includes('Contact us'), 'Drawer footer must display "Contact us" label');
+  assert.ok(drawerActions.includes('Boutique'), 'Drawer footer must display "Boutique" label');
+  assert.ok(drawerActions.includes('Wishlist'), 'Drawer footer must display "Wishlist" label');
+  assert.ok(drawerActions.includes('data-testid="mobile-drawer-actions"'), 'Must have test ID');
+  assert.ok(css.includes('width: 24px !important;') && css.includes('height: 24px !important;'),
+    'CSS must enforce 24px x 24px on bottom footer icons');
+});
+
+test('Best Sellers (#thread-of-mastery) and New Arrivals (#new-arrival) mobile responsive card sizing conforms to DevTools inspection specs', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+  const cardTsx = fs.readFileSync('src/features/catalog/components/ProductCard.tsx', 'utf8');
+
+  // Verify ProductCard includes hidden-tablet-and-up and Quick view label
+  assert.ok(cardTsx.includes('product-item__quick-buy-button hidden-tablet-and-up'),
+    'ProductCard quick buy button must have hidden-tablet-and-up class');
+  assert.ok(cardTsx.includes("title={isColorOutOfStock || isProductOutOfStock ? 'Sold Out' : 'Quick view'}"),
+    'ProductCard quick buy button must have Quick view title');
+
+  // Verify mobile responsive card width is 214.24px
+  assert.ok(css.includes('flex: 0 0 214.24px !important;'),
+    'Mobile CSS must enforce flex: 0 0 214.24px on product cards');
+  assert.ok(css.includes('width: 214.24px !important;'),
+    'Mobile CSS must enforce width: 214.24px on product cards');
+
+  // Verify mobile image dimensions: 214.24px x 267.8px
+  assert.ok(css.includes('height: 267.8px !important;'),
+    'Mobile CSS must enforce height: 267.8px on product images');
+  assert.ok(css.includes('aspect-ratio: 214.24 / 267.8 !important;'),
+    'Mobile CSS must enforce aspect-ratio: 214.24 / 267.8 on images');
+
+  // Verify Quick Buy Button: 35.6px x 35.6px with 5px padding
+  assert.ok(css.includes('width: 35.6px !important;') && css.includes('height: 35.6px !important;'),
+    'Mobile CSS must enforce 35.6px x 35.6px on quick buy button');
+  assert.ok(css.includes('padding: 5px !important;'),
+    'Mobile CSS must enforce 5px padding on quick buy button');
+
+  // Verify Product Title: 14px, line-height 22.4px, uppercase, margin 0 0 4px 0
+  assert.ok(css.includes('line-height: 22.4px !important;'),
+    'Mobile CSS must enforce line-height: 22.4px on product title');
+  assert.ok(css.includes('margin: 0 0 4px 0 !important;'),
+    'Mobile CSS must enforce margin: 0 0 4px 0 on product title');
+
+  // Verify Price List Container: 214.24px x 24px, line-height 24px
+  assert.ok(css.includes('height: 24px !important;') && css.includes('line-height: 24px !important;'),
+    'Mobile CSS must enforce 24px height and line-height on price container');
+
+  // Verify Swatch List: 14px height, margin 10px 0px 2px 0px, 14px x 14px swatches
+  assert.ok(css.includes('margin: 10px 0px 2px 0px !important;'),
+    'Mobile CSS must enforce margin: 10px 0px 2px 0px on swatch list');
+  assert.ok(css.includes('width: 14px !important;') && css.includes('height: 14px !important;'),
+    'Mobile CSS must enforce 14px x 14px on swatch items');
+});
+
+test('LiveCategoryListing alternating rhythmic layout: mosaic-right, 4-row, mosaic-left, 4-row', async () => {
+  const fs = await import('node:fs');
+  const tsx = fs.readFileSync('src/features/catalog/components/LiveCategoryListing.tsx', 'utf8');
+
+  // Verify section types and pattern steps
+  assert.ok(tsx.includes("type: 'mosaic-right'"), 'Must support mosaic-right (2x2 cards left + 2x2 editorial right)');
+  assert.ok(tsx.includes("type: 'row-4'"), 'Must support row-4 (4 cards in a row)');
+  assert.ok(tsx.includes("type: 'mosaic-left'"), 'Must support mosaic-left (2x2 editorial left + 2x2 cards right)');
+
+  // Verify 4-row grid uses 4 columns on desktop
+  assert.ok(tsx.includes('grid-cols-2 md:grid-cols-3 lg:grid-cols-4'), 'Row-4 must use 4 columns on large screens');
+
+  // Verify alternating logic cycling: patternStep % 4 === 0, 1, 2, 3
+  assert.ok(tsx.includes('patternStep % 4 === 0'), 'Step 0 must trigger mosaic-right');
+  assert.ok(tsx.includes('patternStep % 4 === 1 || patternStep % 4 === 3'), 'Steps 1 and 3 must trigger row-4');
+  assert.ok(tsx.includes('patternStep % 4 === 2'), 'Step 2 must trigger mosaic-left');
+
+  // Verify algorithm on 24 mock products
+  const mockProducts = Array.from({ length: 24 }, (_, i) => ({ id: `p-${i}`, title: `Product ${i}` }));
+  const sections = [];
+  let pIdx = 0;
+  let patternStep = 0;
+
+  while (pIdx < mockProducts.length) {
+    const remaining = mockProducts.length - pIdx;
+    if (patternStep % 4 === 0) {
+      if (remaining >= 4) {
+        sections.push({ type: 'mosaic-right', count: 4 });
+        pIdx += 4;
+        patternStep++;
+      } else {
+        sections.push({ type: 'trailing-grid', count: remaining });
+        break;
+      }
+    } else if (patternStep % 4 === 1 || patternStep % 4 === 3) {
+      const take = Math.min(4, remaining);
+      sections.push({ type: 'row-4', count: take });
+      pIdx += take;
+      patternStep++;
+    } else if (patternStep % 4 === 2) {
+      if (remaining >= 4) {
+        sections.push({ type: 'mosaic-left', count: 4 });
+        pIdx += 4;
+        patternStep++;
+      } else {
+        sections.push({ type: 'trailing-grid', count: remaining });
+        break;
+      }
+    }
+  }
+
+  assert.deepEqual(
+    sections.map((s) => s.type),
+    ['mosaic-right', 'row-4', 'mosaic-left', 'row-4', 'mosaic-right', 'row-4'],
+    'Must alternate: mosaic-right -> 4 cards -> mosaic-left -> 4 cards -> mosaic-right -> 4 cards'
+  );
+  assert.equal(sections.reduce((acc, s) => acc + s.count, 0), 24, 'All 24 products must be placed without omission');
+});
+
+test('Header logo: origin badge "MADE IN INDIA" is removed from header chrome', async () => {
+  const headerContent = fs.readFileSync('src/components/layout/Header.astro', 'utf-8');
+  assert.ok(
+    !headerContent.includes('header-origin-badge'),
+    'Header.astro must not contain the header-origin-badge element'
+  );
+  assert.ok(
+    !headerContent.includes('MADE IN INDIA'),
+    'Header.astro must not contain the "MADE IN INDIA" badge under the brand logo'
+  );
+});
+
+test('Live Announcement Bar: height is 21px, font is 13px Archivo Narrow, padding is 0 20px, and scrolls on mobile responsive', async () => {
+  const fs = await import('node:fs');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+  const cms = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
+
+  // Verify mobile responsive rule enforces 21px height
+  assert.ok(css.includes('#dd-live-announcement-bar') && css.includes('height: 21px !important;'),
+    'CSS must enforce height: 21px !important on #dd-live-announcement-bar for mobile viewports');
+  assert.ok(css.includes('max-height: 21px !important;'),
+    'CSS must enforce max-height: 21px !important on announcement bar');
+  assert.ok(css.includes('--topbar-height: 21px;'),
+    'CSS must set --topbar-height to 21px on mobile responsive');
+
+  // Verify announcement-bar--item parameters: font 13px, padding 0 20px, and Archivo Narrow
+  assert.ok(css.includes('.announcement-bar--item') && css.includes('font-size: 13px !important;'),
+    'CSS must enforce 13px font size on .announcement-bar--item per user inspect spec');
+  assert.ok(css.includes('padding: 0 20px !important;'),
+    'CSS must enforce 0px 20px padding on .announcement-bar--item per user inspect spec');
+  assert.ok(css.includes('"Archivo Narrow"'),
+    'CSS must specify "Archivo Narrow" font family for .announcement-bar--item');
+
+  // Verify continuous marquee animation on mobile responsive
+  assert.ok(css.includes('animation: announcement-marquee'),
+    'CSS must include horizontal scrolling marquee animation for mobile responsive');
+
+  // Verify live-cms.ts creates announcement-marquee-track and announcement-bar--item elements
+  assert.ok(cms.includes('announcement-marquee-track'),
+    'live-cms.ts must create announcement-marquee-track wrapper');
+  assert.ok(cms.includes('announcement-bar--item'),
+    'live-cms.ts must create announcement-bar--item elements matching DevTools inspect spec');
+});
+
+test('Product Detail Experience: client perspectives and reviews section is completely removed from PDP', async () => {
+  const fs = await import('node:fs');
+  const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
+
+  assert.ok(!pdp.includes('aria-label="Client Reviews"'),
+    'ProductDetailExperience must not render the Client Reviews section');
+  assert.ok(!pdp.includes('Client Perspectives'),
+    'ProductDetailExperience must not render "Client Perspectives"');
+  assert.ok(!pdp.includes('No client reviews published for this garment yet'),
+    'ProductDetailExperience must not render the empty reviews notice');
+  assert.ok(!pdp.includes('handleSubmitReview'),
+    'ProductDetailExperience must not contain review submission handler');
+});
+
+test('Product Detail Experience: floating info card, breadcrumbs, and SKU conform to DevTools inspection specs', async () => {
+  const fs = await import('node:fs');
+  const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+
+  // Verify column container: col-xl-5 col-info-product with width 550px and padding 0px 12px
+  assert.ok(pdp.includes('col-xl-5 col-info-product'),
+    'ProductDetailExperience must include col-xl-5 col-info-product container');
+  assert.ok(pdp.includes("padding: '0px 12px'") || css.includes('padding: 0px 12px !important;'),
+    'Must enforce 0px 12px padding on col-info-product');
+  assert.ok(pdp.includes("width: '550px'") || css.includes('width: 550px !important;'),
+    'Must enforce 550px width on col-info-product');
+
+  // Verify product-info-wrapper: width 526px, padding 20px
+  assert.ok(pdp.includes('product-info-wrapper bg-body p-2 p-xl-4'),
+    'ProductDetailExperience must include product-info-wrapper with bg-body p-2 p-xl-4');
+  assert.ok(pdp.includes("padding: '20px'") || css.includes('padding: 20px !important;'),
+    'Must enforce 20px padding on product-info-wrapper');
+  assert.ok(pdp.includes("width: '526px'") || css.includes('width: 526px !important;'),
+    'Must enforce 526px width on product-info-wrapper');
+
+  // Verify breadcrumb link: font-size 12px, line-height 16.8px, text-decoration none
+  assert.ok(pdp.includes('text-decoration-none'),
+    'Breadcrumbs must use a.text-decoration-none class');
+  assert.ok(pdp.includes("fontSize: '12px'") && pdp.includes("lineHeight: '16.8px'"),
+    'Breadcrumb links must enforce 12px font-size and 16.8px line-height');
+  assert.ok(css.includes('.product-info-wrapper a.text-decoration-none') && css.includes('font-size: 12px !important;'),
+    'CSS must enforce 12px font-size on .text-decoration-none');
+
+  // Verify breadcrumb chevron separator: svg.svg-icon.h-3.w-3 with 16x16 size
+  assert.ok(pdp.includes('svg-icon h-3 w-3'),
+    'Breadcrumbs must use svg.svg-icon.h-3.w-3 chevron separators');
+  assert.ok(pdp.includes('width="16"') && pdp.includes('height="16"'),
+    'Breadcrumb chevron must specify 16x16 dimensions');
+  assert.ok(css.includes('width: 16px !important;') && css.includes('height: 16px !important;'),
+    'CSS must enforce 16x16 on breadcrumb svg-icon');
+
+  // Verify product SKU: font-size 10px, margin 4px 0 0 0 (mt-1)
+  assert.ok(pdp.includes('product-sku mt-1'),
+    'Must include div.product-sku.mt-1');
+  assert.ok(pdp.includes("margin: '4px 0px 0px'") || css.includes('margin: 4px 0 0 0 !important;'),
+    'Must enforce 4px 0 0 0 margin on product-sku');
+  assert.ok(pdp.includes("fontSize: '10px'") || css.includes('font-size: 10px !important;'),
+    'Must enforce 10px font size on product-sku');
+});
+
+test('Product Detail Experience: description accordion button, body, and paragraph conform to DevTools inspection specs', async () => {
+  const fs = await import('node:fs');
+  const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+
+  // Verify accordion button: ps-0 pe-3 fw-bold, width 486px, min-height 53px, padding 16px 16px 16px 0px, font 14px bold
+  assert.ok(pdp.includes('accordion-button ps-0 pe-3 fw-bold'),
+    'ProductDetailExperience must render accordion-button with ps-0 pe-3 fw-bold classes');
+  assert.ok(pdp.includes("padding: '16px 16px 16px 0px'") || css.includes('padding: 16px 16px 16px 0px !important;'),
+    'Must enforce 16px 16px 16px 0px padding on accordion-button');
+  assert.ok(pdp.includes("width: '486px'") || css.includes('width: 486px !important;'),
+    'Must enforce 486px width on accordion button');
+  assert.ok(pdp.includes("minHeight: '53px'") || css.includes('min-height: 53px !important;'),
+    'Must enforce 53px min-height on accordion button');
+  assert.ok(pdp.includes("fontSize: '14px'") || css.includes('font-size: 14px !important;'),
+    'Must enforce 14px font-size on accordion button');
+  assert.ok(css.includes('button.accordion-button.ps-0.pe-3.fw-bold'),
+    'CSS must include rule for button.accordion-button.ps-0.pe-3.fw-bold');
+
+  // Verify accordion body: ps-0, width 486px, padding 0px 20px 16px 0px, font 12px
+  assert.ok(pdp.includes('accordion-body ps-0'),
+    'ProductDetailExperience must render accordion-body with ps-0 class');
+  assert.ok(pdp.includes("padding: '0px 20px 16px 0px'") || css.includes('padding: 0px 20px 16px 0px !important;'),
+    'Must enforce 0px 20px 16px 0px padding on accordion-body');
+  assert.ok(pdp.includes("fontSize: '12px'") || css.includes('font-size: 12px !important;'),
+    'Must enforce 12px font-size on accordion-body');
+  assert.ok(css.includes('div.accordion-body.ps-0'),
+    'CSS must include rule for div.accordion-body.ps-0');
+
+  // Verify paragraph inside accordion body: max-width 466px, font 12px, line-height 1.7
+  assert.ok(pdp.includes("maxWidth: '466px'") || css.includes('max-width: 466px !important;'),
+    'Paragraph inside accordion-body must enforce 466px max-width');
+  assert.ok(pdp.includes("lineHeight: '1.7'") || css.includes('line-height: 1.7 !important;'),
+    'Paragraph inside accordion-body must enforce 1.7 line-height');
+  assert.ok(pdp.includes('Description and fit'),
+    'Accordion title must be "Description and fit"');
+});
+
+test('Product Detail Experience: exclusive banner, discovery tags, and atelier assistance are completely removed from PDP', async () => {
+  const fs = await import('node:fs');
+  const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
+
+  // Verify exclusive banner removal
+  assert.ok(!pdp.includes('showExclusiveBanner &&'),
+    'ProductDetailExperience must not render the exclusive banner');
+  assert.ok(!pdp.includes('archival keepsake packaging'),
+    'ProductDetailExperience must not contain keepsake packaging text');
+
+  // Verify "Find this product in:" tags removal
+  assert.ok(!pdp.includes('Find this product in:'),
+    'ProductDetailExperience must not render "Find this product in:" section');
+  assert.ok(!pdp.includes('productDiscoveryTags'),
+    'ProductDetailExperience must not contain productDiscoveryTags');
+
+  // Verify Atelier Assistance concierge removal from under-gallery
+  assert.ok(!pdp.includes('data-brand-atelier-hours'),
+    'ProductDetailExperience must not render data-brand-atelier-hours');
+  assert.ok(!pdp.includes('data-brand-concierge-phone'),
+    'ProductDetailExperience must not render data-brand-concierge-phone');
+});
+
+test('Product Detail Experience: product card does not mention "Description and fit" or "Composition and care"', async () => {
+  const fs = await import('node:fs');
+  const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
+
+  // Verify that the floating product card ends cleanly and does not render description or composition accordions inside it
+  assert.ok(!pdp.includes('id="pdp-info-card-description-panel"'),
+    'Product info card must not contain "Description and fit" accordion');
+  assert.ok(!pdp.includes('id="pdp-info-card-composition-panel"'),
+    'Product info card must not contain "Composition and care" accordion');
+});
+
+test('Product Detail Experience: share product SVG icon conforms to DevTools inspection specs (14.4x19.82)', async () => {
+  const fs = await import('node:fs');
+  const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+
+  // Verify share SVG dimensions: width 14.4, height 19.82
+  assert.ok(pdp.includes('share-product-svg'),
+    'ProductDetailExperience must include share-product-svg class on the share icon');
+  assert.ok(pdp.includes('width="14.4"') || pdp.includes("width: '14.4px'"),
+    'Share SVG must have width 14.4');
+  assert.ok(pdp.includes('height="19.82"') || pdp.includes("height: '19.82px'"),
+    'Share SVG must have height 19.82');
+  assert.ok(css.includes('width: 14.4px !important;') && css.includes('height: 19.82px !important;'),
+    'CSS must enforce 14.4px x 19.82px on .share-product-svg');
+});
+
+test('Product Detail Experience: product-box margin conforms to DevTools inspection specs (248.96px 0px 20px)', async () => {
+  const fs = await import('node:fs');
+  const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+
+  // Verify product-box classes and margin
+  assert.ok(pdp.includes('mb-4 product-box'),
+    'ProductDetailExperience must include mb-4 product-box classes on the card');
+  assert.ok(pdp.includes("margin: '248.96px 0px 20px'") || css.includes('margin: 248.96px 0px 20px !important;'),
+    'Must enforce 248.96px 0px 20px margin on product-box');
+  assert.ok(css.includes('.product-box') || css.includes('div.mb-4.product-box'),
+    'CSS must include rule for .product-box margin');
+});
+
+test('Sub-₹2,000 storefront pricing consistency across static catalog, curated catalog, StyleLayering, and category filters', async () => {
+  setupBrowserGlobals();
+  const productsData = await bundleTsModule('src/features/catalog/data/products.ts', tmpBundleDir, 'products-sub2k');
+  const categoryCatalog = await bundleTsModule('src/features/catalog/data/category-catalog.ts', tmpBundleDir, 'cat-sub2k');
+  const styleLayeringSrc = fs.readFileSync('src/features/home/components/StyleLayering.tsx', 'utf8');
+  const categoryListingSrc = fs.readFileSync('src/features/catalog/components/LiveCategoryListing.tsx', 'utf8');
+
+  for (const p of productsData.allProducts) {
+    assert.ok(p.priceNum > 0 && p.priceNum < 2000, `Expected ${p.slug} priceNum < 2000, got ${p.priceNum}`);
+    assert.ok(p.price.startsWith('₹'), `Expected ${p.slug} price to start with ₹`);
+    for (const rel of [...(p.styleItWith || []), ...(p.relatedProducts || [])]) {
+      assert.ok(rel.priceNum > 0 && rel.priceNum < 2000, `Expected related ${rel.id} priceNum < 2000, got ${rel.priceNum}`);
+    }
+  }
+
+  const allCurated = categoryCatalog.getAllCuratedProducts();
+  assert.equal(allCurated.length, 217);
+  for (const c of allCurated) {
+    assert.ok(c.priceNum > 0 && c.priceNum < 2000, `Expected curated ${c.slug} priceNum < 2000, got ${c.priceNum}`);
+    assert.ok(c.price.startsWith('₹'), `Expected curated ${c.slug} price to start with ₹`);
+  }
+
+  const slMatches = [...styleLayeringSrc.matchAll(/priceNum:\s*(\d+)/g)].map((m) => Number(m[1]));
+  assert.ok(slMatches.length >= 18, 'Expected at least 18 StyleLayering fallback items');
+  for (const val of slMatches) {
+    assert.ok(val > 0 && val < 2000, `Expected StyleLayering fallback priceNum < 2000, got ${val}`);
+  }
+  assert.equal(styleLayeringSrc.includes('prod.priceNum * 1.15'), false, 'StyleLayering must not fabricate synthetic 1.15x compare-at prices');
+
+  assert.equal(categoryListingSrc.includes('under-100k'), false, 'Obsolete under-100k filter must be removed');
+  assert.ok(categoryListingSrc.includes('under-1000'), 'Sub-₹2,000 under-1000 filter must exist');
+  assert.ok(categoryListingSrc.includes('1000-1500'), 'Sub-₹2,000 1000-1500 filter must exist');
+  assert.ok(categoryListingSrc.includes('1500-2000'), 'Sub-₹2,000 1500-2000 filter must exist');
+});
+
+
+
+
+
+

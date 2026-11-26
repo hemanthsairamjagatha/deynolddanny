@@ -200,8 +200,8 @@ implementation record accurate, not to rewrite standing rules.
 
 ### Current repository structure / implementation snapshot
 
-- **Verification date:** 2026-11-21
-- **Verification status:** Verified against active working repository (`npx astro check` [118 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [5/5], `npm run build` [280 Astro pages + Admin SPA], Cloudflare Worker live deployment)
+- **Verification date:** 2026-11-26
+- **Verification status:** Verified against active working repository (`npx astro check` [122 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [22/22], `npm run build` [296 Astro pages + Admin SPA], live Cloudflare D1 + KV pricing verified on `https://deynold-danny-backend.deynolddanny.workers.dev`)
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with 3D/video runway hero, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -4799,3 +4799,481 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-22 — Mobile Responsive Navigation Refinement: Wishlist & Account in Drawer Menu**:
+  - **Status:** COMPLETE
+  - **Summary:** Refined mobile responsive storefront navigation based on user reference layout (`media_1795344842156_e242d13b.jpg` and `media_1795345005063_fbd17bef.png`):
+    1. **Mobile Header Right Cleanup:** In `src/components/layout/Header.astro` and `src/styles/luxury-custom.css`, wrapped Account (`.header-account-wrap`) and Wishlist (`.header-wishlist-link`) with `hidden md:inline-flex` and explicit `display: none !important;` CSS rules on viewports `<= 768px`. This keeps only Search and Cart in the mobile header, removing top bar clutter.
+    2. **Mobile Drawer Actions:** Created `src/components/layout/MobileDrawerActions.tsx` and mounted it in `.drawer-footer` inside the mobile side-drawer in `Header.astro`. The drawer footer now features dedicated actions matching the referenced luxury design:
+       - **Account Action:** Features SVG user icon, active session emerald indicator when authenticated, dynamic user first-name/Account label, and links directly to `/account` (or `/account/sign-in`).
+       - **Wishlist Action:** Features SVG heart icon, reactive Nano Stores `$wishlistCount` badge pill, and links to `/wishlist`.
+       - Both actions include an auto-close click handler that dispatches a change event on `#nav-toggle` to smoothly dismiss the drawer upon navigation.
+    3. **Drawer Footer Luxury Styling:** In `src/styles/luxury-custom.css`, added responsive styles for `.drawer-bottom-actions`, `.drawer-action-link`, `.drawer-action-icon-wrap`, `.drawer-action-label`, `.drawer-action-badge`, and `.drawer-footer-meta`.
+    4. **Automated Testing:** Added a unit test in `tests/frontend-unit.test.mjs` verifying mobile header icon suppression and drawer action embedding and contracts.
+  - **Files Added:**
+    - `src/components/layout/MobileDrawerActions.tsx`
+  - **Files Modified:**
+    - `src/components/layout/Header.astro`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS.
+    - `astro build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Best Sellers & New Arrivals Mobile Responsive Card Sizing Refinement per DevTools Inspection Specs**:
+  - **Status:** COMPLETE
+  - **Summary:** Refined mobile responsive product card styling on `#thread-of-mastery` (Best Sellers) and `#new-arrival` (New Arrivals) carousels to strictly match DevTools inspection dimensions and layout (`media_1795349544316_33eed708.png`, `media_1795349626433_5c62a5b9.png`, `media_1795349638529_7d89123e.png`, `media_1795349659857_f44742a6.png`, and `media_1795349668649_4325b4b2.png`):
+    1. **Product Card Dimensions:** Under `@media (max-width: 768px)`, enforced `214.24px` card width (`flex: 0 0 214.24px !important; width: 214.24px !important; min-width: 214.24px !important; max-width: 214.24px !important; scroll-snap-align: start;`).
+    2. **Image Sizing:** Enforced `214.24px` width by `267.8px` height (aspect ratio `214.24 / 267.8`) on `.mastery-image-box`, `.mastery-image-link`, `img.product-item__primary-image`, and `img.product-item__secondary-image` with `object-fit: cover`.
+    3. **Quick Buy Button:** Sized at `35.6px` x `35.6px` with `5px` padding, `#FFFFFF` background, `#010202` color, and positioned 8px from bottom and 8px from right via `.product-item__quick-form { padding: 8px !important; }`. Added `hidden-tablet-and-up` class name in `src/features/catalog/components/ProductCard.tsx` and accessible name `"Quick view"`.
+    4. **Product Meta Title:** Styled `a.product-item-meta__title` at `214.24px` width, `14px` font size, `22.4px` line-height, `#010202` color, uppercase text transform, `margin: 0 0 4px 0`, text-align center, and single-line ellipsis overflow.
+    5. **Price Container:** Styled `.product-item-meta__price-list-container` at `214.24px` width, `24px` height, `14px` font size, `24px` line-height, `#010202` color, text-align center, and `margin: 0`.
+    6. **Color Swatch List:** Sized `.product-item-meta__swatch-list` at `214.24px` width, `14px` height with `margin: 10px 0px 2px 0px`, and centered `14px` x `14px` color swatches.
+    7. **Desktop Invariance:** Desktop viewports (`> 768px`) remain completely untouched with 3 cards for `#thread-of-mastery` and 4 cards for `#new-arrival`.
+    8. **Automated Testing:** Added a unit test in `tests/frontend-unit.test.mjs` verifying all mobile responsive CSS rules and component attributes against the referenced DevTools inspection specs.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductCard.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS.
+    - `astro build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Category Product Grid Dynamic Alternating Layout (Mosaic & 4-Column Rhythmic Grid)**:
+  - **Status:** COMPLETE
+  - **Summary:** Implemented the alternating rhythmic catalog grid layout in `src/features/catalog/components/LiveCategoryListing.tsx` matching the user's specification and screenshot (`media_1795352801188_627f74e3.jpg`):
+    1. **Rhythmic Alternating Layout:** Built an automatic sectioning algorithm that slices products into a recurring 4-step cadence:
+       - **Block 0 (Initial Mosaic):** 2 cards in first row + 2 cards in second row (left) + 1 large editorial hero spanning 2 rows and 2 columns (right).
+       - **Block 1:** 4 cards in a row (`lg:grid-cols-4`).
+       - **Block 2 (Mirrored Mosaic):** 1 large editorial hero spanning 2 rows and 2 columns (left) + 2 cards in first row + 2 cards in second row (right).
+       - **Block 3:** 4 cards in a row (`lg:grid-cols-4`).
+       - **Block 4:** 2 cards in first row + 2 cards in second row (left) + 1 large editorial hero spanning 2 rows and 2 columns (right).
+       - **Block 5:** 4 cards in a row (`lg:grid-cols-4`), continuing seamlessly for all catalog products and filter results.
+    2. **Trailing Remainder Handling:** Any remaining products that do not form a full 4-product 2x2 mosaic cleanly render in the 4-column grid.
+    3. **Editorial Imagery Cycling:** Cycles through category editorial images (`heroEditorialImg`, `duoEditorialLeftImg`, `duoEditorialRightImg`, and curated Atelier editorial visuals) ensuring every 2x2 featured slot has a high-resolution, full-bleed fashion visual.
+    4. **Automated Testing:** Added a test in `tests/frontend-unit.test.mjs` asserting the alternating section sequence, column counts, and product preservation.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS.
+    - `astro build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-22 — Header Origin Badge Removal ("MADE IN INDIA")**:
+  - **Status:** COMPLETE
+  - **Summary:** Completely removed the origin badge (`span.header-origin-badge` containing `"MADE IN INDIA"`) from directly below the centered brand logo in `src/components/layout/Header.astro` per user DevTools inspection request (`media_1795353715799_d890142d.png`). The header center chrome now contains purely the luxury brand logo anchor and responsive image, eliminating visual clutter below the wordmark while preserving all desktop and mobile header navigation layout behavior.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/components/layout/Header.astro`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`13 / 13` unit tests passed, including new test asserting complete absence of `header-origin-badge` and `"MADE IN INDIA"` in `Header.astro`).
+    - `astro build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — MaxMara Luxury Mobile Menu Drawer Navigation Implementation (DevTools Specs)**:
+  - **Status:** COMPLETE
+  - **Summary:** Implemented the luxury mobile menu drawer that opens when clicking the menu trigger on mobile responsive screens, strictly conforming to the user's uploaded MaxMara DevTools inspection specifications (`media_1795432378365_bf61e684.png` through `media_1795432378373_94c70e0f.png`):
+    1. **Mobile Drawer Viewport:** Configured `.side-drawer` under `@media (max-width: 768px)` to `100vw` width and `100dvh` height with zero padding and pure flex column layout.
+    2. **Drawer Header (Top Bar):** Sized at `60px` height containing the left close `X` button (`36x36px`), centered brand logo (`drawer-brand-img`), and right utility actions (Account link + live `CartTrigger` with count badge).
+    3. **Search Input Bar:** Embedded `.drawer-search-bar-wrap` directly below the top bar with `10px 24px` padding, search magnifying icon, text input with `"Type your search request"` placeholder, and submit arrow button (`->`).
+    4. **Scrollable Category Navigation Items:** Structured category links with exact inspect properties:
+       - `a.header-nav-item.--item-has-image`: `100%` width, `90px` height, `5px 24px` padding, uppercase text, and smooth active highlight.
+       - `img.--menu-image-mobile__image-container`: `60px` x `80px` full-bleed object-fit cover image thumbnails for high-fashion categories (New Arrivals, Outerwear and Jackets, Clothing, Tailoring, Knitwear, Shirts, Trousers, Footwear, Accessories, All Categories).
+       - `.header-nav-item-title`: `14px`, uppercase, color `#000000`, letter-spacing `0.05em`.
+       - `.link-icon.icon-arrowR`: `20px` x `20px` right chevron arrow.
+       - Supported text-only editorial items (Icons & Bespoke, Runway, The Atelier & Journal, About the House).
+    5. **Bottom Sticky Footer Bar:** Updated `src/components/layout/MobileDrawerActions.tsx` to render the 3 bottom actions matching inspect specs with `24px` x `24px` icons and `12px` labels:
+       - `Contact us`: Telephone handset icon + link to `/contact`.
+       - `Boutique`: Map location pin icon + link to `/about`.
+       - `Wishlist`: Heart icon + live Nano Stores `$wishlistCount` badge + link to `/wishlist`.
+    6. **Desktop Invariance:** Desktop navigation (`> 768px`) remains 100% untouched.
+    7. **Automated Unit Testing:** Updated test 10 in `tests/frontend-unit.test.mjs` verifying all inspect dimensions, classes, and links (13/13 PASS).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/components/layout/Header.astro`
+    - `src/components/layout/MobileDrawerActions.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`13 / 13` unit tests passed).
+    - `astro build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Drawer Header Height Adjustment to 80px on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Adjusted `.drawer-header` height in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` from 60px to 80px (`height: 80px !important; min-height: 80px !important;`) per user DevTools inspection request (`media_1795433601565_17b9c3b7.png`), matching the mobile header height (`--header-tier-top-height: 80px`). Proportionally adjusted the logo image inside the drawer header (`.drawer-brand-img`) to 48px height. Desktop viewports remain completely unaffected.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`13 / 13` unit tests passed, including assertion for 80px `.drawer-header` height).
+    - `astro build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Brand Logo Sizing Adjustment to 78x78px on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `.brand-logo-img` dimensions in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` from 56x56px to 78x78px (`width: 78px !important; height: 78px !important; max-width: 78px !important; max-height: 78px !important; object-fit: contain !important; display: block !important;`) per user DevTools inspection request (`media_1795433754096_afab6486.jpg`), fitting properly within the 80px mobile header bar. Desktop dimensions (`width: 100px; height: 88px;`) remain completely unaffected.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`13 / 13` unit tests passed, including assertion for 78x78px `.brand-logo-img` on mobile).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Drawer Brand Logo Sizing Adjustment to 78x78px on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `.drawer-brand-img` dimensions in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` from 48x48px (`height: 48px !important; width: auto !important;`) to 78x78px (`width: 78px !important; height: 78px !important; max-width: 78px !important; max-height: 78px !important; object-fit: contain !important; display: block !important;`) per user DevTools inspection request (`media_1795436031882_1b8b0475.png`). Fits cleanly centered inside the 80px mobile drawer header. Desktop viewports (`> 768px`) remain completely unaffected.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`13 / 13` unit tests passed, including assertions for 78x78px `.drawer-brand-img` and `.brand-logo-img`).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Drawer Brand Logo Sizing Refinement to 151x24px on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `.drawer-brand-img` and `.drawer-brand-logo` dimensions in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` from 78x78px to 151x24px (`width: 151px !important; height: 24px !important; max-width: 151px !important; max-height: 24px !important; object-fit: contain !important; display: block !important;`), and updated `width="151" height="24"` on `img.drawer-brand-img` in `src/components/layout/Header.astro`. This strictly matches the Max Mara luxury mobile drawer brand logo specification (`<svg viewBox="0 0 151 24" width="151" height="24">`) per user DevTools inspection request (`media_1795437116544_94de78d4.png`). Desktop navigation (`> 768px`) remains completely unaffected.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/components/layout/Header.astro`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`13 / 13` unit tests passed, including assertion for 151x24px `.drawer-brand-img`).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Live Announcement Bar Mobile Height Adjustment to 21px**:
+  - **Status:** COMPLETE
+  - **Summary:** Enforced `height: 21px !important; min-height: 21px !important; max-height: 21px !important;` on `#dd-live-announcement-bar` and `.top-bar` under `@media (max-width: 768px)` in `src/styles/luxury-custom.css`, with `font-size: 9.5px`, `letter-spacing: 0.14em`, `line-height: 21px`, `padding: 0 24px`, single-line text truncation with ellipsis, and centered vertical alignment. Updated `--topbar-height: 21px;` under `:root` on mobile viewports per user DevTools inspection request (`media_1795437245573_ff77a63f.png`). Desktop announcement bar viewports (`> 768px`) remain completely unaffected.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`14 / 14` unit tests passed, including assertion for 21px announcement bar height on mobile).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Live Announcement Bar Ticker Marquee with 13px Archivo Narrow and 0 20px Padding on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Refined the top live announcement bar on mobile responsive viewports (`<= 768px`) based on user DevTools inspection specifications (`media_1795437936025_48e2919d.png`):
+    1. **Element & Typography:** Structured messages as `div.announcement-bar--item` inside a continuous marquee track (`.announcement-marquee-track`). Styled with `font-size: 13px !important;`, `font-family: "Archivo Narrow", sans-serif !important;`, `padding: 0 20px !important;`, and `color: #FFFFFF !important;`.
+    2. **Seamless Horizontal Marquee Scrolling:** Added CSS `@keyframes announcement-marquee` translating smoothly from `0%` to `-50%` with infinite linear animation (`22s`), seamlessly repeating messages so the announcement ticker glides edge-to-edge across the screen without being cut off or truncated.
+    3. **Height & Containment:** Maintained the requested `21px` height (`height: 21px !important; min-height: 21px !important; max-height: 21px !important; line-height: 21px !important; overflow: hidden !important;`).
+    4. **Font Preconnect:** Added `family=Archivo+Narrow:wght@400;500;600;700` to Google Fonts link in `src/layouts/BaseLayout.astro`.
+    5. **Testing & Invariance:** Updated Test 14 in `tests/frontend-unit.test.mjs` verifying 13px font, 0 20px padding, Archivo Narrow, and marquee animation (14/14 PASS). Desktop viewports (`> 768px`) remain completely unaffected.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/layouts/BaseLayout.astro`
+    - `src/lib/storefront/live-cms.ts`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`14 / 14` unit tests passed).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Drawer Brand Logo Re-adjusted to 78x78px on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `.drawer-brand-img` dimensions in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` to 78x78px (`width: 78px !important; height: 78px !important; max-width: 78px !important; max-height: 78px !important; object-fit: contain !important; display: block !important;`), and updated `width="78" height="78"` on `img.drawer-brand-img` in `src/components/layout/Header.astro` per user DevTools inspection request (`media_1795440403633_09c3c6c4.png`). Preserves brand crest visibility and proportions within the 80px drawer header without shrinking the vertical crest. Desktop viewports (`> 768px`) remain completely unaffected.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/components/layout/Header.astro`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`14 / 14` unit tests passed, including assertion for 78x78px `.drawer-brand-img`).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+    - `npm run build:admin`: PASS (Commerce OS Admin SPA compiled into `dist/admin`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Drawer Brand Logo Center Alignment on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Positioned the brand logo in the mobile menu drawer (`.drawer-brand-logo`) at the exact horizontal and vertical middle of the screen on mobile responsive viewports (`<= 768px`). In `src/styles/luxury-custom.css`, set `position: relative !important;` on `.drawer-header` and `position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; z-index: 1 !important;` on `.drawer-brand-logo`. This eliminates the asymmetry caused by the differing widths of the left close button (36px) and right action icons (~76px), centering the logo at the exact 50% screen midpoint per user request (`media_1795440656686_99b4c9ab.png`). Cleaned up unused `clientName` in `MobileDrawerActions.tsx` and removed obsolete `timer` reference in `live-cms.ts`. Desktop navigation (`> 768px`) remains completely unaffected.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/styles/luxury-custom.css`
+    - `src/lib/storefront/live-cms.ts`
+    - `src/components/layout/MobileDrawerActions.tsx`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`14 / 14` unit tests passed, including assertion for exact horizontal and vertical centering on `.drawer-brand-logo`).
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Product Detail Experience Client Perspectives & Reviews Removal**:
+  - **Status:** COMPLETE
+  - **Summary:** Completely removed the "Client Perspectives" / "Patron Impressions and Fit Notes" client reviews section (`<section aria-label="Client Reviews" ...>`) and the "Write a Review" form from the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx`) per user request (`media_1795441067363_65321622.png`). Cleaned up unused review state variables, types (`ReviewItem`, `ReviewsPayload`), live review polling/fetching, and submission handlers from the component to prevent dead code and unnecessary API calls.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductDetailExperience.tsx`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`15 / 15` unit tests passed, including Test 15 verifying complete removal of Client Reviews from PDP).
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Product Detail Experience Floating Info Card, Breadcrumbs & SKU Sizing Alignment**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the floating product info card, breadcrumb navigation, and SKU elements on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to match the user's DevTools inspection specifications (`media_1795442515944_faf06171.png`, `media_1795442515947_560328fe.png`, `media_1795442515945_75a009a7.png`, `media_1795442515948_e36b7e76.png`) while strictly preserving the luxury font style:
+    1. **Product Info Card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`):** Sized to 526px width with 20px padding (`padding: 20px !important;`), white background (`#FFFFFF`), sharp rectangle geometry (`rounded-none`).
+    2. **Breadcrumb Links (`a.text-decoration-none`):** Sized to `font-size: 12px !important; line-height: 16.8px !important; color: #000000 !important; text-decoration: none !important;` for uppercase breadcrumb links (`HOME`, category, tag), with active product title in muted `#767676`.
+    3. **Breadcrumb Chevron Separator (`svg.svg-icon.h-3.w-3`):** Replaced text `>` with exact 16x16px SVG chevron icons (`width: 16px !important; height: 16px !important; color: #000000 !important;`).
+    4. **Product SKU (`div.product-sku.mt-1`):** Sized to `font-size: 10px !important; line-height: 10.5px !important; margin: 4px 0 0 0 !important; color: #000000 !important;` (381.16px width).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductDetailExperience.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`16 / 16` unit tests passed, including Test 16 asserting exact padding, margin, font-size, and icon dimensions).
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Product Detail Experience Description Accordion & Sizing Alignment**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the product description accordion, accordion button, body container, and inner paragraphs on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to match the user's DevTools inspection specifications (`media_1795443211508_8a98e394.png`, `media_1795443250712_ccf9c822.png`, `media_1795443268739_8520b1f9.png`, `media_1795443663656_ba48f6d9.png`) while strictly preserving the luxury font style:
+    1. **Accordion Button (`button.accordion-button.ps-0.pe-3.fw-bold`):** Sized to 486px width with min-height 53px, padding `16px 16px 16px 0px`, font 14px bold (`font-weight: 700 !important;`), color `#000000`, named "Description and fit", with SVG chevron rotating 180deg when open.
+    2. **Accordion Body (`div.accordion-body.ps-0`):** Sized to 486px width with padding `0px 20px 16px 0px`, font 12px, color `#000000`.
+    3. **Description Paragraph (`p` inside `accordion-body`):** Sized to max-width 466px (486px container minus 20px right padding), font 12px, line-height 1.7, color `#000000`, margin `0 0 12px 0`.
+    4. **Placement:** Included the "Description and fit" and "Composition and care" accordions directly inside `div.product-info-wrapper` below Row 8 (`Share & Save`) matching DevTools inspect views (`media_1795443250712_ccf9c822.png` and `media_1795443663656_ba48f6d9.png`) as well as in the under-gallery section.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductDetailExperience.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`17 / 17` unit tests passed, including Test 17 asserting accordion button 486x53, padding 16px 16px 16px 0, body padding 0 20px 16px 0, paragraph max-width 466px, and font sizes).
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Product Detail Experience Column Container (col-xl-5 col-info-product) Padding Alignment**:
+  - **Status:** COMPLETE
+  - **Summary:** Wrapped the floating product info card inside a dedicated column container `div.col-xl-5.col-info-product` with exact padding `0px 12px` and width 550px on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`), matching the user's DevTools inspection specifications (`media_1795443663656_ba48f6d9.png`):
+    1. **Column Container (`div.col-xl-5.col-info-product`):** Sized to width 550px with `padding: 0px 12px !important;` (top 0px, right 12px, bottom 0px, left 12px) and `box-sizing: border-box`.
+    2. **Inner Content Card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`):** Fits within the 526px content width (550px - 24px horizontal padding) with its dedicated `padding: 20px !important;`.
+    3. **Accordion Components:** `button.accordion-button.ps-0.pe-3.fw-bold` (486px width, `padding: 16px 16px 16px 0px`), `div.accordion-body.ps-0` (486px width, `padding: 0px 20px 16px 0px`), and paragraph `<p>` (max-width 466px) nest seamlessly within the 486px inner card width.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductDetailExperience.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`17 / 17` unit tests passed, including Test 16 asserting `col-xl-5.col-info-product` padding `0px 12px` and width 550px).
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Product Detail Experience Exclusive Banner, Discovery Tags & Atelier Assistance Removal**:
+  - **Status:** COMPLETE
+  - **Summary:** Completely removed the online exclusive keepsake packaging banner (`div.my-5.py-3.px-4`), the product discovery category tags ("Find this product in:", `div.mt-5.text-[11px]`), and the Atelier Assistance concierge details block (`div.mt-8.space-y-1.text-[11px]`) from the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx`) per user request (`media_1795444084092_5d6333cc.png`, `media_1795444149210_8b227754.png`, `media_1795444168129_8f5e5208.png`). Cleaned up unused state variables and tags array to ensure 0 compiler hints or unused variable warnings.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductDetailExperience.tsx`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`18 / 18` unit tests passed, including Test 18 asserting removal of exclusive banner, discovery tags, and atelier assistance).
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Product Detail Experience Floating Card Accordion Removal**:
+  - **Status:** COMPLETE
+  - **Summary:** Completely removed the "Description and fit" and "Composition and care" accordion section from the floating product purchase card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`) in `src/features/catalog/components/ProductDetailExperience.tsx` per user request (`media_1795444928971_51283ce5.png`). The floating card now cleanly terminates right after Row 8 (`Share this product` and `Save`), matching luxury ecommerce storefront standards and eliminating redundancy with the under-gallery specifications.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductDetailExperience.tsx`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`19 / 19` unit tests passed, including Test 19 asserting that the product card does not mention "Description and fit" or "Composition and care").
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Product Detail Experience Share Product SVG Icon Dimension Alignment**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the share SVG icon next to "Share this product" in the floating product info card on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to exact dimensions `14.4px × 19.82px` (`width: 14.4px`, `height: 19.82px`) matching the user's DevTools inspection specifications (`media_1795447629138_be2306a6.png`).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductDetailExperience.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`20 / 20` unit tests passed, including Test 20 asserting share SVG dimensions `14.4px × 19.82px`).
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-23 — Product Detail Experience Product Box Margin Alignment (248.96px 0px 20px)**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned the margin and positioning of `div.mb-4.product-box` (`div.product-info-wrapper`) on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to the exact DevTools inspection specifications (`media_1795448476734_31090d27.png`): margin `248.96px 0px 20px` (Top `248.96px`, Right `0px`, Bottom `20px`, Left `0px`), with parent container `div.col-xl-5.col-info-product` placed at `lg:top-0 lg:right-8` so the `248.96px` top margin offsets the card down to align precisely across the hero runway image while maintaining luxury typography.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductDetailExperience.tsx`
+    - `src/styles/luxury-custom.css`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`21 / 21` unit tests passed, including Test 21 asserting `div.mb-4.product-box` has classes `mb-4 product-box` and margin `248.96px 0px 20px`).
+    - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
+    - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-26 — Sub-₹2,000 Pricing Update Across Live Cloudflare D1, KV Edge Cache & Storefront Catalog + Vercel Proxy**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated all product and variant prices directly in the live Cloudflare D1 database (`deynold-danny-db` / `e7a8af53-0174-4e60-8ef6-bf65acb5ae92`) via Cloudflare MCP so every product and variant is strictly under ₹2,000 (`< 200000` paise), synced `cms_sections` (`sec_home_style_layering` and `sec_legal_shipping_body`), `navigation_menus` (`announcement_bar` updated to `OVER ₹1,500`), and `store_settings` (`freeShippingThresholdPaise: 150000`, `standardShippingPaise: 15000`), invalidated Cloudflare `CATALOG_KV` (`storefront:published:v1` + bumped `catalog:version`), removed synthetic `1.15×` compare-at price fabrication in `StyleLayering.tsx`, aligned local static/curated fallback catalogs, category price filters (`under-1000`, `1000-1500`, `1500-2000`), shipping threshold config (`1500`), and legal shipping copy, restored `vercel.json` API/media/admin rewrites to proxy `https://deynold-danny-backend.deynolddanny.workers.dev`, deployed to Cloudflare Workers (`deynold-danny-backend`, Version ID `c3e89177-ed07-4450-b5d4-54ab6ff3292f`), and pushed to `origin/main` for Vercel auto-deployment on `https://deynolddanny.co.in`.
+  - **Files Added:**
+    - `vercel.json`
+  - **Files Modified:**
+    - `src/features/catalog/data/products.ts`
+    - `src/features/catalog/data/category-catalog.ts`
+    - `src/features/home/components/StyleLayering.tsx`
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `src/config/ecommerce.config.ts`
+    - `src/pages/legal/shipping-returns.astro`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - Live Cloudflare D1 invariant checks: PASS (`0` products `>= 200000` paise, `0` variants `>= 200000` paise, `0` `PRAGMA foreign_key_check` violations).
+    - Live Worker API & SSR HTML checks (`https://deynold-danny-backend.deynolddanny.workers.dev`): PASS (`16` live D1 products all `< 200000` paise, `0` variants `>= 200000` paise, `18` Style Layering pieces all `< ₹2,000`, `freeShippingThresholdPaise: 150000`, SSR JSON-LD prices verified at `1990` and `1500`).
+    - `npx astro check`: PASS (`122` files checked, `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`22 / 22` unit tests passed, including sub-₹2,000 catalog/StyleLayering/filter assertions).
+    - `npm run build`: PASS (`296` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (`wrangler deploy` uploaded assets to `https://deynold-danny-backend.deynolddanny.workers.dev`, Version ID `c3e89177-ed07-4450-b5d4-54ab6ff3292f`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-26 — Cloudflare Zone & Custom Domain Onboarding (`deynolddanny.co.in` & `www.deynolddanny.co.in`)**:
+  - **Status:** COMPLETE (pending GoDaddy nameserver cutover by domain owner)
+  - **Summary:** Created the Cloudflare DNS zone for `deynolddanny.co.in` (`b2e29449abbea52c0abfac048bef1870`, nameservers `albert.ns.cloudflare.com` and `olivia.ns.cloudflare.com`), scanned and preserved all Zoho Mail MX records (`mx.zoho.in`, `mx2.zoho.in`, `mx3.zoho.in`) and TXT records (SPF, Zoho verification, DMARC, Resend DKIM, Zoho DKIM), removed conflicting Vercel A/CNAME records, attached both `deynolddanny.co.in` and `www.deynolddanny.co.in` as Custom Domains on Worker `deynold-danny-backend`, updated `backend/src/middleware/cors.ts` to allow both `.co.in` origins, and redeployed the Worker (`549f0afd-92bd-4a9c-b174-f199cd3f39ac`).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `backend/src/middleware/cors.ts`
+    - `AGENTS.md`, `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - Cloudflare Zone & Workers Custom Domain API setup: PASS (zone `b2e29449abbea52c0abfac048bef1870`, custom domains `08259d302b06f6d1b683b5f2b023c508c810dc1c` and `0afd3d021af6666aa724f92972a0a098e82690c1` attached with proxied `AAAA 100::`).
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, 0 errors).
+    - `npm --prefix backend run deploy`: PASS (`wrangler deploy` -> `https://deynold-danny-backend.deynolddanny.workers.dev`, Version ID `549f0afd-92bd-4a9c-b174-f199cd3f39ac`).
+    - Live CORS preflight check (`OPTIONS` with `Origin: https://deynolddanny.co.in` and `https://www.deynolddanny.co.in`): PASS (`204`, exact `Access-Control-Allow-Origin` echoed).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** Domain nameservers at GoDaddy (`ns27.domaincontrol.com`, `ns28.domaincontrol.com`) must be switched by the user to `albert.ns.cloudflare.com` and `olivia.ns.cloudflare.com` for live traffic on `deynolddanny.co.in` to route to Cloudflare Workers.
+
+
+
+
+
+

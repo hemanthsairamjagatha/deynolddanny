@@ -18,32 +18,6 @@ interface ProductDetailExperienceProps {
   liveSlug?: string;
 }
 
-interface ReviewItem {
-  id: string;
-  authorName: string;
-  rating: number;
-  title: string;
-  body: string;
-  fitFeedback: 'runs_small' | 'true_to_size' | 'runs_large' | string;
-  verifiedPurchase: boolean;
-  isFeatured: boolean;
-  adminReply: string | null;
-  createdAt: string;
-}
-
-interface ReviewsPayload {
-  summary: {
-    count: number;
-    averageRating: number;
-    fitBreakdown: {
-      runsSmall: number;
-      trueToSize: number;
-      runsLarge: number;
-    };
-  };
-  items: ReviewItem[];
-}
-
 interface DetailAccordionProps {
   id: string;
   title: string;
@@ -53,26 +27,49 @@ interface DetailAccordionProps {
 }
 
 const DetailAccordion: React.FC<DetailAccordionProps> = ({ id, title, isOpen, onToggle, children }) => (
-  <div className="border-b border-neutral-200">
+  <div className="border-b border-neutral-200" style={{ width: '486px', maxWidth: '100%' }}>
     <button
       type="button"
       onClick={onToggle}
       aria-expanded={isOpen}
       aria-controls={id}
-      className="w-full py-3.5 flex items-center justify-between text-left text-[14px] font-semibold text-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black"
+      className="accordion-button ps-0 pe-3 fw-bold w-full flex items-center justify-between text-left text-black focus:outline-none border-0 bg-transparent cursor-pointer"
+      style={{
+        width: '486px',
+        maxWidth: '100%',
+        minHeight: '53px',
+        padding: '16px 16px 16px 0px',
+        fontSize: '14px',
+        fontWeight: 'bold',
+        color: '#000000',
+        backgroundColor: 'transparent',
+      }}
     >
-      <span>{title}</span>
+      <span className="font-bold">{title}</span>
       <svg
-        className={`w-4 h-4 text-black transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+        className={`w-4 h-4 text-black transition-transform duration-200 flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`}
         fill="none"
         stroke="currentColor"
+        strokeWidth="1.6"
         viewBox="0 0 24 24"
         aria-hidden="true"
+        style={{ width: '16px', height: '16px' }}
       >
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6" d="M6 9l6 6 6-6" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
       </svg>
     </button>
-    <div id={id} hidden={!isOpen} className="pb-4 space-y-2 text-[12px] leading-[1.65] text-neutral-800">
+    <div
+      id={id}
+      hidden={!isOpen}
+      className="accordion-body ps-0 text-[12px] text-black"
+      style={{
+        width: '486px',
+        maxWidth: '100%',
+        padding: '0px 20px 16px 0px',
+        fontSize: '12px',
+        color: '#000000',
+      }}
+    >
       {children}
     </div>
   </div>
@@ -123,41 +120,15 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
   );
   const [returnWindowDays, setReturnWindowDays] = useState<number>(14);
   const [enableFitFinder, setEnableFitFinder] = useState<boolean>(true);
-  const [enableReviewsOnPdp, setEnableReviewsOnPdp] = useState<boolean>(true);
 
   // Live brand & PDP config tokens from Commerce OS
   const [showOriginBadge, setShowOriginBadge] = useState<boolean>(true);
   const [originBadgeText, setOriginBadgeText] = useState<string>('MADE IN INDIA');
-  const [conciergeHeading, setConciergeHeading] = useState<string>(
-    'For more information, contact us at',
-  );
-  const [conciergeEmail, setConciergeEmail] = useState<string>('concierge@deynolddanny.com');
-  const [conciergePhone, setConciergePhone] = useState<string>('+91 11 4820 9000');
-  const [atelierHours, setAtelierHours] = useState<string>(
-    'Our customer service is available Monday to Saturday, 10:00 – 19:00 IST',
-  );
-  const [showExclusiveBanner, setShowExclusiveBanner] = useState<boolean>(true);
-  const [exclusiveBannerText, setExclusiveBannerText] = useState<string>('Online exclusive');
   const [showSizeGuide, setShowSizeGuide] = useState<boolean>(true);
   const [styleItWithHeading, setStyleItWithHeading] = useState<string>('Style It With');
   const [relatedHeading, setRelatedHeading] = useState<string>('More Suggestions');
-  const [reviewsHeading, setReviewsHeading] = useState<string>('Reviews');
   const [shippingNoticeText, setShippingNoticeText] = useState<string>('');
   const [returnNoticeText, setReturnNoticeText] = useState<string>('');
-
-  // Reviews state
-  const [reviewsData, setReviewsData] = useState<ReviewsPayload | null>(null);
-  const [showReviewForm, setShowReviewForm] = useState(false);
-  const [reviewForm, setReviewForm] = useState({
-    authorName: '',
-    authorEmail: '',
-    rating: 5,
-    fitFeedback: 'true_to_size' as 'runs_small' | 'true_to_size' | 'runs_large',
-    title: '',
-    body: '',
-  });
-  const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewMessage, setReviewMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const galleryScrollRef = useRef<HTMLDivElement>(null);
 
@@ -171,32 +142,17 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
       if (typeof pdp.originBadgeText === 'string' && pdp.originBadgeText.trim()) {
         setOriginBadgeText(pdp.originBadgeText.trim());
       }
-      if (typeof pdp.showExclusiveBanner === 'boolean') {
-        setShowExclusiveBanner(pdp.showExclusiveBanner);
-      }
-      if (typeof pdp.exclusiveBannerText === 'string' && pdp.exclusiveBannerText.trim()) {
-        setExclusiveBannerText(pdp.exclusiveBannerText.trim());
-      }
       if (typeof pdp.showFitFinder === 'boolean') {
         setEnableFitFinder(pdp.showFitFinder);
       }
       if (typeof pdp.showSizeGuide === 'boolean') {
         setShowSizeGuide(pdp.showSizeGuide);
       }
-      if (typeof pdp.showReviews === 'boolean') {
-        setEnableReviewsOnPdp(pdp.showReviews);
-      }
       if (typeof pdp.styleItWithHeading === 'string' && pdp.styleItWithHeading.trim()) {
         setStyleItWithHeading(pdp.styleItWithHeading.trim());
       }
       if (typeof pdp.relatedHeading === 'string' && pdp.relatedHeading.trim()) {
         setRelatedHeading(pdp.relatedHeading.trim());
-      }
-      if (typeof pdp.reviewsHeading === 'string' && pdp.reviewsHeading.trim()) {
-        setReviewsHeading(pdp.reviewsHeading.trim());
-      }
-      if (typeof pdp.conciergeHeading === 'string' && pdp.conciergeHeading.trim()) {
-        setConciergeHeading(pdp.conciergeHeading.trim());
       }
       if (typeof pdp.shippingNoticeText === 'string') {
         setShippingNoticeText(pdp.shippingNoticeText.trim());
@@ -213,26 +169,10 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
         if (typeof brand.originBadgeText === 'string' && brand.originBadgeText.trim()) {
           setOriginBadgeText(brand.originBadgeText.trim());
         }
-        if (typeof brand.conciergeEmail === 'string' && brand.conciergeEmail.trim()) {
-          setConciergeEmail(brand.conciergeEmail.trim());
-        }
-        if (typeof brand.conciergePhone === 'string' && brand.conciergePhone.trim()) {
-          setConciergePhone(brand.conciergePhone.trim());
-        }
-        if (typeof brand.atelierHours === 'string' && brand.atelierHours.trim()) {
-          setAtelierHours(brand.atelierHours.trim());
-        }
       }
       const cfg = bundle.storeConfig as Record<string, any> | undefined;
       if (cfg) {
         if (typeof cfg.enableFitFinder === 'boolean') setEnableFitFinder(cfg.enableFitFinder);
-        if (typeof cfg.enableReviewsOnPdp === 'boolean') setEnableReviewsOnPdp(cfg.enableReviewsOnPdp);
-        if (typeof cfg.pdpShowExclusiveBanner === 'boolean') {
-          setShowExclusiveBanner(cfg.pdpShowExclusiveBanner);
-        }
-        if (typeof cfg.pdpExclusiveBannerText === 'string' && cfg.pdpExclusiveBannerText.trim()) {
-          setExclusiveBannerText(cfg.pdpExclusiveBannerText.trim());
-        }
       }
       applyPdp(bundle.pdpConfig as Record<string, any> | undefined);
     };
@@ -259,7 +199,7 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
     };
   }, []);
 
-  // Hydrate FULL live product, availability, storefront config, and reviews from D1
+  // Hydrate FULL live product, availability, and storefront config from D1
   useEffect(() => {
     const slug = resolveSlugFromLocation(liveSlug, initialProduct);
     if (!slug) {
@@ -368,18 +308,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
         }
         if (typeof res.data.enableFitFinder === 'boolean') {
           setEnableFitFinder(res.data.enableFitFinder);
-        }
-        if (typeof res.data.enableReviewsOnPdp === 'boolean') {
-          setEnableReviewsOnPdp(res.data.enableReviewsOnPdp);
-        }
-      })
-      .catch(() => { });
-
-    apiFetch<ReviewsPayload>(`/api/reviews/product/${encodeURIComponent(slug)}`, { skipAuthRefresh: true })
-      .then((res) => {
-        if (!active) return;
-        if (res.success && res.data) {
-          setReviewsData(res.data);
         }
       })
       .catch(() => { });
@@ -513,18 +441,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
   const topRightMosaicIdx = totalGallery >= 2 ? 1 : 0;
   const bottomRightMosaicIdx = totalGallery >= 3 ? 0 : totalGallery >= 2 ? 1 : 0;
 
-  const productDiscoveryTags = Array.from(
-    new Set(
-      [
-        product.gender ? `${product.gender}'s Collection` : null,
-        product.category,
-        product.subCategory,
-        product.tag,
-        product.title,
-      ].filter((value): value is string => Boolean(value && value.trim())),
-    ),
-  );
-
   const allVariantsOutOfStock =
     liveVariants.length > 0 && liveVariants.every((v) => v.inStock === false);
   const isSoldOut =
@@ -599,48 +515,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
       setIsAdding(false);
       openCart();
     }, 450);
-  };
-
-  const handleSubmitReview = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const slug = product.slug || product.id;
-    setSubmittingReview(true);
-    setReviewMessage(null);
-    const res = await apiFetch<{ status: string; message: string }>(
-      `/api/reviews/product/${encodeURIComponent(slug)}`,
-      {
-        method: 'POST',
-        skipAuthRefresh: true,
-        body: JSON.stringify(reviewForm),
-      },
-    );
-    setSubmittingReview(false);
-    if (!res.success) {
-      setReviewMessage({
-        type: 'err',
-        text: res.error?.message || 'Could not submit review. Please check all fields.',
-      });
-      return;
-    }
-    setReviewMessage({
-      type: 'ok',
-      text: res.data?.message || 'Thank you. Your review has been received.',
-    });
-    setReviewForm({
-      authorName: '',
-      authorEmail: '',
-      rating: 5,
-      fitFeedback: 'true_to_size',
-      title: '',
-      body: '',
-    });
-    setShowReviewForm(false);
-    // Refresh approved reviews if auto-approved
-    apiFetch<ReviewsPayload>(`/api/reviews/product/${encodeURIComponent(slug)}`, { skipAuthRefresh: true })
-      .then((r) => {
-        if (r.success && r.data) setReviewsData(r.data);
-      })
-      .catch(() => { });
   };
 
   return (
@@ -719,27 +593,57 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
         </div>
 
         {/* ============================================================ */}
-        {/* 2. Floating Product Info Card                                */}
+        {/* 2. Floating Product Info Card Container (col-xl-5 col-info-product) */}
         {/* ============================================================ */}
         <div
-          className="product-info-wrapper bg-body p-2 p-xl-4 w-full max-w-[526px] bg-white rounded-[8px] shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-neutral-200/70 z-20 mx-auto my-6 lg:mx-0 lg:my-0 lg:absolute lg:bottom-6 lg:right-8 transition-all"
+          className="col-xl-5 col-info-product z-20 mx-auto lg:mx-0 lg:absolute lg:top-0 lg:right-8 transition-all"
           style={{
-            width: '526px',
+            width: '550px',
             maxWidth: 'calc(100vw - 32px)',
-            padding: '20px',
-            backgroundColor: '#FFFFFF',
+            padding: '0px 12px',
+            boxSizing: 'border-box',
           }}
         >
+          <div
+            className="mb-4 product-box product-info-wrapper bg-body p-2 p-xl-4 w-full bg-white rounded-none shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-neutral-200/70"
+            style={{
+              width: '526px',
+              maxWidth: '100%',
+              margin: '248.96px 0px 20px',
+              padding: '20px',
+              backgroundColor: '#FFFFFF',
+              color: '#000000',
+              boxSizing: 'border-box',
+            }}
+          >
           {/* Row 1: Breadcrumbs & Status / Price Badge */}
           <div
-            className="flex items-start justify-between gap-3 text-[10px] uppercase tracking-wider text-neutral-500 font-medium"
+            className="flex items-start justify-between gap-3 uppercase font-medium"
             style={{ width: '486px', maxWidth: '100%' }}
           >
-            <div className="flex items-center gap-1.5 flex-wrap leading-tight">
-              <a href="/" className="hover:text-black transition-colors">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1 flex-wrap leading-[16.8px] text-[12px]">
+              <a
+                href="/"
+                className="text-decoration-none hover:underline transition-colors"
+                style={{ fontSize: '12px', lineHeight: '16.8px', color: '#000000', textDecoration: 'none' }}
+              >
                 HOME
               </a>
-              <span>&gt;</span>
+              <svg
+                className="svg-icon h-3 w-3 flex-shrink-0"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ width: '16px', height: '16px', color: '#000000' }}
+              >
+                <path d="M6 3.5l4.5 4.5L6 12.5" />
+              </svg>
               <a
                 href={
                   product.category
@@ -775,17 +679,51 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
                     )}`
                     : '/categories'
                 }
-                className="hover:text-black transition-colors"
+                className="text-decoration-none hover:underline transition-colors"
+                style={{ fontSize: '12px', lineHeight: '16.8px', color: '#000000', textDecoration: 'none' }}
               >
                 {product.category ? product.category.toUpperCase() : 'ATELIER'}
               </a>
-              <span>&gt;</span>
-              <span>{(product.tag || product.gender || 'COLLECTION').toUpperCase()}</span>
-              <span>&gt;</span>
-              <span className="text-neutral-800 font-semibold truncate max-w-[180px]">
+              <svg
+                className="svg-icon h-3 w-3 flex-shrink-0"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ width: '16px', height: '16px', color: '#000000' }}
+              >
+                <path d="M6 3.5l4.5 4.5L6 12.5" />
+              </svg>
+              <span style={{ fontSize: '12px', lineHeight: '16.8px', color: '#000000' }}>
+                {(product.tag || product.gender || 'COLLECTION').toUpperCase()}
+              </span>
+              <svg
+                className="svg-icon h-3 w-3 flex-shrink-0"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ width: '16px', height: '16px', color: '#000000' }}
+              >
+                <path d="M6 3.5l4.5 4.5L6 12.5" />
+              </svg>
+              <span
+                className="truncate max-w-[200px]"
+                style={{ fontSize: '12px', lineHeight: '16.8px', color: '#767676' }}
+              >
                 {product.title.toUpperCase()}
               </span>
-            </div>
+            </nav>
 
             {isSoldOut ? (
               <span className="bg-[#e5e5e5] text-neutral-700 text-[10px] font-semibold px-2.5 py-0.5 uppercase tracking-wider rounded-[2px] flex-shrink-0">
@@ -841,12 +779,13 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
 
           {/* Row 3: SKU */}
           <div
-            className="product-sku mt-1 uppercase tracking-wider font-mono"
+            className="product-sku mt-1 uppercase tracking-wider"
             style={{
               width: '381.16px',
               maxWidth: '100%',
               minHeight: '10.5px',
               fontSize: '10px',
+              lineHeight: '10.5px',
               color: '#000000',
               margin: '4px 0px 0px',
             }}
@@ -1071,11 +1010,15 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
               className="inline-flex items-center gap-2.5 text-[14px] text-black hover:opacity-80 transition-opacity focus:outline-none"
             >
               <svg
-                className="w-4 h-4 text-black"
+                className="share-product-svg text-black flex-shrink-0"
+                width="14.4"
+                height="19.82"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.8"
+                style={{ width: '14.4px', height: '19.82px' }}
+                aria-hidden="true"
               >
                 <path
                   strokeLinecap="round"
@@ -1105,6 +1048,7 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
           </div>
         </div>
       </div>
+    </div>
 
       {/* ============================================================ */}
       {/* 2. Under-Gallery Editorial Mosaic & Details Accordion Section */}
@@ -1189,19 +1133,25 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
           <div className="min-w-0 w-full">
             <DetailAccordion
               id="pdp-description-details-panel"
-              title="Description details"
+              title="Description and fit"
               isOpen={isDescriptionOpen}
               onToggle={() => setIsDescriptionOpen((prev) => !prev)}
             >
-              <p>
+              <p style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 12px 0' }}>
                 {product.description ||
                   'Tailored garment designed for effortless elegance and refined movement. Made in India through sustainable artisanal processes.'}
               </p>
-              {showOriginBadge && <p>- {originBadgeText}</p>}
+              {showOriginBadge && (
+                <p style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 8px 0' }}>
+                  - {originBadgeText}
+                </p>
+              )}
               {product.sizeAndFit && product.sizeAndFit.length > 0 && (
                 <div className="space-y-1">
                   {product.sizeAndFit.map((item, idx) => (
-                    <p key={idx}>{idx === 0 ? `* ${item}` : item}</p>
+                    <p key={idx} style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 6px 0' }}>
+                      {idx === 0 ? `* ${item}` : item}
+                    </p>
                   ))}
                 </div>
               )}
@@ -1209,78 +1159,23 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
 
             <DetailAccordion
               id="pdp-composition-panel"
-              title="Composition"
+              title="Composition and care"
               isOpen={isCompositionOpen}
               onToggle={() => setIsCompositionOpen((prev) => !prev)}
             >
               {product.compositionAndCare && product.compositionAndCare.length > 0 ? (
-                product.compositionAndCare.map((line, idx) => <p key={idx}>{line}</p>)
+                product.compositionAndCare.map((line, idx) => (
+                  <p key={idx} style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 6px 0' }}>
+                    {line}
+                  </p>
+                ))
               ) : (
-                <p>
+                <p style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 12px 0' }}>
                   {[product.material, product.careGuide].filter(Boolean).join(' · ') ||
                     'Carefully crafted in India. Specialist dry clean recommended.'}
                 </p>
               )}
             </DetailAccordion>
-
-            {showExclusiveBanner && (
-              <div
-                className="my-5 py-3 px-4 text-center text-[13px] font-semibold text-black tracking-wide"
-                style={{ backgroundColor: '#f3e5e5' }}
-              >
-                {exclusiveBannerText}
-              </div>
-            )}
-
-            {productDiscoveryTags.length > 0 && (
-              <div className="mt-5 text-[11px] leading-[1.7] text-neutral-700">
-                <p className="text-[12px] font-semibold text-black mb-1">Find this product in:</p>
-                <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
-                  {productDiscoveryTags.map((label, idx) => (
-                    <React.Fragment key={label}>
-                      <a
-                        href={idx === 0 ? '/' : `/search?q=${encodeURIComponent(label)}`}
-                        className="hover:underline text-neutral-700 hover:text-black transition-colors"
-                      >
-                        {label}
-                      </a>
-                      {idx < productDiscoveryTags.length - 1 && (
-                        <span className="text-neutral-500 mr-0.5" aria-hidden="true">
-                          ,
-                        </span>
-                      )}
-                    </React.Fragment>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="mt-8 space-y-1 text-[11px] leading-[1.6] text-neutral-600">
-              <p>
-                {conciergeHeading}{' '}
-                <a
-                  href="/contact"
-                  className="underline text-black hover:opacity-75 transition-opacity"
-                  data-brand-concierge-email
-                >
-                  {conciergeEmail}
-                </a>
-              </p>
-              <p data-brand-atelier-hours>{atelierHours}</p>
-              <p>
-                Telephone assistance:{' '}
-                <a
-                  href={`tel:${conciergePhone.replace(/[^+\d]/g, '')}`}
-                  className="hover:underline text-neutral-800"
-                  data-brand-concierge-phone
-                >
-                  {conciergePhone}
-                </a>
-              </p>
-              <p className="font-mono text-[10px] uppercase tracking-wider text-neutral-500 pt-1">
-                SKU {effectiveSku}
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -1337,214 +1232,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
               />
             ))}
           </div>
-        </section>
-      )}
-
-      {/* ============================================================ */}
-      {/* 4. Live Client Reviews (Synced with Admin Reviews Moderation)*/}
-      {/* ============================================================ */}
-      {enableReviewsOnPdp && (
-        <section
-          aria-label="Client Reviews"
-          className="max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-10 py-14 border-t border-neutral-200"
-        >
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-            <div>
-              <p className="text-[10px] font-mono uppercase tracking-[0.25em] text-neutral-500 mb-1">
-                Client Perspectives
-              </p>
-              <h2 className="text-2xl font-serif uppercase tracking-wider text-black">
-                {reviewsHeading}{' '}
-                {reviewsData && reviewsData.summary.count > 0 && (
-                  <span className="text-base font-sans font-normal text-neutral-500">
-                    ({reviewsData.summary.averageRating.toFixed(1)} ★ · {reviewsData.summary.count})
-                  </span>
-                )}
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setShowReviewForm((prev) => !prev);
-                setReviewMessage(null);
-              }}
-              className="px-6 py-2.5 border border-black text-xs uppercase tracking-[0.18em] text-black hover:bg-black hover:text-white transition-colors self-start sm:self-auto"
-            >
-              {showReviewForm ? 'Close Form' : 'Write a Review'}
-            </button>
-          </div>
-
-          {reviewMessage && (
-            <div
-              className={`mb-6 px-4 py-3 text-xs border ${reviewMessage.type === 'ok'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                : 'bg-red-50 border-red-200 text-red-900'
-                }`}
-            >
-              {reviewMessage.text}
-            </div>
-          )}
-
-          {showReviewForm && (
-            <form
-              onSubmit={handleSubmitReview}
-              className="mb-10 p-6 border border-neutral-200 bg-neutral-50/70 space-y-4"
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-neutral-600 mb-1">
-                    Your Name *
-                  </label>
-                  <input
-                    required
-                    minLength={2}
-                    value={reviewForm.authorName}
-                    onChange={(e) => setReviewForm((f) => ({ ...f, authorName: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-neutral-300 bg-white focus:outline-none focus:border-black"
-                    placeholder="Full name"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-neutral-600 mb-1">
-                    Email *
-                  </label>
-                  <input
-                    required
-                    type="email"
-                    value={reviewForm.authorEmail}
-                    onChange={(e) => setReviewForm((f) => ({ ...f, authorEmail: e.target.value }))}
-                    className="w-full px-3 py-2 text-sm border border-neutral-300 bg-white focus:outline-none focus:border-black"
-                    placeholder="you@example.com"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-neutral-600 mb-1">
-                    Rating
-                  </label>
-                  <div className="flex items-center gap-1.5">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setReviewForm((f) => ({ ...f, rating: star }))}
-                        aria-label={`Rate ${star} stars`}
-                        className={`text-xl leading-none ${star <= reviewForm.rating ? 'text-black' : 'text-neutral-300'
-                          }`}
-                      >
-                        ★
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-[11px] uppercase tracking-wider text-neutral-600 mb-1">
-                    Fit Assessment
-                  </label>
-                  <select
-                    value={reviewForm.fitFeedback}
-                    onChange={(e) =>
-                      setReviewForm((f) => ({
-                        ...f,
-                        fitFeedback: e.target.value as 'runs_small' | 'true_to_size' | 'runs_large',
-                      }))
-                    }
-                    className="w-full px-3 py-2 text-sm border border-neutral-300 bg-white focus:outline-none focus:border-black"
-                  >
-                    <option value="runs_small">Runs Small</option>
-                    <option value="true_to_size">True to Size</option>
-                    <option value="runs_large">Runs Large</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-neutral-600 mb-1">
-                  Headline *
-                </label>
-                <input
-                  required
-                  minLength={2}
-                  value={reviewForm.title}
-                  onChange={(e) => setReviewForm((f) => ({ ...f, title: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-neutral-300 bg-white focus:outline-none focus:border-black"
-                  placeholder="Summarize your impression"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider text-neutral-600 mb-1">
-                  Review *
-                </label>
-                <textarea
-                  required
-                  minLength={10}
-                  rows={3}
-                  value={reviewForm.body}
-                  onChange={(e) => setReviewForm((f) => ({ ...f, body: e.target.value }))}
-                  className="w-full px-3 py-2 text-sm border border-neutral-300 bg-white focus:outline-none focus:border-black"
-                  placeholder="Share details on drape, craftsmanship, and fit..."
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={submittingReview}
-                className="px-6 py-2.5 bg-black text-white text-xs uppercase tracking-[0.18em] hover:bg-neutral-800 disabled:opacity-50"
-              >
-                {submittingReview ? 'Submitting…' : 'Submit Review'}
-              </button>
-            </form>
-          )}
-
-          {reviewsData && reviewsData.items.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {reviewsData.items.map((rev) => (
-                <article key={rev.id} className="border border-neutral-200 p-5 space-y-2.5 bg-white">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm tracking-widest text-black">
-                      {'★'.repeat(rev.rating)}
-                      <span className="text-neutral-300">{'★'.repeat(Math.max(0, 5 - rev.rating))}</span>
-                    </span>
-                    <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-400">
-                      {new Date(rev.createdAt).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })}
-                    </span>
-                  </div>
-                  <h3 className="text-sm font-semibold text-black">{rev.title}</h3>
-                  <p className="text-xs leading-relaxed text-neutral-700">{rev.body}</p>
-                  <div className="flex items-center flex-wrap gap-3 text-[11px] text-neutral-500 pt-1">
-                    <span className="font-medium text-neutral-800">{rev.authorName}</span>
-                    {rev.verifiedPurchase && (
-                      <span className="px-2 py-0.5 bg-neutral-100 text-neutral-700 uppercase tracking-wider text-[9px]">
-                        Verified Purchase
-                      </span>
-                    )}
-                    <span className="uppercase tracking-wider text-[10px]">
-                      Fit: {rev.fitFeedback.replace(/_/g, ' ')}
-                    </span>
-                  </div>
-                  {rev.adminReply && (
-                    <div className="mt-3 pl-3 border-l-2 border-black bg-neutral-50 p-3 text-xs text-neutral-700">
-                      <p className="text-[10px] font-mono uppercase tracking-wider text-black font-semibold mb-1">
-                        Deynold Danny Atelier Response
-                      </p>
-                      <p>{rev.adminReply}</p>
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="text-xs text-neutral-500">
-              No client reviews published for this garment yet. Be the first to share your perspective.
-            </p>
-          )}
         </section>
       )}
 

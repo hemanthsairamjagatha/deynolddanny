@@ -289,16 +289,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <button
               type="button"
               disabled={isColorOutOfStock || isProductOutOfStock}
-              className={`product-item__quick-buy-button ${
+              className={`product-item__quick-buy-button hidden-tablet-and-up ${
                 isColorOutOfStock || isProductOutOfStock ? 'opacity-40 cursor-not-allowed pointer-events-none' : ''
               }`}
               aria-label={
                 isColorOutOfStock || isProductOutOfStock
                   ? `${product.title} - Sold Out`
-                  : `Quick buy ${product.title} - Select size`
+                  : 'Quick view'
               }
               aria-expanded={isSizePickerOpen}
-              title={isColorOutOfStock || isProductOutOfStock ? 'Sold Out' : 'Select size'}
+              title={isColorOutOfStock || isProductOutOfStock ? 'Sold Out' : 'Quick view'}
               onClick={isColorOutOfStock || isProductOutOfStock ? undefined : handleToggleSizePicker}
             >
               <span className="loader-button__text">

@@ -178,21 +178,51 @@ label:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
-   4. TOP ANNOUNCEMENT BAR
+   4. TOP ANNOUNCEMENT BAR & TICKER MARQUEE
    -------------------------------------------------------------------------- */
+@keyframes announcement-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+#dd-live-announcement-bar,
+.announcement-bar,
 .top-bar {
-  background-color: var(--color-black);
-  color: var(--color-white);
-  height: var(--topbar-height);
-  font-size: 0.72rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  font-weight: 500;
+  background-color: var(--color-black, #111111);
+  color: var(--color-white, #ffffff);
+  height: var(--topbar-height, 36px);
+  position: relative;
+  width: 100%;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 0 var(--space-md);
-  text-align: center;
+  box-sizing: border-box;
+}
+
+.announcement-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.announcement-bar--item {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 20px;
+  font-family: "Archivo Narrow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  color: #FFFFFF;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-sizing: border-box;
 }
 
 .top-bar-link {
@@ -1078,12 +1108,85 @@ label:focus-visible {
 
 /* Drawer Footer */
 .drawer-footer {
-  padding-top: var(--space-xl);
+  padding-top: var(--space-lg);
   border-top: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
-  font-size: 0.75rem;
+  gap: var(--space-md);
+  margin-top: auto;
+}
+
+.drawer-bottom-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 28px;
+  padding-bottom: var(--space-xs);
+}
+
+.drawer-action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--color-black, #111111);
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  cursor: pointer;
+  user-select: none;
+}
+
+.drawer-action-link:hover {
+  opacity: 0.75;
+  transform: translateY(-1px);
+}
+
+.drawer-action-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-black, #111111);
+}
+
+.drawer-action-icon-wrap svg {
+  display: block;
+}
+
+.drawer-action-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-black, #111111);
+  letter-spacing: 0.04em;
+}
+
+.drawer-action-badge {
+  position: absolute;
+  top: -5px;
+  right: -7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  background-color: #000000;
+  color: #ffffff;
+  font-size: 9px;
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+  border-radius: 9999px;
+  line-height: 1;
+}
+
+.drawer-footer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  font-size: 0.72rem;
   color: var(--color-gray-muted);
 }
 
@@ -1131,6 +1234,11 @@ label:focus-visible {
   .side-drawer,
   .nav-backdrop {
     display: none !important;
+  }
+
+  .header-account-wrap,
+  .header-wishlist-link {
+    display: inline-flex !important;
   }
 }
 
@@ -1348,6 +1456,66 @@ label:focus-visible {
   :root {
     --header-tier-top-height: 80px;
     --header-tier-nav-height: 46px;
+    --topbar-height: 21px;
+  }
+
+  /* Live Announcement Bar: 21px height on mobile responsive with continuous horizontal marquee ticker
+     Matches DevTools inspection specs:
+     - Element: div.announcement-bar--item
+     - Font: 13px "Archivo Narrow", sans-serif
+     - Padding: 0px 20px
+     - Color: #FFFFFF
+     - Height: 21px
+     - Scrolling marquee ticker animation on mobile responsive */
+  #dd-live-announcement-bar,
+  .announcement-bar,
+  .top-bar {
+    height: 21px !important;
+    min-height: 21px !important;
+    max-height: 21px !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+
+  .announcement-marquee-track {
+    display: flex !important;
+    align-items: center !important;
+    width: max-content !important;
+    white-space: nowrap !important;
+    will-change: transform !important;
+    animation: announcement-marquee 22s linear infinite !important;
+    height: 21px !important;
+    line-height: 21px !important;
+  }
+
+  .announcement-marquee-track:hover {
+    animation-play-state: paused !important;
+  }
+
+  .announcement-bar--item {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 0 20px !important;
+    font-size: 13px !important;
+    font-family: "Archivo Narrow", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+    color: #FFFFFF !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.08em !important;
+    line-height: 21px !important;
+    height: 21px !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  #dd-live-announcement-bar button {
+    display: none !important;
   }
 
   .header-nav-tier,
@@ -1365,15 +1533,349 @@ label:focus-visible {
     gap: var(--space-xs);
   }
 
+  /* On mobile responsive (<= 768px), hide Account and Wishlist from the top header bar;
+     they are placed in the mobile side-drawer menu */
+  .header-account-wrap,
+  .header-wishlist-link {
+    display: none !important;
+  }
+
+  /* ==========================================================================
+     MAXMARA LUXURY MOBILE MENU DRAWER SPECIFICATIONS
+     Matches DevTools Inspection Specs:
+     - Drawer: 100vw x 100dvh full viewport coverage
+     - Top bar: Close X, Logo, Account Icon, Bag/Cart trigger
+     - Search bar: 10px 24px padding, search icon, "Type your search request", submit arrow
+     - Nav Item: a.header-nav-item.--item-has-image (width 100%, 90px height, 5px 24px padding)
+     - Nav Image: img.--menu-image-mobile__image-container (60 x 80px)
+     - Nav Title: 14px uppercase, color #000000, margin-left 20px
+     - Nav Arrow: 20 x 20px right arrow chevron
+     - Bottom Footer Bar: 3 columns (Contact us, Boutique, Wishlist) with 24 x 24px icons
+     ========================================================================== */
+  .side-drawer {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    box-sizing: border-box !important;
+    background-color: #FFFFFF !important;
+    z-index: 1020 !important;
+    transform: translateX(-100%);
+    transition: transform var(--transition-base, 0.3s cubic-bezier(0.16, 1, 0.3, 1));
+    box-shadow: none !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .drawer-header {
+    height: 80px !important;
+    min-height: 80px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 0 20px !important;
+    box-sizing: border-box !important;
+    background-color: #FFFFFF !important;
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+    flex-shrink: 0 !important;
+    position: relative !important;
+  }
+
+  .drawer-close-btn {
+    width: 36px !important;
+    height: 36px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    color: #000000 !important;
+    border-radius: 50% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    transition: background-color 0.15s ease !important;
+  }
+
+  .drawer-close-btn:active {
+    background-color: #F3F3F3 !important;
+  }
+
+  .drawer-brand-logo {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-decoration: none !important;
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    z-index: 1 !important;
+  }
+
+  .drawer-brand-img {
+    width: 78px !important;
+    height: 78px !important;
+    max-width: 78px !important;
+    max-height: 78px !important;
+    object-fit: contain !important;
+    display: block !important;
+  }
+
+  .drawer-header-actions {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+  }
+
+  .drawer-header-action-btn {
+    color: #000000 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-decoration: none !important;
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .drawer-search-bar-wrap {
+    padding: 10px 24px !important;
+    border-top: 1px solid #E5E5E5 !important;
+    border-bottom: 1px solid #E5E5E5 !important;
+    background-color: #FFFFFF !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .drawer-search-form {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .drawer-search-icon {
+    color: #000000 !important;
+    flex-shrink: 0 !important;
+  }
+
+  .drawer-search-input {
+    flex: 1 !important;
+    border: none !important;
+    outline: none !important;
+    font-size: 14px !important;
+    color: #000000 !important;
+    background: transparent !important;
+    padding: 4px 0 !important;
+    font-family: inherit !important;
+  }
+
+  .drawer-search-input::placeholder {
+    color: #000000 !important;
+    font-size: 14px !important;
+    font-weight: 400 !important;
+  }
+
+  .drawer-search-submit-btn {
+    background: none !important;
+    border: none !important;
+    padding: 4px !important;
+    color: #000000 !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .drawer-menu-list {
+    flex: 1 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 6px 0 !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Matches inspect: a.header-nav-item (408 x 90 for --item-has-image, padding 5px 24px) */
+  .header-nav-item {
+    width: 100% !important;
+    min-height: 52px !important;
+    padding: 12px 24px !important;
+    color: #000000 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+    text-decoration: none !important;
+    background-color: #FFFFFF !important;
+    transition: background-color 0.15s ease !important;
+  }
+
+  .header-nav-item.--item-has-image {
+    height: 90px !important;
+    min-height: 90px !important;
+    padding: 5px 24px !important;
+  }
+
+  .header-nav-item:active,
+  .header-nav-item:hover {
+    background-color: #F8F8F8 !important;
+  }
+
+  /* Matches inspect: img.--menu-image-mobile__image-container (60 x 80) */
+  .--menu-image-mobile__image-container-wrap {
+    width: 60px !important;
+    height: 80px !important;
+    min-width: 60px !important;
+    max-width: 60px !important;
+    min-height: 80px !important;
+    max-height: 80px !important;
+    flex-shrink: 0 !important;
+    overflow: hidden !important;
+  }
+
+  img.--menu-image-mobile__image-container {
+    width: 60px !important;
+    height: 80px !important;
+    min-width: 60px !important;
+    max-width: 60px !important;
+    min-height: 80px !important;
+    max-height: 80px !important;
+    object-fit: cover !important;
+    display: block !important;
+    border-radius: 0 !important;
+  }
+
+  /* Matches inspect: span (14px, uppercase, #000000) */
+  .header-nav-item-title {
+    flex: 1 !important;
+    margin-left: 20px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: #000000 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    line-height: 1.3 !important;
+  }
+
+  .header-nav-item:not(.--item-has-image) .header-nav-item-title {
+    margin-left: 0 !important;
+  }
+
+  /* Matches inspect: i.link-icon.icon-arrowR (20 x 20 right arrow) */
+  .link-icon.icon-arrowR {
+    width: 20px !important;
+    height: 20px !important;
+    color: #000000 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .link-icon.icon-arrowR svg {
+    width: 20px !important;
+    height: 20px !important;
+    stroke: #000000 !important;
+  }
+
+  /* Matches inspect: bottom icons 24 x 24 */
+  .drawer-footer {
+    padding: 0 !important;
+    margin: 0 !important;
+    border-top: 1px solid #E5E5E5 !important;
+    background-color: #FFFFFF !important;
+    flex-shrink: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .drawer-bottom-actions {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-around !important;
+    padding: 12px 16px !important;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    gap: 0 !important;
+  }
+
+  .drawer-action-link {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    color: #000000 !important;
+    text-decoration: none !important;
+    min-width: 72px !important;
+    cursor: pointer !important;
+  }
+
+  .drawer-action-icon-wrap {
+    position: relative !important;
+    width: 24px !important;
+    height: 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #000000 !important;
+  }
+
+  .drawer-action-icon-wrap svg {
+    width: 24px !important;
+    height: 24px !important;
+    stroke: #000000 !important;
+  }
+
+  .drawer-action-label {
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: #000000 !important;
+    letter-spacing: 0.02em !important;
+    text-align: center !important;
+  }
+
+  .drawer-action-badge {
+    position: absolute !important;
+    top: -5px !important;
+    right: -8px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 16px !important;
+    height: 16px !important;
+    padding: 0 4px !important;
+    background-color: #000000 !important;
+    color: #FFFFFF !important;
+    font-size: 9px !important;
+    font-weight: 600 !important;
+    border-radius: 9999px !important;
+    line-height: 1 !important;
+  }
+
+
   .brand-logo {
     width: auto;
     height: auto;
   }
 
   .brand-logo-img {
-    height: 56px;
-    width: auto;
-    max-width: 120px;
+    width: 78px !important;
+    height: 78px !important;
+    max-width: 78px !important;
+    max-height: 78px !important;
+    object-fit: contain !important;
+    display: block !important;
   }
 
   .nav-tier-link {
@@ -3950,6 +4452,363 @@ body {
   .style-layering-section {
     overflow-x: clip;
   }
+
+  /* ==========================================================================
+     Mobile Responsive Sizing for Best Sellers (#thread-of-mastery) and New Arrivals (#new-arrival)
+     Conforming Strictly to DevTools Inspection Measurements:
+     - Primary Image: 214.24px x 267.8px (aspect ratio 214.24 / 267.8)
+     - Quick Buy Button: 35.6px x 35.6px, padding 5px, bottom: 8px, right: 8px
+     - Product Meta Title: 214.24px x 22.4px, font 14px, line-height 22.4px, uppercase, margin 0 0 4px 0, text-align center
+     - Price Container: 214.24px x 24px, font 14px, line-height 24px, text-align center, margin 0
+     - Color Swatch List: 214.24px x 14px, margin 10px 0px 2px 0px, 14px x 14px swatches centered
+     ========================================================================== */
+  #thread-of-mastery .mastery-carousel-track,
+  #new-arrival .mastery-carousel-track,
+  .mastery-section .mastery-carousel-track {
+    gap: 16px !important;
+    margin: 0 !important;
+    padding: 0 0 12px 0 !important;
+    scroll-snap-type: x mandatory !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  /* 1. Card Container: 214.24px */
+  #thread-of-mastery .mastery-product-card,
+  #new-arrival .mastery-product-card,
+  .mastery-section .mastery-product-card {
+    flex: 0 0 214.24px !important;
+    width: 214.24px !important;
+    min-width: 214.24px !important;
+    max-width: 214.24px !important;
+    scroll-snap-align: start !important;
+    margin: 0 !important;
+  }
+
+  /* 2. Image Box: 214.24px x 267.8px */
+  #thread-of-mastery .mastery-image-box,
+  #new-arrival .mastery-image-box,
+  .mastery-section .mastery-image-box {
+    width: 214.24px !important;
+    height: 267.8px !important;
+    min-width: 214.24px !important;
+    max-width: 214.24px !important;
+    min-height: 267.8px !important;
+    max-height: 267.8px !important;
+    aspect-ratio: 214.24 / 267.8 !important;
+    position: relative !important;
+    overflow: hidden !important;
+  }
+
+  #thread-of-mastery .mastery-image-link,
+  #new-arrival .mastery-image-link,
+  .mastery-section .mastery-image-link {
+    width: 214.24px !important;
+    height: 267.8px !important;
+    aspect-ratio: 214.24 / 267.8 !important;
+    display: block !important;
+  }
+
+  /* Primary & Alternate Images */
+  #thread-of-mastery .mastery-product-img,
+  #thread-of-mastery .product-item__primary-image,
+  #thread-of-mastery .product-item__secondary-image,
+  #thread-of-mastery .mastery-img-primary,
+  #thread-of-mastery .mastery-img-hover,
+  #new-arrival .mastery-product-img,
+  #new-arrival .product-item__primary-image,
+  #new-arrival .product-item__secondary-image,
+  #new-arrival .mastery-img-primary,
+  #new-arrival .mastery-img-hover,
+  .mastery-section .mastery-product-img,
+  .mastery-section .product-item__primary-image,
+  .mastery-section .product-item__secondary-image,
+  .mastery-section .mastery-img-primary,
+  .mastery-section .mastery-img-hover {
+    width: 214.24px !important;
+    height: 267.8px !important;
+    min-width: 214.24px !important;
+    max-width: 214.24px !important;
+    min-height: 267.8px !important;
+    max-height: 267.8px !important;
+    aspect-ratio: 214.24 / 267.8 !important;
+    object-fit: cover !important;
+    object-position: center !important;
+  }
+
+  /* 3. Quick Buy Button: 35.6px x 35.6px, padding 5px, bottom: 8px, right: 8px */
+  #thread-of-mastery .product-item__quick-form,
+  #new-arrival .product-item__quick-form,
+  .mastery-section .product-item__quick-form {
+    padding: 8px !important;
+    bottom: 0 !important;
+    right: 0 !important;
+  }
+
+  #thread-of-mastery .product-item__quick-buy-button,
+  #new-arrival .product-item__quick-buy-button,
+  .mastery-section .product-item__quick-buy-button {
+    width: 35.6px !important;
+    height: 35.6px !important;
+    min-width: 35.6px !important;
+    min-height: 35.6px !important;
+    max-width: 35.6px !important;
+    max-height: 35.6px !important;
+    padding: 5px !important;
+    background-color: #ffffff !important;
+    color: #010202 !important;
+    border: 1px solid #e5e5e5 !important;
+    border-radius: 0 !important;
+    box-sizing: border-box !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  /* 4. Product Meta Title: 214.24px x 22.4px, font 14px, line-height 22.4px, color #010202, uppercase, margin 0 0 4px 0, text-align center */
+  #thread-of-mastery .mastery-info-box,
+  #thread-of-mastery .mastery-card-details,
+  #thread-of-mastery .product-item-meta,
+  #new-arrival .mastery-info-box,
+  #new-arrival .mastery-card-details,
+  #new-arrival .product-item-meta,
+  .mastery-section .mastery-info-box,
+  .mastery-section .mastery-card-details,
+  .mastery-section .product-item-meta {
+    width: 214.24px !important;
+    max-width: 214.24px !important;
+    margin: 14px 0 0 0 !important;
+    padding: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    box-sizing: border-box !important;
+  }
+
+  #thread-of-mastery .mastery-item-title,
+  #thread-of-mastery .product-item-meta__title,
+  #thread-of-mastery a.product-item-meta__title,
+  #new-arrival .mastery-item-title,
+  #new-arrival .product-item-meta__title,
+  #new-arrival a.product-item-meta__title,
+  .mastery-section .mastery-item-title,
+  .mastery-section .product-item-meta__title,
+  .mastery-section a.product-item-meta__title {
+    width: 214.24px !important;
+    max-width: 214.24px !important;
+    font-size: 14px !important;
+    line-height: 22.4px !important;
+    color: #010202 !important;
+    text-transform: uppercase !important;
+    margin: 0 0 4px 0 !important;
+    padding: 0 !important;
+    text-align: center !important;
+    display: block !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  /* 5. Price Container: 214.24px x 24px, font 14px, line-height 24px, color #010202, text-align center, margin 0 */
+  #thread-of-mastery .mastery-item-price,
+  #thread-of-mastery .product-item-meta__price-list-container,
+  #thread-of-mastery .price-list,
+  #new-arrival .mastery-item-price,
+  #new-arrival .product-item-meta__price-list-container,
+  #new-arrival .price-list,
+  .mastery-section .mastery-item-price,
+  .mastery-section .product-item-meta__price-list-container,
+  .mastery-section .price-list {
+    width: 214.24px !important;
+    max-width: 214.24px !important;
+    height: 24px !important;
+    font-size: 14px !important;
+    line-height: 24px !important;
+    color: #010202 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  #thread-of-mastery .product-item-meta__price,
+  #thread-of-mastery .price,
+  #new-arrival .product-item-meta__price,
+  #new-arrival .price,
+  .mastery-section .product-item-meta__price,
+  .mastery-section .price {
+    font-size: 14px !important;
+    line-height: 24px !important;
+    color: #010202 !important;
+  }
+
+  #thread-of-mastery .mastery-item-price .currency-symbol,
+  #thread-of-mastery .mastery-item-price .price-currency,
+  #thread-of-mastery .mastery-item-price .price-val,
+  #new-arrival .mastery-item-price .currency-symbol,
+  #new-arrival .mastery-item-price .price-currency,
+  #new-arrival .mastery-item-price .price-val,
+  .mastery-section .mastery-item-price .currency-symbol,
+  .mastery-section .mastery-item-price .price-currency,
+  .mastery-section .mastery-item-price .price-val {
+    font-size: 14px !important;
+    line-height: 24px !important;
+    color: #010202 !important;
+  }
+
+  /* 6. Color Swatch List: 214.24px x 14px, margin 10px 0px 2px 0px, centered */
+  #thread-of-mastery .product-item-meta__swatch-list,
+  #thread-of-mastery .color-swatch-list,
+  #thread-of-mastery .color-swatch-list--mini,
+  #new-arrival .product-item-meta__swatch-list,
+  #new-arrival .color-swatch-list,
+  #new-arrival .color-swatch-list--mini,
+  .mastery-section .product-item-meta__swatch-list,
+  .mastery-section .color-swatch-list,
+  .mastery-section .color-swatch-list--mini {
+    width: 214.24px !important;
+    max-width: 214.24px !important;
+    height: 14px !important;
+    margin: 10px 0px 2px 0px !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+  }
+
+  #thread-of-mastery .color-swatch-list__item,
+  #new-arrival .color-swatch-list__item,
+  .mastery-section .color-swatch-list__item {
+    width: 14px !important;
+    height: 14px !important;
+  }
+
+  #thread-of-mastery .color-swatch__item,
+  #new-arrival .color-swatch__item,
+  .mastery-section .color-swatch__item {
+    width: 14px !important;
+    height: 14px !important;
+    min-width: 14px !important;
+    min-height: 14px !important;
+    max-width: 14px !important;
+    max-height: 14px !important;
+  }
+}
+
+/* ==========================================================================
+   PRODUCT DETAIL PAGE: FLOATING INFO CARD, BREADCRUMBS & SKU SPECS
+   Matches DevTools Inspection Specs:
+   - div.col-xl-5.col-info-product: 550px width, padding 0px 12px, color #000000
+   - div.product-info-wrapper.bg-body.p-2.p-xl-4: 526px width, padding 20px, bg #FFFFFF
+   - a.text-decoration-none: font-size 12px, line-height 16.8px, color #000000, text-decoration none
+   - svg.svg-icon.h-3.w-3: 16px x 16px, color #000000
+   - div.product-sku.mt-1: font-size 10px, line-height 10.5px, margin 4px 0 0 0, color #000000
+   ========================================================================== */
+.col-xl-5.col-info-product,
+.col-info-product {
+  width: 550px !important;
+  max-width: 100% !important;
+  padding: 0px 12px !important;
+  color: #000000 !important;
+  box-sizing: border-box !important;
+}
+
+.product-box,
+.product-info-wrapper.product-box,
+div.mb-4.product-box {
+  margin: 248.96px 0px 20px !important;
+  box-sizing: border-box !important;
+}
+
+.product-info-wrapper {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  padding: 20px !important;
+  box-sizing: border-box !important;
+}
+
+@media (min-width: 1024px) {
+  .product-info-wrapper.p-xl-4,
+  .product-info-wrapper {
+    width: 526px !important;
+    padding: 20px !important;
+  }
+}
+
+.product-info-wrapper a.text-decoration-none {
+  font-size: 12px !important;
+  line-height: 16.8px !important;
+  color: #000000 !important;
+  text-decoration: none !important;
+}
+
+.product-info-wrapper svg.svg-icon.h-3.w-3,
+.product-info-wrapper svg.svg-icon {
+  width: 16px !important;
+  height: 16px !important;
+  color: #000000 !important;
+}
+
+.product-info-wrapper .product-sku.mt-1,
+.product-info-wrapper .product-sku {
+  font-size: 10px !important;
+  line-height: 10.5px !important;
+  margin: 4px 0 0 0 !important;
+  color: #000000 !important;
+}
+
+.product-info-wishlist button svg,
+.share-product-svg {
+  width: 14.4px !important;
+  height: 19.82px !important;
+  color: #000000 !important;
+}
+
+/* ==========================================================================
+   PRODUCT DETAIL PAGE: ACCORDION BUTTON, BODY & DESCRIPTION PARAGRAPH SPECS
+   Matches DevTools Inspection Specs:
+   - button.accordion-button.ps-0.pe-3.fw-bold: 486px width, min-height 53px, padding 16px 16px 16px 0px, font 14px bold, color #000000
+   - div.accordion-body.ps-0: 486px width, padding 0px 20px 16px 0px, font 12px, color #000000
+   - p inside accordion-body: 466px max-width, font 12px, line-height 1.7, color #000000, margin 0 0 12px 0
+   ========================================================================== */
+button.accordion-button.ps-0.pe-3.fw-bold,
+.accordion-button {
+  width: 486px !important;
+  max-width: 100% !important;
+  min-height: 53px !important;
+  padding: 16px 16px 16px 0px !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #000000 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  border: 0 !important;
+  background-color: transparent !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+}
+
+div.accordion-body.ps-0,
+.accordion-body {
+  width: 486px !important;
+  max-width: 100% !important;
+  padding: 0px 20px 16px 0px !important;
+  font-size: 12px !important;
+  color: #000000 !important;
+  box-sizing: border-box !important;
+}
+
+div.accordion-body.ps-0 p,
+.accordion-body p {
+  max-width: 466px !important;
+  font-size: 12px !important;
+  line-height: 1.7 !important;
+  color: #000000 !important;
+  margin: 0 0 12px 0 !important;
 }
 
 /* Respect OS reduced-motion preferences */
