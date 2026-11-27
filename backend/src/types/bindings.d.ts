@@ -30,23 +30,23 @@ export interface Env {
   EWAY_BILL_THRESHOLD_PAISE?: string;
   INVOICE_RETENTION_YEARS?: string;
 
-  // Razorpay Payments (Primary Gateway)
-  RAZORPAY_KEY_ID: string;
-  RAZORPAY_KEY_SECRET: string;
-  RAZORPAY_WEBHOOK_SECRET: string;
+  // Cashfree Payments (Primary Gateway — only CASHFREE_APP_ID & CASHFREE_SECRET_KEY required)
+  CASHFREE_APP_ID?: string;
+  CASHFREE_SECRET_KEY?: string;
+  CASHFREE_API_URL?: string;
+  CASHFREE_API_VERSION?: string;
+
+  // Razorpay Payments (Optional Secondary Gateway)
+  RAZORPAY_KEY_ID?: string;
+  RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
 
   // Shiprocket Logistics & Courier Aggregator
-  SHIPROCKET_EMAIL: string;
-  SHIPROCKET_PASSWORD: string;
+  SHIPROCKET_EMAIL?: string;
+  SHIPROCKET_PASSWORD?: string;
   SHIPROCKET_CHANNEL_ID?: string;
   SHIPROCKET_PICKUP_PINCODE?: string;
   SHIPROCKET_WEBHOOK_TOKEN?: string;
-
-  // Cashfree (Optional Legacy Fallback)
-  CASHFREE_API_URL?: string;
-  CASHFREE_API_VERSION?: string;
-  CASHFREE_APP_ID?: string;
-  CASHFREE_SECRET_KEY?: string;
 
   // Auth, Privacy & Communication Secrets (set via wrangler secret put)
   JWT_SECRET: string;

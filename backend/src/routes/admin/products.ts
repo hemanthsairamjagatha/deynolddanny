@@ -250,23 +250,38 @@ adminProducts.get('/:id', requirePermission('catalog.read'), async (c) => {
 });
 
 // ─── POST /api/admin/products ────────────────────────────────────────────────
+const initialVariantSchema = z.object({
+  size: z.string().trim().min(1).max(20),
+  color_name: z.string().trim().min(1).max(60).default('Default'),
+  color_hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#111111'),
+  stock: z.number().int().min(0).default(10),
+  price_paise: z.number().int().positive().nullable().optional(),
+  compare_paise: z.number().int().positive().nullable().optional(),
+});
+
+const initialImageSchema = z.object({
+  url: z.string().trim().min(1).max(500),
+  color_name: z.string().trim().max(60).nullable().optional(),
+  alt_text: z.string().trim().max(240).nullable().optional(),
+});
+
 const createProductSchema = z.object({
   id: z.string().min(2).max(60).regex(/^[a-z0-9-]+$/).optional(),
   slug: z.string().min(2).max(120).regex(/^[a-z0-9-]+$/),
   sku_prefix: z.string().min(2).max(40),
   title: z.string().min(2).max(200),
-  description: z.string().optional(),
-  material: z.string().optional(),
-  care_guide: z.string().optional(),
-  gender: z.string().optional(),
-  tag: z.string().optional(),
+  description: z.string().nullable().optional(),
+  material: z.string().nullable().optional(),
+  care_guide: z.string().nullable().optional(),
+  gender: z.string().nullable().optional(),
+  tag: z.string().max(120).nullable().optional(),
   price_paise: z.number().int().positive(),
   compare_paise: z.number().int().positive().nullable().optional(),
   badge: z.string().max(50).nullable().optional(),
   section_group: z.enum(['mastery', 'style_space', 'news']).default('mastery'),
   category_id: z.string().nullable().optional(),
-  default_img: z.string().max(500).default(''),
-  hover_img: z.string().max(500).default(''),
+  default_img: z.string().max(500).nullable().optional().default(''),
+  hover_img: z.string().max(500).nullable().optional().default(''),
   hsn_code: z.string().max(20).nullable().optional(),
   gst_rate_bps: z.number().int().min(0).max(2800).nullable().optional(),
   is_active: z.union([z.literal(0), z.literal(1)]).default(1),
@@ -275,6 +290,8 @@ const createProductSchema = z.object({
   size_and_fit: z.array(z.string()).optional(),
   composition_care: z.array(z.string()).optional(),
   shipping_returns: z.array(z.string()).optional(),
+  initial_variants: z.array(initialVariantSchema).max(120).optional(),
+  initial_images: z.array(initialImageSchema).max(40).optional(),
 });
 
 adminProducts.post(
@@ -311,6 +328,10 @@ adminProducts.post(
       );
     }
 
+    const initialImgs = (body.initial_images ?? []).filter((img) => img.url.trim().length > 0);
+    const effectiveDefaultImg = (body.default_img ?? '').trim() || initialImgs[0]?.url.trim() || '';
+    const effectiveHoverImg = (body.hover_img ?? '').trim() || initialImgs[1]?.url.trim() || '';
+
     const now = nowIso();
     await c.env.DB
       .prepare(
@@ -346,8 +367,8 @@ adminProducts.post(
         body.badge ?? null,
         body.section_group,
         body.category_id ?? null,
-        body.default_img,
-        body.hover_img,
+        effectiveDefaultImg,
+        effectiveHoverImg,
         body.hsn_code ?? '6203',
         body.gst_rate_bps ?? 1200,
         body.is_active,
@@ -357,11 +378,106 @@ adminProducts.post(
       )
       .run();
 
+    // Persist initial size/colour variants & stock atomically so new products launch ready-to-buy
+    let createdVariantCount = 0;
+    if (body.initial_variants && body.initial_variants.length > 0) {
+      const seenSku = new Set<string>();
+      const varStmts: D1PreparedStatement[] = [];
+      const movements: Array<{
+        variantId: string;
+        movementType: 'admin_adjust';
+        qtyDelta: number;
+        actorId: string;
+        notes: string;
+      }> = [];
+
+      for (let idx = 0; idx < body.initial_variants.length; idx += 1) {
+        const v = body.initial_variants[idx];
+        const colorCode = v.color_name.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'DEF';
+        const sizeCode = v.size.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 6) || 'OS';
+        let sku = `${body.sku_prefix.toUpperCase()}-${colorCode}-${sizeCode}`;
+        if (seenSku.has(sku)) {
+          sku = `${sku}-${idx + 1}`;
+        }
+        seenSku.add(sku);
+        const variantId = `${id}-${sizeCode.toLowerCase()}-${generateId('').slice(0, 4)}`;
+        varStmts.push(
+          c.env.DB
+            .prepare(
+              `INSERT INTO product_variants (
+                 id, product_id, sku, size, color_name, color_hex,
+                 stock, reserved_stock, price_paise, compare_paise,
+                 is_active, sort_order, created_at, updated_at
+               ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 0, ?8, ?9, 1, ?10, ?11, ?11)`,
+            )
+            .bind(
+              variantId,
+              id,
+              sku,
+              v.size,
+              v.color_name,
+              v.color_hex,
+              v.stock,
+              v.price_paise ?? null,
+              v.compare_paise ?? null,
+              idx + 1,
+              now,
+            ),
+        );
+        if (v.stock > 0) {
+          movements.push({
+            variantId,
+            movementType: 'admin_adjust',
+            qtyDelta: v.stock,
+            actorId: adminId,
+            notes: `Initial stock on product creation (${body.slug})`,
+          });
+        }
+      }
+
+      if (varStmts.length > 0) {
+        await c.env.DB.batch(varStmts);
+        createdVariantCount = varStmts.length;
+      }
+      if (movements.length > 0) {
+        await recordInventoryMovements(c.env.DB, movements);
+      }
+    }
+
+    // Persist initial gallery images (unlimited angles — front, back, side, detail, colour-specific)
+    let createdImageCount = 0;
+    if (initialImgs.length > 0) {
+      const imgStmts = initialImgs.map((img, idx) =>
+        c.env.DB
+          .prepare(
+            `INSERT INTO product_images (id, product_id, color_name, image_url, alt_text, sort_order)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)`,
+          )
+          .bind(
+            generateId('pimg_'),
+            id,
+            img.color_name?.trim() || '',
+            img.url.trim(),
+            img.alt_text?.trim() || body.title,
+            idx,
+          ),
+      );
+      await c.env.DB.batch(imgStmts);
+      createdImageCount = imgStmts.length;
+    }
+
     await bumpCatalogCacheVersion(c.env.CATALOG_KV, body.slug);
     await invalidateStorefrontCache(c.env);
-    await auditAdminAction(c, 'CREATE_PRODUCT', 'product', id, { slug: body.slug });
+    await auditAdminAction(c, 'CREATE_PRODUCT', 'product', id, {
+      slug: body.slug,
+      createdVariantCount,
+      createdImageCount,
+    });
 
-    return c.json({ success: true, data: { id, slug: body.slug } }, 201);
+    return c.json(
+      { success: true, data: { id, slug: body.slug, createdVariantCount, createdImageCount } },
+      201,
+    );
   },
 );
 

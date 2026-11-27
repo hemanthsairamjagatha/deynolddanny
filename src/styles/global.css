@@ -6,7 +6,7 @@
 @tailwind components;
 @tailwind utilities;
 
-*, *::before, *::after {
+*:not(.announcement-bar--item):not(.announcement-bar--item *), *::before, *::after {
   font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 

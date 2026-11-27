@@ -1,0 +1,16 @@
+---
+// src/pages/checkout/confirmation.astro
+// Static noindex confirmation & Cashfree redirect verification landing page
+import StorefrontLayout from '../../layouts/StorefrontLayout.astro';
+import CheckoutConfirmationExperience from '../../features/checkout/components/CheckoutConfirmationExperience';
+---
+
+<StorefrontLayout
+  title="Order Confirmation | DEYNOLD DANNY"
+  description="Verifying your DEYNOLD DANNY order confirmation."
+  noindex={true}
+>
+  <main id="main-content" class="min-h-[70vh] bg-white">
+    <CheckoutConfirmationExperience client:load />
+  </main>
+</StorefrontLayout>

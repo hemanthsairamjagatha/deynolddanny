@@ -6,6 +6,7 @@ import { Hono } from 'hono';
 import type { Env } from './types/bindings.js';
 import type { EmailJob } from './types/api.js';
 import { assertSafeRuntimeSecrets, resolveStorePolicy } from './config/policy.js';
+import { resolveCashfreeConfig } from './services/cashfree.js';
 import { cors } from './middleware/cors.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { setupErrorHandler } from './middleware/errorHandler.js';
@@ -35,6 +36,29 @@ import publicAnalytics from './routes/analytics.js';
 import admin from './routes/admin/index.js';
 
 const app = new Hono<{ Bindings: Env }>();
+
+// Enforce single canonical flagship domain: redirect browser page visits on *.workers.dev
+// to the live custom domain (while keeping /api/*, /media/*, /health, and /robots.txt directly reachable).
+app.use('*', async (c, next) => {
+  if (c.env.ENVIRONMENT === 'production') {
+    const url = new URL(c.req.url);
+    const p = url.pathname;
+    const isBackendEndpoint =
+      p.startsWith('/api/') ||
+      p === '/api' ||
+      p.startsWith('/media/') ||
+      p === '/media' ||
+      p.startsWith('/health') ||
+      p === '/robots.txt';
+    if (!isBackendEndpoint && url.hostname.endsWith('.workers.dev')) {
+      const targetBase = (c.env.FRONTEND_URL || 'https://www.deynolddanny.co.in').replace(/\/+$/, '');
+      if (targetBase.startsWith('https://') && !targetBase.includes('.workers.dev')) {
+        return c.redirect(`${targetBase}${url.pathname}${url.search}`, 301);
+      }
+    }
+  }
+  await next();
+});
 
 // Apply strict API security headers & exact-origin CORS to API, media, and health routes
 app.use('/api/*', securityHeaders);
@@ -164,6 +188,15 @@ app.get('/api/config/storefront', async (c) => {
   }
 
   const pickupPin = String(dbSettings.shiprocketPickupPincode || policy.shiprocketPickupPincode || '').trim();
+  const cfConfig = resolveCashfreeConfig(c.env);
+  const cashfreeEnabled = dbSettings.enableCashfree !== false && cfConfig.configured;
+  const razorpayEnabled = Boolean(
+    dbSettings.enableRazorpay !== false &&
+      c.env.RAZORPAY_KEY_ID &&
+      c.env.RAZORPAY_KEY_SECRET &&
+      !c.env.RAZORPAY_KEY_ID.toLowerCase().includes('placeholder'),
+  );
+  const primaryGateway = dbSettings.primaryGateway === 'razorpay' ? 'razorpay' : 'cashfree';
 
   return c.json(
     {
@@ -192,8 +225,14 @@ app.get('/api/config/storefront', async (c) => {
         courierCheckEnabled: Boolean(
           pickupPin && c.env.SHIPROCKET_EMAIL && c.env.SHIPROCKET_PASSWORD,
         ),
+        primaryGateway,
+        cashfreeEnabled,
+        cashfreeEnvironment: cfConfig.environment,
+        razorpayEnabled,
         testFallbackEnabled:
           !policy.isProductionLike &&
+          !cashfreeEnabled &&
+          !razorpayEnabled &&
           (dbSettings.enableTestCheckout !== undefined
             ? Boolean(dbSettings.enableTestCheckout)
             : policy.allowTestCheckoutFallback),
@@ -345,9 +384,18 @@ function enrichLiveShellHtml(
   return out;
 }
 
+function resolveCanonicalSiteOrigin(env: Env): string {
+  const raw = (env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+  if (raw.startsWith('https://') && !raw.includes('.workers.dev')) {
+    return raw;
+  }
+  return 'https://www.deynolddanny.co.in';
+}
+
 // ─── Environment-Aware Dynamic /robots.txt ───────────────────────────────────
 app.get('/robots.txt', async (c) => {
-  if (c.env.ENVIRONMENT === 'staging') {
+  const reqHost = new URL(c.req.url).hostname;
+  if (c.env.ENVIRONMENT === 'staging' || reqHost.endsWith('.workers.dev')) {
     return new Response(['User-agent: *', 'Disallow: /', ''].join('\n'), {
       status: 200,
       headers: {
@@ -358,7 +406,7 @@ app.get('/robots.txt', async (c) => {
     });
   }
 
-  const siteOrigin = 'https://deynolddanny.com';
+  const siteOrigin = resolveCanonicalSiteOrigin(c.env);
   const defaultDisallows = [
     '/api/',
     '/admin',
@@ -418,7 +466,7 @@ app.get('/robots.txt', async (c) => {
 
 // ─── Live-Enriched /sitemap.xml (Static Build + Dynamic D1 Catalog/CMS) ──────
 app.get('/sitemap.xml', async (c) => {
-  const siteOrigin = 'https://deynolddanny.com';
+  const siteOrigin = resolveCanonicalSiteOrigin(c.env);
   let baseXml = '';
   if (c.env.ASSETS) {
     try {
@@ -571,8 +619,21 @@ app.get('*', async (c, next) => {
     return assetRes;
   }
 
+  // Serve static checkout confirmation shell for path-param links (/checkout/confirmation/:orderId)
+  if (/^\/checkout\/confirmation\/[^/]+$/i.test(cleanPath)) {
+    const confirmRes = await c.env.ASSETS.fetch(
+      new Request(new URL('/checkout/confirmation/index.html', c.req.url)),
+    );
+    if (confirmRes.status === 200) {
+      const headers = new Headers(confirmRes.headers);
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      headers.set('Cache-Control', 'no-store, private');
+      return new Response(confirmRes.body, { status: 200, headers });
+    }
+  }
+
   // Dynamic live-shell routing for products, categories, collections, and custom CMS pages created in Admin OS
-  const siteOrigin = 'https://deynolddanny.com';
+  const siteOrigin = resolveCanonicalSiteOrigin(c.env);
   try {
     const productMatch = /^\/products\/([a-z0-9-]+)$/i.exec(cleanPath);
     if (productMatch) {

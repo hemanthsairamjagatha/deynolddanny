@@ -196,10 +196,12 @@ export async function deleteMediaBinary(
   if (env.CATALOG_KV) {
     ops.push(env.CATALOG_KV.delete(`media:bin:${key}`).catch(() => {}));
   }
+  const partPrefix = `${key}::part::`;
+  const partUpper = `${key}::part:;`;
   ops.push(
     env.DB
-      .prepare(`DELETE FROM media_blobs WHERE asset_key = ?1 OR asset_key LIKE ?2`)
-      .bind(key, `${key}::part::%`)
+      .prepare(`DELETE FROM media_blobs WHERE asset_key = ?1 OR (asset_key >= ?2 AND asset_key < ?3)`)
+      .bind(key, partPrefix, partUpper)
       .run()
       .catch(() => {}),
   );
@@ -222,15 +224,22 @@ export function sanitizeUploadFolder(rawFolder: string): string {
   return clean || 'products';
 }
 
-export function buildR2Key(folder: string, mimeType: string): string {
-  const array = new Uint8Array(6);
+export function buildR2Key(folder: string, mimeType: string, nameHint?: string): string {
+  const array = new Uint8Array(4);
   crypto.getRandomValues(array);
   const uid = Array.from(array)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
   const ext = ALLOWED_EXT_MAP[mimeType] ?? 'jpg';
   const safeFolder = sanitizeUploadFolder(folder);
-  return `${safeFolder}/image-${uid}.${ext}`;
+  const cleanHint = (nameHint || '')
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+  const baseName = cleanHint || 'asset';
+  return `${safeFolder}/${baseName}-${uid}.${ext}`;
 }
 
 export async function uploadObject(

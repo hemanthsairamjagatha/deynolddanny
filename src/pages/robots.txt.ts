@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 
 export const GET: APIRoute = ({ site }) => {
-  const siteBase = (site?.href || 'https://deynolddanny.com').replace(/\/$/, '');
+  const siteBase = (site?.href || 'https://www.deynolddanny.co.in').replace(/\/$/, '');
   const sitemapUrl = `${siteBase}/sitemap.xml`;
   const isStaging = import.meta.env.PUBLIC_ENVIRONMENT === 'staging';
 

@@ -547,9 +547,10 @@ test('Admin local media upload (chunked >500KB PNG without R2), live serving, de
     assert.equal(uploadRes.status, 201, `Upload failed: ${JSON.stringify(uploadJson)}`);
     assert.equal(uploadJson.success, true);
     assert.equal(uploadJson.data.mimeType, 'image/png');
-    assert.ok(uploadJson.data.url.startsWith('/api/media/file/'));
+    assert.ok(uploadJson.data.url.startsWith('/media/'), `Expected clean /media/ URL, got ${uploadJson.data.url}`);
+    assert.ok(uploadJson.data.url.includes('atelier-lookbook'), `Expected readable filename slug in ${uploadJson.data.url}`);
 
-    // 2. Serve uploaded binary over public /api/media/file/* route
+    // 2. Serve uploaded binary over clean public /media/* route AND legacy /api/media/file/* alias
     const serveRes = await worker.mf.dispatchFetch(
       `https://api.deynolddanny.com${uploadJson.data.url}`,
       { headers: { Origin: 'https://deynolddanny.com' } },
@@ -561,8 +562,14 @@ test('Admin local media upload (chunked >500KB PNG without R2), live serving, de
     assert.equal(servedBuf[0], 0x89);
     assert.equal(servedBuf[1024], pngBytes[1024]);
 
+    const legacyServeRes = await worker.mf.dispatchFetch(
+      `https://api.deynolddanny.com/api/media/file/${uploadJson.data.key}`,
+      { headers: { Origin: 'https://deynolddanny.com' } },
+    );
+    assert.equal(legacyServeRes.status, 200, 'Legacy /api/media/file/* path must remain backward-compatible');
+
     // 3. Evict KV entry to verify durable D1 chunk re-assembly fallback
-    await worker.kv.delete(`media:bin:${uploadJson.data.objectKey}`);
+    await worker.kv.delete(`media:bin:${uploadJson.data.key}`);
     const serveD1Res = await worker.mf.dispatchFetch(
       `https://api.deynolddanny.com${uploadJson.data.url}`,
       { headers: { Origin: 'https://deynolddanny.com' } },
@@ -672,5 +679,56 @@ test('SEO Worker endpoints: environment-aware /robots.txt and live D1 /sitemap.x
     assert.equal(stagingRobots.text.includes('Allow: /'), false);
   } finally {
     await stagingWorker.dispose();
+  }
+});
+
+test('Canonical domain enforcement: production *.workers.dev browser routes 301-redirect to flagship domain while API/media/health stay reachable', async () => {
+  const worker = await createTestWorker({
+    ENVIRONMENT: 'production',
+    FRONTEND_URL: 'https://www.deynolddanny.co.in',
+  });
+  try {
+    const homeRes = await worker.mf.dispatchFetch(
+      'https://deynold-danny-backend.deynolddanny.workers.dev/',
+      { redirect: 'manual' },
+    );
+    assert.equal(homeRes.status, 301);
+    assert.equal(homeRes.headers.get('location'), 'https://www.deynolddanny.co.in/');
+
+    const adminRes = await worker.mf.dispatchFetch(
+      'https://deynold-danny-backend.deynolddanny.workers.dev/admin/catalog/products/new?tab=images',
+      { redirect: 'manual' },
+    );
+    assert.equal(adminRes.status, 301);
+    assert.equal(
+      adminRes.headers.get('location'),
+      'https://www.deynolddanny.co.in/admin/catalog/products/new?tab=images',
+    );
+
+    const robotsRes = await worker.mf.dispatchFetch(
+      'https://deynold-danny-backend.deynolddanny.workers.dev/robots.txt',
+      { redirect: 'manual' },
+    );
+    assert.equal(robotsRes.status, 200);
+    assert.equal(robotsRes.headers.get('x-robots-tag'), 'noindex, nofollow');
+    const robotsText = await robotsRes.text();
+    assert.ok(robotsText.includes('Disallow: /'));
+
+    const healthRes = await worker.mf.dispatchFetch(
+      'https://deynold-danny-backend.deynolddanny.workers.dev/health',
+      { redirect: 'manual' },
+    );
+    assert.equal(healthRes.status, 200);
+
+    const apiRes = await worker.mf.dispatchFetch(
+      'https://deynold-danny-backend.deynolddanny.workers.dev/api/config/storefront',
+      {
+        redirect: 'manual',
+        headers: { Origin: 'https://www.deynolddanny.co.in' },
+      },
+    );
+    assert.equal(apiRes.status, 200);
+  } finally {
+    await worker.dispose();
   }
 });

@@ -14,6 +14,7 @@ import {
 import {
   submitCheckoutApi,
   verifyPaymentApi,
+  pollPaymentStatusApi,
   fetchStorefrontConfigApi,
   lookupPincodeApi,
   searchAddressApi,
@@ -166,6 +167,7 @@ export const CheckoutExperience: React.FC = () => {
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoSuccess, setPromoSuccess] = useState<string | null>(null);
   const idempotencyKeyRef = useRef<string>('');
+  const lastCheckoutFingerprintRef = useRef<string>('');
 
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [email, setEmail] = useState(() => getStoredClientEmail() || '');
@@ -313,7 +315,10 @@ export const CheckoutExperience: React.FC = () => {
 
       if (res.success && res.data?.valid) {
         const discountPaise = Number(res.data.discountPaise || 0);
-        const discountNum = Math.round(discountPaise / 100);
+        const discountNum = discountPaise / 100;
+        // Applying a coupon changes the payable amount — force a fresh order & Cashfree session
+        idempotencyKeyRef.current = '';
+        setErrorMessage(null);
         applyCoupon({
           code: res.data.code || clean,
           discountType: res.data.discountType === 'fixed_amount' ? 'fixed_amount' : 'percentage',
@@ -336,6 +341,8 @@ export const CheckoutExperience: React.FC = () => {
   };
 
   const handleRemoveCheckoutPromo = () => {
+    idempotencyKeyRef.current = '';
+    setErrorMessage(null);
     removeCoupon();
     setPromoSuccess(null);
     setPromoError(null);
@@ -846,11 +853,26 @@ export const CheckoutExperience: React.FC = () => {
       items: checkoutItems,
     };
 
-    if (!idempotencyKeyRef.current) {
+    // Fingerprint current bag, coupon, payable total, and delivery details so ANY modification
+    // always generates a fresh Idempotency-Key & Cashfree session rather than replaying an older amount.
+    const checkoutFingerprint = JSON.stringify({
+      coupon: (appliedCoupon?.code || '').trim().toUpperCase(),
+      expectedPaise: Math.round(totalPayable * 100),
+      items: checkoutItems.map((it) => `${it.variantId}:${it.quantity}`),
+      line1: address.trim(),
+      pin: cleanPincode,
+      phone: cleanDigits,
+    });
+
+    if (
+      !idempotencyKeyRef.current ||
+      lastCheckoutFingerprintRef.current !== checkoutFingerprint
+    ) {
       idempotencyKeyRef.current =
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID()
-          : `chk_${Date.now()}`;
+          : `chk_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      lastCheckoutFingerprintRef.current = checkoutFingerprint;
     }
 
     setIsSubmitting(true);
@@ -858,6 +880,9 @@ export const CheckoutExperience: React.FC = () => {
       const res = await submitCheckoutApi(payload, idempotencyKeyRef.current);
       if (!res.success || !res.data) {
         console.error('[Checkout Submission Failed]', res);
+        // Reset idempotency key on any checkout rejection so the next retry starts fresh
+        idempotencyKeyRef.current = '';
+        lastCheckoutFingerprintRef.current = '';
         const errorMsg =
           res.error?.message ||
           (res.error as any)?.issues?.[0]?.message ||
@@ -872,12 +897,25 @@ export const CheckoutExperience: React.FC = () => {
         orderId,
         orderNumber,
         totalPaise,
+        alreadyPaid,
         razorpayOrderId,
         razorpayKeyId,
         paymentSessionId,
         cfOrderId,
         cashfreeEnvironment,
       } = res.data;
+
+      // Belt-and-suspenders guard: never open a payment modal for a different amount than shown in Order Summary
+      const expectedTotalPaise = Math.round(totalPayable * 100);
+      if (!alreadyPaid && totalPaise !== expectedTotalPaise) {
+        idempotencyKeyRef.current = '';
+        lastCheckoutFingerprintRef.current = '';
+        setErrorMessage(
+          `Payment session amount (₹${(totalPaise / 100).toFixed(2)}) did not match your Order Summary (₹${(expectedTotalPaise / 100).toFixed(2)}). Please click Authorize & Place Order again to create a fresh session.`,
+        );
+        setIsSubmitting(false);
+        return;
+      }
 
       // Save address for future one-click checkout
       const newSavedAddr: SavedAddress = {
@@ -898,6 +936,7 @@ export const CheckoutExperience: React.FC = () => {
       // Helper to finalize completed state on frontend strictly after authoritative confirmation
       const finalizeSuccess = () => {
         idempotencyKeyRef.current = '';
+        lastCheckoutFingerprintRef.current = '';
         clearCart();
         try {
           if (typeof window !== 'undefined') {
@@ -916,8 +955,131 @@ export const CheckoutExperience: React.FC = () => {
         setIsSubmitting(false);
       };
 
-      // ── GATEWAY 1: RAZORPAY STANDARD CHECKOUT ──────────────────────────────
-      if (razorpayOrderId && razorpayKeyId) {
+      // If an idempotent retry matched an already-paid order, confirm immediately without double-charging
+      if (alreadyPaid) {
+        finalizeSuccess();
+        return;
+      }
+
+      // ── GATEWAY 1: CASHFREE JS SDK v3 CHECKOUT (PRIMARY) ──────────────────
+      if (paymentSessionId) {
+        const cfLoaded = await loadCashfreeScript();
+        if (!cfLoaded) {
+          setErrorMessage('Unable to load secure Cashfree payment gateway. Please check your connection and retry.');
+          setIsSubmitting(false);
+          return;
+        }
+
+        try {
+          const cfGlobal = (window as any).Cashfree;
+          const cfMode = cashfreeEnvironment === 'sandbox' ? 'sandbox' : 'production';
+          const cashfree =
+            typeof cfGlobal === 'function' ? cfGlobal({ mode: cfMode }) : null;
+
+          if (!cashfree || typeof cashfree.checkout !== 'function') {
+            throw new Error('Cashfree checkout SDK did not initialize cleanly.');
+          }
+
+          const confirmationReturnUrl = `${window.location.origin}/checkout/confirmation?order_id=${encodeURIComponent(orderId)}&order_number=${encodeURIComponent(orderNumber)}`;
+
+          const checkBackendAfterModalClose = async (fallbackError?: string) => {
+            try {
+              const verifyRes = await verifyPaymentApi({
+                orderId,
+                cfOrderId: cfOrderId || orderNumber,
+                orderNumber,
+              });
+              if (
+                verifyRes.success &&
+                verifyRes.data &&
+                (verifyRes.data.paymentStatus === 'paid' ||
+                  verifyRes.data.paymentStatus === 'partially_refunded')
+              ) {
+                finalizeSuccess();
+                return;
+              }
+              // Bank/UPI settlement still pending — hand off to confirmation polling page
+              if (
+                verifyRes.success &&
+                verifyRes.data?.paymentStatus === 'pending' &&
+                !fallbackError
+              ) {
+                window.location.href = confirmationReturnUrl;
+                return;
+              }
+              const pollRes = await pollPaymentStatusApi(orderId);
+              if (
+                pollRes.success &&
+                pollRes.data &&
+                (pollRes.data.paymentStatus === 'paid' ||
+                  pollRes.data.paymentStatus === 'partially_refunded')
+              ) {
+                finalizeSuccess();
+                return;
+              }
+              setIsSubmitting(false);
+              setErrorMessage(
+                fallbackError ||
+                  (!verifyRes.success ? verifyRes.error?.message : undefined) ||
+                  pollRes.data?.failureMessage ||
+                  'Payment was not completed. Your reservation remains held for 15 minutes — click Pay again to retry.',
+              );
+            } catch (verErr: any) {
+              setIsSubmitting(false);
+              setErrorMessage(
+                fallbackError ||
+                  verErr?.message ||
+                  'Payment verification encountered an issue. If debited, check Account Orders shortly.',
+              );
+            }
+          };
+
+          cashfree
+            .checkout({
+              paymentSessionId,
+              returnUrl: confirmationReturnUrl,
+              redirectTarget: '_modal',
+            })
+            .then(async (result: any) => {
+              // Full-page redirect (UPI / 3DS / Netbanking) — browser navigates to confirmationReturnUrl
+              if (result?.redirect) {
+                return;
+              }
+
+              // Payment returned inside modal — authoritatively verify with backend
+              if (result?.paymentDetails) {
+                await checkBackendAfterModalClose();
+                return;
+              }
+
+              // Modal dismissed or payment error — still poll backend once in case UPI settled before close
+              if (result?.error) {
+                await checkBackendAfterModalClose(
+                  result.error.message || 'Payment was cancelled or unsuccessful.',
+                );
+                return;
+              }
+
+              // Modal closed cleanly with empty result — verify once before unlocking button
+              await checkBackendAfterModalClose(
+                'Payment window closed before completion. Your items remain reserved for 15 minutes.',
+              );
+            })
+            .catch(async (cfErr: any) => {
+              await checkBackendAfterModalClose(
+                cfErr?.message || 'Payment modal closed before completion.',
+              );
+            });
+        } catch (initErr: any) {
+          setIsSubmitting(false);
+          setErrorMessage(
+            initErr?.message ||
+              `Unable to launch Cashfree payment gateway for order ${orderNumber}. Please retry or contact concierge.`,
+          );
+        }
+      }
+      // ── GATEWAY 2: RAZORPAY STANDARD CHECKOUT (OPTIONAL SECONDARY) ─────────
+      else if (razorpayOrderId && razorpayKeyId) {
         const scriptLoaded = await loadRazorpayScript();
         if (!scriptLoaded) {
           setErrorMessage('Unable to load secure Razorpay gateway. Please check your connection.');
@@ -979,60 +1141,6 @@ export const CheckoutExperience: React.FC = () => {
           setErrorMessage(`Payment declined: ${resp.error?.description || 'Transaction unsuccessful.'}`);
         });
         rzp.open();
-      }
-      // ── GATEWAY 2: CASHFREE MODAL CHECKOUT ──────────────────────────────────
-      else if (paymentSessionId) {
-        const cfLoaded = await loadCashfreeScript();
-        if (!cfLoaded) {
-          setErrorMessage('Unable to load secure Cashfree gateway. Please check your connection.');
-          setIsSubmitting(false);
-          return;
-        }
-
-        try {
-          const cashfree = new (window as any).Cashfree({
-            mode: cashfreeEnvironment || 'sandbox',
-          });
-
-          cashfree.checkout({
-            paymentSessionId: paymentSessionId,
-            redirectTarget: '_modal',
-          }).then(async (result: any) => {
-            if (result.error) {
-              setIsSubmitting(false);
-              setErrorMessage(result.error.message || 'Payment was cancelled or unsuccessful.');
-              return;
-            }
-            if (result.paymentDetails) {
-              // Verify Cashfree payment with backend
-              try {
-                setIsSubmitting(true);
-                const verifyRes = await verifyPaymentApi({
-                  orderId,
-                  cfOrderId: cfOrderId || orderNumber,
-                });
-                if (verifyRes.success) {
-                  finalizeSuccess();
-                } else {
-                  setErrorMessage(verifyRes.error?.message || 'Payment verification pending. Concierge alerted.');
-                }
-              } catch (verErr: any) {
-                setErrorMessage(verErr.message || 'Payment verification encountered an issue.');
-              } finally {
-                setIsSubmitting(false);
-              }
-            }
-          }).catch((cfErr: any) => {
-            setIsSubmitting(false);
-            setErrorMessage(cfErr.message || 'Payment modal closed before completion.');
-          });
-        } catch (initErr: any) {
-          setIsSubmitting(false);
-          setErrorMessage(
-            initErr?.message ||
-              `Unable to launch payment gateway for order ${orderNumber}. Please retry or contact concierge.`,
-          );
-        }
       }
       // ── GATEWAY 3: EXPLICIT DEVELOPMENT SANDBOX TEST FALLBACK ────────────────
       else if (res.data.gateway === 'test') {
@@ -1375,7 +1483,12 @@ export const CheckoutExperience: React.FC = () => {
             </p>
 
             {errorMessage && (
-              <div className="p-3.5 mb-5 bg-red-50 border border-red-200 text-red-700 text-[14px] rounded-[4px]" style={fontStyle}>
+              <div
+                role="alert"
+                aria-live="assertive"
+                className="p-3.5 mb-5 bg-red-50 border border-red-200 text-red-700 text-[14px] rounded-[4px]"
+                style={fontStyle}
+              >
                 {errorMessage}
               </div>
             )}
@@ -1713,7 +1826,7 @@ export const CheckoutExperience: React.FC = () => {
               )}
 
               {/* Submit Button */}
-              <div className="pt-5">
+              <div className="pt-5 space-y-2.5">
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -1726,6 +1839,9 @@ export const CheckoutExperience: React.FC = () => {
                       ? 'Place Test Order (Sandbox)'
                       : 'Authorize & Place Order'}
                 </button>
+                <p className="text-[11px] text-neutral-500 text-center tracking-wide" style={fontStyle}>
+                  Secured by Cashfree Payments · UPI, Cards &amp; Net Banking · 256-bit SSL Encrypted
+                </p>
               </div>
             </form>
           </div>

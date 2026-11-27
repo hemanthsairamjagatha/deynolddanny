@@ -5,7 +5,7 @@ import type { Env } from '../types/bindings.js';
 import type { DbOrder } from '../types/models.js';
 import { resolveStorePolicy } from '../config/policy.js';
 import { authRequired } from '../middleware/auth.js';
-import { getOrderById, getOrderByCfOrderId } from '../db/queries/orders.js';
+import { getOrderById, getOrderByCfOrderId, getOrderByGatewayReferences } from '../db/queries/orders.js';
 import {
   verifyRazorpayWebhookSignature,
   verifyRazorpayPaymentSignature,
@@ -13,7 +13,12 @@ import {
   fetchRazorpayOrderPayments,
   fetchRazorpayPayment,
 } from '../services/razorpay.js';
-import { verifyCashfreeSignature, fetchCashfreeOrder } from '../services/cashfree.js';
+import {
+  verifyCashfreeSignature,
+  fetchCashfreeOrder,
+  resolveCashfreeConfig,
+  extractCashfreePaymentMethod,
+} from '../services/cashfree.js';
 import {
   appendOrderAuditLog,
   finalizePaidOrder,
@@ -31,7 +36,47 @@ const verifyClientPaymentSchema = z.object({
   razorpayPaymentId: z.string().optional(),
   razorpaySignature: z.string().optional(),
   cfOrderId: z.string().optional(),
+  orderNumber: z.string().optional(),
 });
+
+function buildOrderSummaryPayload(
+  order: DbOrder,
+  overrides: Partial<{
+    status: string;
+    paymentStatus: string;
+    paymentMethod: string | null;
+    gatewayStatus: string;
+    latestPaymentStatus: string | null;
+    failureMessage: string | null;
+  }> = {},
+) {
+  const addrParts = [
+    order.shipping_line1,
+    order.shipping_line2,
+    order.shipping_city,
+    order.shipping_state,
+    order.shipping_pincode,
+    order.shipping_country,
+  ].filter(Boolean);
+
+  return {
+    orderId: order.id,
+    orderNumber: order.order_number,
+    status: overrides.status ?? order.status,
+    paymentStatus: overrides.paymentStatus ?? order.payment_status,
+    totalPaise: order.total_paise,
+    totalFormatted: formatPaiseToDisplay(order.total_paise),
+    paymentMethod: overrides.paymentMethod ?? order.payment_method ?? null,
+    paidAt: order.paid_at ?? null,
+    shippingName: order.shipping_name,
+    shippingAddressSummary: addrParts.join(', '),
+    ...(overrides.gatewayStatus ? { gatewayStatus: overrides.gatewayStatus } : {}),
+    ...(overrides.latestPaymentStatus !== undefined
+      ? { latestPaymentStatus: overrides.latestPaymentStatus }
+      : {}),
+    ...(overrides.failureMessage ? { failureMessage: overrides.failureMessage } : {}),
+  };
+}
 
 async function recordWebhookEventOnce(
   db: D1Database,
@@ -91,17 +136,14 @@ payments.post('/verify', authRequired, zValidator('json', verifyClientPaymentSch
   if (order.payment_status === 'paid' || order.payment_status === 'partially_refunded') {
     return c.json({
       success: true,
-      data: {
-        orderId: order.id,
-        orderNumber: order.order_number,
-        status: order.status,
-        paymentStatus: order.payment_status,
-      },
+      data: buildOrderSummaryPayload(order),
     });
   }
 
-  // 1. Razorpay strict verification flow
-  if (razorpayOrderId && razorpayPaymentId && razorpaySignature) {
+  const cfConfig = resolveCashfreeConfig(env);
+
+  // 1. Razorpay strict verification flow (only when Razorpay proofs are explicitly submitted)
+  if (razorpayOrderId && razorpayPaymentId && razorpaySignature && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
     // Reject mismatched/cross-order Razorpay IDs
     const matchingAttempt = await env.DB
       .prepare(
@@ -254,22 +296,39 @@ payments.post('/verify', authRequired, zValidator('json', verifyClientPaymentSch
     });
   }
 
-  // 2. Cashfree strict verification flow
-  const targetCfOrderId = cfOrderId || order.cf_order_id;
-  if (
-    targetCfOrderId &&
-    env.CASHFREE_APP_ID &&
-    env.CASHFREE_SECRET_KEY &&
-    order.cf_order_id === targetCfOrderId
-  ) {
+  // 2. Cashfree PG 2023-08-01 authoritative verification flow (queries Cashfree by merchant order_number)
+  const isCashfreeOrder =
+    cfConfig.configured &&
+    !order.cf_order_id?.startsWith('order_') &&
+    !order.cf_order_id?.startsWith('test_order_');
+
+  if (isCashfreeOrder) {
+    if (
+      cfOrderId &&
+      cfOrderId !== order.cf_order_id &&
+      cfOrderId !== order.order_number
+    ) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'ORDER_ID_MISMATCH',
+            message: 'Gateway order reference does not match this order.',
+            status: 400,
+          },
+        },
+        400,
+      );
+    }
+
     let cfStatus;
     try {
       cfStatus = await fetchCashfreeOrder(
-        targetCfOrderId,
-        env.CASHFREE_APP_ID,
-        env.CASHFREE_SECRET_KEY,
-        env.CASHFREE_API_URL || 'https://sandbox.cashfree.com/pg',
-        env.CASHFREE_API_VERSION || '2023-08-01',
+        order.order_number,
+        cfConfig.appId,
+        cfConfig.secretKey,
+        cfConfig.apiUrl,
+        cfConfig.apiVersion,
       );
     } catch {
       return c.json(
@@ -277,7 +336,7 @@ payments.post('/verify', authRequired, zValidator('json', verifyClientPaymentSch
           success: false,
           error: {
             code: 'GATEWAY_VERIFY_UNAVAILABLE',
-            message: 'Unable to reach Cashfree verification endpoint.',
+            message: 'Unable to reach Cashfree verification endpoint. If debited, webhook reconciliation will confirm your order shortly.',
             status: 502,
           },
         },
@@ -285,42 +344,111 @@ payments.post('/verify', authRequired, zValidator('json', verifyClientPaymentSch
       );
     }
 
-    if (
-      cfStatus.status === 'PAID' &&
-      (cfStatus.amountPaise === null || cfStatus.amountPaise === order.total_paise) &&
-      (!cfStatus.currency || cfStatus.currency === 'INR')
-    ) {
+    if (cfStatus.status === 'PAID') {
+      if (cfStatus.amountPaise !== order.total_paise || cfStatus.currency !== 'INR') {
+        await appendOrderAuditLog(
+          env.DB,
+          order.id,
+          'payment_mismatch_rejected',
+          `Rejected Cashfree payment ${cfStatus.paymentId ?? 'unknown'}: expected ${order.total_paise} INR, got ${cfStatus.amountPaise} ${cfStatus.currency}`,
+          userId,
+        );
+        return c.json(
+          {
+            success: false,
+            error: {
+              code: 'PAYMENT_MISMATCH',
+              message: 'Payment amount or currency did not match order total.',
+              status: 400,
+            },
+          },
+          400,
+        );
+      }
+
+      const gatewayRef = cfStatus.cfOrderId || order.cf_order_id || order.order_number;
+      const resolvedMethod = cfStatus.paymentMethod || 'cashfree';
       const finalized = await finalizePaidOrder(
         env,
         order,
-        cfStatus.paymentId || targetCfOrderId,
-        cfStatus.paymentMethod || 'cashfree',
-        targetCfOrderId,
+        cfStatus.paymentId || gatewayRef,
+        resolvedMethod,
+        gatewayRef,
         c.executionCtx,
         'client_verify_cashfree',
       );
 
       return c.json({
         success: true,
-        data: {
-          orderId: order.id,
-          orderNumber: order.order_number,
-          paymentStatus: finalized.paymentStatus,
+        data: buildOrderSummaryPayload(order, {
           status: finalized.status,
-        },
+          paymentStatus: finalized.paymentStatus,
+          paymentMethod: resolvedMethod,
+          gatewayStatus: 'PAID',
+        }),
       });
     }
 
+    if (
+      cfStatus.status === 'EXPIRED' ||
+      cfStatus.status === 'TERMINATED' ||
+      cfStatus.status === 'CANCELLED'
+    ) {
+      await releaseOrderHoldOnFailure(
+        env.DB,
+        order.id,
+        'failed',
+        cfStatus.paymentId,
+        `Cashfree order ${cfStatus.status.toLowerCase()}`,
+        'client_verify_cashfree',
+      );
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'PAYMENT_EXPIRED',
+            message: 'Payment session expired or was cancelled. Stock has been released — please retry checkout.',
+            status: 402,
+          },
+        },
+        402,
+      );
+    }
+
+    if (
+      cfStatus.latestPaymentStatus === 'FAILED' ||
+      cfStatus.latestPaymentStatus === 'USER_DROPPED'
+    ) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'PAYMENT_NOT_CONFIRMED',
+            message:
+              cfStatus.paymentMessage ||
+              (cfStatus.latestPaymentStatus === 'USER_DROPPED'
+                ? 'Payment was cancelled before completion. Your items remain reserved — you can safely retry.'
+                : 'Payment was declined by your bank or UPI provider. Please retry with another method.'),
+            status: 402,
+          },
+        },
+        402,
+      );
+    }
+
+    // ACTIVE + PENDING / FLAGGED / bank redirect still settling: return 202 so client polls cleanly
     return c.json(
       {
-        success: false,
-        error: {
-          code: 'PAYMENT_NOT_CONFIRMED',
-          message: `Gateway payment status is ${cfStatus.status}. Please complete payment.`,
-          status: 402,
-        },
+        success: true,
+        data: buildOrderSummaryPayload(order, {
+          status: order.status,
+          paymentStatus: 'pending',
+          gatewayStatus: cfStatus.status,
+          latestPaymentStatus: cfStatus.latestPaymentStatus,
+          failureMessage: cfStatus.paymentMessage,
+        }),
       },
-      402,
+      202,
     );
   }
 
@@ -382,7 +510,7 @@ payments.post('/webhook', async (c) => {
 
   // 1. Razorpay Webhook
   const rzpSignature = c.req.header('x-razorpay-signature');
-  if (rzpSignature) {
+  if (rzpSignature && env.RAZORPAY_WEBHOOK_SECRET) {
     const isRzpValid = await verifyRazorpayWebhookSignature(
       rawBody,
       rzpSignature,
@@ -627,16 +755,17 @@ payments.post('/webhook', async (c) => {
     }
   }
 
-  // 2. Cashfree Webhook (strict 300s timestamp replay window + signature check)
+  // 2. Cashfree PG 2023-08-01 Webhook (strict 300s timestamp replay window + HMAC-SHA256 using CASHFREE_SECRET_KEY)
   const cfTimestamp = c.req.header('x-webhook-timestamp') ?? '';
   const cfSignature = c.req.header('x-webhook-signature') ?? '';
+  const cfConfig = resolveCashfreeConfig(env);
 
-  if (cfSignature && env.CASHFREE_SECRET_KEY) {
+  if (cfSignature && cfConfig.secretKey) {
     const signatureValid = await verifyCashfreeSignature(
       rawBody,
       cfTimestamp,
       cfSignature,
-      env.CASHFREE_SECRET_KEY,
+      cfConfig.secretKey,
     );
 
     if (!signatureValid) {
@@ -653,66 +782,289 @@ payments.post('/webhook', async (c) => {
       return c.json({ success: false, error: { code: 'BAD_REQUEST', message: 'Invalid JSON.', status: 400 } }, 400);
     }
 
-    const eventType = String(event.type || '');
-    const eventId = `${eventType}:${event.data?.payment?.cf_payment_id || event.data?.refund?.cf_refund_id || await sha256Hex(cfTimestamp + rawBody)}`;
-    const cfOrderId = event.data?.order?.cf_order_id ?? event.data?.order?.order_id;
-    const cfPaymentId = event.data?.payment?.cf_payment_id;
-    const order = cfOrderId ? ((await getOrderByCfOrderId(env.DB, String(cfOrderId))) as DbOrder | null) : null;
+    const eventType = String(event.type || '').toUpperCase();
+    const merchantOrderId =
+      event.data?.order?.order_id ??
+      event.data?.refund?.order_id ??
+      event.data?.dispute?.order_id ??
+      null;
+    const cfOrderId =
+      event.data?.order?.cf_order_id ??
+      event.data?.payment_gateway_details?.gateway_order_id ??
+      null;
+    const cfPaymentId =
+      event.data?.payment?.cf_payment_id ??
+      event.data?.refund?.cf_payment_id ??
+      event.data?.dispute?.cf_payment_id ??
+      null;
 
-    const isFresh = await recordWebhookEventOnce(env.DB, 'cashfree', eventId, eventType, rawBody, order?.id ?? null);
+    // Cashfree Dashboard "Test & Add Webhook" connectivity ping
+    if (
+      eventType === 'WEBHOOK' ||
+      eventType === 'TEST_WEBHOOK' ||
+      (!merchantOrderId && !cfOrderId && event.data?.test_object)
+    ) {
+      return c.json({ success: true, data: { received: true, test: true } });
+    }
+
+    const eventId = `${eventType}:${cfPaymentId || event.data?.refund?.cf_refund_id || event.data?.dispute?.dispute_id || await sha256Hex(cfTimestamp + rawBody)}`;
+    const order = await getOrderByGatewayReferences(
+      env.DB,
+      [merchantOrderId, cfOrderId],
+      cfPaymentId,
+    );
+
+    const isFresh = await recordWebhookEventOnce(
+      env.DB,
+      'cashfree',
+      eventId,
+      eventType,
+      rawBody,
+      order?.id ?? null,
+    );
     if (!isFresh) {
       return c.json({ success: true, data: { received: true, deduplicated: true } });
     }
 
-    if (!order) {
-      await markWebhookProcessed(env.DB, 'cashfree', eventId, 'ignored', null, 'Order not found');
-      return c.json({ success: true, data: { received: true } });
-    }
+    try {
+      if (!order) {
+        await markWebhookProcessed(env.DB, 'cashfree', eventId, 'ignored', null, 'Order not found');
+        return c.json({ success: true, data: { received: true, not_found: true } });
+      }
 
-    if (eventType === 'PAYMENT_SUCCESS_WEBHOOK' || eventType === 'PAYMENT_SUCCESS') {
-      const amtNum = Number(event.data?.order?.order_amount ?? event.data?.payment?.payment_amount ?? 0);
-      const amtPaise = Math.round(amtNum * 100);
-      const cur = String(event.data?.order?.order_currency ?? event.data?.payment?.payment_currency ?? 'INR');
-      if ((amtPaise > 0 && amtPaise !== order.total_paise) || cur !== 'INR') {
-        await markWebhookProcessed(env.DB, 'cashfree', eventId, 'ignored', order.id, 'Amount/currency mismatch');
-        return c.json({ success: true, data: { received: true, ignored: true } });
+      if (eventType === 'PAYMENT_SUCCESS_WEBHOOK' || eventType === 'PAYMENT_SUCCESS') {
+        const rawAmt =
+          event.data?.payment?.payment_amount ?? event.data?.order?.order_amount;
+        const amtNum = typeof rawAmt === 'number' ? rawAmt : Number(rawAmt ?? NaN);
+        const amtPaise = Number.isFinite(amtNum) ? Math.round(amtNum * 100) : -1;
+        const cur = String(
+          event.data?.payment?.payment_currency ??
+            event.data?.order?.order_currency ??
+            'INR',
+        ).toUpperCase();
+
+        if (amtPaise !== order.total_paise || cur !== 'INR') {
+          await markWebhookProcessed(
+            env.DB,
+            'cashfree',
+            eventId,
+            'ignored',
+            order.id,
+            `Amount/currency mismatch: expected ${order.total_paise} INR, got ${amtPaise} ${cur}`,
+          );
+          await appendOrderAuditLog(
+            env.DB,
+            order.id,
+            'webhook_amount_mismatch',
+            `Rejected Cashfree webhook ${eventType}: got ${amtPaise} ${cur}, expected ${order.total_paise} INR`,
+            'cashfree_webhook',
+          );
+          return c.json({ success: true, data: { received: true, ignored: true } });
+        }
+
+        const resolvedMethod =
+          extractCashfreePaymentMethod(event.data?.payment) || 'cashfree';
+        const gatewayOrderRef = String(cfOrderId || order.cf_order_id || order.order_number);
+
+        await finalizePaidOrder(
+          env,
+          order,
+          cfPaymentId ? String(cfPaymentId) : gatewayOrderRef,
+          resolvedMethod,
+          gatewayOrderRef,
+          c.executionCtx,
+          'cashfree_webhook',
+        );
+        await markWebhookProcessed(env.DB, 'cashfree', eventId, 'processed', order.id);
+        return c.json({ success: true, data: { received: true, processed: true } });
       }
-      await finalizePaidOrder(
-        env,
-        order,
-        cfPaymentId ? String(cfPaymentId) : String(cfOrderId),
-        'cashfree',
-        String(cfOrderId),
-        c.executionCtx,
-        'cashfree_webhook',
-      );
-      await markWebhookProcessed(env.DB, 'cashfree', eventId, 'processed', order.id);
-    } else if (eventType === 'PAYMENT_FAILED_WEBHOOK' || eventType === 'PAYMENT_FAILED' || eventType === 'PAYMENT_USER_DROPPED_WEBHOOK' || eventType === 'USER_DROPPED') {
-      await releaseOrderHoldOnFailure(
-        env.DB,
-        order.id,
-        eventType.includes('DROPPED') ? 'user_dropped' : 'failed',
-        cfPaymentId ? String(cfPaymentId) : null,
-        `Cashfree ${eventType}`,
-        'cashfree_webhook',
-      );
-      await markWebhookProcessed(env.DB, 'cashfree', eventId, 'processed', order.id);
-    } else if (eventType === 'REFUND_STATUS_WEBHOOK') {
-      const cfRefundId = String(event.data?.refund?.cf_refund_id || '');
-      const refundStatus = String(event.data?.refund?.refund_status || '').toUpperCase();
-      if (cfRefundId) {
-        const mapped = refundStatus === 'SUCCESS' ? 'processed' : refundStatus === 'CANCELLED' ? 'failed' : 'pending';
-        await env.DB
-          .prepare(`UPDATE refunds SET status = ?1, updated_at = ?2 WHERE gateway_refund_id = ?3`)
-          .bind(mapped, nowIso(), cfRefundId)
-          .run();
+
+      if (
+        eventType === 'PAYMENT_FAILED_WEBHOOK' ||
+        eventType === 'PAYMENT_FAILED' ||
+        eventType === 'PAYMENT_USER_DROPPED_WEBHOOK' ||
+        eventType === 'USER_DROPPED'
+      ) {
+        const failReason =
+          event.data?.payment?.payment_message ||
+          event.data?.error_details?.error_description ||
+          `Cashfree ${eventType}`;
+        await releaseOrderHoldOnFailure(
+          env.DB,
+          order.id,
+          eventType.includes('DROPPED') ? 'user_dropped' : 'failed',
+          cfPaymentId ? String(cfPaymentId) : null,
+          String(failReason),
+          'cashfree_webhook',
+        );
+        await markWebhookProcessed(env.DB, 'cashfree', eventId, 'processed', order.id);
+        return c.json({ success: true, data: { received: true, failed: true } });
       }
-      await markWebhookProcessed(env.DB, 'cashfree', eventId, 'processed', order.id);
-    } else {
+
+      if (
+        eventType === 'REFUND_STATUS_WEBHOOK' ||
+        eventType === 'AUTO_REFUND_STATUS_WEBHOOK'
+      ) {
+        const refundObj = event.data?.refund ?? {};
+        const cfRefundId = String(refundObj.cf_refund_id || refundObj.refund_id || '');
+        const merchantRefundId = String(refundObj.refund_id || '');
+        const refundStatus = String(refundObj.refund_status || '').toUpperCase();
+        const refundAmtNum = Number(refundObj.refund_amount ?? 0);
+        const refundAmountPaise = Number.isFinite(refundAmtNum) ? Math.round(refundAmtNum * 100) : 0;
+
+        if (cfRefundId) {
+          const mappedStatus: 'processed' | 'failed' | 'pending' =
+            refundStatus === 'SUCCESS'
+              ? 'processed'
+              : refundStatus === 'CANCELLED' || refundStatus === 'FAILED'
+                ? 'failed'
+                : 'pending';
+
+          const existing = await env.DB
+            .prepare(
+              `SELECT id FROM refunds WHERE gateway_refund_id = ?1 OR id = ?2 LIMIT 1`,
+            )
+            .bind(cfRefundId, merchantRefundId || cfRefundId)
+            .first<{ id: string }>();
+
+          if (existing) {
+            await env.DB
+              .prepare(`UPDATE refunds SET status = ?1, gateway_refund_id = ?2, updated_at = ?3 WHERE id = ?4`)
+              .bind(mappedStatus, cfRefundId, nowIso(), existing.id)
+              .run();
+          } else if (refundAmountPaise > 0 && mappedStatus !== 'failed') {
+            await env.DB
+              .prepare(
+                `INSERT INTO refunds (id, order_id, payment_id, gateway, gateway_refund_id, amount_paise, reason, status, initiated_by, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, 'cashfree', ?4, ?5, ?6, ?7, 'cashfree_webhook', ?8, ?8)`,
+              )
+              .bind(
+                merchantRefundId || generateId('rfnd_'),
+                order.id,
+                cfPaymentId ? String(cfPaymentId) : order.cf_payment_id ?? null,
+                cfRefundId,
+                refundAmountPaise,
+                String(refundObj.refund_note || 'Cashfree refund webhook sync'),
+                mappedStatus,
+                nowIso(),
+              )
+              .run();
+          }
+
+          if (mappedStatus === 'processed') {
+            const sumRow = await env.DB
+              .prepare(
+                `SELECT COALESCE(SUM(amount_paise), 0) AS total_ref FROM refunds WHERE order_id = ?1 AND status != 'failed'`,
+              )
+              .bind(order.id)
+              .first<{ total_ref: number }>();
+            const totalRef = Math.min(order.total_paise, sumRow?.total_ref ?? 0);
+            const full = totalRef >= order.total_paise;
+            await env.DB
+              .prepare(
+                `UPDATE orders
+                 SET refunded_paise = ?1,
+                     payment_status = ?2,
+                     status = CASE WHEN ?3 = 1 THEN 'refunded' ELSE status END,
+                     updated_at = ?4
+                 WHERE id = ?5`,
+              )
+              .bind(totalRef, full ? 'refunded' : 'partially_refunded', full ? 1 : 0, nowIso(), order.id)
+              .run();
+          }
+
+          await appendOrderAuditLog(
+            env.DB,
+            order.id,
+            'refund_webhook',
+            `Cashfree ${eventType} (${cfRefundId}: ${refundStatus || mappedStatus})`,
+            'cashfree_webhook',
+          );
+        }
+
+        await markWebhookProcessed(env.DB, 'cashfree', eventId, 'processed', order.id);
+        return c.json({ success: true, data: { received: true, refund: true } });
+      }
+
+      if (eventType.startsWith('DISPUTE_') || eventType.includes('DISPUTE')) {
+        const disputeObj = event.data?.dispute ?? {};
+        const disputeId = String(disputeObj.dispute_id || disputeObj.id || '');
+        const disputeStatusRaw = String(disputeObj.dispute_status || disputeObj.status || eventType);
+        const upperStatus = disputeStatusRaw.toUpperCase();
+        const isClosed =
+          eventType === 'DISPUTE_CLOSED' ||
+          upperStatus.includes('WON') ||
+          upperStatus.includes('LOST') ||
+          upperStatus.includes('CLOSED') ||
+          upperStatus.includes('RESOLVED');
+        const disputeAmtNum = Number(disputeObj.dispute_amount ?? 0);
+        const disputeAmountPaise =
+          Number.isFinite(disputeAmtNum) && disputeAmtNum > 0
+            ? Math.round(disputeAmtNum * 100)
+            : order.total_paise;
+
+        if (disputeId) {
+          await runBatch(env.DB, [
+            env.DB
+              .prepare(
+                `INSERT INTO payment_disputes (id, order_id, gateway, gateway_dispute_id, payment_id, amount_paise, reason_code, status, respond_by, created_at, updated_at)
+                 VALUES (?1, ?2, 'cashfree', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
+                 ON CONFLICT(gateway_dispute_id) DO UPDATE SET status = excluded.status, resolved_outcome = excluded.status, updated_at = excluded.updated_at`,
+              )
+              .bind(
+                generateId('dsp_'),
+                order.id,
+                disputeId,
+                cfPaymentId ? String(cfPaymentId) : order.cf_payment_id ?? null,
+                disputeAmountPaise,
+                disputeObj.reason_code ?? disputeObj.reason_description ?? null,
+                disputeStatusRaw.toLowerCase(),
+                disputeObj.respond_by ?? null,
+                nowIso(),
+              ),
+            env.DB
+              .prepare(
+                `UPDATE orders
+                 SET dispute_frozen = ?1,
+                     payment_status = CASE
+                       WHEN ?1 = 1 THEN 'disputed'
+                       ELSE CASE
+                         WHEN refunded_paise >= total_paise THEN 'refunded'
+                         WHEN refunded_paise > 0 THEN 'partially_refunded'
+                         ELSE 'paid'
+                       END
+                     END,
+                     updated_at = ?2
+                 WHERE id = ?3`,
+              )
+              .bind(isClosed ? 0 : 1, nowIso(), order.id),
+          ]);
+          await appendOrderAuditLog(
+            env.DB,
+            order.id,
+            'payment_dispute',
+            `Cashfree dispute ${disputeId}: ${eventType} (${disputeStatusRaw})`,
+            'cashfree_webhook',
+          );
+        }
+
+        await markWebhookProcessed(env.DB, 'cashfree', eventId, 'processed', order.id);
+        return c.json({ success: true, data: { received: true, dispute: true } });
+      }
+
       await markWebhookProcessed(env.DB, 'cashfree', eventId, 'ignored', order.id);
+      return c.json({ success: true, data: { received: true, event: eventType } });
+    } catch (err) {
+      await markWebhookProcessed(
+        env.DB,
+        'cashfree',
+        eventId,
+        'failed',
+        order?.id ?? null,
+        err instanceof Error ? err.message : String(err),
+      );
+      throw err;
     }
-
-    return c.json({ success: true, data: { received: true } });
   }
 
   return c.json(
@@ -736,21 +1088,96 @@ payments.get('/verify/:orderId', authRequired, async (c) => {
     );
   }
 
-  if (order.payment_status === 'paid') {
+  if (order.payment_status === 'paid' || order.payment_status === 'partially_refunded') {
     return c.json({
       success: true,
-      data: {
-        orderId: order.id,
-        orderNumber: order.order_number,
-        paymentStatus: order.payment_status,
-        status: order.status,
-        totalPaise: order.total_paise,
-        totalFormatted: formatPaiseToDisplay(order.total_paise),
-      },
+      data: buildOrderSummaryPayload(order),
     });
   }
 
-  // Poll Razorpay fallback for pending/authorized orders
+  // 1. Poll Cashfree PG 2023-08-01 for pending/redirected Cashfree orders
+  const cfConfig = resolveCashfreeConfig(env);
+  if (
+    cfConfig.configured &&
+    !order.cf_order_id?.startsWith('order_') &&
+    !order.cf_order_id?.startsWith('test_order_')
+  ) {
+    try {
+      const cfStatus = await fetchCashfreeOrder(
+        order.order_number,
+        cfConfig.appId,
+        cfConfig.secretKey,
+        cfConfig.apiUrl,
+        cfConfig.apiVersion,
+      );
+
+      if (
+        cfStatus.status === 'PAID' &&
+        cfStatus.amountPaise === order.total_paise &&
+        cfStatus.currency === 'INR'
+      ) {
+        const gatewayRef = cfStatus.cfOrderId || order.cf_order_id || order.order_number;
+        const resolvedMethod = cfStatus.paymentMethod || 'cashfree';
+        const finalized = await finalizePaidOrder(
+          env,
+          order,
+          cfStatus.paymentId || gatewayRef,
+          resolvedMethod,
+          gatewayRef,
+          c.executionCtx,
+          'poll_verify_cashfree',
+        );
+
+        return c.json({
+          success: true,
+          data: buildOrderSummaryPayload(order, {
+            status: finalized.status,
+            paymentStatus: finalized.paymentStatus,
+            paymentMethod: resolvedMethod,
+            gatewayStatus: 'PAID',
+          }),
+        });
+      }
+
+      if (
+        cfStatus.status === 'EXPIRED' ||
+        cfStatus.status === 'TERMINATED' ||
+        cfStatus.status === 'CANCELLED'
+      ) {
+        await releaseOrderHoldOnFailure(
+          env.DB,
+          order.id,
+          'failed',
+          cfStatus.paymentId,
+          `Cashfree order ${cfStatus.status.toLowerCase()}`,
+          'poll_verify_cashfree',
+        );
+        return c.json({
+          success: true,
+          data: buildOrderSummaryPayload(order, {
+            status: 'cancelled',
+            paymentStatus: 'failed',
+            gatewayStatus: cfStatus.status,
+            latestPaymentStatus: cfStatus.latestPaymentStatus,
+            failureMessage: cfStatus.paymentMessage || 'Payment session expired.',
+          }),
+        });
+      }
+
+      return c.json({
+        success: true,
+        data: buildOrderSummaryPayload(order, {
+          gatewayStatus: cfStatus.status,
+          latestPaymentStatus: cfStatus.latestPaymentStatus,
+          failureMessage: cfStatus.paymentMessage,
+        }),
+      });
+    } catch {
+      // Gateway temporarily unreachable — return current DB state
+    }
+  }
+
+  // 2. Poll Razorpay fallback for legacy Razorpay pending/authorized orders
   if (order.cf_order_id && order.cf_order_id.startsWith('order_') && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
     try {
       const rzpOrder = await fetchRazorpayOrder(
@@ -783,14 +1210,11 @@ payments.get('/verify/:orderId', authRequired, async (c) => {
 
         return c.json({
           success: true,
-          data: {
-            orderId: order.id,
-            orderNumber: order.order_number,
-            paymentStatus: finalized.paymentStatus,
+          data: buildOrderSummaryPayload(order, {
             status: finalized.status,
-            totalPaise: order.total_paise,
-            totalFormatted: formatPaiseToDisplay(order.total_paise),
-          },
+            paymentStatus: finalized.paymentStatus,
+            paymentMethod: captured?.method || 'razorpay',
+          }),
         });
       }
     } catch {
@@ -800,14 +1224,7 @@ payments.get('/verify/:orderId', authRequired, async (c) => {
 
   return c.json({
     success: true,
-    data: {
-      orderId: order.id,
-      orderNumber: order.order_number,
-      paymentStatus: order.payment_status,
-      status: order.status,
-      totalPaise: order.total_paise,
-      totalFormatted: formatPaiseToDisplay(order.total_paise),
-    },
+    data: buildOrderSummaryPayload(order),
   });
 });
 

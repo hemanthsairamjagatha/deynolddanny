@@ -21,7 +21,7 @@ import {
   cancelShiprocketOrder,
 } from '../../services/shiprocket.js';
 import { fetchRazorpayOrder, fetchRazorpayOrderPayments } from '../../services/razorpay.js';
-import { fetchCashfreeOrder } from '../../services/cashfree.js';
+import { fetchCashfreeOrder, resolveCashfreeConfig } from '../../services/cashfree.js';
 import {
   appendOrderAuditLog,
   finalizePaidOrder,
@@ -234,6 +234,15 @@ adminOrders.post('/:id/ship', requirePermission('orders.fulfill'), zValidator('j
   }
 
   let srToken: string;
+  if (!env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
+    return c.json(
+      {
+        success: false,
+        error: { code: 'SHIPROCKET_UNCONFIGURED', message: 'Shiprocket credentials are not configured.', status: 503 },
+      },
+      503,
+    );
+  }
   try {
     srToken = await getShiprocketToken(env.CATALOG_KV, env.SHIPROCKET_EMAIL, env.SHIPROCKET_PASSWORD);
   } catch (err: any) {
@@ -449,6 +458,9 @@ adminOrders.get('/:id/tracking', requirePermission('orders.read'), async (c) => 
   }
 
   try {
+    if (!env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
+      throw new Error('Shiprocket credentials not configured');
+    }
     const srToken = await getShiprocketToken(env.CATALOG_KV, env.SHIPROCKET_EMAIL, env.SHIPROCKET_PASSWORD);
     const tracking = await trackShiprocketShipment(srToken, awb);
 
@@ -532,6 +544,9 @@ adminOrders.post('/pincode-check', requirePermission('orders.read', 'orders.fulf
   }
 
   try {
+    if (!env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
+      throw new Error('Shiprocket credentials not configured');
+    }
     const srToken = await getShiprocketToken(env.CATALOG_KV, env.SHIPROCKET_EMAIL, env.SHIPROCKET_PASSWORD);
     const result = await checkShiprocketPincode(srToken, policy.shiprocketPickupPincode, deliveryPincode);
     await env.DB
@@ -801,28 +816,46 @@ adminOrders.post('/:id/reconcile', requirePermission('orders.fulfill', 'orders.r
     return c.json({ success: true, data: { reconciled: false, gatewayStatus: rzpOrder.status } });
   }
 
-  if (order.cf_order_id && env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY) {
+  const cfConfig = resolveCashfreeConfig(env);
+  if (
+    cfConfig.configured &&
+    !order.cf_order_id?.startsWith('order_') &&
+    !order.cf_order_id?.startsWith('test_order_')
+  ) {
     const cf = await fetchCashfreeOrder(
-      order.cf_order_id,
-      env.CASHFREE_APP_ID,
-      env.CASHFREE_SECRET_KEY,
-      env.CASHFREE_API_URL || 'https://sandbox.cashfree.com/pg',
-      env.CASHFREE_API_VERSION || '2023-08-01',
+      order.order_number,
+      cfConfig.appId,
+      cfConfig.secretKey,
+      cfConfig.apiUrl,
+      cfConfig.apiVersion,
     );
-    if (cf.status === 'PAID' && (cf.amountPaise === null || cf.amountPaise === order.total_paise)) {
+    if (
+      cf.status === 'PAID' &&
+      cf.amountPaise === order.total_paise &&
+      cf.currency === 'INR'
+    ) {
+      const gatewayRef = cf.cfOrderId || order.cf_order_id || order.order_number;
       const res = await finalizePaidOrder(
         env,
         order,
-        cf.paymentId || order.cf_order_id,
+        cf.paymentId || gatewayRef,
         cf.paymentMethod || 'cashfree',
-        order.cf_order_id,
+        gatewayRef,
         c.executionCtx,
         `admin_reconcile:${adminId}`,
       );
       await logAdminOrderAction(env.DB, adminId, 'RECONCILE_ORDER', id, res, ip);
       return c.json({ success: true, data: { reconciled: true, ...res } });
     }
-    return c.json({ success: true, data: { reconciled: false, gatewayStatus: cf.status } });
+    return c.json({
+      success: true,
+      data: {
+        reconciled: false,
+        gatewayStatus: cf.status,
+        latestPaymentStatus: cf.latestPaymentStatus,
+        detail: cf.paymentMessage,
+      },
+    });
   }
 
   return c.json({ success: true, data: { reconciled: false, reason: 'No active gateway session found' } });

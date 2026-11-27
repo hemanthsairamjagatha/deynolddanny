@@ -837,6 +837,66 @@ test('Sub-₹2,000 storefront pricing consistency across static catalog, curated
   assert.ok(categoryListingSrc.includes('1500-2000'), 'Sub-₹2,000 1500-2000 filter must exist');
 });
 
+test('Cashfree-only checkout, confirmation route, accessibility semantics, and Footer badge wiring', async () => {
+  const checkoutSrc = fs.readFileSync('src/features/checkout/components/CheckoutExperience.tsx', 'utf8');
+  const confirmAstro = fs.readFileSync('src/pages/checkout/confirmation.astro', 'utf8');
+  const confirmTsx = fs.readFileSync('src/features/checkout/components/CheckoutConfirmationExperience.tsx', 'utf8');
+  const footerSrc = fs.readFileSync('src/components/layout/Footer.astro', 'utf8');
+  const liveCmsSrc = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
+
+  // CheckoutExperience uses Cashfree JS SDK v3 factory call (not `new Cashfree`), handles redirect & modal close verification
+  assert.equal(checkoutSrc.includes('new (window as any).Cashfree'), false, 'Must use Cashfree JS SDK v3 factory call, not constructor');
+  assert.ok(checkoutSrc.includes('cfGlobal({ mode: cfMode })'), 'Must invoke Cashfree JS SDK v3 factory with resolved mode');
+  assert.ok(checkoutSrc.includes('result?.redirect'), 'Must handle full-page bank/UPI redirect outcome');
+  assert.ok(checkoutSrc.includes('checkBackendAfterModalClose'), 'Must verify backend status after modal close/error in case UPI settled');
+  assert.ok(checkoutSrc.includes('/checkout/confirmation?order_id='), 'Must pass static query-param confirmation returnUrl');
+
+  // Confirmation landing route exists, is noindex, verifies authoritatively, and follows accessibility live-region rules
+  assert.ok(confirmAstro.includes('noindex={true}'), 'Confirmation page must be noindex');
+  assert.ok(confirmAstro.includes('CheckoutConfirmationExperience'), 'Confirmation page must mount confirmation React island');
+  assert.ok(confirmTsx.includes('verifyPaymentApi') && confirmTsx.includes('pollPaymentStatusApi'), 'Confirmation island must verify authoritatively with backend');
+  assert.ok(confirmTsx.includes('<progress'), 'Verifying interstitial state must use native <progress> instead of noisy live region');
+  assert.ok(confirmTsx.includes('role="alert"'), 'Failure screen must announce error via role="alert"');
+
+  // Footer shows Cashfree Verified and hides Razorpay Secure unless dynamically enabled
+  assert.ok(footerSrc.includes('data-payment-badge="cashfree"'), 'Footer must display Cashfree Verified badge');
+  assert.ok(footerSrc.includes('hidden" data-payment-badge="razorpay"'), 'Footer must hide Razorpay badge by default in Cashfree-only setup');
+  assert.ok(liveCmsSrc.includes('applyPaymentBadges'), 'live-cms.ts must hydrate payment badges from live storeConfig');
+
+  // Coupon / checkout fingerprint invalidates stale Idempotency-Key and guards modal total against Order Summary
+  assert.ok(checkoutSrc.includes('lastCheckoutFingerprintRef'), 'Must fingerprint coupon/bag/shipping to invalidate stale Idempotency-Key');
+  assert.ok(checkoutSrc.includes('totalPaise !== expectedTotalPaise'), 'Must refuse to launch Cashfree modal if server total mismatches Order Summary');
+});
+
+test('Quiet Luxury Announcement Bar (desktop rotator + mobile spec) and Hero non-repeating cinema loop + leather-thread logo seal', async () => {
+  const liveCmsSrc = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
+  const cssSrc = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+  const headerSrc = fs.readFileSync('src/components/layout/Header.astro', 'utf8');
+  const heroTsx = fs.readFileSync('src/features/home/components/HeroRunwayExperience.tsx', 'utf8');
+  const heroAstro = fs.readFileSync('src/features/home/components/HeroBanner.astro', 'utf8');
+  const navAdminSrc = fs.readFileSync('admin/src/modules/navigation/NavigationPage.tsx', 'utf8');
+
+  // Desktop quiet luxury rotator + non-overlapping SVG close button + white focus ring
+  assert.ok(liveCmsSrc.includes('announcement-desktop-shell'), 'Desktop rotator shell must exist in live-cms.ts');
+  assert.ok(liveCmsSrc.includes('announcement-close-btn'), 'SVG close button class must exist in live-cms.ts');
+  assert.ok(liveCmsSrc.includes('autoRotateSeconds'), 'Announcement bar must honor autoRotateSeconds from CMS');
+  assert.ok(liveCmsSrc.includes('prefers-reduced-motion: reduce'), 'Announcement bar must respect prefers-reduced-motion');
+  assert.ok(cssSrc.includes('#dd-live-announcement-bar a:focus-visible'), 'Dark announcement bar must define high-contrast white focus ring');
+  assert.ok(navAdminSrc.includes('ann-rotate-seconds'), 'Admin NavigationPage must expose autoRotateSeconds input');
+
+  // Header leather & gold-thread -> original logo craft signature (preserving 100x88 / 78x78 .brand-logo-img)
+  assert.ok(headerSrc.includes('brand-crest-leather') && headerSrc.includes('brand-crest-thread'), 'Header logo must include leather-and-thread craft reveal');
+  assert.ok(headerSrc.includes('class="brand-logo-img"'), 'Header logo must preserve original .brand-logo-img');
+
+  // Hero bulletproof continuous loop (native loop + ended/visibility watchdog, no broken unlooped dual deck)
+  assert.ok(heroTsx.includes('loop') && heroTsx.includes('onEnded'), 'Hero video must use native loop plus onEnded failsafe so it never pauses after one rotation');
+  assert.ok(heroTsx.includes('visibilitychange') && heroTsx.includes('IntersectionObserver'), 'Hero video must resume smoothly after tab switch or scroll');
+  assert.ok(heroTsx.includes('/images/atelier-leather-crest.jpg'), 'Hero must include obsidian leather & gold-thread atelier seal visual');
+  assert.ok(heroTsx.includes('/images/hero-runway-look-01.jpg') && heroTsx.includes('/images/hero-runway-look-02.jpg'), 'Hero must use zero-clone solitary runway looks');
+  assert.ok(heroAstro.includes('dd-atelier-seal-curtain'), 'HeroBanner styles must include Atelier Seal transformation curtain');
+});
+
+
 
 
 

@@ -192,14 +192,16 @@ adminMedia.post('/upload', requirePermission('media.write'), async (c) => {
   const folderSlug = sanitizeUploadFolder(String(formData.get('folder') ?? 'uploads'));
   const folderId = String(formData.get('folderId') ?? '').trim() || null;
   const altText = String(formData.get('altText') ?? '').trim().slice(0, 240);
+  const nameHint = String(formData.get('nameHint') ?? altText ?? file.name ?? '').trim();
   const focalX = Math.min(100, Math.max(0, Number(formData.get('focalX') ?? 50) || 50));
   const focalY = Math.min(100, Math.max(0, Number(formData.get('focalY') ?? 50) || 50));
 
-  const key = buildR2Key(folderSlug, realMime);
+  const key = buildR2Key(folderSlug, realMime, nameHint);
   const now = nowIso();
   const sourceType = await storeMediaBinary(c.env, key, arrayBuffer, realMime, now);
 
-  const url = `/api/media/file/${key}`;
+  // Clean brand-domain relative media path (served on /media/* — /api/media/file/* kept for legacy assets)
+  const url = `/media/${key}`;
   const assetId = generateId('med_');
 
   await c.env.DB

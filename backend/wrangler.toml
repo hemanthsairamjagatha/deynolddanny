@@ -96,12 +96,13 @@ name = "deynold-danny-backend"
 [env.production.assets]
 directory = "../dist"
 binding = "ASSETS"
+run_worker_first = true
 [env.production.vars]
 ENVIRONMENT = "production"
-FRONTEND_URL = "https://deynolddanny.com"
-BACKEND_URL = "https://deynolddanny.com"
-ADMIN_URL = "https://deynolddanny.com"
-MEDIA_BUCKET_PUBLIC_URL = "https://deynolddanny.com/media"
+FRONTEND_URL = "https://www.deynolddanny.co.in"
+BACKEND_URL = "https://www.deynolddanny.co.in"
+ADMIN_URL = "https://www.deynolddanny.co.in"
+MEDIA_BUCKET_PUBLIC_URL = "https://www.deynolddanny.co.in/media"
 SHIPROCKET_PICKUP_PINCODE = ""
 SHIPROCKET_CHANNEL_ID = ""
 CASHFREE_API_URL = "https://api.cashfree.com/pg"
@@ -145,22 +146,23 @@ crons = ["*/5 * * * *"]
 # max_batch_timeout = 30
 
 # Secrets to be configured via `wrangler secret put <KEY> --env <staging|production>`:
+# - CASHFREE_APP_ID               (Primary Payment Gateway — numeric Client/App ID)
+# - CASHFREE_SECRET_KEY           (Primary Payment Gateway — cfsk_ma_prod_* or cfsk_ma_test_*; also verifies webhooks & auto-selects API URL)
 # - JWT_SECRET
 # - JWT_SECRET_PREV               (optional previous secret during key rotation)
 # - RESEND_API_KEY
 # - RESEND_FROM_EMAIL             (verified Resend sender e.g. "DEYNOLD DANNY <concierge@deynolddanny.com>")
-# - RAZORPAY_KEY_ID
-# - RAZORPAY_KEY_SECRET
-# - RAZORPAY_WEBHOOK_SECRET
-# - SHIPROCKET_EMAIL
-# - SHIPROCKET_PASSWORD
-# - SHIPROCKET_WEBHOOK_TOKEN      (shared x-api-key header configured in Shiprocket webhook settings)
 # - ADMIN_EMAILS
+# - ALLOWED_ORIGINS               (optional extra exact CORS origins)
+# - SHIPROCKET_EMAIL              (optional courier integration)
+# - SHIPROCKET_PASSWORD           (optional courier integration)
+# - SHIPROCKET_WEBHOOK_TOKEN      (shared x-api-key header configured in Shiprocket webhook settings)
 # - CLOUDFLARE_ACCESS_AUD         (optional Cloudflare Access AUD tag for zero-trust admin defense-in-depth)
 # - CLOUDFLARE_ACCESS_TEAM_DOMAIN (optional e.g. https://deynolddanny.cloudflareaccess.com)
 # - PAYMENT_UPI_MAX_PAISE         (optional UPI ceiling once confirmed by provider, e.g. 10000000)
 # - PAN_VERIFICATION_THRESHOLD_PAISE (optional statutory PAN threshold once CA confirms, e.g. 20000000)
 # - EWAY_BILL_THRESHOLD_PAISE     (optional statutory E-Way threshold once CA confirms, e.g. 5000000)
 # - INVOICE_RETENTION_YEARS       (optional statutory archival retention years once CA confirms)
-# - CASHFREE_APP_ID               (optional legacy fallback)
-# - CASHFREE_SECRET_KEY           (optional legacy fallback)
+# - RAZORPAY_KEY_ID               (optional secondary gateway — not needed for Cashfree-only)
+# - RAZORPAY_KEY_SECRET           (optional secondary gateway)
+# - RAZORPAY_WEBHOOK_SECRET       (optional secondary gateway)

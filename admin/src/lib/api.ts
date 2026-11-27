@@ -39,7 +39,28 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResp
     ) as ApiResponse<T>;
   }
   try {
-    return JSON.parse(text) as ApiResponse<T>;
+    const parsed = JSON.parse(text) as Record<string, any>;
+    // Normalize @hono/zod-validator error payloads into a clear human-readable message
+    if (parsed && parsed.success === false && parsed.error && !parsed.error.message) {
+      const issues = Array.isArray(parsed.error.issues) ? parsed.error.issues : [];
+      if (issues.length > 0) {
+        const first = issues[0];
+        const field = Array.isArray(first.path) && first.path.length > 0 ? `${first.path.join('.')}: ` : '';
+        parsed.error = {
+          code: 'VALIDATION_ERROR',
+          message: `Invalid ${field}${first.message || 'input value'}`,
+          status: res.status,
+          issues,
+        };
+      } else {
+        parsed.error = {
+          code: `HTTP_${res.status}`,
+          message: `Request failed (HTTP ${res.status}).`,
+          status: res.status,
+        };
+      }
+    }
+    return parsed as ApiResponse<T>;
   } catch {
     return {
       success: false,

@@ -4,6 +4,7 @@ import { requirePermission, auditAdminAction } from '../../middleware/adminAuth.
 import { assertSafeRuntimeSecrets } from '../../config/policy.js';
 import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 import { releaseExpiredReservations } from '../../services/stockEngine.cron.js';
+import { resolveCashfreeConfig } from '../../services/cashfree.js';
 import { nowIso } from '../../db/client.js';
 
 const systemAdmin = new Hono<{ Bindings: Env }>();
@@ -50,6 +51,7 @@ systemAdmin.get('/health', requirePermission('health.read', 'settings.write', 'l
   ]);
 
   const pick = (i: number) => Number(((counts[i]?.results?.[0] as { cnt?: number } | undefined)?.cnt) ?? 0);
+  const cfConfig = resolveCashfreeConfig(env);
 
   return c.json({
     success: true,
@@ -65,15 +67,15 @@ systemAdmin.get('/health', requirePermission('health.read', 'settings.write', 'l
           ok: Boolean(env.RESEND_API_KEY && !env.RESEND_API_KEY.includes('placeholder')),
           detail: env.RESEND_FROM_EMAIL ? `Sender: ${env.RESEND_FROM_EMAIL}` : 'RESEND_FROM_EMAIL not set',
         },
-        razorpay: {
-          ok: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && !env.RAZORPAY_KEY_ID.includes('placeholder')),
-          detail: env.RAZORPAY_KEY_ID ? `Key: ${env.RAZORPAY_KEY_ID.slice(0, 12)}…` : 'Not configured',
-        },
         cashfree: {
-          ok: Boolean(env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY && !env.CASHFREE_APP_ID.includes('placeholder')),
-          detail: env.CASHFREE_APP_ID
-            ? `${env.CASHFREE_API_URL?.includes('sandbox') ? 'Sandbox' : 'Production'} (${env.CASHFREE_APP_ID.slice(0, 8)}…)`
+          ok: cfConfig.configured,
+          detail: cfConfig.configured
+            ? `${cfConfig.environment === 'production' ? 'Production' : 'Sandbox'} (${cfConfig.appId.slice(0, 8)}…)`
             : 'Not configured',
+        },
+        razorpay: {
+          ok: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && !env.RAZORPAY_KEY_ID.toLowerCase().includes('placeholder')),
+          detail: env.RAZORPAY_KEY_ID ? `Key: ${env.RAZORPAY_KEY_ID.slice(0, 12)}…` : 'Optional secondary (not enabled)',
         },
         shiprocket: {
           ok: Boolean(env.SHIPROCKET_EMAIL && env.SHIPROCKET_PASSWORD),

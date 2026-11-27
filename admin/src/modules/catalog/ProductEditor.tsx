@@ -65,8 +65,8 @@ export default function ProductEditor() {
     section_group: 'mastery',
     gender: 'Men',
     tag: '',
-    default_img: '/images/mastery-1-model.jpg',
-    hover_img: '/images/mastery-1-product.jpg',
+    default_img: '',
+    hover_img: '',
     description: '',
     material: '',
     care_guide: '',
@@ -79,6 +79,11 @@ export default function ProductEditor() {
     is_featured: 0,
   });
   const [isDirty, setIsDirty] = useState(false);
+  const skuManuallyEditedRef = useRef(false);
+  const [initialSizesInput, setInitialSizesInput] = useState('S, M, L, XL');
+  const [initialColorName, setInitialColorName] = useState('Default');
+  const [initialColorHex, setInitialColorHex] = useState('#111111');
+  const [initialStock, setInitialStock] = useState('10');
   const [gallery, setGallery] = useState<GalleryImageItem[]>([]);
   const [variants, setVariants] = useState<VariantRow[]>([]);
   const [variantDrafts, setVariantDrafts] = useState<Record<string, VariantEditDraft>>({});
@@ -341,9 +346,52 @@ export default function ProductEditor() {
         is_featured: form.is_featured ? 1 : 0,
       };
 
+      if (isNew) {
+        const parsedInitSizes = Array.from(
+          new Set(
+            initialSizesInput
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean),
+          ),
+        );
+        const safeStock = Math.max(0, parseInt(initialStock || '0', 10) || 0);
+        const safeColor = initialColorName.trim() || 'Default';
+        const safeHex = /^#[0-9A-Fa-f]{6}$/.test(initialColorHex) ? initialColorHex : '#111111';
+        if (parsedInitSizes.length > 0) {
+          payload.initial_variants = parsedInitSizes.map((sz) => ({
+            size: sz,
+            color_name: safeColor,
+            color_hex: safeHex,
+            stock: safeStock,
+          }));
+        }
+
+        const dedupedImages: Array<{ url: string; color_name: string; alt_text: string }> = [];
+        const seenUrl = new Set<string>();
+        const pushImg = (url: string, colorName = '', labelSuffix = '') => {
+          const clean = url.trim();
+          if (!clean || seenUrl.has(clean)) return;
+          seenUrl.add(clean);
+          dedupedImages.push({
+            url: clean,
+            color_name: colorName,
+            alt_text: labelSuffix ? `${form.title.trim()} — ${labelSuffix}` : form.title.trim(),
+          });
+        };
+        if (form.default_img.trim()) pushImg(form.default_img, '', 'Model Front');
+        if (form.hover_img.trim()) pushImg(form.hover_img, '', 'Model Back / Alternate');
+        for (const item of gallery) {
+          pushImg(item.url, item.color_name || '');
+        }
+        if (dedupedImages.length > 0) {
+          payload.initial_images = dedupedImages;
+        }
+      }
+
       const res = isNew ? await productsApi.create(payload) : await productsApi.update(id!, payload);
       if (!res.success) {
-        setError(res.error?.message ?? 'Save failed');
+        setError(res.error?.message ?? 'Save failed — please check all highlighted fields.');
         return;
       }
       setIsDirty(false);
@@ -556,16 +604,20 @@ export default function ProductEditor() {
   };
 
   const setPrimaryOrHoverImage = async (url: string, field: 'default_img' | 'hover_img') => {
-    if (!id) return;
     setError('');
     setNotice('');
+    if (isNew || !id) {
+      updateForm((f) => ({ ...f, [field]: url }));
+      setNotice(field === 'default_img' ? 'Selected as Model Front (Main) image.' : 'Selected as Model Back / Alternate image.');
+      return;
+    }
     const res = await productsApi.update(id, { [field]: url });
     if (!res.success) {
       setError(res.error?.message ?? 'Failed to update product cover image.');
       return;
     }
     setForm((f) => ({ ...f, [field]: url }));
-    setNotice(field === 'default_img' ? 'Updated Primary Card Image live!' : 'Updated Hover / Studio Image live!');
+    setNotice(field === 'default_img' ? 'Updated Model Front (Main) Image live!' : 'Updated Model Back / Alternate Image live!');
   };
 
   const toggleCrossSell = (targetId: string, relationType: 'style_it_with' | 'related') => {
@@ -773,7 +825,12 @@ export default function ProductEditor() {
       const uploadedItems: GalleryImageItem[] = [];
       for (let i = 0; i < files.length; i++) {
         setUploadProgress(`Uploading ${i + 1} / ${files.length}…`);
-        const res = await uploadLocalMediaFile(files[i], { folder: 'products', altText: form.title });
+        const hintBase = form.slug || form.title || 'product';
+        const res = await uploadLocalMediaFile(files[i], {
+          folder: 'products',
+          altText: form.title,
+          nameHint: `${hintBase}-${gallery.length + i + 1}`,
+        });
         if (!res.success) {
           setError(res.message);
           continue;
@@ -781,6 +838,15 @@ export default function ProductEditor() {
         uploadedItems.push({ url: res.asset.url, color_name: galleryUploadColor });
       }
       if (uploadedItems.length > 0) {
+        if (!form.default_img.trim()) {
+          updateForm((f) => ({
+            ...f,
+            default_img: uploadedItems[0].url,
+            hover_img: f.hover_img.trim() || uploadedItems[1]?.url || '',
+          }));
+        } else if (!form.hover_img.trim() && uploadedItems[0]) {
+          updateForm((f) => ({ ...f, hover_img: uploadedItems[0].url }));
+        }
         await saveGallery([...gallery, ...uploadedItems]);
       }
     } finally {
@@ -802,6 +868,14 @@ export default function ProductEditor() {
 
   return (
     <div>
+      <input
+        ref={galleryFileRef}
+        type="file"
+        multiple
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => handleDirectGalleryUpload(e.target.files)}
+      />
       <PageHeader
         title={isNew ? 'New Product' : form.title || 'Edit Product'}
         description={isNew ? 'Add a new piece to the Deynold Danny catalogue.' : `Editing product · /products/${form.slug}`}
@@ -874,14 +948,27 @@ export default function ProductEditor() {
                     ...f,
                     title: e.target.value,
                     slug: isNew ? autoSlug(e.target.value) : f.slug,
-                    sku_prefix: isNew && !f.sku_prefix ? autoSku(e.target.value) : f.sku_prefix,
+                    sku_prefix: isNew && !skuManuallyEditedRef.current ? autoSku(e.target.value) : f.sku_prefix,
                   }))
                 }
                 required
               />
             </div>
-            <Input label="URL Slug" value={form.slug} onChange={(e) => updateForm((f) => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') }))} />
-            <Input label="SKU Prefix" value={form.sku_prefix} onChange={(e) => updateForm((f) => ({ ...f, sku_prefix: e.target.value.toUpperCase() }))} placeholder="DD-SUIT" />
+            <Input
+              label="URL Slug (SEO Product Link)"
+              tooltip="Human-readable product URL (e.g. /products/white-shirt-premium) improves Google search ranking and customer trust."
+              value={form.slug}
+              onChange={(e) => updateForm((f) => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}
+            />
+            <Input
+              label="SKU Prefix"
+              value={form.sku_prefix}
+              onChange={(e) => {
+                skuManuallyEditedRef.current = true;
+                updateForm((f) => ({ ...f, sku_prefix: e.target.value.toUpperCase() }));
+              }}
+              placeholder="DD-SHIRT"
+            />
             <Input
               label="Base Price (INR ₹)"
               tooltip="Default price used for all sizes unless a size has its own custom price in the Size-Wise Pricing tab."
@@ -958,13 +1045,137 @@ export default function ProductEditor() {
                 Featured Piece (prioritised in homepage carousels &amp; default sort)
               </label>
             </div>
-            <div className="sm:col-span-2">
-              <ImageUrlField label="Primary Card Image" value={form.default_img} onChange={(url) => updateForm((f) => ({ ...f, default_img: url }))} />
-            </div>
-            <div className="sm:col-span-2">
-              <ImageUrlField label="Hover / Studio Image" value={form.hover_img} onChange={(url) => updateForm((f) => ({ ...f, hover_img: url }))} />
+            <div className="sm:col-span-2 pt-3 border-t border-ink-100 space-y-4">
+              <div>
+                <p className="text-sm font-semibold text-ink-900">Product Photography (Model View &amp; Unlimited Gallery)</p>
+                <p className="text-xs text-ink-500 mt-0.5">
+                  Upload 1 photo or as many angles as you like. Model Front &amp; Back power the storefront <strong>Model View</strong> toggle and card hover flip; extra gallery photos appear in the full Product Detail gallery.
+                </p>
+              </div>
+              <ImageUrlField
+                label="Model View — Front (Main Image)"
+                helperText="Person wearing the garment (front view). Displayed first on category cards, Model View, and Product Detail Page."
+                folder="products"
+                nameHint={form.slug || form.title ? `${form.slug || form.title}-front` : undefined}
+                value={form.default_img}
+                onChange={(url) => updateForm((f) => ({ ...f, default_img: url }))}
+              />
+              <ImageUrlField
+                label="Model View — Back / Alternate (Optional)"
+                helperText="Person wearing the garment (back/side angle) or flat-lay studio shot. Shown on card hover & view toggle. Optional if uploading 1 photo."
+                folder="products"
+                nameHint={form.slug || form.title ? `${form.slug || form.title}-back` : undefined}
+                value={form.hover_img}
+                onChange={(url) => updateForm((f) => ({ ...f, hover_img: url }))}
+              />
+              <div className="rounded-xl border border-ink-200 bg-ink-50/50 p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-semibold text-ink-900">
+                      Additional Gallery Photos ({gallery.length}) — Unlimited
+                    </p>
+                    <p className="text-[11px] text-ink-500">
+                      Add side profiles, fabric close-ups, collar/cuff details, or flat-lay shots.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      loading={uploadingGallery}
+                      onClick={() => galleryFileRef.current?.click()}
+                    >
+                      {uploadingGallery ? (uploadProgress || 'Uploading…') : '+ Upload More Photos'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setTab('images')}
+                    >
+                      Manage Gallery
+                    </Button>
+                  </div>
+                </div>
+                {gallery.length > 0 && (
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {gallery.map((g, idx) => (
+                      <div key={`${g.url}-${idx}`} className="relative w-14 h-18 rounded-lg overflow-hidden border border-ink-200 bg-white flex-shrink-0">
+                        <img src={g.url} alt="" className="w-14 h-16 object-cover" />
+                        <button
+                          type="button"
+                          title="Remove"
+                          onClick={() => saveGallery(gallery.filter((_, j) => j !== idx))}
+                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white text-[9px] flex items-center justify-center"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           </Card>
+
+          {isNew && (
+            <Card className="p-6 space-y-4">
+              <div>
+                <p className="text-sm font-semibold text-ink-900">Initial Sizes, Colour &amp; Stock</p>
+                <p className="text-xs text-ink-500 mt-0.5">
+                  Configure initial inventory right now so this piece launches live and purchasable immediately (you can add extra colours or size-wise prices anytime after creating).
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="sm:col-span-3">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-medium text-ink-700">Sizes (comma-separated)</label>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button type="button" onClick={() => setInitialSizesInput('S, M, L, XL')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">S–XL</button>
+                      <button type="button" onClick={() => setInitialSizesInput('XS, S, M, L, XL, XXL')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">XS–XXL</button>
+                      <button type="button" onClick={() => setInitialSizesInput('IT 46, IT 48, IT 50, IT 52, IT 54')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">IT 46–54</button>
+                      <button type="button" onClick={() => setInitialSizesInput('Free Size')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">Free Size</button>
+                    </div>
+                  </div>
+                  <Input
+                    value={initialSizesInput}
+                    onChange={(e) => setInitialSizesInput(e.target.value)}
+                    placeholder="S, M, L, XL"
+                  />
+                </div>
+                <Input
+                  label="Primary Colour Name"
+                  value={initialColorName}
+                  onChange={(e) => setInitialColorName(e.target.value)}
+                  placeholder="e.g. Ivory White"
+                />
+                <div>
+                  <label className="block text-sm font-medium text-ink-700 mb-1.5">Colour Swatch</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={initialColorHex}
+                      onChange={(e) => setInitialColorHex(e.target.value)}
+                      className="w-10 h-10 rounded-lg border border-ink-200 cursor-pointer bg-white p-0.5"
+                    />
+                    <input
+                      value={initialColorHex}
+                      onChange={(e) => setInitialColorHex(e.target.value)}
+                      className="w-full px-3 py-2 text-xs font-mono border border-ink-200 rounded-lg bg-white"
+                    />
+                  </div>
+                </div>
+                <Input
+                  label="Initial Stock per Size"
+                  type="number"
+                  min="0"
+                  value={initialStock}
+                  onChange={(e) => setInitialStock(e.target.value)}
+                />
+              </div>
+            </Card>
+          )}
 
           <Card className="p-6 space-y-4">
             <Textarea label="Product Description" value={form.description} onChange={(e) => updateForm((f) => ({ ...f, description: e.target.value }))} rows={4} />
@@ -1194,7 +1405,16 @@ export default function ProductEditor() {
                 </Button>
               </div>
             </div>
-            {isNew && <p className="p-6 text-sm text-ink-500 text-center">Create the product first, then configure colour-wise &amp; size-wise pricing &amp; stock.</p>}
+            {isNew && (
+              <div className="p-6 space-y-3 text-sm text-ink-600">
+                <p>
+                  Initial sizes (<strong>{initialSizesInput || 'None'}</strong>), colour (<strong>{initialColorName || 'Default'}</strong>), and stock (<strong>{initialStock || '0'}</strong> per size) will be created automatically when you click <strong>Create Product</strong>.
+                </p>
+                <p className="text-xs text-ink-500">
+                  Adjust those initial values in <strong>Details &amp; Base Pricing → Initial Sizes, Colour &amp; Stock</strong>, or click <strong>Create Product</strong> to unlock full multi-colour &amp; per-size custom pricing below.
+                </p>
+              </div>
+            )}
             {!isNew && variants.length === 0 && (
               <p className="p-6 text-sm text-ink-500 text-center">
                 No variants yet. Use <strong>Size × Color Matrix</strong> to generate all colours and sizes with custom pricing in seconds.
@@ -1614,29 +1834,24 @@ export default function ProductEditor() {
                     ))}
                   </select>
                 )}
-                <input
-                  ref={galleryFileRef}
-                  type="file"
-                  multiple
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => handleDirectGalleryUpload(e.target.files)}
-                />
                 <Button
                   size="sm"
                   variant="secondary"
                   loading={uploadingGallery}
-                  disabled={isNew}
                   onClick={() => galleryFileRef.current?.click()}
                 >
                   {uploadingGallery ? (uploadProgress || 'Uploading…') : '+ Upload from Device'}
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setGalleryPickerOpen(true)} disabled={isNew}>
+                <Button size="sm" variant="outline" onClick={() => setGalleryPickerOpen(true)}>
                   Media Library
                 </Button>
               </div>
             </div>
-            {isNew && <p className="text-sm text-ink-500 mb-4">Create the product first, then add gallery images.</p>}
+            {isNew && (
+              <p className="text-xs text-ink-500 mb-4">
+                Upload as many product photos as you need now — all images will be saved automatically when you click <strong>Create Product</strong>.
+              </p>
+            )}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {gallery.map((item, i) => (
                 <div key={`${item.url}-${i}`} className="flex flex-col rounded-xl overflow-hidden border border-ink-200 bg-ink-50">
@@ -1699,7 +1914,7 @@ export default function ProductEditor() {
                             : 'bg-ink-50 text-ink-700 border-ink-200 hover:border-ink-500'
                         }`}
                       >
-                        {form.default_img === item.url ? '★ Main' : 'Set Main'}
+                        {form.default_img === item.url ? '★ Front' : 'Set Front'}
                       </button>
                       <button
                         type="button"
@@ -1710,7 +1925,7 @@ export default function ProductEditor() {
                             : 'bg-ink-50 text-ink-700 border-ink-200 hover:border-ink-500'
                         }`}
                       >
-                        {form.hover_img === item.url ? '★ Hover' : 'Set Hover'}
+                        {form.hover_img === item.url ? '★ Back/Alt' : 'Set Back/Alt'}
                       </button>
                     </div>
                     <label className="block text-[10px] uppercase tracking-wider text-ink-400">
@@ -1734,7 +1949,6 @@ export default function ProductEditor() {
                   </div>
                 </div>
               ))}
-              {!isNew && (
                 <button
                   type="button"
                   onClick={() => galleryFileRef.current?.click()}
@@ -1743,7 +1957,6 @@ export default function ProductEditor() {
                   <span className="text-2xl">+</span>
                   <span className="text-xs font-medium">Upload Photo</span>
                 </button>
-              )}
             </div>
           </Card>
 
@@ -1751,6 +1964,8 @@ export default function ProductEditor() {
             open={galleryPickerOpen}
             onClose={() => setGalleryPickerOpen(false)}
             title="Add Product Gallery Image"
+            uploadFolder="products"
+            nameHint={form.slug || form.title || undefined}
             onSelect={(asset) => saveGallery([...gallery, { url: asset.url, color_name: galleryUploadColor }])}
           />
         </div>

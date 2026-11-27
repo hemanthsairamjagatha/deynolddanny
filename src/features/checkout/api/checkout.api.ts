@@ -29,27 +29,29 @@ export interface CheckoutResponse {
   orderNumber: string;
   totalPaise: number;
   totalFormatted?: string;
+  alreadyPaid?: boolean;
   gateway?: 'razorpay' | 'cashfree' | 'test';
-  // Razorpay fields
-  razorpayOrderId?: string;
-  razorpayKeyId?: string;
-  amount?: number;
-  currency?: string;
-  // Cashfree fields
+  // Cashfree fields (Primary)
   paymentSessionId?: string;
   cfOrderId?: string;
   cashfreeOrderId?: string;
   cashfreeEnvironment?: 'sandbox' | 'production';
+  // Razorpay fields (Optional secondary)
+  razorpayOrderId?: string;
+  razorpayKeyId?: string;
+  amount?: number;
+  currency?: string;
 }
 
 export interface VerifyPaymentPayload {
   orderId: string;
+  // Cashfree fields
+  cfOrderId?: string;
+  orderNumber?: string;
   // Razorpay fields
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   razorpaySignature?: string;
-  // Cashfree fields
-  cfOrderId?: string;
 }
 
 export interface VerifyPaymentResponse {
@@ -57,6 +59,15 @@ export interface VerifyPaymentResponse {
   orderNumber: string;
   status: string;
   paymentStatus: string;
+  totalPaise?: number;
+  totalFormatted?: string;
+  paymentMethod?: string | null;
+  paidAt?: string | null;
+  shippingName?: string;
+  shippingAddressSummary?: string;
+  gatewayStatus?: string;
+  latestPaymentStatus?: string | null;
+  failureMessage?: string | null;
 }
 
 export interface StorefrontConfig {
@@ -69,8 +80,10 @@ export interface StorefrontConfig {
   enableFitFinder?: boolean;
   enableReviewsOnPdp?: boolean;
   courierCheckEnabled: boolean;
-  razorpayEnabled?: boolean;
+  primaryGateway?: 'cashfree' | 'razorpay';
   cashfreeEnabled?: boolean;
+  cashfreeEnvironment?: 'sandbox' | 'production';
+  razorpayEnabled?: boolean;
   testFallbackEnabled?: boolean;
 }
 

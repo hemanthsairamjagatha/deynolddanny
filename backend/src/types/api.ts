@@ -160,16 +160,17 @@ export interface ApiCheckoutResponse {
   orderNumber: string;
   totalPaise: number;
   totalFormatted?: string;
-  // Razorpay integration
-  razorpayOrderId?: string;
-  razorpayKeyId?: string;
-  amount?: number; // in paise for Razorpay Checkout
-  currency?: string;
-  // Cashfree integration
+  alreadyPaid?: boolean;
+  // Cashfree integration (Primary)
   cfOrderId?: string;
   paymentSessionId?: string;
   gateway?: 'razorpay' | 'cashfree' | 'test';
   cashfreeEnvironment?: 'sandbox' | 'production';
+  // Razorpay integration (Optional secondary)
+  razorpayOrderId?: string;
+  razorpayKeyId?: string;
+  amount?: number;
+  currency?: string;
 }
 
 // ─── Tracking / Milestones ───────────────────────────────────────────────────

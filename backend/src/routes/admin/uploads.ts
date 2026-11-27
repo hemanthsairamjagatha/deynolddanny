@@ -74,11 +74,12 @@ adminUploads.post('/', requirePermission('media.write'), async (c) => {
   }
 
   const folder = String(formData.get('folder') ?? 'uploads');
-  const key = buildR2Key(folder, realMime);
+  const nameHint = String(formData.get('nameHint') ?? file.name ?? '').trim();
+  const key = buildR2Key(folder, realMime, nameHint);
   const now = nowIso();
 
   const sourceType = await storeMediaBinary(c.env, key, arrayBuffer, realMime, now);
-  const url = `/api/media/file/${key}`;
+  const url = `/media/${key}`;
 
   await c.env.DB
     .prepare(

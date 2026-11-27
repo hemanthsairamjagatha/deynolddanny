@@ -747,20 +747,35 @@ export default function NavigationPage() {
       <div className="space-y-6">
         {/* Live Strip Preview */}
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-400 mb-2">Live Announcement Bar Preview</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-400 mb-2">Live Announcement Bar Preview (Desktop Quiet Luxury Rotator)</p>
           <div
-            className="w-full py-2.5 px-4 text-center text-[11px] tracking-[0.18em] uppercase rounded-lg border border-ink-200"
-            style={{ backgroundColor: bar.bgColor, color: bar.textColor, opacity: bar.enabled ? 1 : 0.4 }}
+            className="relative w-full h-10 px-12 flex items-center justify-center gap-3 text-center text-[10.5px] font-medium tracking-[0.17em] uppercase rounded-lg border border-ink-200"
+            style={{ backgroundColor: bar.bgColor === '#111111' ? '#0d0d0d' : bar.bgColor, color: bar.textColor, opacity: bar.enabled ? 1 : 0.4 }}
           >
-            {bar.enabled
-              ? previewMsg
-                ? `${previewMsg.text}${previewMsg.ctaLabel ? ` — ${previewMsg.ctaLabel}` : ''}`
-                : 'Add an active message below to display the announcement bar'
-              : 'Announcement Bar is currently disabled'}
+            {bar.enabled ? (
+              previewMsg ? (
+                <>
+                  {bar.messages.filter((m) => m.active !== false).length > 1 && <span className="opacity-45 text-xs">‹</span>}
+                  <span className="truncate">{previewMsg.text}</span>
+                  {previewMsg.ctaLabel && (
+                    <>
+                      <span className="w-px h-3 bg-white/30 shrink-0" />
+                      <span className="underline underline-offset-4 decoration-white/50 font-semibold shrink-0">{previewMsg.ctaLabel} →</span>
+                    </>
+                  )}
+                  {bar.messages.filter((m) => m.active !== false).length > 1 && <span className="opacity-45 text-xs">›</span>}
+                </>
+              ) : (
+                'Add an active message below to display the announcement bar'
+              )
+            ) : (
+              'Announcement Bar is currently disabled'
+            )}
+            {bar.dismissible && <span className="absolute right-3.5 text-xs opacity-60">✕</span>}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 border border-ink-200 rounded-xl bg-white">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 p-4 border border-ink-200 rounded-xl bg-white">
           <label className="flex items-center gap-2 text-sm font-medium text-ink-800 cursor-pointer">
             <input type="checkbox" checked={bar.enabled} onChange={(e) => updateBar({ enabled: e.target.checked })} className="accent-gold-500" />
             Enabled Globally
@@ -782,6 +797,20 @@ export default function NavigationPage() {
               <p className="text-[11px] text-ink-500">Text Colour</p>
               <p className="text-xs font-mono text-ink-800">{bar.textColor}</p>
             </div>
+          </div>
+          <div>
+            <label className="block text-[11px] text-ink-500 mb-1" htmlFor="ann-rotate-seconds">
+              Auto-Rotate (sec)
+            </label>
+            <input
+              id="ann-rotate-seconds"
+              type="number"
+              min={3}
+              max={30}
+              value={bar.autoRotateSeconds}
+              onChange={(e) => updateBar({ autoRotateSeconds: Math.max(3, Math.min(30, Number(e.target.value) || 6)) })}
+              className="w-full px-2.5 py-1.5 text-xs font-mono bg-white border border-ink-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-400"
+            />
           </div>
         </div>
 

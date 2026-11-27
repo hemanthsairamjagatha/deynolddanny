@@ -94,7 +94,7 @@ export const $discountNum = computed([$subtotalNum, $appliedCoupon], (subtotal, 
   }
 
   computedDiscountPaise = Math.min(computedDiscountPaise, subtotalPaise);
-  return Math.max(0, Math.round(computedDiscountPaise / 100));
+  return Math.max(0, computedDiscountPaise / 100);
 });
 
 export const $totalPayableNum = computed([$subtotalNum, $discountNum], (subtotal, discount) =>

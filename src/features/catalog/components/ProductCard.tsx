@@ -101,16 +101,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const isLowStock = !isColorOutOfStock && !isProductOutOfStock && totalAvailableStock > 0 && totalAvailableStock <= 5;
 
-  // Dynamic Image shift for the selected colour swatch
+  // Dynamic Image shift for the selected colour swatch (supports 1 image, 2 front/back model views, or full galleries)
   const colorPrimaryImg =
     activeColor?.img ||
     activeColor?.images?.[0] ||
     (safeColorIdx > 0 && product.images && product.images[safeColorIdx % product.images.length]) ||
-    product.defaultImg;
+    product.defaultImg ||
+    product.images?.[0] ||
+    '';
   const colorSecondaryImg =
     activeColor?.hoverImg ||
     activeColor?.images?.[1] ||
-    (safeColorIdx > 0 ? product.defaultImg : product.hoverImg) ||
+    (safeColorIdx > 0 ? product.defaultImg : product.hoverImg || product.images?.[1]) ||
     colorPrimaryImg;
 
   const displayedPrimaryImg = isModelView ? colorPrimaryImg : colorSecondaryImg;

@@ -188,6 +188,8 @@ function applyBrand(brand: Record<string, unknown> | undefined) {
 }
 
 // ─── 2. ANNOUNCEMENT BAR ─────────────────────────────────────────────────────
+let announcementCleanup: (() => void) | null = null;
+
 function applyAnnouncement(navigation: Record<string, unknown> | undefined) {
   if (!navigation || typeof navigation !== 'object') return;
   const bar = navigation.announcement_bar as
@@ -202,6 +204,11 @@ function applyAnnouncement(navigation: Record<string, unknown> | undefined) {
       messages?: Array<{ id?: string; text?: string; ctaLabel?: string; ctaUrl?: string; active?: boolean }>;
     }
     | undefined;
+
+  if (announcementCleanup) {
+    announcementCleanup();
+    announcementCleanup = null;
+  }
 
   const existing = document.getElementById('dd-live-announcement-bar');
   if (!bar || !bar.enabled) {
@@ -241,23 +248,136 @@ function applyAnnouncement(navigation: Record<string, unknown> | undefined) {
   const header = document.getElementById('header');
   if (!header || !header.parentElement) return;
 
+  const bgColor =
+    typeof bar.bgColor === 'string' && bar.bgColor.trim()
+      ? bar.bgColor.trim() === '#111111'
+        ? '#0d0d0d'
+        : bar.bgColor.trim()
+      : '#0d0d0d';
+  const textColor =
+    typeof bar.textColor === 'string' && bar.textColor.trim()
+      ? bar.textColor.trim().toLowerCase() === '#ffffff'
+        ? '#f4f2ee'
+        : bar.textColor.trim()
+      : '#f4f2ee';
+  const rotateSecRaw = Number(bar.autoRotateSeconds ?? 6);
+  const rotateMs = Math.max(3000, Math.min(30000, (Number.isFinite(rotateSecRaw) ? rotateSecRaw : 6) * 1000));
+
   const strip = document.createElement('div');
   strip.id = 'dd-live-announcement-bar';
   strip.className = 'announcement-bar';
   strip.setAttribute('role', 'region');
-  strip.setAttribute('aria-label', 'Store announcement');
-  strip.style.cssText = `
-    position: relative;
-    width: 100%;
-    overflow: hidden;
-    background-color: ${typeof bar.bgColor === 'string' && bar.bgColor ? bar.bgColor : '#111111'};
-    color: ${typeof bar.textColor === 'string' && bar.textColor ? bar.textColor : '#ffffff'};
-  `;
+  strip.setAttribute('aria-label', 'Store announcements');
+  strip.style.setProperty('--dd-ann-bg', bgColor);
+  strip.style.setProperty('--dd-ann-fg', textColor);
 
+  const createSvg = (pathD: string, width = 13, height = 13, strokeWidth = 1.45) => {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', String(strokeWidth));
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', pathD);
+    svg.appendChild(path);
+    return svg;
+  };
+
+  // ── A. Desktop Quiet Luxury Centered Rotator (> 768px) ──
+  const desktopShell = document.createElement('div');
+  desktopShell.className = 'announcement-desktop-shell';
+
+  const rotatorStage = document.createElement('div');
+  rotatorStage.className = 'announcement-rotator-stage';
+
+  let currentIdx = 0;
+  let isHoverOrFocus = false;
+  let rotateTimer: number | null = null;
+  const prefersReducedMotion =
+    typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const slideSlot = document.createElement('div');
+  slideSlot.className = 'announcement-slide-slot';
+  slideSlot.setAttribute('aria-live', 'polite');
+  slideSlot.setAttribute('aria-atomic', 'true');
+
+  const renderSlide = (idx: number, animate = true) => {
+    const item = activeMessages[idx] ?? activeMessages[0];
+    slideSlot.textContent = '';
+
+    const slideEl = document.createElement('div');
+    slideEl.className = animate && !prefersReducedMotion ? 'announcement-slide is-entering' : 'announcement-slide';
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'announcement-slide-text';
+    textSpan.textContent = item.text;
+    slideEl.appendChild(textSpan);
+
+    if (item.ctaUrl) {
+      const sep = document.createElement('span');
+      sep.className = 'announcement-cta-sep';
+      sep.setAttribute('aria-hidden', 'true');
+      slideEl.appendChild(sep);
+
+      const a = document.createElement('a');
+      a.href = item.ctaUrl;
+      a.className = 'announcement-cta-link';
+      const labelSpan = document.createElement('span');
+      labelSpan.textContent = item.ctaLabel || 'DISCOVER';
+      a.appendChild(labelSpan);
+      const arrow = document.createElement('span');
+      arrow.className = 'announcement-cta-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = '→';
+      a.appendChild(arrow);
+      slideEl.appendChild(a);
+    }
+
+    slideSlot.appendChild(slideEl);
+  };
+
+  const stepSlide = (delta: number) => {
+    currentIdx = ((currentIdx + delta) % activeMessages.length + activeMessages.length) % activeMessages.length;
+    renderSlide(currentIdx, true);
+  };
+
+  if (activeMessages.length > 1) {
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'announcement-nav-btn';
+    prevBtn.setAttribute('aria-label', 'Previous announcement');
+    prevBtn.appendChild(createSvg('M15 18l-6-6 6-6', 13, 13, 1.5));
+    prevBtn.addEventListener('click', () => stepSlide(-1));
+    rotatorStage.appendChild(prevBtn);
+  }
+
+  renderSlide(0, false);
+  rotatorStage.appendChild(slideSlot);
+
+  if (activeMessages.length > 1) {
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'announcement-nav-btn';
+    nextBtn.setAttribute('aria-label', 'Next announcement');
+    nextBtn.appendChild(createSvg('M9 18l6-6-6-6', 13, 13, 1.5));
+    nextBtn.addEventListener('click', () => stepSlide(1));
+    rotatorStage.appendChild(nextBtn);
+  }
+
+  desktopShell.appendChild(rotatorStage);
+  strip.appendChild(desktopShell);
+
+  // ── B. Mobile Continuous Marquee Track (<= 768px) ──
   const marqueeTrack = document.createElement('div');
   marqueeTrack.className = 'announcement-marquee-track';
 
-  const createItem = (item: { text: string; ctaLabel?: string; ctaUrl?: string }, isClone = false) => {
+  const createMarqueeItem = (item: { text: string; ctaLabel?: string; ctaUrl?: string }, isClone = false) => {
     const itemEl = document.createElement('div');
     itemEl.className = 'announcement-bar--item';
     if (isClone) itemEl.setAttribute('aria-hidden', 'true');
@@ -266,43 +386,37 @@ function applyAnnouncement(navigation: Record<string, unknown> | undefined) {
       itemEl.appendChild(document.createTextNode(' '));
       const a = document.createElement('a');
       a.href = item.ctaUrl;
+      a.className = 'announcement-marquee-cta';
       a.textContent = item.ctaLabel || 'DISCOVER';
-      a.style.cssText = 'color: inherit; text-decoration: underline; margin-left: 8px; font-weight: 600;';
+      if (isClone) a.tabIndex = -1;
       itemEl.appendChild(a);
     }
     return itemEl;
   };
 
-  // Populate items across the marquee track for an infinite seamless scrolling loop
   const repeatRounds = Math.max(6, Math.ceil(12 / activeMessages.length));
   for (let r = 0; r < repeatRounds; r++) {
     for (let i = 0; i < activeMessages.length; i++) {
-      marqueeTrack.appendChild(createItem(activeMessages[i], r > 0));
+      marqueeTrack.appendChild(createMarqueeItem(activeMessages[i], r > 0));
     }
   }
 
   strip.appendChild(marqueeTrack);
 
+  // ── C. Non-Overlapping Thin-Stroke SVG Dismiss Button (Desktop Safe-Zone) ──
   if (bar.dismissible !== false) {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
+    closeBtn.className = 'announcement-close-btn';
     closeBtn.setAttribute('aria-label', 'Dismiss announcement');
-    closeBtn.textContent = '×';
-    closeBtn.style.cssText = `
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: none;
-      color: inherit;
-      font-size: 16px;
-      cursor: pointer;
-      opacity: 0.75;
-      padding: 4px 6px;
-    `;
+    closeBtn.appendChild(createSvg('M18 6L6 18M6 6l12 12', 13, 13, 1.45));
     closeBtn.addEventListener('click', () => {
-      strip.remove();
+      if (announcementCleanup) {
+        announcementCleanup();
+        announcementCleanup = null;
+      }
+      strip.classList.add('is-dismissing');
+      window.setTimeout(() => strip.remove(), 220);
       try {
         window.sessionStorage.setItem('dd_announcement_dismissed', '1');
       } catch {
@@ -312,7 +426,41 @@ function applyAnnouncement(navigation: Record<string, unknown> | undefined) {
     strip.appendChild(closeBtn);
   }
 
+  // Pause auto-rotation on hover, keyboard focus, or hidden tab
+  const onPause = () => {
+    isHoverOrFocus = true;
+  };
+  const onResume = () => {
+    isHoverOrFocus = false;
+  };
+  strip.addEventListener('mouseenter', onPause);
+  strip.addEventListener('mouseleave', onResume);
+  strip.addEventListener('focusin', onPause);
+  strip.addEventListener('focusout', onResume);
+
+  if (activeMessages.length > 1 && !prefersReducedMotion) {
+    rotateTimer = window.setInterval(() => {
+      if (!isHoverOrFocus && !document.hidden) {
+        stepSlide(1);
+      }
+    }, rotateMs);
+  }
+
+  announcementCleanup = () => {
+    if (rotateTimer !== null) {
+      window.clearInterval(rotateTimer);
+      rotateTimer = null;
+    }
+    strip.removeEventListener('mouseenter', onPause);
+    strip.removeEventListener('mouseleave', onResume);
+    strip.removeEventListener('focusin', onPause);
+    strip.removeEventListener('focusout', onResume);
+  };
+
   header.parentElement.insertBefore(strip, header);
+  window.requestAnimationFrame(() => {
+    strip.classList.add('is-revealed');
+  });
 }
 
 // ─── 3. HEADER PRIMARY NAVIGATION ────────────────────────────────────────────
@@ -517,6 +665,18 @@ function applyCookieBanner(navigation: Record<string, unknown> | undefined) {
   if (!cookie || typeof cookie !== 'object') return;
   (window as unknown as { __ddCookieBannerCms?: Record<string, unknown> }).__ddCookieBannerCms = cookie;
   window.dispatchEvent(new CustomEvent('dd:cookie-cms-update', { detail: cookie }));
+}
+
+function applyPaymentBadges(storeConfig: Record<string, unknown> | undefined) {
+  if (!storeConfig || typeof storeConfig !== 'object') return;
+  const toggleBadge = (key: string, visible: boolean) => {
+    document.querySelectorAll<HTMLElement>(`[data-payment-badge="${key}"]`).forEach((el) => {
+      el.classList.toggle('hidden', !visible);
+    });
+  };
+  toggleBadge('cashfree', storeConfig.enableCashfree !== false);
+  toggleBadge('razorpay', storeConfig.enableRazorpay === true);
+  toggleBadge('cod', storeConfig.codEnabled === true);
 }
 
 function applyContactPage(contactPage: Record<string, unknown> | undefined) {
@@ -946,6 +1106,7 @@ export async function hydrateLiveStorefront(): Promise<void> {
         applyDrawerNavigation(json.data.navigation);
         applyFooterNavigation(json.data.navigation);
         applyCookieBanner(json.data.navigation);
+        applyPaymentBadges(json.data.storeConfig);
         applyContactPage(json.data.contactPage);
         applyPdpConfig(json.data.pdpConfig);
         // Support BOTH top-level homepageSections (canonical) and nested homepage.sections

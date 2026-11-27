@@ -310,7 +310,7 @@ deynold-danny-ecommerce/
 │   │   ├── account/orders/index.astro
 │   │   ├── account/orders/[orderId].astro
 │   │   ├── checkout/index.astro
-│   │   ├── checkout/payment-failed.astro
+│   │   ├── checkout/{confirmation.astro, payment-failed.astro}
 │   │   ├── checkout/confirmation/[orderId].astro
 │   │   ├── legal/privacy-policy.astro
 │   │   ├── legal/terms.astro
@@ -1195,8 +1195,8 @@ The required completion report in Section 20 must state that both instruction fi
 
 ### Current repository structure / implementation snapshot
 
-- **Verification date:** 2026-11-26
-- **Verification status:** Verified against active working repository (`npx astro check` [122 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [22/22], `npm run build` [296 Astro pages + Admin SPA], live Cloudflare D1 + KV pricing verified on `https://deynold-danny-backend.deynolddanny.workers.dev`)
+- **Verification date:** 2026-11-27
+- **Verification status:** Verified against active working repository (`npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [21/21], `npx astro check` [124 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [24/24], `npm run build` [297 Astro pages + Admin SPA], `npm --prefix backend run deploy` [Version ID `2a853e49-d5bd-432e-bce0-e7ea10a06bd5`])
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with 3D/video runway hero, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -1207,7 +1207,8 @@ The required completion report in Section 20 must state that both instruction fi
   - `/products/[slug]` & `/products/live` -> `src/pages/products/[slug].astro`, `src/pages/products/live.astro` (Product Detail Page with full live D1 product & gallery hydration, `/availability` stock & size-wise pricing, live client reviews, `Product` + `BreadcrumbList` JSON-LD, Fit Finder, live DB Size Guide, and dynamic fallback shell for newly created products)
   - `/search` -> `src/pages/search.astro` (`noindex`, hydrated client `?q=` lookup via `SearchPageExperience`)
   - `/cart` -> `src/pages/cart.astro` (`noindex`, server-backed coupon & bag totals)
-  - `/checkout` -> `src/pages/checkout.astro` (`noindex`, fail-closed multi-step checkout with `Idempotency-Key`, live gateway routing & `/api/shipping/*` proxy)
+  - `/checkout` -> `src/pages/checkout.astro` (`noindex`, fail-closed multi-step Cashfree-primary checkout with `Idempotency-Key`, live gateway routing & `/api/shipping/*` proxy)
+  - `/checkout/confirmation` -> `src/pages/checkout/confirmation.astro` (`noindex`, authoritative Cashfree return verification & polling landing view via `CheckoutConfirmationExperience`, also served for `/checkout/confirmation/:orderId` via Worker fallback)
   - `/checkout/payment-failed` -> `src/pages/checkout/payment-failed.astro` (`noindex`, payment failure recovery view)
   - `/wishlist` -> `src/pages/wishlist.astro` (`noindex`, DPDP/server-synced wishlist)
   - `/contact` -> `src/pages/contact.astro` (Concierge form wired to `POST /api/contact`, live-hydrated Brand & CMS copy)
@@ -1319,7 +1320,7 @@ deynold-danny-ecommerce/
 │   │   │   ├── size-guide/SizeGuideDialog.tsx
 │   │   │   ├── types/{fit-recommendation.types.ts, product.types.ts, size-guide.types.ts}
 │   │   │   └── utils/product.utils.ts
-│   │   ├── checkout/{api/checkout.api.ts, components/CheckoutExperience.tsx}
+│   │   ├── checkout/{api/checkout.api.ts, components/{CheckoutConfirmationExperience.tsx, CheckoutExperience.tsx}}
 │   │   ├── consent/components/CookieConsentBanner.tsx
 │   │   ├── contact/components/ContactForm.tsx
 │   │   ├── home/{components/{CategoryGrid.astro, EditorialDuo.astro, HeroBanner.astro, HeroRunwayExperience.tsx, LiveCmsPageExperience.tsx, StyleLayering.tsx}, data/home-content.ts}
@@ -1331,7 +1332,7 @@ deynold-danny-ecommerce/
 │   ├── pages/
 │   │   ├── account/{forgot-password.astro, index.astro, sign-in.astro, sign-up.astro}
 │   │   ├── categories/{[slug].astro, index.astro, live.astro}
-│   │   ├── checkout/payment-failed.astro
+│   │   ├── checkout/{confirmation.astro, payment-failed.astro}
 │   │   ├── collections/{index.astro, live.astro}
 │   │   ├── legal/{cookie-policy.astro, privacy-policy.astro, shipping-returns.astro, terms.astro}
 │   │   ├── orders/track.astro
@@ -6223,7 +6224,108 @@ deynold-danny-ecommerce/
   - `GEMINI.md` updated: **YES**
   - **Blockers:** Domain nameservers at GoDaddy (`ns27.domaincontrol.com`, `ns28.domaincontrol.com`) must be switched by the user to `albert.ns.cloudflare.com` and `olivia.ns.cloudflare.com` for live traffic on `deynolddanny.co.in` to route to Cloudflare Workers.
 
+- **2026-11-26 — Cashfree PG 2023-08-01 End-to-End Hardening, Key-Only Auto-Resolution & Checkout Confirmation Route**:
+  - **Status:** COMPLETE
+  - **Summary:** Resolved all Cashfree PG API `2023-08-01` and JS SDK v3 bugs across backend, storefront, and Commerce OS admin so only `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY` are required. Added `resolveCashfreeConfig()` to auto-infer Production (`cfsk_ma_prod_*`) vs Sandbox (`cfsk_ma_test_*` / `TEST*`); auto-resolved live HTTPS `return_url` and `notify_url` from the incoming request/origin; fixed merchant `order_number` vs internal `cf_order_id` lookups across verify, polling, reconcile, and webhooks; added `GET /orders/{order_id}/payments` sub-resource lookup; persisted `paymentSessionId` in KV with Cashfree API recovery; implemented full Cashfree webhook lifecycle (`WEBHOOK`, `PAYMENT_SUCCESS_WEBHOOK`, `PAYMENT_FAILED_WEBHOOK`, `PAYMENT_USER_DROPPED_WEBHOOK`, `REFUND_STATUS_WEBHOOK`, `DISPUTE_*`); defaulted `primaryGateway` to `'cashfree'`; built `/checkout/confirmation` (`CheckoutConfirmationExperience.tsx`); enforced `--env production` in `backend/package.json`.
+  - **Files Added:** `src/pages/checkout/confirmation.astro`, `src/features/checkout/components/CheckoutConfirmationExperience.tsx`.
+  - **Files Modified:** `backend/src/services/cashfree.ts`, `backend/src/db/queries/orders.ts`, `backend/src/routes/checkout.ts`, `backend/src/routes/payments.ts`, `backend/src/services/orderLifecycle.ts`, `backend/src/services/storefrontCache.ts`, `backend/src/index.ts`, `backend/src/config/env.ts`, `backend/src/config/policy.ts`, `backend/src/middleware/securityHeaders.ts`, `backend/src/types/api.ts`, `backend/src/types/bindings.d.ts`, `backend/src/routes/admin/{payments,orders,systemAdmin}.ts`, `backend/{package.json,wrangler.toml,.dev.vars.example}`, `src/features/checkout/{api/checkout.api.ts,components/CheckoutExperience.tsx}`, `src/components/layout/Footer.astro`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/payments/PaymentsPage.tsx`, `backend/tests/payment-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `src/pages/checkout/confirmation.astro` and `src/features/checkout/components/CheckoutConfirmationExperience.tsx` within the existing `checkout` feature boundary.
+  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (18/18); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 pages + Admin SPA).
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-27 — Cashfree 401 Live Check-Up Diagnostics, Unreadable Ping Banner Fix & Admin Payments Shortcuts**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed the white-on-white contrast bug on the Admin `Live Gateway Connectivity Ping` banner in `admin/src/modules/payments/PaymentsPage.tsx`, added one-click `Payments` shortcuts in `admin/src/layouts/AdminLayout.tsx` and `admin/src/modules/dashboard/DashboardPage.tsx`, and upgraded `GET /api/admin/payments/health` and `POST /api/admin/payments/test-gateway` in `backend/src/routes/admin/payments.ts` to surface Cashfree's sanitized error `code`/`message` plus zero-secret credential shape diagnostics (swapped keys, quotes, assignment prefix, whitespace).
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/routes/admin/payments.ts`, `admin/src/modules/payments/PaymentsPage.tsx`, `admin/src/layouts/AdminLayout.tsx`, `admin/src/modules/dashboard/DashboardPage.tsx`, `backend/tests/payment-security.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (19/19); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 pages + Admin SPA); `npm --prefix backend run deploy`: PASS (Version ID `3368ee9a-4fb9-4e7b-8713-b5438826c142`).
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-27 — Fix Stale Checkout Idempotency-Key Replaying Pre-Coupon Total on Cashfree**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed checkout reusing a stale `Idempotency-Key` after an aborted pre-coupon Cashfree attempt and opening Cashfree for the undiscounted total after a coupon was applied. Backend (`backend/src/routes/checkout.ts`) now compares `couponCode`, `clientExpectedTotalPaise`, and shipping details on matched `idempotency_key` pending orders—verifying with Cashfree before superseding unpaid holds (`releaseOrderHoldOnFailure`), detaching `idempotency_key`, and also releasing same-user abandoned unpaid holds for single-use coupons and tight stock. Frontend (`src/features/checkout/components/CheckoutExperience.tsx`, `src/features/cart/store/cart.store.ts`) fingerprints coupon/bag/total/shipping changes to reset `idempotencyKeyRef`, guards pre-modal `totalPaise === expectedTotalPaise`, and preserves exact paise precision on discounts.
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/routes/checkout.ts`, `src/features/checkout/components/CheckoutExperience.tsx`, `src/features/cart/store/cart.store.ts`, `backend/tests/payment-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (20/20); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 pages + Admin SPA); `npm --prefix backend run deploy`: PASS (Version ID `c1fdba46-49fc-4749-a534-0f9287f52591`).
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-27 — Fix New Product Save Failure, One-Click Initial Stock & Unlimited Model/Gallery Photography, and Clean `/media/*` Asset URLs**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed `"Save failed"` when creating a new product (`tag: null` rejected by non-nullable Zod schema in `backend/src/routes/admin/products.ts` and unformatted Zod issues in `admin/src/lib/api.ts`), added atomic `initial_variants` (sizes/colour/stock + inventory movement ledger) and unlimited `initial_images` support to `POST /api/admin/products`, removed fake suit defaults & fixed SKU prefix freeze in `admin/src/modules/catalog/ProductEditor.tsx`, clearly labeled **Model View — Front** and **Model View — Back / Alternate (Optional)** plus unlimited pre-save gallery uploads, upgraded `ImageUrlField` in `admin/src/components/MediaPickerModal.tsx` to a visual preview card hiding raw API URLs behind a collapsible `"Paste URL"` toggle, migrated new uploads to readable SEO-friendly `/media/<folder>/<slug>-<uid>.<ext>` URLs (`backend/src/services/r2Storage.ts`, `backend/src/routes/admin/{media,uploads}.ts`, preserving `/api/media/file/*` compatibility), replaced D1 `LIKE '${key}::part::%'` chunk queries with primary-key range scans (`asset_key >= ?1 AND asset_key < ?2`) in `backend/src/routes/media.ts` and `backend/src/services/r2Storage.ts` to eliminate SQLite `LIKE or GLOB pattern too complex` errors, and refined fallback image ordering in `backend/src/routes/products.ts` and `src/features/catalog/components/ProductCard.tsx`.
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/routes/admin/products.ts`, `backend/src/routes/admin/media.ts`, `backend/src/routes/admin/uploads.ts`, `backend/src/routes/media.ts`, `backend/src/routes/products.ts`, `backend/src/services/r2Storage.ts`, `admin/src/lib/api.ts`, `admin/src/lib/mediaUpload.ts`, `admin/src/components/MediaPickerModal.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `src/features/catalog/components/ProductCard.tsx`, `backend/tests/admin-parity-and-security.test.mjs`, `backend/tests/db-and-worker.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:** `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (20/20); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 Astro pages + Admin SPA); `npm --prefix backend run deploy`: PASS (Version ID `030bb1ba-7117-4cdd-be43-b552391a995c`).
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers:** None (note: `deynolddanny.co.in` currently points to Vercel until GoDaddy nameservers are switched or local changes are pushed to GitHub `origin/main`; `https://deynold-danny-backend.deynolddanny.workers.dev` serves the latest Admin & Storefront bundle immediately).
 
 
 
 
+
+
+- **2026-11-26 — Cashfree PG 2023-08-01 End-to-End Hardening, Key-Only Auto-Resolution & Checkout Confirmation Route**:
+  - **Status:** COMPLETE
+  - **Summary:** Resolved all Cashfree PG API `2023-08-01` and JS SDK v3 bugs across backend, storefront, and Commerce OS admin so only `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY` are required. Added `resolveCashfreeConfig()` to auto-infer Production (`cfsk_ma_prod_*` -> `https://api.cashfree.com/pg`) vs Sandbox (`cfsk_ma_test_*` / `TEST*` -> `https://sandbox.cashfree.com/pg`); auto-resolved live HTTPS `return_url` and `notify_url`; fixed merchant `order_number` vs internal `cf_order_id` lookups and `GET /orders/{order_id}/payments` sub-resource calls; implemented KV session recovery, full Cashfree webhook lifecycle, Cashfree duplicate-capture auto-refund, static `noindex` `/checkout/confirmation` verification route (`CheckoutConfirmationExperience.tsx`), and enforced `--env production` deploy.
+  - **Files Added:** `src/pages/checkout/confirmation.astro`, `src/features/checkout/components/CheckoutConfirmationExperience.tsx`.
+  - **Files Modified:** `backend/src/services/{cashfree.ts,orderLifecycle.ts,storefrontCache.ts}`, `backend/src/db/queries/orders.ts`, `backend/src/routes/{checkout.ts,payments.ts}`, `backend/src/routes/admin/{payments.ts,orders.ts,systemAdmin.ts}`, `backend/src/{index.ts,config/env.ts,config/policy.ts,middleware/securityHeaders.ts,types/api.ts,types/bindings.d.ts}`, `backend/{package.json,wrangler.toml,.dev.vars.example}`, `src/features/checkout/{api/checkout.api.ts,components/CheckoutExperience.tsx}`, `src/components/layout/Footer.astro`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/payments/PaymentsPage.tsx`, `backend/tests/payment-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `src/pages/checkout/confirmation.astro` and `src/features/checkout/components/CheckoutConfirmationExperience.tsx` within the existing `checkout` feature boundary; no architecture deviation.
+  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (18/18); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 Astro pages + Admin SPA).
+  - `AGENTS.md` updated: **YES** · `GEMINI.md` updated: **YES** · **Blockers:** None.
+
+- **2026-11-27 — Cashfree 401 Live Check-Up Diagnostics, Unreadable Ping Banner Fix & Admin Payments Shortcuts**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed white-on-white contrast bug on the Admin `Live Gateway Connectivity Ping` banner (`admin/src/modules/payments/PaymentsPage.tsx`), added 1-click `Payments` shortcuts in `admin/src/layouts/AdminLayout.tsx` and `admin/src/modules/dashboard/DashboardPage.tsx`, and upgraded `GET /api/admin/payments/health` and `POST /api/admin/payments/test-gateway` (`backend/src/routes/admin/payments.ts`) to surface sanitized Cashfree error details and zero-secret credential shape hints.
+  - **Files Modified:** `backend/src/routes/admin/payments.ts`, `admin/src/modules/payments/PaymentsPage.tsx`, `admin/src/layouts/AdminLayout.tsx`, `admin/src/modules/dashboard/DashboardPage.tsx`, `backend/tests/payment-security.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (19/19); `npx astro check`: PASS; `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS; `npm --prefix backend run deploy`: PASS (`3368ee9a-4fb9-4e7b-8713-b5438826c142`).
+  - `AGENTS.md` updated: **YES** · `GEMINI.md` updated: **YES** · **Blockers:** None.
+
+- **2026-11-27 — Fix Stale Checkout Idempotency-Key Replaying Pre-Coupon Total on Cashfree**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed checkout replaying an older undiscounted Cashfree session when a shopper aborted checkout and then applied a coupon (e.g., `PIXENOXTEST` ₹3,600 -> ₹1.00). Updated `backend/src/routes/checkout.ts` to detect coupon/total/shipping changes on matched unpaid pending orders, verify non-payment on Cashfree, cancel & release the superseded hold, and create a fresh discounted session (plus releasing the same user's abandoned pending holds for single-use coupons and low-stock retries). Updated `src/features/checkout/components/CheckoutExperience.tsx` to fingerprint bag/coupon/total/shipping changes and enforce a pre-modal amount guard, and updated `src/features/cart/store/cart.store.ts` to preserve exact paise precision on percentage discounts.
+  - **Files Modified:** `backend/src/routes/checkout.ts`, `src/features/checkout/components/CheckoutExperience.tsx`, `src/features/cart/store/cart.store.ts`, `backend/tests/payment-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (20/20); `npx astro check`: PASS; `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS; `npm --prefix backend run deploy`: PASS (`c1fdba46-49fc-4749-a534-0f9287f52591`).
+  - `AGENTS.md` updated: **YES** · `GEMINI.md` updated: **YES** · **Blockers:** None.
+
+- **2026-11-27 — Fix New Product Save Failure, One-Click Initial Stock & Unlimited Model/Gallery Photography, and Clean `/media/*` Asset URLs**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed new-product `"Save failed"` (HTTP 400 when blank `Collection Tag` sent `tag: null` against non-nullable Zod schema in `backend/src/routes/admin/products.ts` and normalized Zod field errors in `admin/src/lib/api.ts`), added atomic one-click `initial_variants` (sizes, colour, stock + inventory movement ledger) and unlimited `initial_images` support in `POST /api/admin/products` and `admin/src/modules/catalog/ProductEditor.tsx`, removed dummy blue-suit defaults, fixed `sku_prefix` freezing after 1 character, clearly labeled Model View Front & Back/Alternate photography, replaced raw exposed URL inputs with visual preview cards in `admin/src/components/MediaPickerModal.tsx`, migrated new media uploads to clean SEO-friendly `/media/products/<slug>-<id>.<ext>` URLs (preserving `/api/media/file/*` compatibility), and replaced D1 `LIKE` chunk queries in `backend/src/routes/media.ts` and `backend/src/services/r2Storage.ts` with primary-key range scans (`asset_key >= ?1 AND asset_key < ?2`) to prevent SQLite's `LIKE or GLOB pattern too complex` error.
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/routes/admin/{products.ts,media.ts,uploads.ts}`, `backend/src/routes/{media.ts,products.ts}`, `backend/src/services/r2Storage.ts`, `admin/src/lib/{api.ts,mediaUpload.ts}`, `admin/src/components/MediaPickerModal.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `src/features/catalog/components/ProductCard.tsx`, `backend/tests/{admin-parity-and-security.test.mjs,db-and-worker.test.mjs}`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, 0 errors).
+    - `npm --prefix backend test`: PASS (`20 / 20` Miniflare integration & security tests passed).
+    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`23 / 23` unit tests passed).
+    - `npm run build`: PASS (`297` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production` -> `https://deynold-danny-backend.deynolddanny.workers.dev`, Version ID `030bb1ba-7117-4cdd-be43-b552391a995c`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** `deynolddanny.co.in` still serves static frontend/admin assets via Vercel (pointing to `origin/main` until committed/pushed or GoDaddy nameservers are switched to Cloudflare); Worker API & `https://deynold-danny-backend.deynolddanny.workers.dev/admin` are already live with all updates.
+
+
+- **2026-11-27 — Consolidate Storefront & Admin onto Canonical Flagship Domain (`www.deynolddanny.co.in`) & Redirect `*.workers.dev`**:
+  - **Status:** COMPLETE
+  - **Summary:** Consolidated all storefront and Admin OS browser access onto the single canonical domain `https://www.deynolddanny.co.in` so changes deploy cleanly to the main domain without duplicate `*.workers.dev` storefront/admin links. Enabled `run_worker_first = true` under `[env.production.assets]` in `backend/wrangler.toml` and added canonical-host middleware in `backend/src/index.ts` that 301-redirects all production `*.workers.dev` browser paths (`/`, `/admin*`, `/products/*`, etc.) to `https://www.deynolddanny.co.in` while keeping `/api/*`, `/media/*`, and `/health*` directly reachable for Vercel's rewrite proxy and webhooks, and serving `Disallow: /` (`X-Robots-Tag: noindex, nofollow`) on `*.workers.dev/robots.txt`. Updated production `FRONTEND_URL`, `BACKEND_URL`, `ADMIN_URL`, `MEDIA_BUCKET_PUBLIC_URL`, `astro.config.mjs` `site` (+ `/media` dev proxy), `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, and `backend/src/routes/admin/payments.ts` webhook URL fallback to `https://www.deynolddanny.co.in`. Added dynamic live-shell rewrites (`/checkout/confirmation/:orderId`, `/products/:slug`, `/categories/:slug`, `/collections/:slug`, `/pages/:slug`) to `vercel.json` (preserving Vercel filesystem precedence for static builds), added regression tests in `backend/tests/db-and-worker.test.mjs`, deployed the Cloudflare Worker, and pushed to `origin/main` so Vercel auto-deploys to `https://www.deynolddanny.co.in`.
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/index.ts`, `backend/wrangler.toml`, `backend/src/routes/admin/payments.ts`, `backend/tests/db-and-worker.test.mjs`, `astro.config.mjs`, `vercel.json`, `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, 0 errors).
+    - `npm --prefix backend test`: PASS (`21 / 21` Miniflare integration & security tests passed).
+    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`24 / 24` unit tests passed).
+    - `npm run build`: PASS (`297` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
+    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production`, Version ID `2a853e49-d5bd-432e-bce0-e7ea10a06bd5`).
+    - Live `curl.exe -sI` verification: PASS (`https://deynold-danny-backend.deynolddanny.workers.dev/` and `/admin` return `301 Moved Permanently` -> `https://www.deynolddanny.co.in/...`; `/robots.txt` returns `200 OK` with `X-Robots-Tag: noindex, nofollow`; `https://www.deynolddanny.co.in/api/config/storefront` returns `200 OK` with live Cashfree production config).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

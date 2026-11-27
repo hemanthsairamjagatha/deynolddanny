@@ -37,7 +37,7 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
     assert.equal(badProd.status, 400);
     assert.equal(badProd.json.error.code, 'INVALID_DISCOUNT');
 
-    // 2. Create valid product
+    // 2. Create valid product (also verifying nullable tag/badge work cleanly)
     const createProd = await worker.request('/api/admin/products', {
       method: 'POST',
       headers: authHeaders,
@@ -45,6 +45,8 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
         slug: 'atelier-cashmere-trench',
         sku_prefix: 'DD-TRENCH',
         title: 'Atelier Cashmere Trench',
+        tag: null,
+        badge: null,
         price_paise: 2400000,
         compare_paise: 3000000,
         section_group: 'mastery',
@@ -53,7 +55,7 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
         size_and_fit: ['Tailored fit', 'Model is 188cm'],
       }),
     });
-    assert.equal(createProd.status, 201);
+    assert.equal(createProd.status, 201, `Product create with tag:null failed: ${JSON.stringify(createProd.json)}`);
     const productId = createProd.json.data.id;
 
     // 3. Create single variant & verify duplicate (color, size) and duplicate SKU guards return 409
@@ -194,6 +196,44 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
     assert.equal(listRes.status, 200);
     assert.equal(listRes.json.data.limit, 5);
     assert.ok(listRes.json.data.totalPages >= 1);
+
+    // 9. One-click product creation with initial_variants (sizes + stock) & unlimited initial_images (front/back/detail)
+    const oneClickProd = await worker.request('/api/admin/products', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        slug: 'white-shirt-premium',
+        sku_prefix: 'DD-WHITES',
+        title: 'White Shirt Premium',
+        tag: null,
+        badge: null,
+        price_paise: 100000,
+        compare_paise: 180000,
+        section_group: 'mastery',
+        default_img: '/media/products/white-shirt-front.webp',
+        hover_img: '/media/products/white-shirt-back.webp',
+        initial_variants: [
+          { size: 'S', color_name: 'White', color_hex: '#FFFFFF', stock: 10 },
+          { size: 'M', color_name: 'White', color_hex: '#FFFFFF', stock: 10 },
+          { size: 'L', color_name: 'White', color_hex: '#FFFFFF', stock: 10 },
+        ],
+        initial_images: [
+          { url: '/media/products/white-shirt-front.webp', alt_text: 'Model Front' },
+          { url: '/media/products/white-shirt-back.webp', alt_text: 'Model Back' },
+          { url: '/media/products/white-shirt-collar.webp', alt_text: 'Collar Detail' },
+          { url: '/media/products/white-shirt-flatlay.webp', alt_text: 'Studio Flatlay' },
+        ],
+      }),
+    });
+    assert.equal(oneClickProd.status, 201, `One-click create failed: ${JSON.stringify(oneClickProd.json)}`);
+    assert.equal(oneClickProd.json.data.createdVariantCount, 3);
+    assert.equal(oneClickProd.json.data.createdImageCount, 4);
+
+    const newPdp = await worker.request('/api/products/white-shirt-premium');
+    assert.equal(newPdp.status, 200);
+    assert.equal(newPdp.json.data.variants.length, 3);
+    assert.equal(newPdp.json.data.variants[0].availableStock, 10);
+    assert.ok(newPdp.json.data.images.length >= 4, 'All 4 uploaded gallery images must be served on PDP');
   } finally {
     await worker.dispose();
   }

@@ -30,12 +30,16 @@ export function MediaPickerModal({
   onSelect,
   title = 'Choose or Upload Media',
   allowVideo = false,
+  uploadFolder,
+  nameHint,
 }: {
   open: boolean;
   onClose: () => void;
   onSelect: (asset: PickedMediaAsset) => void;
   title?: string;
   allowVideo?: boolean;
+  uploadFolder?: string;
+  nameHint?: string;
 }) {
   const [assets, setAssets] = useState<PickedMediaAsset[]>([]);
   const [folders, setFolders] = useState<FolderItem[]>([]);
@@ -96,7 +100,11 @@ export function MediaPickerModal({
     try {
       let lastPicked: PickedMediaAsset | null = null;
       for (const file of files) {
-        const result = await uploadLocalMediaFile(file, { folderId: activeFolderId });
+        const result = await uploadLocalMediaFile(file, {
+          folderId: activeFolderId,
+          folder: uploadFolder,
+          nameHint,
+        });
         if (!result.success) {
           setError(result.message);
           return;
@@ -311,9 +319,16 @@ export function MediaPickerModal({
   );
 }
 
+function friendlyAssetLabel(url: string): string {
+  if (!url) return '';
+  const clean = url.split('?')[0];
+  const seg = clean.split('/').filter(Boolean).pop() || clean;
+  return seg.length > 44 ? `${seg.slice(0, 41)}…` : seg;
+}
+
 /**
- * Reusable Image/Video Field with live thumbnail preview, 1-click Local Device Upload,
- * Media Library Browser, Drag-and-Drop, and 1-click Remove/Clear button.
+ * Reusable Image/Video Field with clean visual preview card, 1-click Local Device Upload,
+ * Media Library Browser, Drag-and-Drop, and optional collapsible URL input (hides raw API/CDN paths).
  */
 export function ImageUrlField({
   label,
@@ -321,7 +336,10 @@ export function ImageUrlField({
   onChange,
   onPickMeta,
   tooltip,
-  placeholder = '/images/... or upload from device',
+  helperText,
+  folder,
+  nameHint,
+  placeholder = 'Paste image URL or upload from device',
   allowVideo = false,
 }: {
   label: string;
@@ -329,12 +347,16 @@ export function ImageUrlField({
   onChange: (url: string) => void;
   onPickMeta?: (asset: PickedMediaAsset) => void;
   tooltip?: string;
+  helperText?: string;
+  folder?: string;
+  nameHint?: string;
   placeholder?: string;
   allowVideo?: boolean;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [dragActive, setDragActive] = useState(false);
+  const [showRawUrl, setShowRawUrl] = useState(false);
   const [uploadError, setUploadError] = useState('');
   const quickFileRef = useRef<HTMLInputElement>(null);
 
@@ -343,7 +365,7 @@ export function ImageUrlField({
     setUploading(true);
     setUploadError('');
     try {
-      const result = await uploadLocalMediaFile(file);
+      const result = await uploadLocalMediaFile(file, { folder, nameHint });
       if (!result.success) {
         setUploadError(result.message);
         return;
@@ -381,27 +403,37 @@ export function ImageUrlField({
         if (file) handleDirectUpload(file);
       }}
     >
-      <label className="flex items-center gap-1.5 text-sm font-medium text-ink-700">
-        {label}
-        {tooltip && (
-          <span
-            className="w-4 h-4 rounded-full bg-ink-200 text-ink-500 text-xs flex items-center justify-center cursor-help font-semibold"
-            title={tooltip}
-          >
-            i
-          </span>
-        )}
-      </label>
+      <div className="flex items-center justify-between gap-2">
+        <label className="flex items-center gap-1.5 text-sm font-medium text-ink-800">
+          {label}
+          {tooltip && (
+            <span
+              className="w-4 h-4 rounded-full bg-ink-200 text-ink-500 text-xs flex items-center justify-center cursor-help font-semibold"
+              title={tooltip}
+            >
+              i
+            </span>
+          )}
+        </label>
+        <button
+          type="button"
+          onClick={() => setShowRawUrl((v) => !v)}
+          className="text-[11px] text-ink-400 hover:text-ink-700 underline-offset-2 hover:underline"
+        >
+          {showRawUrl ? 'Hide URL' : 'Paste URL'}
+        </button>
+      </div>
+      {helperText && <p className="text-xs text-ink-500">{helperText}</p>}
 
-      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-        {value && (
-          <div className="relative w-12 h-12 rounded-lg border border-ink-200 bg-ink-50 overflow-hidden flex-shrink-0">
+      <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-3 rounded-xl border border-ink-200 bg-ink-50/50">
+        {value ? (
+          <div className="relative w-14 h-16 rounded-lg border border-ink-200 bg-white overflow-hidden flex-shrink-0 shadow-xs">
             {isVid ? (
               <video src={value} muted playsInline className="w-full h-full object-cover" />
             ) : (
               <img
                 src={value}
-                alt=""
+                alt={label}
                 className="w-full h-full object-cover"
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.opacity = '0.2';
@@ -409,18 +441,30 @@ export function ImageUrlField({
               />
             )}
           </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => quickFileRef.current?.click()}
+            className="w-14 h-16 rounded-lg border-2 border-dashed border-ink-300 hover:border-gold-500 bg-white flex flex-col items-center justify-center text-ink-400 hover:text-gold-600 flex-shrink-0 transition-colors"
+            title="Click to upload photo"
+          >
+            <span className="text-lg leading-none">+</span>
+          </button>
         )}
 
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => {
-            setUploadError('');
-            onChange(e.target.value);
-          }}
-          placeholder={placeholder}
-          className="flex-1 min-w-[160px] px-3 py-2 text-sm bg-white border border-ink-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-400"
-        />
+        <div className="flex-1 min-w-[140px]">
+          {value ? (
+            <>
+              <p className="text-xs font-semibold text-ink-900 truncate">{friendlyAssetLabel(value)}</p>
+              <p className="text-[11px] text-emerald-700 mt-0.5">Ready on storefront</p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs font-medium text-ink-700">No photo uploaded yet</p>
+              <p className="text-[11px] text-ink-400 mt-0.5">Drag &amp; drop here or upload from your device</p>
+            </>
+          )}
+        </div>
 
         <input
           ref={quickFileRef}
@@ -439,7 +483,7 @@ export function ImageUrlField({
             onClick={() => quickFileRef.current?.click()}
             title="Upload directly from your device"
           >
-            {uploading ? 'Uploading…' : 'Upload'}
+            {uploading ? 'Uploading…' : value ? 'Replace' : 'Upload'}
           </Button>
           <Button type="button" size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
             Library
@@ -462,6 +506,19 @@ export function ImageUrlField({
         </div>
       </div>
 
+      {showRawUrl && (
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => {
+            setUploadError('');
+            onChange(e.target.value);
+          }}
+          placeholder={placeholder}
+          className="w-full px-3 py-2 text-xs font-mono bg-white border border-ink-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-400"
+        />
+      )}
+
       {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
 
       <MediaPickerModal
@@ -469,6 +526,8 @@ export function ImageUrlField({
         onClose={() => setPickerOpen(false)}
         title={`Select ${label}`}
         allowVideo={allowVideo}
+        uploadFolder={folder}
+        nameHint={nameHint}
         onSelect={(asset) => {
           setUploadError('');
           onChange(asset.url);

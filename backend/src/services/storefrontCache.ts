@@ -218,9 +218,9 @@ export async function compilePublishedStorefrontBundle(
     codEnabled: Boolean(storeSettings.enableCod ?? storeSettings.codEnabled ?? false),
     codMaxPaise: Number(storeSettings.codMaxOrderPaise ?? storeSettings.codMaxPaise ?? 2500000),
     codFeePaise: Number(storeSettings.codFeePaise ?? 0),
-    enableRazorpay: storeSettings.enableRazorpay !== false,
     enableCashfree: storeSettings.enableCashfree !== false,
-    primaryGateway: storeSettings.primaryGateway === 'cashfree' ? 'cashfree' : 'razorpay',
+    enableRazorpay: Boolean(storeSettings.enableRazorpay === true && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+    primaryGateway: storeSettings.primaryGateway === 'razorpay' ? 'razorpay' : 'cashfree',
     allowReviewsWithoutPurchase: Boolean(storeSettings.allowReviewsWithoutPurchase ?? true),
     enableFitFinder:
       storeSettings.enableFitFinder !== undefined ? Boolean(storeSettings.enableFitFinder) : true,

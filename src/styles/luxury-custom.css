@@ -54,7 +54,7 @@
 
   /* Layout Containers */
   --max-width-site: 1520.8px;
-  --topbar-height: 36px;
+  --topbar-height: 40px;
   --header-tier-top-height: 100px;
   --header-tier-nav-height: 52px;
 
@@ -178,7 +178,7 @@ label:focus-visible {
 }
 
 /* --------------------------------------------------------------------------
-   4. TOP ANNOUNCEMENT BAR & TICKER MARQUEE
+   4. TOP ANNOUNCEMENT BAR — QUIET LUXURY DESKTOP ROTATOR & MOBILE MARQUEE
    -------------------------------------------------------------------------- */
 @keyframes announcement-marquee {
   0% {
@@ -189,22 +189,201 @@ label:focus-visible {
   }
 }
 
+@keyframes ddAnnouncementEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 #dd-live-announcement-bar,
 .announcement-bar,
 .top-bar {
-  background-color: var(--color-black, #111111);
-  color: var(--color-white, #ffffff);
-  height: var(--topbar-height, 36px);
+  background-color: var(--dd-ann-bg, #0d0d0d);
+  color: var(--dd-ann-fg, #f4f2ee);
+  height: var(--topbar-height, 40px);
   position: relative;
   width: 100%;
   overflow: hidden;
   display: flex;
   align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-sizing: border-box;
+  opacity: 0;
+  transition:
+    opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#dd-live-announcement-bar.is-revealed {
+  opacity: 1;
+}
+
+#dd-live-announcement-bar.is-dismissing {
+  opacity: 0;
+  height: 0;
+  border-bottom-color: transparent;
+}
+
+#dd-live-announcement-bar a:focus-visible,
+#dd-live-announcement-bar button:focus-visible {
+  outline: 1.5px solid #ffffff;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Desktop Centered Quiet-Luxury Rotator (> 768px) */
+.announcement-desktop-shell {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 56px;
   box-sizing: border-box;
 }
 
-.announcement-marquee-track {
+.announcement-rotator-stage {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  max-width: min(1040px, 100%);
+  min-width: 0;
+  height: 100%;
+}
+
+.announcement-slide-slot {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.announcement-slide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.17em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--dd-ann-fg, #f4f2ee);
+}
+
+.announcement-slide.is-entering {
+  animation: ddAnnouncementEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.announcement-slide-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.announcement-cta-sep {
+  width: 1px;
+  height: 11px;
+  background-color: rgba(255, 255, 255, 0.28);
+  flex-shrink: 0;
+}
+
+.announcement-cta-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: 0.19em;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(255, 255, 255, 0.42);
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.announcement-cta-link:hover {
+  color: #e4c07e;
+  text-decoration-color: #e4c07e;
+}
+
+.announcement-cta-arrow {
+  display: inline-block;
+  font-size: 11px;
+  line-height: 1;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.announcement-cta-link:hover .announcement-cta-arrow {
+  transform: translateX(3px);
+}
+
+.announcement-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  color: var(--dd-ann-fg, #f4f2ee);
+  opacity: 0.46;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.announcement-nav-btn:hover,
+.announcement-nav-btn:focus-visible {
+  opacity: 1;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.announcement-close-btn {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dd-ann-fg, #f4f2ee);
+  background: transparent;
+  border: none;
+  opacity: 0.62;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.announcement-close-btn:hover,
+.announcement-close-btn:focus-visible {
+  opacity: 1;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Marquee track is reserved for mobile responsive (<= 768px) */
+.announcement-marquee-track {
+  display: none;
   align-items: center;
   width: max-content;
   white-space: nowrap;
@@ -225,6 +404,14 @@ label:focus-visible {
   box-sizing: border-box;
 }
 
+.announcement-marquee-cta {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  margin-left: 8px;
+  font-weight: 600;
+}
+
 .top-bar-link {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -234,6 +421,13 @@ label:focus-visible {
 
 .top-bar-link:hover {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-slide.is-entering,
+  .announcement-marquee-track {
+    animation: none !important;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -831,6 +1025,7 @@ label:focus-visible {
 }
 
 .brand-logo {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -838,15 +1033,157 @@ label:focus-visible {
   padding: 0;
   width: 100px;
   height: 88px;
-  transition: none;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .brand-logo-img {
+  position: relative;
+  z-index: 2;
   width: 100px;
   height: 88px;
   max-width: none;
   object-fit: contain;
   display: block;
+}
+
+/* Leather-embossed & braided gold-thread monarch/anchor transform -> original logo */
+@keyframes ddLogoLeatherVeil {
+  0% {
+    opacity: 0.96;
+    transform: scale(0.96);
+  }
+  58% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes ddLogoThreadDraw {
+  0% {
+    stroke-dashoffset: 180;
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes ddLogoOriginalSettle {
+  0%, 48% {
+    opacity: 0;
+    filter: brightness(0.2) contrast(1.1);
+    transform: scale(0.97);
+  }
+  78% {
+    opacity: 1;
+    filter: brightness(1) contrast(1);
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+    transform: scale(1);
+  }
+}
+
+.brand-crest-leather {
+  position: absolute;
+  inset: 4px 10px;
+  z-index: 3;
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(228, 192, 126, 0.22), transparent 56%),
+    radial-gradient(circle at 68% 72%, rgba(20, 17, 14, 0.96), #0a0908 78%);
+  border: 1px solid rgba(212, 175, 106, 0.45);
+  box-shadow:
+    inset 0 1px 6px rgba(255, 240, 200, 0.14),
+    0 6px 18px rgba(0, 0, 0, 0.16);
+  opacity: 0;
+  animation: ddLogoLeatherVeil 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.brand-crest-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.crest-stitch-path {
+  stroke: #d9b46e;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px rgba(217, 180, 110, 0.55));
+  animation: ddLogoThreadDraw 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.crest-stitch-2 {
+  animation-delay: 0.08s;
+}
+
+.crest-stitch-3 {
+  animation-delay: 0.14s;
+}
+
+.crest-stitch-4 {
+  animation-delay: 0.2s;
+}
+
+.crest-stitch-rope {
+  stroke: #f0d49a;
+  stroke-width: 2.2;
+  stroke-dasharray: 4 2.5;
+  stroke-dashoffset: 180;
+  animation: ddLogoThreadDraw 1.95s cubic-bezier(0.22, 1, 0.36, 1) 0.18s forwards;
+}
+
+.brand-logo-craft .brand-logo-img {
+  animation: ddLogoOriginalSettle 1.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.brand-logo-craft:hover .brand-crest-thread .crest-stitch-path {
+  animation: none;
+  opacity: 0.9;
+  stroke-dashoffset: 0;
+  transition: opacity 0.35s ease;
+}
+
+.brand-logo-craft:hover .brand-logo-img {
+  filter: drop-shadow(0 2px 6px rgba(217, 180, 110, 0.22));
+  transition: filter 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-crest-leather,
+  .brand-crest-thread,
+  .brand-logo-craft .brand-logo-img {
+    animation: none !important;
+    opacity: 1;
+  }
+  .brand-crest-leather,
+  .brand-crest-thread {
+    display: none;
+  }
 }
 
 /* Top Tier Right: 4 Utility Icons */
@@ -1467,6 +1804,10 @@ label:focus-visible {
      - Color: #FFFFFF
      - Height: 21px
      - Scrolling marquee ticker animation on mobile responsive */
+  .announcement-desktop-shell {
+    display: none !important;
+  }
+
   #dd-live-announcement-bar,
   .announcement-bar,
   .top-bar {
@@ -1481,6 +1822,9 @@ label:focus-visible {
     justify-content: flex-start !important;
     white-space: nowrap !important;
     box-sizing: border-box !important;
+    opacity: 1 !important;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 4%, #000 96%, transparent 100%);
   }
 
   .announcement-marquee-track {

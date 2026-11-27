@@ -98,6 +98,7 @@ export default function DashboardPage() {
           <div className="space-y-2">
             {[
               { label: 'View Pending Orders', path: '/orders', color: 'text-blue-600' },
+              { label: 'Payments & Check-Up', path: '/payments', color: 'text-emerald-600' },
               { label: 'Review Inventory', path: '/inventory', color: 'text-amber-600' },
               { label: 'Moderate Reviews', path: '/reviews', color: 'text-purple-600' },
               { label: 'Edit Homepage', path: '/studio', color: 'text-gold-600' },

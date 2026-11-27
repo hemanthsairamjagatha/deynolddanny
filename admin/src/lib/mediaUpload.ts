@@ -90,7 +90,7 @@ export async function prepareFileForUpload(file: File): Promise<File> {
 
 export async function uploadLocalMediaFile(
   rawFile: File,
-  opts?: { folderId?: string; folder?: string; altText?: string },
+  opts?: { folderId?: string; folder?: string; altText?: string; nameHint?: string },
 ): Promise<{ success: true; asset: UploadedMediaResult } | { success: false; message: string }> {
   try {
     const file = await prepareFileForUpload(rawFile);
@@ -99,6 +99,7 @@ export async function uploadLocalMediaFile(
     if (opts?.folderId) fd.append('folderId', opts.folderId);
     if (opts?.folder) fd.append('folder', opts.folder);
     if (opts?.altText) fd.append('altText', opts.altText);
+    if (opts?.nameHint) fd.append('nameHint', opts.nameHint);
 
     const res = await mediaApi.upload(fd);
     if (!res.success || !res.data) {

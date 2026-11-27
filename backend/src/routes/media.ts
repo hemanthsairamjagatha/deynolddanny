@@ -89,13 +89,15 @@ media.get('/*', async (c) => {
   if (blob) {
     let fullBase64 = blob.data_base64;
     if (fullBase64.startsWith('__CHUNKED__:')) {
+      const partPrefix = `${key}::part::`;
+      const partUpper = `${key}::part:;`;
       const parts = await c.env.DB
         .prepare(
           `SELECT data_base64 FROM media_blobs
-           WHERE asset_key LIKE ?1
+           WHERE asset_key >= ?1 AND asset_key < ?2
            ORDER BY asset_key ASC`,
         )
-        .bind(`${key}::part::%`)
+        .bind(partPrefix, partUpper)
         .all<{ data_base64: string }>();
       fullBase64 = (parts.results ?? []).map((p) => p.data_base64).join('');
     }

@@ -153,11 +153,47 @@ export async function getOrderByCfOrderId(db: D1Database, cfOrderId: string): Pr
     .prepare(
       `SELECT o.* FROM orders o
        WHERE o.cf_order_id = ?1
+          OR o.order_number = ?1
           OR o.id = (SELECT pa.order_id FROM payment_attempts pa WHERE pa.gateway_order_id = ?1 LIMIT 1)
        LIMIT 1`,
     )
     .bind(cfOrderId)
     .first<DbOrder>();
+}
+
+export async function getOrderByGatewayReferences(
+  db: D1Database,
+  references: Array<string | number | null | undefined>,
+  paymentId?: string | number | null,
+): Promise<DbOrder | null> {
+  const uniqueRefs = Array.from(
+    new Set(
+      references
+        .map((r) => (r !== null && r !== undefined ? String(r).trim() : ''))
+        .filter(Boolean),
+    ),
+  );
+
+  for (const ref of uniqueRefs) {
+    const found = await getOrderByCfOrderId(db, ref);
+    if (found) return found;
+  }
+
+  if (paymentId !== null && paymentId !== undefined && String(paymentId).trim()) {
+    const cleanPayId = String(paymentId).trim();
+    const byPay = await db
+      .prepare(
+        `SELECT o.* FROM orders o
+         WHERE o.cf_payment_id = ?1
+            OR o.id = (SELECT pa.order_id FROM payment_attempts pa WHERE pa.gateway_payment_id = ?1 LIMIT 1)
+         LIMIT 1`,
+      )
+      .bind(cleanPayId)
+      .first<DbOrder>();
+    if (byPay) return byPay;
+  }
+
+  return null;
 }
 
 export async function getOrderByNumber(db: D1Database, orderNumber: string): Promise<DbOrder | null> {

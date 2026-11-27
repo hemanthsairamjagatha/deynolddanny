@@ -246,6 +246,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               Orders
             </Link>
             <Link
+              to="/payments"
+              className="px-2.5 py-1.5 text-xs font-medium text-ink-600 hover:text-ink-900 hover:bg-ink-100 rounded-lg transition-colors"
+            >
+              Payments
+            </Link>
+            <Link
               to="/inventory"
               className="px-2.5 py-1.5 text-xs font-medium text-ink-600 hover:text-ink-900 hover:bg-ink-100 rounded-lg transition-colors"
             >

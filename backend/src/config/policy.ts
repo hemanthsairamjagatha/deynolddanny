@@ -92,8 +92,14 @@ export function assertSafeRuntimeSecrets(env: Env): string[] {
   if (!env.JWT_SECRET || env.JWT_SECRET.length < 32 || env.JWT_SECRET.includes('replace')) {
     issues.push('JWT_SECRET missing or insecure');
   }
-  if (env.RAZORPAY_KEY_ID?.includes('placeholder')) {
+  if (env.RAZORPAY_KEY_ID?.toLowerCase().includes('placeholder')) {
     issues.push('RAZORPAY_KEY_ID contains placeholder value');
+  }
+  if (env.CASHFREE_APP_ID?.toLowerCase().includes('placeholder')) {
+    issues.push('CASHFREE_APP_ID contains placeholder value');
+  }
+  if (env.CASHFREE_SECRET_KEY?.toLowerCase().includes('placeholder')) {
+    issues.push('CASHFREE_SECRET_KEY contains placeholder value');
   }
   if (env.MEDIA_BUCKET_PUBLIC_URL?.includes('localhost')) {
     issues.push('MEDIA_BUCKET_PUBLIC_URL points to localhost');

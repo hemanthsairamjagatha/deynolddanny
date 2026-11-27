@@ -11,6 +11,7 @@ import { formatPaiseToDisplay } from '../../services/money.js';
 import { generateId } from '../../services/crypto.js';
 import { nowIso } from '../../db/client.js';
 import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
+import { resolveCashfreeConfig } from '../../services/cashfree.js';
 
 const adminPayments = new Hono<{ Bindings: Env }>();
 
@@ -167,29 +168,33 @@ adminPayments.get('/health', requirePermission('orders.read', 'settings.read'), 
   const rzpConfigured = Boolean(
     env.RAZORPAY_KEY_ID &&
     env.RAZORPAY_KEY_SECRET &&
-    !env.RAZORPAY_KEY_ID.includes('placeholder') &&
+    !env.RAZORPAY_KEY_ID.toLowerCase().includes('placeholder') &&
     env.RAZORPAY_KEY_SECRET.length > 5,
   );
   const rzpMode = !rzpConfigured
     ? 'unconfigured'
-    : env.RAZORPAY_KEY_ID.startsWith('rzp_live_')
+    : env.RAZORPAY_KEY_ID?.startsWith('rzp_live_')
       ? 'live'
       : 'test';
 
-  const cfConfigured = Boolean(
-    env.CASHFREE_APP_ID &&
-    env.CASHFREE_SECRET_KEY &&
-    !env.CASHFREE_APP_ID.includes('placeholder') &&
-    env.CASHFREE_SECRET_KEY.length > 5,
-  );
-  const cfEnv = env.CASHFREE_API_URL?.includes('sandbox') ? 'sandbox' : 'production';
+  const cfConfig = resolveCashfreeConfig(env);
+  const cfConfigured = cfConfig.configured;
+  const cfEnv = cfConfig.environment;
 
-  const enableRazorpay = storeSettings.enableRazorpay !== false;
   const enableCashfree = storeSettings.enableCashfree !== false;
-  const primaryGateway = storeSettings.primaryGateway === 'cashfree' ? 'cashfree' : 'razorpay';
+  const enableRazorpay = storeSettings.enableRazorpay === true || (storeSettings.enableRazorpay !== false && rzpConfigured);
+  const primaryGateway = storeSettings.primaryGateway === 'razorpay' ? 'razorpay' : 'cashfree';
   const enableCod = Boolean(storeSettings.enableCod ?? false);
   const codMaxOrderPaise = Number(storeSettings.codMaxOrderPaise ?? 2500000);
   const codFeePaise = Number(storeSettings.codFeePaise ?? 0);
+  const reqOrigin = (() => {
+    try {
+      const origin = new URL(c.req.url).origin;
+      if (!origin.includes('.workers.dev')) return origin;
+    } catch {}
+    return env.BACKEND_URL || env.FRONTEND_URL || 'https://www.deynolddanny.co.in';
+  })();
+  const webhookUrl = `${reqOrigin.replace(/\/+$/, '')}/api/payments/webhook`;
 
   const [stuckOrdersRes, failedWebhooksRes, openDisputesRes, recentFailuresRes] = await Promise.all([
     env.DB
@@ -229,6 +234,17 @@ adminPayments.get('/health', requirePermission('orders.read', 'settings.read'), 
 
   const activeReadyCount = (rzpConfigured && enableRazorpay ? 1 : 0) + (cfConfigured && enableCashfree ? 1 : 0);
 
+  const cfHasSwappedKeys =
+    cfConfigured &&
+    cfConfig.appId.toLowerCase().startsWith('cfsk_') &&
+    !cfConfig.secretKey.toLowerCase().startsWith('cfsk_');
+  const cfHasQuotesOrAssign =
+    cfConfigured &&
+    (/^["']|["']$/.test(cfConfig.appId) ||
+      /^["']|["']$/.test(cfConfig.secretKey) ||
+      cfConfig.appId.includes('=') ||
+      cfConfig.secretKey.includes('='));
+
   const checks: Array<{ id: string; label: string; status: 'pass' | 'warn' | 'fail'; detail: string }> = [
     {
       id: 'active_gateway',
@@ -240,20 +256,40 @@ adminPayments.get('/health', requirePermission('orders.read', 'settings.read'), 
           : 'No online payment gateway is both configured in Worker secrets and enabled in settings!',
     },
     {
-      id: 'razorpay_status',
-      label: 'Razorpay Gateway & Webhook Secret',
-      status: rzpConfigured ? (env.RAZORPAY_WEBHOOK_SECRET ? 'pass' : 'warn') : 'warn',
-      detail: rzpConfigured
-        ? `Configured (${rzpMode.toUpperCase()} mode, key ${env.RAZORPAY_KEY_ID.slice(0, 12)}…). Webhook secret ${env.RAZORPAY_WEBHOOK_SECRET ? 'set' : 'NOT set'}.`
-        : 'Not configured (set RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in Cloudflare secrets to enable).',
+      id: 'cashfree_status',
+      label: 'Cashfree Gateway & Webhook Security',
+      status: cfConfigured
+        ? cfHasSwappedKeys || cfHasQuotesOrAssign
+          ? 'fail'
+          : cfEnv === 'production' || !policy.isProductionLike
+            ? 'pass'
+            : 'warn'
+        : primaryGateway === 'cashfree'
+          ? 'fail'
+          : 'warn',
+      detail: cfConfigured
+        ? cfHasSwappedKeys
+          ? 'CASHFREE_APP_ID and CASHFREE_SECRET_KEY appear swapped (App ID starts with cfsk_). Re-save both secrets in the right slots.'
+          : cfHasQuotesOrAssign
+            ? 'CASHFREE_APP_ID or CASHFREE_SECRET_KEY contains surrounding quotes or "=" assignment text. Paste only the raw key value.'
+            : `Configured (${cfEnv.toUpperCase()} · ${cfConfig.apiUrl}, App ID ${cfConfig.appId.slice(0, 8)}…). Webhook HMAC-SHA256 verified using CASHFREE_SECRET_KEY at ${webhookUrl}.`
+        : 'Not configured — add CASHFREE_APP_ID and CASHFREE_SECRET_KEY in Cloudflare Worker secrets.',
     },
     {
-      id: 'cashfree_status',
-      label: 'Cashfree Gateway & Environment',
-      status: cfConfigured ? (cfEnv === 'production' ? 'pass' : 'warn') : 'warn',
-      detail: cfConfigured
-        ? `Configured (${cfEnv.toUpperCase()} mode, App ID ${env.CASHFREE_APP_ID?.slice(0, 8)}…). Webhook signature uses Secret Key.`
-        : 'Not configured (set CASHFREE_APP_ID & CASHFREE_SECRET_KEY in Cloudflare secrets).',
+      id: 'razorpay_status',
+      label: 'Razorpay Gateway (Optional Secondary)',
+      status: rzpConfigured
+        ? env.RAZORPAY_WEBHOOK_SECRET
+          ? 'pass'
+          : 'warn'
+        : primaryGateway === 'cashfree' && cfConfigured
+          ? 'pass'
+          : 'warn',
+      detail: rzpConfigured
+        ? `Configured (${rzpMode.toUpperCase()} mode, key ${env.RAZORPAY_KEY_ID?.slice(0, 12)}…). Webhook secret ${env.RAZORPAY_WEBHOOK_SECRET ? 'set' : 'NOT set'}.`
+        : primaryGateway === 'cashfree' && cfConfigured
+          ? 'Not enabled (Cashfree is active primary gateway — Razorpay keys not required).'
+          : 'Not configured (optional secondary gateway).',
     },
     {
       id: 'stuck_orders',
@@ -302,19 +338,22 @@ adminPayments.get('/health', requirePermission('orders.read', 'settings.read'), 
       healthScore,
       checkedAt: nowIso(),
       gateways: {
-        razorpay: {
-          configured: rzpConfigured,
-          enabled: enableRazorpay,
-          mode: rzpMode,
-          keyIdPrefix: rzpConfigured ? `${env.RAZORPAY_KEY_ID.slice(0, 12)}…` : null,
-          webhookSecretSet: Boolean(env.RAZORPAY_WEBHOOK_SECRET),
-        },
         cashfree: {
           configured: cfConfigured,
           enabled: enableCashfree,
           environment: cfEnv,
-          appIdPrefix: cfConfigured ? `${env.CASHFREE_APP_ID?.slice(0, 8)}…` : null,
+          apiUrl: cfConfig.apiUrl,
+          apiVersion: cfConfig.apiVersion,
+          appIdPrefix: cfConfigured ? `${cfConfig.appId.slice(0, 8)}…` : null,
           webhookSecretSet: cfConfigured,
+          webhookUrl,
+        },
+        razorpay: {
+          configured: rzpConfigured,
+          enabled: enableRazorpay,
+          mode: rzpMode,
+          keyIdPrefix: rzpConfigured ? `${env.RAZORPAY_KEY_ID?.slice(0, 12)}…` : null,
+          webhookSecretSet: Boolean(env.RAZORPAY_WEBHOOK_SECRET),
         },
         cod: {
           enabled: enableCod,
@@ -341,8 +380,92 @@ adminPayments.post('/test-gateway', requirePermission('settings.write', 'orders.
   const env = c.env;
   const results: Record<string, { ok: boolean; status: string; latencyMs: number; detail: string }> = {};
 
-  // Test Razorpay API reachability & auth (GET /v1/orders?count=1 — read-only, zero charges)
-  if (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && !env.RAZORPAY_KEY_ID.includes('placeholder')) {
+  // Test Cashfree API reachability & auth (auto-resolved Production vs Sandbox URL from key prefix)
+  const cfConfig = resolveCashfreeConfig(env);
+  if (cfConfig.configured) {
+    const start = Date.now();
+    try {
+      const res = await fetch(`${cfConfig.apiUrl}/orders/dd_health_probe_0`, {
+        headers: {
+          'x-client-id': cfConfig.appId,
+          'x-client-secret': cfConfig.secretKey,
+          'x-api-version': cfConfig.apiVersion,
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(6000),
+      });
+      const latencyMs = Date.now() - start;
+      // 200 or 404 proves credentials authenticated with Cashfree PG API
+      const authPassed = res.status === 200 || res.status === 404;
+      if (authPassed) {
+        results.cashfree = {
+          ok: true,
+          status: 'CONNECTED',
+          latencyMs,
+          detail: `Authenticated with Cashfree ${cfConfig.environment === 'production' ? 'Production' : 'Sandbox'} PG API (${cfConfig.apiVersion}).`,
+        };
+      } else {
+        let cfReason = '';
+        try {
+          const rawText = await res.text();
+          if (rawText) {
+            try {
+              const parsed = JSON.parse(rawText) as { code?: string; message?: string; type?: string };
+              cfReason = [parsed.code, parsed.message].filter(Boolean).join(': ').slice(0, 180);
+            } catch {
+              cfReason = rawText.replace(/\s+/g, ' ').trim().slice(0, 140);
+            }
+          }
+        } catch {
+          // ignore body read error
+        }
+
+        // Non-secret credential shape diagnostics to catch copy/paste mistakes immediately
+        const hints: string[] = [];
+        const lowerApp = cfConfig.appId.toLowerCase();
+        const lowerSec = cfConfig.secretKey.toLowerCase();
+        if (lowerApp.startsWith('cfsk_') && !lowerSec.startsWith('cfsk_')) {
+          hints.push('Keys appear SWAPPED (CASHFREE_APP_ID starts with cfsk_ — put the App/Client ID in CASHFREE_APP_ID and cfsk_... in CASHFREE_SECRET_KEY).');
+        }
+        if (/^["']|["']$/.test(cfConfig.appId) || /^["']|["']$/.test(cfConfig.secretKey)) {
+          hints.push('Found surrounding quotes around a key — paste the raw value without quotes.');
+        }
+        if (cfConfig.appId.includes('=') || cfConfig.secretKey.includes('=')) {
+          hints.push('Found "=" inside a key — paste only the key value, not KEY=VALUE.');
+        }
+        if (/\s/.test(cfConfig.appId) || /\s/.test(cfConfig.secretKey)) {
+          hints.push('Found whitespace/newline inside a key — re-copy cleanly.');
+        }
+
+        const secretFormat = lowerSec.startsWith('cfsk_ma_prod_')
+          ? 'cfsk_ma_prod_*'
+          : lowerSec.startsWith('cfsk_ma_test_')
+            ? 'cfsk_ma_test_*'
+            : lowerSec.startsWith('cfsk_')
+              ? 'cfsk_*'
+              : 'non-cfsk format';
+        const shapeSummary = `[App ID: ${cfConfig.appId.length} chars, Secret: ${secretFormat} (${cfConfig.secretKey.length} chars)]`;
+        const defaultGuidance =
+          hints.length > 0
+            ? hints.join(' ')
+            : 'Verify both keys come from Cashfree Dashboard → Payment Gateway → Developers → API Keys (Production) and have not been deactivated/regenerated.';
+
+        results.cashfree = {
+          ok: false,
+          status: `HTTP_${res.status}`,
+          latencyMs,
+          detail: `Cashfree ${cfConfig.environment} API returned HTTP ${res.status}${cfReason ? ` (${cfReason})` : ''} ${shapeSummary}. ${defaultGuidance}`,
+        };
+      }
+    } catch (err: any) {
+      results.cashfree = { ok: false, status: 'NETWORK_ERROR', latencyMs: Date.now() - start, detail: err?.message || 'Timeout contacting Cashfree' };
+    }
+  } else {
+    results.cashfree = { ok: false, status: 'UNCONFIGURED', latencyMs: 0, detail: 'CASHFREE_APP_ID / CASHFREE_SECRET_KEY not set.' };
+  }
+
+  // Test Razorpay API only if configured (optional secondary gateway)
+  if (env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET && !env.RAZORPAY_KEY_ID.toLowerCase().includes('placeholder')) {
     const start = Date.now();
     try {
       const auth = btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`);
@@ -358,33 +481,7 @@ adminPayments.post('/test-gateway', requirePermission('settings.write', 'orders.
       results.razorpay = { ok: false, status: 'NETWORK_ERROR', latencyMs: Date.now() - start, detail: err?.message || 'Timeout contacting Razorpay' };
     }
   } else {
-    results.razorpay = { ok: false, status: 'UNCONFIGURED', latencyMs: 0, detail: 'RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET not set.' };
-  }
-
-  // Test Cashfree API reachability & auth (GET /orders/dd_health_probe_0 — 404 means auth passed, 401/403 means bad keys)
-  if (env.CASHFREE_APP_ID && env.CASHFREE_SECRET_KEY && !env.CASHFREE_APP_ID.includes('placeholder')) {
-    const start = Date.now();
-    const baseUrl = env.CASHFREE_API_URL || 'https://sandbox.cashfree.com/pg';
-    try {
-      const res = await fetch(`${baseUrl}/orders/dd_health_probe_0`, {
-        headers: {
-          'x-client-id': env.CASHFREE_APP_ID,
-          'x-client-secret': env.CASHFREE_SECRET_KEY,
-          'x-api-version': env.CASHFREE_API_VERSION || '2023-08-01',
-        },
-        signal: AbortSignal.timeout(6000),
-      });
-      const latencyMs = Date.now() - start;
-      // 200 or 404 proves credentials authenticated with Cashfree PG API
-      const authPassed = res.status === 200 || res.status === 404;
-      results.cashfree = authPassed
-        ? { ok: true, status: 'CONNECTED', latencyMs, detail: `Authenticated with ${baseUrl.includes('sandbox') ? 'Sandbox' : 'Production'} PG API.` }
-        : { ok: false, status: `HTTP_${res.status}`, latencyMs, detail: `Cashfree returned HTTP ${res.status} — verify App ID / Secret Key & Sandbox vs Production URL.` };
-    } catch (err: any) {
-      results.cashfree = { ok: false, status: 'NETWORK_ERROR', latencyMs: Date.now() - start, detail: err?.message || 'Timeout contacting Cashfree' };
-    }
-  } else {
-    results.cashfree = { ok: false, status: 'UNCONFIGURED', latencyMs: 0, detail: 'CASHFREE_APP_ID / CASHFREE_SECRET_KEY not set.' };
+    results.razorpay = { ok: true, status: 'NOT_ENABLED', latencyMs: 0, detail: 'Optional secondary gateway not configured (Cashfree-only mode).' };
   }
 
   await auditAdminAction(c, 'RUN_PAYMENT_CHECKUP', 'payment', 'gateways', results);

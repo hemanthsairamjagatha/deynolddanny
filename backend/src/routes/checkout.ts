@@ -20,12 +20,77 @@ import {
 import { nowIso, runBatch } from '../db/client.js';
 import { generateId } from '../services/crypto.js';
 import { atomicHoldAllOrRollback, recordInventoryMovements } from '../services/stockEngine.js';
-import { releaseOrderHoldOnFailure, appendOrderAuditLog } from '../services/orderLifecycle.js';
+import {
+  releaseOrderHoldOnFailure,
+  appendOrderAuditLog,
+  finalizePaidOrder,
+} from '../services/orderLifecycle.js';
 import { createRazorpayOrder } from '../services/razorpay.js';
-import { createCashfreeOrder } from '../services/cashfree.js';
+import {
+  createCashfreeOrder,
+  fetchCashfreeOrder,
+  resolveCashfreeConfig,
+} from '../services/cashfree.js';
 import { formatPaiseToDisplay, paiseToRupeesFloat } from '../services/money.js';
 
 const checkout = new Hono<{ Bindings: Env }>();
+
+function isPublicHttpsOrigin(origin: string | null | undefined): origin is string {
+  if (!origin) return false;
+  const clean = origin.trim().replace(/\/+$/, '');
+  return (
+    clean.startsWith('https://') &&
+    !/^https:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean)
+  );
+}
+
+function safeOriginFromUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolves live HTTPS callback URLs for Cashfree return_url & notify_url automatically
+ * from the active HTTP request and CORS-validated Origin so only API keys are needed.
+ */
+function resolveCashfreeCallbackUrls(
+  reqUrl: string,
+  originHeader: string | undefined,
+  refererHeader: string | undefined,
+  env: Env,
+  orderId: string,
+  orderNumber: string,
+): { returnUrl: string; notifyUrl: string } {
+  const reqOrigin = safeOriginFromUrl(reqUrl) || 'https://deynold-danny-backend.deynolddanny.workers.dev';
+  const envBackendOrigin = safeOriginFromUrl(env.BACKEND_URL);
+  const envFrontendOrigin = safeOriginFromUrl(env.FRONTEND_URL);
+  const reqClientOrigin = safeOriginFromUrl(originHeader) || safeOriginFromUrl(refererHeader);
+
+  // notify_url must always reach this exact backend Worker over public HTTPS without redirects
+  const notifyOrigin = isPublicHttpsOrigin(reqOrigin)
+    ? reqOrigin
+    : isPublicHttpsOrigin(envBackendOrigin)
+      ? envBackendOrigin
+      : reqOrigin;
+
+  // return_url sends the customer's browser back to the exact storefront origin they checked out from
+  const returnOrigin = isPublicHttpsOrigin(reqClientOrigin)
+    ? reqClientOrigin
+    : isPublicHttpsOrigin(reqOrigin)
+      ? reqOrigin
+      : isPublicHttpsOrigin(envFrontendOrigin)
+        ? envFrontendOrigin
+        : envFrontendOrigin || reqOrigin;
+
+  return {
+    returnUrl: `${returnOrigin}/checkout/confirmation?order_id=${encodeURIComponent(orderId)}&order_number=${encodeURIComponent(orderNumber)}`,
+    notifyUrl: `${notifyOrigin}/api/payments/webhook`,
+  };
+}
 
 const checkoutItemSchema = z.object({
   variantId: z.string().min(1),
@@ -93,9 +158,11 @@ checkout.post(
     const body = c.req.valid('json');
     const env = c.env;
     const policy = resolveStorePolicy(env);
+    const cfConfig = resolveCashfreeConfig(env);
     const idempotencyKey = c.req.header('Idempotency-Key')?.trim() || null;
 
-    // 0. Idempotency check: return existing pending order & active attempt if key matches
+    // 0. Idempotency check: return existing active pending order (with recovered paymentSessionId)
+    //    or alreadyPaid confirmation if key matches; reject cleanly if expired/cancelled so client gets a fresh session.
     if (idempotencyKey) {
       const existingOrder = await env.DB
         .prepare(`SELECT * FROM orders WHERE idempotency_key = ?1 AND user_id = ?2 LIMIT 1`)
@@ -110,21 +177,211 @@ checkout.post(
           .bind(existingOrder.id)
           .first<any>();
 
-        const response: ApiCheckoutResponse = {
-          orderId: existingOrder.id,
-          orderNumber: existingOrder.order_number,
-          totalPaise: existingOrder.total_paise,
-          totalFormatted: formatPaiseToDisplay(existingOrder.total_paise),
-          gateway: latestAttempt?.gateway ?? 'razorpay',
-          razorpayOrderId:
-            latestAttempt?.gateway === 'razorpay' ? latestAttempt.gateway_order_id : undefined,
-          razorpayKeyId: latestAttempt?.gateway === 'razorpay' ? env.RAZORPAY_KEY_ID : undefined,
-          amount: existingOrder.total_paise,
-          cfOrderId:
-            latestAttempt?.gateway === 'cashfree' ? latestAttempt.gateway_order_id : undefined,
-          cashfreeEnvironment: env.CASHFREE_API_URL?.includes('sandbox') ? 'sandbox' : 'production',
-        };
-        return c.json({ success: true, data: response }, 200);
+        const gw = (latestAttempt?.gateway ?? 'cashfree') as 'razorpay' | 'cashfree' | 'test';
+
+        if (
+          existingOrder.payment_status === 'paid' ||
+          existingOrder.payment_status === 'partially_refunded'
+        ) {
+          const paidResp: ApiCheckoutResponse = {
+            orderId: existingOrder.id,
+            orderNumber: existingOrder.order_number,
+            totalPaise: existingOrder.total_paise,
+            totalFormatted: formatPaiseToDisplay(existingOrder.total_paise),
+            alreadyPaid: true,
+            gateway: gw,
+            amount: existingOrder.total_paise,
+            currency: 'INR',
+            cfOrderId: gw === 'cashfree' ? latestAttempt?.gateway_order_id : undefined,
+            cashfreeEnvironment: cfConfig.environment,
+          };
+          return c.json({ success: true, data: paidResp }, 200);
+        }
+
+        const nowEpoch = Math.floor(Date.now() / 1000);
+        const isExpiredOrDead =
+          existingOrder.status === 'cancelled' ||
+          existingOrder.payment_status === 'failed' ||
+          existingOrder.payment_status === 'user_dropped' ||
+          (existingOrder.expires_epoch > 0 && existingOrder.expires_epoch < nowEpoch);
+
+        // Detect if the customer modified coupon, expected total, or delivery details on a retry.
+        // Never silently replay an older Cashfree/Razorpay session for a different amount or coupon!
+        const incomingCoupon = (body.couponCode || '').trim().toUpperCase() || null;
+        const existingCoupon = (existingOrder.coupon_code || '').trim().toUpperCase() || null;
+        const couponChanged = incomingCoupon !== existingCoupon;
+        const totalChanged =
+          body.clientExpectedTotalPaise !== undefined &&
+          body.clientExpectedTotalPaise !== existingOrder.total_paise;
+        const incomingPhone10 = body.shippingPhone.replace(/\D/g, '').slice(-10);
+        const existingPhone10 = String(existingOrder.shipping_phone || '').replace(/\D/g, '').slice(-10);
+        const shippingChanged =
+          body.shippingLine1.trim() !== String(existingOrder.shipping_line1 || '').trim() ||
+          body.shippingPincode.trim() !== String(existingOrder.shipping_pincode || '').trim() ||
+          incomingPhone10 !== existingPhone10;
+        const paramsChanged = couponChanged || totalChanged || shippingChanged;
+
+        if (paramsChanged) {
+          // Verify with Cashfree before superseding so a background-settled payment is never double-charged
+          if (!isExpiredOrDead && gw === 'cashfree' && cfConfig.configured) {
+            try {
+              const liveCf = await fetchCashfreeOrder(
+                existingOrder.order_number,
+                cfConfig.appId,
+                cfConfig.secretKey,
+                cfConfig.apiUrl,
+                cfConfig.apiVersion,
+              );
+              if (liveCf.status === 'PAID') {
+                await finalizePaidOrder(
+                  env,
+                  existingOrder,
+                  liveCf.paymentId || `cf_order_${existingOrder.order_number}`,
+                  liveCf.paymentMethod || 'cashfree',
+                  liveCf.cfOrderId || existingOrder.cf_order_id,
+                  c.executionCtx,
+                  'checkout_idempotency_verify',
+                );
+                return c.json(
+                  {
+                    success: true,
+                    data: {
+                      orderId: existingOrder.id,
+                      orderNumber: existingOrder.order_number,
+                      totalPaise: existingOrder.total_paise,
+                      totalFormatted: formatPaiseToDisplay(existingOrder.total_paise),
+                      alreadyPaid: true,
+                      gateway: 'cashfree',
+                      amount: existingOrder.total_paise,
+                      currency: 'INR',
+                      cfOrderId: latestAttempt?.gateway_order_id || existingOrder.cf_order_id,
+                      cashfreeEnvironment: cfConfig.environment,
+                    } satisfies ApiCheckoutResponse,
+                  },
+                  200,
+                );
+              }
+            } catch {
+              // Non-fatal: proceed to supersede unpaid pending order
+            }
+          }
+
+          if (!isExpiredOrDead) {
+            await releaseOrderHoldOnFailure(
+              env.DB,
+              existingOrder.id,
+              'cancelled',
+              null,
+              'Superseded by updated checkout request (coupon, total, or delivery details changed)',
+              'checkout',
+            );
+          }
+          // Detach idempotency key from the superseded/cancelled row so the updated checkout creates a fresh order
+          await env.DB
+            .prepare(`UPDATE orders SET idempotency_key = NULL WHERE id = ?1`)
+            .bind(existingOrder.id)
+            .run();
+          try {
+            await env.CATALOG_KV.delete(`cf:session:${existingOrder.id}`);
+          } catch {
+            // Non-fatal
+          }
+        } else {
+          if (isExpiredOrDead) {
+            return c.json(
+              {
+                success: false,
+                error: {
+                  code: 'ORDER_EXPIRED',
+                  message: 'Your previous checkout session expired or was cancelled. Please retry to start a fresh payment session.',
+                  status: 409,
+                },
+              },
+              409,
+            );
+          }
+
+          let restoredSessionId: string | undefined;
+          let restoredCfEnv: 'sandbox' | 'production' = cfConfig.environment;
+          if (gw === 'cashfree') {
+            try {
+              const cached = await env.CATALOG_KV.get<{
+                paymentSessionId?: string;
+                environment?: 'sandbox' | 'production';
+              }>(`cf:session:${existingOrder.id}`, 'json');
+              if (cached?.paymentSessionId) {
+                restoredSessionId = cached.paymentSessionId;
+                if (cached.environment) restoredCfEnv = cached.environment;
+              }
+            } catch {
+              // Fall through to Cashfree API lookup
+            }
+
+            if (!restoredSessionId && cfConfig.configured) {
+              try {
+                const liveCf = await fetchCashfreeOrder(
+                  existingOrder.order_number,
+                  cfConfig.appId,
+                  cfConfig.secretKey,
+                  cfConfig.apiUrl,
+                  cfConfig.apiVersion,
+                );
+                if (liveCf.status === 'PAID') {
+                  await finalizePaidOrder(
+                    env,
+                    existingOrder,
+                    liveCf.paymentId || `cf_order_${existingOrder.order_number}`,
+                    liveCf.paymentMethod || 'cashfree',
+                    liveCf.cfOrderId || existingOrder.cf_order_id,
+                    c.executionCtx,
+                    'checkout_idempotency_verify',
+                  );
+                  return c.json(
+                    {
+                      success: true,
+                      data: {
+                        orderId: existingOrder.id,
+                        orderNumber: existingOrder.order_number,
+                        totalPaise: existingOrder.total_paise,
+                        totalFormatted: formatPaiseToDisplay(existingOrder.total_paise),
+                        alreadyPaid: true,
+                        gateway: 'cashfree',
+                        amount: existingOrder.total_paise,
+                        currency: 'INR',
+                        cfOrderId: latestAttempt?.gateway_order_id || existingOrder.cf_order_id,
+                        cashfreeEnvironment: cfConfig.environment,
+                      } satisfies ApiCheckoutResponse,
+                    },
+                    200,
+                  );
+                }
+                if (liveCf.paymentSessionId) {
+                  restoredSessionId = liveCf.paymentSessionId;
+                }
+              } catch {
+                // Non-fatal
+              }
+            }
+          }
+
+          const response: ApiCheckoutResponse = {
+            orderId: existingOrder.id,
+            orderNumber: existingOrder.order_number,
+            totalPaise: existingOrder.total_paise,
+            totalFormatted: formatPaiseToDisplay(existingOrder.total_paise),
+            gateway: gw,
+            razorpayOrderId:
+              gw === 'razorpay' ? latestAttempt?.gateway_order_id : undefined,
+            razorpayKeyId: gw === 'razorpay' ? env.RAZORPAY_KEY_ID : undefined,
+            amount: existingOrder.total_paise,
+            currency: 'INR',
+            cfOrderId:
+              gw === 'cashfree' ? (latestAttempt?.gateway_order_id || existingOrder.cf_order_id) : undefined,
+            paymentSessionId: gw === 'cashfree' ? restoredSessionId : undefined,
+            cashfreeEnvironment: restoredCfEnv,
+          };
+          return c.json({ success: true, data: response }, 200);
+        }
       }
     }
 
@@ -289,6 +546,68 @@ checkout.post(
     let resolvedCoupon: { id: string; code: string } | null = null;
 
     if (body.couponCode) {
+      const normalizedCode = body.couponCode.trim();
+
+      // If this same customer has an abandoned unpaid pending order holding this coupon,
+      // verify it wasn't paid on Cashfree and release its hold so retrying checkout never locks out their own coupon.
+      const heldPendingOrders = await env.DB
+        .prepare(
+          `SELECT o.*
+           FROM coupon_redemptions cr
+           JOIN coupons cp ON cp.id = cr.coupon_id
+           JOIN orders o ON o.id = cr.order_id
+           WHERE cp.code = ?1 COLLATE NOCASE
+             AND cr.user_id = ?2
+             AND cr.status = 'held'
+             AND o.status = 'pending'
+             AND o.payment_status = 'pending'
+             AND o.stock_released = 0`,
+        )
+        .bind(normalizedCode, userId)
+        .all<any>();
+
+      for (const staleOrd of heldPendingOrders.results ?? []) {
+        let alreadySettled = false;
+        if (cfConfig.configured) {
+          try {
+            const liveCf = await fetchCashfreeOrder(
+              staleOrd.order_number,
+              cfConfig.appId,
+              cfConfig.secretKey,
+              cfConfig.apiUrl,
+              cfConfig.apiVersion,
+            );
+            if (liveCf.status === 'PAID') {
+              await finalizePaidOrder(
+                env,
+                staleOrd,
+                liveCf.paymentId || `cf_order_${staleOrd.order_number}`,
+                liveCf.paymentMethod || 'cashfree',
+                liveCf.cfOrderId || staleOrd.cf_order_id,
+                c.executionCtx,
+                'checkout_coupon_hold_verify',
+              );
+              alreadySettled = true;
+            }
+          } catch {
+            // Unpaid or non-existent on gateway — safe to release pending hold
+          }
+        }
+        if (!alreadySettled) {
+          await releaseOrderHoldOnFailure(
+            env.DB,
+            staleOrd.id,
+            'cancelled',
+            null,
+            'Superseded by fresh checkout attempt with same promotional code',
+            'checkout',
+          );
+          try {
+            await env.CATALOG_KV.delete(`cf:session:${staleOrd.id}`);
+          } catch {}
+        }
+      }
+
       const coupon = await env.DB
         .prepare(
           `SELECT * FROM coupons
@@ -297,7 +616,7 @@ checkout.post(
              AND (expires_at IS NULL OR expires_at > ?2)
              AND (usage_limit IS NULL OR used_count < usage_limit)`,
         )
-        .bind(body.couponCode.trim(), nowIso())
+        .bind(normalizedCode, nowIso())
         .first<{
           id: string;
           code: string;
@@ -425,25 +744,19 @@ checkout.post(
       );
     }
 
-    // 5. Verify gateway availability BEFORE mutating inventory (respecting admin gateway enable/routing settings)
-    const allowRazorpay = storeSettings.enableRazorpay !== false;
+    // 5. Verify gateway availability BEFORE mutating inventory (Cashfree-first default, respecting admin overrides)
     const allowCashfree = storeSettings.enableCashfree !== false;
+    const allowRazorpay = storeSettings.enableRazorpay !== false;
     const primaryGateway =
-      storeSettings.primaryGateway === 'cashfree' ? 'cashfree' : 'razorpay';
+      storeSettings.primaryGateway === 'razorpay' ? 'razorpay' : 'cashfree';
 
+    const isCashfreeConfigured = Boolean(allowCashfree && cfConfig.configured);
     const isRazorpayConfigured = Boolean(
       allowRazorpay &&
       env.RAZORPAY_KEY_ID &&
       env.RAZORPAY_KEY_SECRET &&
-      !env.RAZORPAY_KEY_ID.includes('placeholder') &&
+      !env.RAZORPAY_KEY_ID.toLowerCase().includes('placeholder') &&
       env.RAZORPAY_KEY_SECRET.length > 5,
-    );
-    const isCashfreeConfigured = Boolean(
-      allowCashfree &&
-      env.CASHFREE_APP_ID &&
-      env.CASHFREE_SECRET_KEY &&
-      !env.CASHFREE_APP_ID.includes('placeholder') &&
-      env.CASHFREE_SECRET_KEY.length > 5,
     );
 
     const allowTestCheckout =
@@ -452,7 +765,7 @@ checkout.post(
         ? Boolean(storeSettings.enableTestCheckout)
         : policy.allowTestCheckoutFallback);
 
-    if (!isRazorpayConfigured && !isCashfreeConfigured && !allowTestCheckout) {
+    if (!isCashfreeConfigured && !isRazorpayConfigured && !allowTestCheckout) {
       return c.json(
         {
           success: false,
@@ -466,11 +779,100 @@ checkout.post(
       );
     }
 
+    // Cashfree / Indian payment gateways require a minimum payable amount of ₹1.00 (100 paise)
+    if ((isCashfreeConfigured || isRazorpayConfigured) && totalPaise < 100) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'MINIMUM_ORDER_AMOUNT',
+            message: 'Payable order total must be at least ₹1.00 to authorize online payment.',
+            status: 400,
+          },
+        },
+        400,
+      );
+    }
+
     // 6. Atomic all-or-nothing stock hold across ALL cart items
-    const stockHoldResult = await atomicHoldAllOrRollback(
+    let stockHoldResult = await atomicHoldAllOrRollback(
       env.DB,
       cartData.items.map((it) => ({ variantId: it.variantId, quantity: it.qty })),
     );
+
+    // If stock is blocked solely by THIS SAME customer's own abandoned unpaid pending order,
+    // verify it isn't paid on Cashfree, release that stale hold, and retry stock hold once.
+    if (!stockHoldResult.success) {
+      const failedVariantId = cartData.items[stockHoldResult.failedIndex]?.variantId;
+      if (failedVariantId) {
+        const ownPendingHolds = await env.DB
+          .prepare(
+            `SELECT DISTINCT o.*
+             FROM orders o
+             JOIN order_items oi ON oi.order_id = o.id
+             WHERE o.user_id = ?1
+               AND o.status = 'pending'
+               AND o.payment_status = 'pending'
+               AND o.stock_released = 0
+               AND oi.variant_id = ?2
+             ORDER BY o.created_at ASC
+             LIMIT 3`,
+          )
+          .bind(userId, failedVariantId)
+          .all<any>();
+
+        let releasedAny = false;
+        for (const staleOrd of ownPendingHolds.results ?? []) {
+          let alreadySettled = false;
+          if (cfConfig.configured) {
+            try {
+              const liveCf = await fetchCashfreeOrder(
+                staleOrd.order_number,
+                cfConfig.appId,
+                cfConfig.secretKey,
+                cfConfig.apiUrl,
+                cfConfig.apiVersion,
+              );
+              if (liveCf.status === 'PAID') {
+                await finalizePaidOrder(
+                  env,
+                  staleOrd,
+                  liveCf.paymentId || `cf_order_${staleOrd.order_number}`,
+                  liveCf.paymentMethod || 'cashfree',
+                  liveCf.cfOrderId || staleOrd.cf_order_id,
+                  c.executionCtx,
+                  'checkout_stock_hold_verify',
+                );
+                alreadySettled = true;
+              }
+            } catch {}
+          }
+          if (!alreadySettled) {
+            const released = await releaseOrderHoldOnFailure(
+              env.DB,
+              staleOrd.id,
+              'cancelled',
+              null,
+              'Superseded by fresh checkout attempt by same customer',
+              'checkout',
+            );
+            if (released) {
+              releasedAny = true;
+              try {
+                await env.CATALOG_KV.delete(`cf:session:${staleOrd.id}`);
+              } catch {}
+            }
+          }
+        }
+
+        if (releasedAny) {
+          stockHoldResult = await atomicHoldAllOrRollback(
+            env.DB,
+            cartData.items.map((it) => ({ variantId: it.variantId, quantity: it.qty })),
+          );
+        }
+      }
+    }
 
     if (!stockHoldResult.success) {
       const failedItem = cartData.items[stockHoldResult.failedIndex] ?? cartData.items[0];
@@ -586,11 +988,12 @@ checkout.post(
     let razorpayOrderId: string | undefined;
     let cashfreeOrderId: string | undefined;
     let paymentSessionId: string | undefined;
-    let activeGateway: 'razorpay' | 'cashfree' | 'test' = 'razorpay';
+    let gatewayFailureDetail: string | undefined;
+    let activeGateway: 'razorpay' | 'cashfree' | 'test' = 'cashfree';
     const now = nowIso();
 
     const tryRazorpay = async () => {
-      if (!isRazorpayConfigured) return;
+      if (!isRazorpayConfigured || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return;
       try {
         const rzpResult = await createRazorpayOrder(
           {
@@ -608,6 +1011,7 @@ checkout.post(
         activeGateway = 'razorpay';
       } catch (err) {
         console.error('Razorpay order creation failed:', err);
+        gatewayFailureDetail = err instanceof Error ? err.message : 'Razorpay init failed';
         razorpayOrderId = undefined;
       }
     };
@@ -615,39 +1019,50 @@ checkout.post(
     const tryCashfree = async () => {
       if (!isCashfreeConfigured) return;
       try {
+        const { returnUrl, notifyUrl } = resolveCashfreeCallbackUrls(
+          c.req.url,
+          c.req.header('Origin'),
+          c.req.header('Referer'),
+          env,
+          order.id,
+          order.order_number,
+        );
         const cfResult = await createCashfreeOrder(
           {
             orderId: order.order_number,
             orderAmount: parseFloat(paiseToRupeesFloat(totalPaise)),
+            customerId: userId,
             customerPhone: body.shippingPhone,
-            customerEmail: userEmail || 'concierge@deynolddanny.co.in',
+            customerEmail: userEmail || 'concierge@deynolddanny.com',
             customerName: body.shippingName,
-            returnUrl: `${env.FRONTEND_URL}/checkout/confirmation/${order.id}`,
-            notifyUrl: `${env.BACKEND_URL}/api/payments/webhook`,
+            returnUrl,
+            notifyUrl,
+            orderNote: `DEYNOLD DANNY Order ${order.order_number}`,
           },
-          env.CASHFREE_APP_ID!,
-          env.CASHFREE_SECRET_KEY!,
-          env.CASHFREE_API_URL || 'https://sandbox.cashfree.com/pg',
-          env.CASHFREE_API_VERSION || '2023-08-01',
+          cfConfig.appId,
+          cfConfig.secretKey,
+          cfConfig.apiUrl,
+          cfConfig.apiVersion,
         );
         cashfreeOrderId = cfResult.cfOrderId;
         paymentSessionId = cfResult.paymentSessionId;
         activeGateway = 'cashfree';
       } catch (err) {
         console.error('Cashfree order creation failed:', err);
+        gatewayFailureDetail = err instanceof Error ? err.message : 'Cashfree init failed';
         cashfreeOrderId = undefined;
       }
     };
 
-    if (primaryGateway === 'cashfree') {
-      await tryCashfree();
-      if (!cashfreeOrderId) await tryRazorpay();
-    } else {
+    if (primaryGateway === 'razorpay') {
       await tryRazorpay();
       if (!razorpayOrderId) await tryCashfree();
+    } else {
+      await tryCashfree();
+      if (!cashfreeOrderId) await tryRazorpay();
     }
 
-    const gatewayOrderId = razorpayOrderId || cashfreeOrderId;
+    const gatewayOrderId = cashfreeOrderId || razorpayOrderId;
     if (!gatewayOrderId) {
       if (allowTestCheckout) {
         activeGateway = 'test';
@@ -669,7 +1084,9 @@ checkout.post(
           order.id,
           'failed',
           null,
-          'Payment gateway order initialization failed or timed out',
+          gatewayFailureDetail
+            ? `Payment gateway initialization failed: ${gatewayFailureDetail.slice(0, 220)}`
+            : 'Payment gateway order initialization failed or timed out',
           'checkout',
         );
         return c.json(
@@ -696,11 +1113,29 @@ checkout.post(
           )
           .bind(generateId('att_'), order.id, activeGateway, gatewayOrderId, totalPaise, now),
       ]);
+
+      if (activeGateway === 'cashfree' && paymentSessionId) {
+        try {
+          await env.CATALOG_KV.put(
+            `cf:session:${order.id}`,
+            JSON.stringify({
+              paymentSessionId,
+              cfOrderId: cashfreeOrderId,
+              merchantOrderId: order.order_number,
+              environment: cfConfig.environment,
+            }),
+            { expirationTtl: 1800 },
+          );
+        } catch {
+          // Non-fatal in local/test runners without persistent KV
+        }
+      }
+
       await appendOrderAuditLog(
         env.DB,
         order.id,
         'checkout_initialized',
-        `Created ${activeGateway} session ${gatewayOrderId} for ${formatPaiseToDisplay(totalPaise)}`,
+        `Created ${activeGateway} (${activeGateway === 'cashfree' ? cfConfig.environment : 'standard'}) session ${gatewayOrderId} for ${formatPaiseToDisplay(totalPaise)}`,
         userId,
       );
     }
@@ -719,7 +1154,7 @@ checkout.post(
       currency: 'INR',
       cfOrderId: resolvedGateway === 'cashfree' ? cashfreeOrderId : undefined,
       paymentSessionId: resolvedGateway === 'cashfree' ? paymentSessionId : undefined,
-      cashfreeEnvironment: env.CASHFREE_API_URL?.includes('sandbox') ? 'sandbox' : 'production',
+      cashfreeEnvironment: cfConfig.environment,
     };
 
     return c.json({ success: true, data: response }, 201);

@@ -22,7 +22,7 @@ import {
 import {
   createRazorpayRefund,
 } from './razorpay.js';
-import { createCashfreeRefund } from './cashfree.js';
+import { createCashfreeRefund, resolveCashfreeConfig } from './cashfree.js';
 import {
   recordAndSendEmail,
   sendOrderCancelledEmail,
@@ -80,7 +80,7 @@ export async function finalizePaidOrder(
        WHERE id = ?4
          AND stock_committed = 0`,
     )
-    .bind(paymentId, paymentMethod ?? 'razorpay', now, order.id)
+    .bind(paymentId, paymentMethod ?? 'cashfree', now, order.id)
     .run();
 
   if ((claim.meta.changes ?? 0) === 0) {
@@ -376,6 +376,7 @@ async function handleDuplicateCapture(
   if (existingRefund) return;
 
   const policy = resolveStorePolicy(env);
+  const cfConfig = resolveCashfreeConfig(env);
 
   if (
     policy.autoRefundDuplicateCapture &&
@@ -417,6 +418,51 @@ async function handleDuplicateCapture(
       return;
     } catch (err) {
       console.error('Auto-refund duplicate capture failed:', err);
+    }
+  } else if (
+    policy.autoRefundDuplicateCapture &&
+    !duplicatePaymentId.startsWith('pay_') &&
+    !order.cf_order_id?.startsWith('test_') &&
+    cfConfig.configured
+  ) {
+    try {
+      const refundId = generateId('rfnd_');
+      const cfRefund = await createCashfreeRefund(
+        order.order_number,
+        refundId,
+        paiseToRupeesFloat(order.total_paise),
+        'Duplicate payment capture auto-refund',
+        cfConfig.appId,
+        cfConfig.secretKey,
+        cfConfig.apiUrl,
+        cfConfig.apiVersion,
+      );
+      await env.DB
+        .prepare(
+          `INSERT INTO refunds (id, order_id, payment_id, gateway, gateway_refund_id, amount_paise, reason, status, initiated_by, created_at, updated_at)
+           VALUES (?1, ?2, ?3, 'cashfree', ?4, ?5, 'Duplicate payment capture auto-refund', 'pending', ?6, ?7, ?7)`,
+        )
+        .bind(
+          refundId,
+          order.id,
+          duplicatePaymentId,
+          cfRefund.cfRefundId,
+          order.total_paise,
+          source,
+          nowIso(),
+        )
+        .run();
+
+      await appendOrderAuditLog(
+        env.DB,
+        order.id,
+        'duplicate_capture_refunded',
+        `Duplicate Cashfree capture ${duplicatePaymentId} auto-refunded (${cfRefund.cfRefundId})`,
+        source,
+      );
+      return;
+    } catch (err) {
+      console.error('Auto-refund duplicate Cashfree capture failed:', err);
     }
   }
 
@@ -469,6 +515,7 @@ export async function initiateOrderRefund(
   let gatewayRefundId = refundId;
   let gateway: 'razorpay' | 'cashfree' | 'manual' = 'manual';
   const paymentId = order.cf_payment_id || '';
+  const cfConfig = resolveCashfreeConfig(env);
 
   if (paymentId.startsWith('pay_') && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
     const res = await createRazorpayRefund(
@@ -482,19 +529,19 @@ export async function initiateOrderRefund(
     gateway = 'razorpay';
   } else if (
     order.cf_order_id &&
-    env.CASHFREE_APP_ID &&
-    env.CASHFREE_SECRET_KEY &&
-    !order.cf_order_id.startsWith('test_')
+    !order.cf_order_id.startsWith('test_') &&
+    !order.cf_order_id.startsWith('order_') &&
+    cfConfig.configured
   ) {
     const res = await createCashfreeRefund(
       order.order_number,
       refundId,
       paiseToRupeesFloat(amountPaise),
       reason,
-      env.CASHFREE_APP_ID,
-      env.CASHFREE_SECRET_KEY,
-      env.CASHFREE_API_URL || 'https://sandbox.cashfree.com/pg',
-      env.CASHFREE_API_VERSION || '2023-08-01',
+      cfConfig.appId,
+      cfConfig.secretKey,
+      cfConfig.apiUrl,
+      cfConfig.apiVersion,
     );
     gatewayRefundId = res.cfRefundId;
     gateway = 'cashfree';

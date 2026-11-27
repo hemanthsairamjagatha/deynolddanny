@@ -28,7 +28,7 @@ function escapeXml(value: string): string {
 }
 
 export const GET: APIRoute = async ({ site }) => {
-  const siteBase = (site?.href || 'https://deynolddanny.com').replace(/\/$/, '');
+  const siteBase = (site?.href || 'https://www.deynolddanny.co.in').replace(/\/$/, '');
   const [liveProducts, liveCollections] = await Promise.all([
     fetchProducts(),
     fetchCollections(),

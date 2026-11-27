@@ -21,14 +21,14 @@ JWT_SECRET_PREV=""
 RESEND_API_KEY="re_your_resend_api_key_here"
 RESEND_FROM_EMAIL="DEYNOLD DANNY <concierge@deynolddanny.com>"
 
-# ── 3. Razorpay — Indian Payment Gateway ──────────────────────────────────────
-# From: razorpay.com → Settings → API Keys
-# TEST keys:  rzp_test_xxx  (use test card: 4111 1111 1111 1111)
-# LIVE keys:  rzp_live_xxx  (after KYC completion on Razorpay dashboard)
-RAZORPAY_KEY_ID="rzp_test_XXXXXXXXXXXXXXXX"
-RAZORPAY_KEY_SECRET="your_razorpay_key_secret_here"
-# Webhook secret: set in razorpay.com → Settings → Webhooks → Edit → Secret
-RAZORPAY_WEBHOOK_SECRET="your_razorpay_webhook_secret_here"
+# ── 3. Cashfree — Primary Indian Payment Gateway (PG API 2023-08-01) ──────────
+# From: merchant.cashfree.com → Developers → API Keys
+# Only these 2 keys are needed — environment (Production vs Sandbox) and
+# webhook signature verification are auto-resolved from CASHFREE_SECRET_KEY.
+# Sandbox secret starts with: cfsk_ma_test_...
+# Live secret starts with:    cfsk_ma_prod_...
+CASHFREE_APP_ID=""
+CASHFREE_SECRET_KEY=""
 
 # ── 4. Shiprocket — Courier Aggregator ────────────────────────────────────────
 # Your Shiprocket login credentials (same as app.shiprocket.in login)
@@ -46,8 +46,7 @@ SHIPROCKET_PICKUP_PINCODE=""
 # Users must have one of these emails to access /api/admin/* routes.
 ADMIN_EMAILS="admin@deynolddanny.com,director@deynolddanny.com"
 
-# ── 6. Cashfree (Optional Legacy Fallback) ────────────────────────────────────
-# Only needed if you are still processing some legacy Cashfree orders.
-# Leave blank if using Razorpay only (recommended).
-CASHFREE_APP_ID=""
-CASHFREE_SECRET_KEY=""
+# ── 6. Razorpay (Optional Secondary Gateway — leave blank for Cashfree-only) ──
+RAZORPAY_KEY_ID=""
+RAZORPAY_KEY_SECRET=""
+RAZORPAY_WEBHOOK_SECRET=""

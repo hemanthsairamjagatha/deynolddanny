@@ -52,11 +52,11 @@ export default function PaymentsPage() {
   const [webhooks, setWebhooks] = useState<Record<string, any>[]>([]);
   const [webhookGatewayFilter, setWebhookGatewayFilter] = useState('');
 
-  // Gateway & Payment Rules form (persisted to store_settings)
+  // Gateway & Payment Rules form (persisted to store_settings — Cashfree primary default)
   const [savingRules, setSavingRules] = useState(false);
   const [rules, setRules] = useState({
-    primaryGateway: 'razorpay',
-    enableRazorpay: true,
+    primaryGateway: 'cashfree',
+    enableRazorpay: false,
     enableCashfree: true,
     enableCod: false,
     codMaxOrderRupees: '25000',
@@ -122,8 +122,8 @@ export default function PaymentsPage() {
         const d = setRes.data as Record<string, any>;
         const toR = (k: string, fb: string) => (d[k] !== undefined && d[k] !== null ? String(Math.round(Number(d[k]) / 100)) : fb);
         setRules({
-          primaryGateway: d.primaryGateway === 'cashfree' ? 'cashfree' : 'razorpay',
-          enableRazorpay: d.enableRazorpay !== false,
+          primaryGateway: d.primaryGateway === 'razorpay' ? 'razorpay' : 'cashfree',
+          enableRazorpay: d.enableRazorpay === true,
           enableCashfree: d.enableCashfree !== false,
           enableCod: Boolean(d.enableCod ?? false),
           codMaxOrderRupees: toR('codMaxOrderPaise', '25000'),
@@ -377,25 +377,25 @@ export default function PaymentsPage() {
         <div className="space-y-6">
           {/* Live Ping Result Banner */}
           {livePing && (
-            <Card className="p-5 bg-ink-900 text-white">
+            <div className="rounded-xl bg-ink-900 text-white p-5 border border-ink-800 shadow-sm">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-sm font-semibold">Live Gateway Connectivity Ping</p>
+                <p className="text-sm font-semibold text-white">Live Gateway Connectivity Ping</p>
                 <span className="text-xs text-ink-300">{new Date(livePing.testedAt).toLocaleTimeString('en-IN')}</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {Object.entries((livePing.results ?? {}) as Record<string, any>).map(([gw, r]) => (
-                  <div key={gw} className="rounded-xl bg-white/10 p-3.5 border border-white/10">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold uppercase text-xs tracking-wider">{gw}</span>
+                  <div key={gw} className="rounded-xl bg-white/10 p-3.5 border border-white/15">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold uppercase text-xs tracking-wider text-white">{gw}</span>
                       <Badge variant={r.ok ? 'success' : 'danger'}>
                         {r.status} {r.latencyMs ? `· ${r.latencyMs}ms` : ''}
                       </Badge>
                     </div>
-                    <p className="text-xs text-ink-200 mt-1.5">{r.detail}</p>
+                    <p className="text-xs text-ink-200 mt-1.5 leading-relaxed break-words">{r.detail}</p>
                   </div>
                 ))}
               </div>
-            </Card>
+            </div>
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -433,26 +433,26 @@ export default function PaymentsPage() {
                   value={rules.primaryGateway}
                   onChange={(e) => setRules((r) => ({ ...r, primaryGateway: e.target.value }))}
                   options={[
+                    { value: 'cashfree', label: 'Cashfree Primary (Recommended)' },
                     { value: 'razorpay', label: 'Razorpay Primary (Fallback → Cashfree)' },
-                    { value: 'cashfree', label: 'Cashfree Primary (Fallback → Razorpay)' },
                   ]}
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <label className="flex items-center justify-between p-3 rounded-xl border border-ink-200 cursor-pointer">
                     <div>
-                      <p className="text-xs font-semibold text-ink-900">Enable Razorpay</p>
-                      <p className="text-[11px] text-ink-500">{health?.gateways?.razorpay?.configured ? `Key ${health.gateways.razorpay.keyIdPrefix}` : 'Secret not set'}</p>
-                    </div>
-                    <input type="checkbox" checked={rules.enableRazorpay} onChange={(e) => setRules((r) => ({ ...r, enableRazorpay: e.target.checked }))} className="w-4 h-4" />
-                  </label>
-
-                  <label className="flex items-center justify-between p-3 rounded-xl border border-ink-200 cursor-pointer">
-                    <div>
                       <p className="text-xs font-semibold text-ink-900">Enable Cashfree</p>
                       <p className="text-[11px] text-ink-500">{health?.gateways?.cashfree?.configured ? `${health.gateways.cashfree.environment} · ${health.gateways.cashfree.appIdPrefix}` : 'Secret not set'}</p>
                     </div>
                     <input type="checkbox" checked={rules.enableCashfree} onChange={(e) => setRules((r) => ({ ...r, enableCashfree: e.target.checked }))} className="w-4 h-4" />
+                  </label>
+
+                  <label className="flex items-center justify-between p-3 rounded-xl border border-ink-200 cursor-pointer">
+                    <div>
+                      <p className="text-xs font-semibold text-ink-900">Enable Razorpay (Optional)</p>
+                      <p className="text-[11px] text-ink-500">{health?.gateways?.razorpay?.configured ? `Key ${health.gateways.razorpay.keyIdPrefix}` : 'Not required (Cashfree-only)'}</p>
+                    </div>
+                    <input type="checkbox" checked={rules.enableRazorpay} onChange={(e) => setRules((r) => ({ ...r, enableRazorpay: e.target.checked }))} className="w-4 h-4" />
                   </label>
 
                   <label className="flex items-center justify-between p-3 rounded-xl border border-ink-200 cursor-pointer">

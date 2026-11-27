@@ -126,10 +126,10 @@ function mapProductCard(
   const flatImages = Array.from(
     new Set(
       [
-        ...(galleryUrls && galleryUrls.length > 0 ? galleryUrls : []),
-        ...imgUrlsFromRows,
         p.default_img,
         p.hover_img,
+        ...(galleryUrls && galleryUrls.length > 0 ? galleryUrls : []),
+        ...imgUrlsFromRows,
       ].filter((u): u is string => Boolean(u && u.trim())),
     ),
   );
@@ -148,12 +148,18 @@ function mapProductCard(
       .filter(Boolean);
 
     const fallbackPrimary =
-      idx === 0 ? p.default_img : flatImages[idx % Math.max(1, flatImages.length)] || p.hover_img || p.default_img;
+      idx === 0
+        ? p.default_img || flatImages[0] || ''
+        : flatImages[idx % Math.max(1, flatImages.length)] || p.hover_img || p.default_img;
     const fallbackHover =
-      idx === 0 ? p.hover_img || p.default_img : flatImages[(idx + 1) % Math.max(1, flatImages.length)] || p.default_img;
+      idx === 0
+        ? p.hover_img || flatImages[1] || p.default_img || ''
+        : flatImages[(idx + 1) % Math.max(1, flatImages.length)] || p.default_img;
 
     const primaryImg = colorSpecificImgs[0] || fallbackPrimary;
-    const hoverImg = colorSpecificImgs[1] || (colorSpecificImgs[0] ? p.hover_img || colorSpecificImgs[0] : fallbackHover);
+    const hoverImg =
+      colorSpecificImgs[1] ||
+      (colorSpecificImgs[0] ? p.hover_img || flatImages[1] || colorSpecificImgs[0] : fallbackHover);
 
     return {
       name,
