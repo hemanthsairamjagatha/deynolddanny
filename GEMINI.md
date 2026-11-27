@@ -282,7 +282,8 @@ deynold-danny-ecommerce/
 │   │   ├── 0017_all_sections_shop_all_cta.sql
 │   │   ├── 0018_remove_carousel_category_tabs.sql
 │   │   ├── 0019_seo_canonical_links_and_size_guide.sql
-│   │   └── 0020_announcement_bar_and_hero_upgrade.sql
+│   │   ├── 0020_announcement_bar_and_hero_upgrade.sql
+│   │   └── 0021_hero_full_length_and_emblem_only.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -5401,3 +5402,20 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None (`blender` MCP entry in `~/.gemini/antigravity/mcp_config.json` activates after restarting Antigravity and clicking "Connect to Claude" in Blender's BlenderMCP sidebar).
+
+- **2026-11-27 — Hero Cinema v5 Refinement: Continuous Full-Length Live Runway Walk & Emblem-Only 3D Leather-Thread Crest**:
+  - **Status:** COMPLETE
+  - **Summary:** Refined `public/hero-runway-cinema.mp4` (`4.21 MB`, `11.75s`, `1280×720 24fps H.264`) based on live visual feedback: removed the redundant `DEYNOLD DANNY` text below the 3D anchor crest in Blender 4.4.3 (masked out wordmark bevel rows via NumPy and rendered solely the pixel-exact Anchor + Roman `D` + 3-strand helical braided gold silk thread monogram centered cleanly for widescreen desktop safe zones), replaced waist-up crops with a single unbroken slow-motion Steadicam dolly full-length runway walk (`0.00s–5.55s` @ `0.76×`) keeping full heads, moving legs, and shoes visible across all 3 unique models while cropping out Gemini/`Veo` watermarks and repeating background clones, centered `.dd-runway-media` (`object-position: 56% 50%`) in `src/features/home/components/HeroBanner.astro`, synced exact chapter timestamps (`0, 2.57, 5.07, 6.5`) and `/hero-runway-cinema.mp4?v=5` in `src/features/home/components/HeroRunwayExperience.tsx` and `backend/migrations/0021_hero_full_length_and_emblem_only.sql`, applied migration `0021` to remote D1, purged KV cache `storefront:published:v1`, deployed the Cloudflare Worker, and pushed to GitHub `origin/main` for Vercel auto-deploy.
+  - **Files Added:** `backend/migrations/0021_hero_full_length_and_emblem_only.sql`.
+  - **Files Modified:** `public/hero-runway-cinema.mp4`, `src/features/home/components/{HeroBanner.astro,HeroRunwayExperience.tsx}`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`24 / 24` passed).
+    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
+    - `npm run build`: PASS (`297` static Astro pages + Admin SPA).
+    - `npm --prefix backend run db:migrate:production`: PASS (`0021_hero_full_length_and_emblem_only.sql` applied cleanly `✅` to remote D1; KV key `storefront:published:v1` purged).
+    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production`, Version ID `a4708661-15d2-43dc-9be2-9af62d8b1ecd`).
+    - Visual QA of `public/hero-runway-cinema.mp4` (`4.21 MB`) and all 7 rendered QA stills: PASS (full-length head-to-shoes moving legs across all 3 models, zero clones/watermarks, emblem-only 3D crest centered cleanly with zero duplicate text).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

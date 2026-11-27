@@ -41,8 +41,8 @@ declare global {
   }
 }
 
-// Upgraded live-motion + 3D Blender leather/gold-thread cinema master (zero repeating clones, zero watermark)
-const DEFAULT_VIDEO_URL = '/hero-runway-cinema.mp4?v=4';
+// Upgraded full-length live-motion runway + emblem-only 3D Blender leather/gold-thread crest (zero clones, zero watermark)
+const DEFAULT_VIDEO_URL = '/hero-runway-cinema.mp4?v=5';
 const LOOK_DURATION_MS = 7000;
 
 const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
@@ -70,7 +70,7 @@ const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
     focalY: 22,
     startScale: 1.01,
     endScale: 1.085,
-    videoStartSec: 2.0,
+    videoStartSec: 2.57,
   },
   {
     code: 'LOOK 03',
@@ -83,12 +83,12 @@ const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
     focalY: 22,
     startScale: 1.01,
     endScale: 1.085,
-    videoStartSec: 3.38,
+    videoStartSec: 5.07,
   },
   {
     code: 'ATELIER CREST',
     title: 'Obsidian Leather & Braided Gold Thread',
-    subtitle: 'Hand-Embossed Tuscan Calfskin · The Iconic DEYNOLD DANNY Seal',
+    subtitle: 'Hand-Embossed Tuscan Calfskin · The Iconic Anchor Monogram',
     image: '/images/atelier-leather-crest.jpg',
     ctaLabel: 'Discover The House',
     ctaUrl: '/about',
@@ -96,7 +96,7 @@ const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
     focalY: 48,
     startScale: 1.0,
     endScale: 1.075,
-    videoStartSec: 4.75,
+    videoStartSec: 6.5,
   },
 ];
 
