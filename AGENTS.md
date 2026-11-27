@@ -1196,10 +1196,10 @@ The required completion report in Section 20 must state that both instruction fi
 ### Current repository structure / implementation snapshot
 
 - **Verification date:** 2026-11-27
-- **Verification status:** Verified against active working repository (`npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [21/21], `npx astro check` [124 files, 0 errors], `node --test tests/frontend-unit.test.mjs` [24/24], `npm run build` [297 Astro pages + Admin SPA], `npm --prefix backend run deploy` [Version ID `2a853e49-d5bd-432e-bce0-e7ea10a06bd5`])
+- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [24/24], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [21/21], `npm run build` [297 Astro pages + Admin SPA])
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
-  - `/` -> `src/pages/index.astro` (Homepage with 3D/video runway hero, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
+  - `/` -> `src/pages/index.astro` (Homepage with Quiet Luxury desktop announcement rotator + mobile marquee, continuous-loop live-motion runway + 3D Blender obsidian leather & braided gold-thread logo hero via `public/hero-runway-cinema.mp4`, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
   - `/categories` -> `src/pages/categories/index.astro` (Live-hydrated storefront category directory via `LiveCategoriesDirectory`)
   - `/categories/[slug]` & `/categories/live` -> `src/pages/categories/[slug].astro`, `src/pages/categories/live.astro` (Live-hydrated category product listing with `BreadcrumbList` JSON-LD + dynamic fallback shell for newly created D1 categories)
   - `/collections` & `/collections/live` -> `src/pages/collections/index.astro`, `src/pages/collections/live.astro` (Live-hydrated seasonal capsules directory & dynamic detail shell for curated D1 collections)
@@ -1264,7 +1264,7 @@ deynold-danny-ecommerce/
 │   │   ├── 0004_audit_logs.sql
 │   │   ├── 0005_schema_hardening_and_triggers.sql
 │   │   ├── 0006_commerce_os.sql
-│   │   ├── 0007_about_and_legal_pages.sql
+│   │   ├── 0007_legal_and_fx_upgrade.sql
 │   │   ├── 0008_sync_navigation_defaults.sql
 │   │   ├── 0009_variant_pricing_and_payment_controls.sql
 │   │   ├── 0010_menswear_runway_hero.sql
@@ -1275,7 +1275,9 @@ deynold-danny-ecommerce/
 │   │   ├── 0015_rename_best_sellers_title.sql
 │   │   ├── 0016_best_sellers_shop_all_cta.sql
 │   │   ├── 0017_all_sections_shop_all_cta.sql
-│   │   └── 0018_remove_carousel_category_tabs.sql
+│   │   ├── 0018_remove_carousel_category_tabs.sql
+│   │   ├── 0019_seo_canonical_links_and_size_guide.sql
+│   │   └── 0020_announcement_bar_and_hero_upgrade.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -1299,6 +1301,7 @@ deynold-danny-ecommerce/
 │   ├── hero-banner.jpg
 │   ├── hero-banner.png
 │   ├── hero-runway.mp4
+│   ├── hero-runway-cinema.mp4
 │   ├── logo.png
 │   └── images/...
 ├── scripts/
@@ -6329,3 +6332,22 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-27 — Quiet Luxury Announcement Bar Upgrade, Hero Stage Redesign & Live-Motion + 3D Blender Leather/Gold-Thread Logo Cinema Master**:
+  - **Status:** COMPLETE
+  - **Summary:** Resolved all desktop black announcement bar defects (frozen horizontal overflow colliding with close button, oversized typography, unused `autoRotateSeconds`, CLS snap, dark-on-dark focus outline) by implementing a centered desktop quiet-luxury rotator in `src/lib/storefront/live-cms.ts` (`#0d0d0d` obsidian / `#f4f2ee` ivory, `40px` height, `10.5px` / `0.17em` uppercase tracking, `‹` `›` chevrons, hover/focus/tab-visibility pause, dedicated `×` safe-zone, white `focus-visible` outline, and `prefers-reduced-motion` support) while preserving the exact mobile `21px` / `13px Archivo Narrow` scrolling marquee contract and adding the `Auto-Rotate (sec)` control in `admin/src/modules/navigation/NavigationPage.tsx`. Redesigned the flagship hero (`HeroBanner.astro`, `HeroRunwayExperience.tsx`) into a clean quiet-luxury editorial stage (removed glowing orange badge, glass card clutter, garish yellow hover, and SVG header/curtain overlays; kept pure crisp header logo in `Header.astro`) and fixed the video pausing after one rotation via native `loop` + `onEnded`/`onStalled` + `visibilitychange` + `IntersectionObserver` watchdog and normalized URL deduplication on CMS hydration. Rendered a true 3D photorealistic obsidian Tuscan leather + 3-strand helical braided gold silk thread -> pixel-exact original `DEYNOLD DANNY` logo transformation in local Blender 4.4.3 (`EEVEE Next` on RTX 3050, `$0` cost) using maps extracted directly from `public/logo.png`, and composited it in Blender VSE with head-safe, watermark-free, clone-free live-motion slow-mo runway footage from `public/hero-runway.mp4` into `public/hero-runway-cinema.mp4` (`3.70 MB`, `10.0s`, `1280×720 24fps H.264`). Synced exact video chapter timestamps (`0.0, 2.0, 3.38, 4.75`) and chapter-accurate hairline scrubber fill across `HeroRunwayExperience.tsx` and `backend/migrations/0020_announcement_bar_and_hero_upgrade.sql`, and added unit test coverage in `tests/frontend-unit.test.mjs`.
+  - **Files Added:** `public/hero-runway-cinema.mp4`, `public/images/{atelier-leather-crest.jpg,hero-runway-look-01.jpg,hero-runway-look-02.jpg}`, `backend/migrations/0020_announcement_bar_and_hero_upgrade.sql`.
+  - **Files Modified:** `src/lib/storefront/live-cms.ts`, `src/styles/{luxury-custom.css,variables.css,global.css}`, `src/components/layout/Header.astro`, `src/features/home/components/{HeroBanner.astro,HeroRunwayExperience.tsx}`, `admin/src/modules/navigation/NavigationPage.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`24 / 24` unit tests passed).
+    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
+    - `npm --prefix backend test`: PASS (`21 / 21` Miniflare integration & security tests passed).
+    - `npm run build`: PASS (`297` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/` and `dist/admin`).
+    - Visual QA of `public/hero-runway-cinema.mp4` and all 7 rendered chapter start/end stills: PASS (`3.70 MB`, full head-to-toe framing, zero repeating clones, zero watermarks, zero backdrop seam, 100% faithful original `DEYNOLD DANNY` logo lock).
+    - Remote D1 migration `0020` (`npm --prefix backend run db:migrate:production`): PASS (`0015`..`0020` applied cleanly to `e7a8af53-0174-4e60-8ef6-bf65acb5ae92` and KV key `storefront:published:v1` purged).
+    - Cloudflare Worker production deploy (`npm --prefix backend run deploy`): PASS (`wrangler deploy --env production`, Version ID `0fc5d0c4-6c40-4692-8eb3-5f62452cdb80`, uploaded `297` assets including `/hero-runway-cinema.mp4`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None (`blender` MCP entry in `~/.gemini/antigravity/mcp_config.json` activates after restarting Antigravity and clicking "Connect to Claude" in Blender's BlenderMCP sidebar).

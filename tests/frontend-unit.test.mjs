@@ -884,16 +884,16 @@ test('Quiet Luxury Announcement Bar (desktop rotator + mobile spec) and Hero non
   assert.ok(cssSrc.includes('#dd-live-announcement-bar a:focus-visible'), 'Dark announcement bar must define high-contrast white focus ring');
   assert.ok(navAdminSrc.includes('ann-rotate-seconds'), 'Admin NavigationPage must expose autoRotateSeconds input');
 
-  // Header leather & gold-thread -> original logo craft signature (preserving 100x88 / 78x78 .brand-logo-img)
-  assert.ok(headerSrc.includes('brand-crest-leather') && headerSrc.includes('brand-crest-thread'), 'Header logo must include leather-and-thread craft reveal');
+  // Header preserves pure original .brand-logo-img without dark veil clutter
   assert.ok(headerSrc.includes('class="brand-logo-img"'), 'Header logo must preserve original .brand-logo-img');
+  assert.equal(headerSrc.includes('brand-crest-leather'), false, 'Header logo must remain pure luxury without dark circle overlay');
 
   // Hero bulletproof continuous loop (native loop + ended/visibility watchdog, no broken unlooped dual deck)
   assert.ok(heroTsx.includes('loop') && heroTsx.includes('onEnded'), 'Hero video must use native loop plus onEnded failsafe so it never pauses after one rotation');
   assert.ok(heroTsx.includes('visibilitychange') && heroTsx.includes('IntersectionObserver'), 'Hero video must resume smoothly after tab switch or scroll');
-  assert.ok(heroTsx.includes('/images/atelier-leather-crest.jpg'), 'Hero must include obsidian leather & gold-thread atelier seal visual');
-  assert.ok(heroTsx.includes('/images/hero-runway-look-01.jpg') && heroTsx.includes('/images/hero-runway-look-02.jpg'), 'Hero must use zero-clone solitary runway looks');
-  assert.ok(heroAstro.includes('dd-atelier-seal-curtain'), 'HeroBanner styles must include Atelier Seal transformation curtain');
+  assert.ok(heroTsx.includes('/hero-runway-cinema.mp4'), 'Hero must load the upgraded non-repeating live + 3D leather-thread logo cinema film');
+  assert.ok(heroTsx.includes('/images/atelier-leather-crest.jpg'), 'Hero must include obsidian leather & gold-thread atelier crest metadata');
+  assert.ok(heroAstro.includes('dd-runway-look-editorial') && heroAstro.includes('dd-hero-topbar'), 'HeroBanner styles must include editorial hairline composition');
 });
 
 

@@ -22,7 +22,7 @@ SET
     "description": "Full-Canvas Virgin Wool, Mongolian Cashmere & Hand-Stitched Leather",
     "tagline": "Full-Canvas Virgin Wool, Mongolian Cashmere & Hand-Stitched Leather",
     "desktopImage": "/images/hero-runway-look-01.jpg",
-    "videoUrl": "/hero-runway-cinema.mp4?v=3",
+    "videoUrl": "/hero-runway-cinema.mp4?v=4",
     "focalX": 64,
     "focalY": 22,
     "overlayOpacity": 10,
@@ -33,7 +33,7 @@ SET
     "secondaryCtaUrl": "/categories",
     "runwayLooks": [
       {
-        "code": "CHAPTER 01",
+        "code": "LOOK 01",
         "title": "The Monolith Obsidian Overcoat",
         "subtitle": "Full-Canvas Double-Breasted Virgin Wool · Open-Collar Ivory Silk",
         "image": "/images/hero-runway-look-01.jpg",
@@ -46,7 +46,7 @@ SET
         "videoStartSec": 0
       },
       {
-        "code": "CHAPTER 02",
+        "code": "LOOK 02",
         "title": "Bordeaux Velvet Evening Atelier",
         "subtitle": "Sculpted Burgundy Silk-Peak Lapel · Black Ribbed Cashmere",
         "image": "/images/hero-runway-look-02.jpg",
@@ -56,25 +56,25 @@ SET
         "focalY": 22,
         "startScale": 1.01,
         "endScale": 1.085,
-        "videoStartSec": 5.5
+        "videoStartSec": 2.0
       },
       {
-        "code": "CHAPTER 03",
-        "title": "Brushed Camel Cashmere Walk",
-        "subtitle": "Grade-A Mongolian Cashmere · Hand-Burnished Tuscan Calfskin",
+        "code": "LOOK 03",
+        "title": "Architectural Ivory Bespoke Suit",
+        "subtitle": "Sculpted Double-Breasted Suiting · Hand-Burnished Calfskin",
         "image": "/images/hero-runway-2.jpg",
-        "ctaLabel": "Shop Knitwear",
-        "ctaUrl": "/categories/knitwear",
+        "ctaLabel": "Explore Tailoring",
+        "ctaUrl": "/categories/tailoring",
         "focalX": 64,
         "focalY": 22,
         "startScale": 1.01,
         "endScale": 1.085,
-        "videoStartSec": 11.0
+        "videoStartSec": 3.38
       },
       {
-        "code": "CHAPTER 04",
-        "title": "The Anchor & Thread Seal",
-        "subtitle": "Hand-Stitched Champagne-Gold Silk on Full-Grain Obsidian Leather",
+        "code": "ATELIER CREST",
+        "title": "Obsidian Leather & Braided Gold Thread",
+        "subtitle": "Hand-Embossed Tuscan Calfskin · The Iconic DEYNOLD DANNY Seal",
         "image": "/images/atelier-leather-crest.jpg",
         "ctaLabel": "Discover The House",
         "ctaUrl": "/about",
@@ -82,7 +82,7 @@ SET
         "focalY": 48,
         "startScale": 1.0,
         "endScale": 1.075,
-        "videoStartSec": 16.5
+        "videoStartSec": 4.75
       }
     ]
   }',
@@ -92,7 +92,7 @@ SET
     "description": "Full-Canvas Virgin Wool, Mongolian Cashmere & Hand-Stitched Leather",
     "tagline": "Full-Canvas Virgin Wool, Mongolian Cashmere & Hand-Stitched Leather",
     "desktopImage": "/images/hero-runway-look-01.jpg",
-    "videoUrl": "/hero-runway-cinema.mp4?v=3",
+    "videoUrl": "/hero-runway-cinema.mp4?v=4",
     "focalX": 64,
     "focalY": 22,
     "overlayOpacity": 10,
@@ -103,7 +103,7 @@ SET
     "secondaryCtaUrl": "/categories",
     "runwayLooks": [
       {
-        "code": "CHAPTER 01",
+        "code": "LOOK 01",
         "title": "The Monolith Obsidian Overcoat",
         "subtitle": "Full-Canvas Double-Breasted Virgin Wool · Open-Collar Ivory Silk",
         "image": "/images/hero-runway-look-01.jpg",
@@ -116,7 +116,7 @@ SET
         "videoStartSec": 0
       },
       {
-        "code": "CHAPTER 02",
+        "code": "LOOK 02",
         "title": "Bordeaux Velvet Evening Atelier",
         "subtitle": "Sculpted Burgundy Silk-Peak Lapel · Black Ribbed Cashmere",
         "image": "/images/hero-runway-look-02.jpg",
@@ -126,25 +126,25 @@ SET
         "focalY": 22,
         "startScale": 1.01,
         "endScale": 1.085,
-        "videoStartSec": 5.5
+        "videoStartSec": 2.0
       },
       {
-        "code": "CHAPTER 03",
-        "title": "Brushed Camel Cashmere Walk",
-        "subtitle": "Grade-A Mongolian Cashmere · Hand-Burnished Tuscan Calfskin",
+        "code": "LOOK 03",
+        "title": "Architectural Ivory Bespoke Suit",
+        "subtitle": "Sculpted Double-Breasted Suiting · Hand-Burnished Calfskin",
         "image": "/images/hero-runway-2.jpg",
-        "ctaLabel": "Shop Knitwear",
-        "ctaUrl": "/categories/knitwear",
+        "ctaLabel": "Explore Tailoring",
+        "ctaUrl": "/categories/tailoring",
         "focalX": 64,
         "focalY": 22,
         "startScale": 1.01,
         "endScale": 1.085,
-        "videoStartSec": 11.0
+        "videoStartSec": 3.38
       },
       {
-        "code": "CHAPTER 04",
-        "title": "The Anchor & Thread Seal",
-        "subtitle": "Hand-Stitched Champagne-Gold Silk on Full-Grain Obsidian Leather",
+        "code": "ATELIER CREST",
+        "title": "Obsidian Leather & Braided Gold Thread",
+        "subtitle": "Hand-Embossed Tuscan Calfskin · The Iconic DEYNOLD DANNY Seal",
         "image": "/images/atelier-leather-crest.jpg",
         "ctaLabel": "Discover The House",
         "ctaUrl": "/about",
@@ -152,7 +152,7 @@ SET
         "focalY": 48,
         "startScale": 1.0,
         "endScale": 1.075,
-        "videoStartSec": 16.5
+        "videoStartSec": 4.75
       }
     ]
   }',

@@ -41,13 +41,13 @@ declare global {
   }
 }
 
-// Upgraded cinema hero film (non-repeating solitary models + obsidian leather/gold-thread monogram craft, zero watermark)
-const DEFAULT_VIDEO_URL = '/hero-runway-cinema.mp4?v=3';
+// Upgraded live-motion + 3D Blender leather/gold-thread cinema master (zero repeating clones, zero watermark)
+const DEFAULT_VIDEO_URL = '/hero-runway-cinema.mp4?v=4';
 const LOOK_DURATION_MS = 7000;
 
 const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
   {
-    code: 'CHAPTER 01',
+    code: 'LOOK 01',
     title: 'The Monolith Obsidian Overcoat',
     subtitle: 'Full-Canvas Double-Breasted Virgin Wool · Open-Collar Ivory Silk',
     image: '/images/hero-runway-look-01.jpg',
@@ -60,7 +60,7 @@ const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
     videoStartSec: 0,
   },
   {
-    code: 'CHAPTER 02',
+    code: 'LOOK 02',
     title: 'Bordeaux Velvet Evening Atelier',
     subtitle: 'Sculpted Burgundy Silk-Peak Lapel · Black Ribbed Cashmere',
     image: '/images/hero-runway-look-02.jpg',
@@ -70,25 +70,25 @@ const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
     focalY: 22,
     startScale: 1.01,
     endScale: 1.085,
-    videoStartSec: 5.5,
+    videoStartSec: 2.0,
   },
   {
-    code: 'CHAPTER 03',
-    title: 'Brushed Camel Cashmere Walk',
-    subtitle: 'Grade-A Mongolian Cashmere · Hand-Burnished Tuscan Calfskin',
+    code: 'LOOK 03',
+    title: 'Architectural Ivory Bespoke Suit',
+    subtitle: 'Sculpted Double-Breasted Suiting · Hand-Burnished Calfskin',
     image: '/images/hero-runway-2.jpg',
-    ctaLabel: 'Shop Knitwear',
-    ctaUrl: '/categories/knitwear',
+    ctaLabel: 'Explore Tailoring',
+    ctaUrl: '/categories/tailoring',
     focalX: 64,
     focalY: 22,
     startScale: 1.01,
     endScale: 1.085,
-    videoStartSec: 11.0,
+    videoStartSec: 3.38,
   },
   {
-    code: 'CHAPTER 04',
-    title: 'The Anchor & Thread Seal',
-    subtitle: 'Hand-Stitched Champagne-Gold Silk on Full-Grain Obsidian Leather',
+    code: 'ATELIER CREST',
+    title: 'Obsidian Leather & Braided Gold Thread',
+    subtitle: 'Hand-Embossed Tuscan Calfskin · The Iconic DEYNOLD DANNY Seal',
     image: '/images/atelier-leather-crest.jpg',
     ctaLabel: 'Discover The House',
     ctaUrl: '/about',
@@ -96,7 +96,7 @@ const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
     focalY: 48,
     startScale: 1.0,
     endScale: 1.075,
-    videoStartSec: 16.5,
+    videoStartSec: 4.75,
   },
 ];
 
@@ -124,15 +124,14 @@ export const HeroRunwayExperience: React.FC = () => {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
-  const [videoProgress, setVideoProgress] = useState(0);
-  const [sealPhase, setSealPhase] = useState<'hidden' | 'stitch' | 'logo'>('hidden');
+  const [videoTimeSec, setVideoTimeSec] = useState(0);
+  const [videoDurationSec, setVideoDurationSec] = useState(10);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, tx: 0, ty: 0 });
   const [cycleKey, setCycleKey] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const sealTimersRef = useRef<number[]>([]);
 
   // Respect prefers-reduced-motion
   useEffect(() => {
@@ -143,39 +142,6 @@ export const HeroRunwayExperience: React.FC = () => {
     mq.addEventListener?.('change', onChange);
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
-
-  // Run the Obsidian Leather & Gold-Thread -> Original Logo Atelier Seal transformation
-  const triggerAtelierSeal = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    sealTimersRef.current.forEach((id) => window.clearTimeout(id));
-    sealTimersRef.current = [];
-    setSealPhase('stitch');
-    sealTimersRef.current.push(
-      window.setTimeout(() => setSealPhase('logo'), 1180),
-      window.setTimeout(() => setSealPhase('hidden'), 2750),
-    );
-  }, []);
-
-  // Auto-play the Atelier Seal once per browser session on first visit (replayable anytime)
-  useEffect(() => {
-    if (typeof window === 'undefined' || reducedMotion) return;
-    let alreadyPlayed = false;
-    try {
-      alreadyPlayed = window.sessionStorage.getItem('dd_hero_seal_seen') === '1';
-      if (!alreadyPlayed) {
-        window.sessionStorage.setItem('dd_hero_seal_seen', '1');
-      }
-    } catch {
-      // Ignore storage access errors
-    }
-    if (!alreadyPlayed) {
-      triggerAtelierSeal();
-    }
-    return () => {
-      sealTimersRef.current.forEach((id) => window.clearTimeout(id));
-    };
-  }, [reducedMotion, triggerAtelierSeal]);
 
   // Hydrate live CMS hero config from live-cms.ts WITHOUT interrupting identical video playback
   useEffect(() => {
@@ -327,8 +293,8 @@ export const HeroRunwayExperience: React.FC = () => {
           v.play().catch(() => {});
         }
 
-        const pct = Math.min(1, Math.max(0, t / dur));
-        setVideoProgress(pct);
+        setVideoTimeSec(t);
+        setVideoDurationSec(dur);
 
         let matched = 0;
         for (let i = looks.length - 1; i >= 0; i--) {
@@ -619,81 +585,25 @@ export const HeroRunwayExperience: React.FC = () => {
         />
       </div>
 
-      {/* Atelier Leather & Gold-Thread Anchor Monogram -> Original Logo Curtain Reveal */}
-      <div
-        className={`dd-atelier-seal-curtain ${sealPhase !== 'hidden' ? 'is-visible' : ''} ${
-          sealPhase === 'logo' ? 'phase-logo' : ''
-        }`}
-        aria-hidden={sealPhase === 'hidden'}
-        onClick={() => setSealPhase('hidden')}
-      >
-        <img
-          src="/images/atelier-leather-crest.jpg"
-          alt=""
-          className="dd-atelier-seal-bg"
-          loading="eager"
-          decoding="async"
-        />
-        <div className="dd-atelier-seal-vignette" aria-hidden="true" />
-        <div className="dd-atelier-seal-center">
-          <div className="dd-atelier-crest-morph">
-            <svg
-              className="dd-atelier-thread-svg"
-              viewBox="0 0 120 106"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              aria-hidden="true"
-            >
-              <circle cx="60" cy="17" r="7.5" className="dd-seal-stroke" />
-              <path d="M40 31 H80" className="dd-seal-stroke" />
-              <path d="M60 24.5 V70" className="dd-seal-stroke" />
-              <path d="M29 53 C34 69 47 75 60 77 C73 75 86 69 91 53" className="dd-seal-stroke" />
-              <path
-                d="M66 14 C74 17 74 28 63 34 C51 39 46 39 46 53 C46 59 55 59 64 55 C76 50 79 38 66 36 C56 35 45 45 44 65"
-                className="dd-seal-stroke dd-seal-stroke-rope"
-              />
-            </svg>
-            <img
-              src="/logo.png"
-              alt="DEYNOLD DANNY Monogram Seal"
-              className="dd-atelier-original-logo"
-            />
-          </div>
-          <p className="dd-atelier-seal-caption">SARTORIAL HOUSE · AUTUMN / WINTER 2026</p>
-        </div>
-        <button
-          type="button"
-          className="dd-atelier-seal-skip"
-          onClick={(e) => {
-            e.stopPropagation();
-            setSealPhase('hidden');
-          }}
-        >
-          ENTER RUNWAY →
-        </button>
-      </div>
-
       {/* Top Whisper Editorial Metadata Strip */}
       <div className="dd-hero-topbar">
         <span>AUTUMN / WINTER 2026</span>
         <span className="dd-hero-topbar-rule" aria-hidden="true" />
         <div className="dd-hero-topbar-right">
           <span className="dd-hero-topbar-city">NEW DELHI · ATELIER EDITION</span>
-          {!reducedMotion && (
-            <button
-              type="button"
-              onClick={triggerAtelierSeal}
-              className="dd-hero-seal-trigger"
-              aria-label="Replay leather and gold thread monogram seal reveal"
-            >
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <circle cx="12" cy="5" r="3" />
-                <line x1="12" y1="8" x2="12" y2="21" />
-                <path d="M5 12H2a10 10 0 0 0 20 0h-3" />
-              </svg>
-              <span>ATELIER SEAL</span>
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => goToLook(looks.length - 1)}
+            className="dd-hero-seal-trigger"
+            aria-label="Jump to 3D Leather and Gold Thread Atelier Crest film chapter"
+          >
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <circle cx="12" cy="5" r="3" />
+              <line x1="12" y1="8" x2="12" y2="21" />
+              <path d="M5 12H2a10 10 0 0 0 20 0h-3" />
+            </svg>
+            <span>ATELIER SEAL</span>
+          </button>
         </div>
       </div>
 
@@ -741,11 +651,22 @@ export const HeroRunwayExperience: React.FC = () => {
           <div className="dd-runway-steps" role="tablist" aria-label="Select runway chapter">
             {looks.map((look, idx) => {
               const active = idx === safeIdx;
-              const segStart = idx / looks.length;
-              const segSize = 1 / looks.length;
+              const dur = videoDurationSec > 0 ? videoDurationSec : 10;
+              const chStart =
+                look.videoStartSec !== undefined && look.videoStartSec < dur
+                  ? look.videoStartSec
+                  : (idx / looks.length) * dur;
+              const nextLook = looks[idx + 1];
+              const chEnd =
+                nextLook?.videoStartSec !== undefined && nextLook.videoStartSec <= dur
+                  ? nextLook.videoStartSec
+                  : idx === looks.length - 1
+                    ? dur
+                    : ((idx + 1) / looks.length) * dur;
+              const chSpan = Math.max(0.1, chEnd - chStart);
               const segFill =
                 showVideo && videoReady
-                  ? Math.min(1, Math.max(0, (videoProgress - segStart) / segSize))
+                  ? Math.min(1, Math.max(0, (videoTimeSec - chStart) / chSpan))
                   : 0;
               return (
                 <button
