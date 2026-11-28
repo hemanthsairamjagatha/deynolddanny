@@ -978,6 +978,13 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   const categoryCatalogTs = fs.readFileSync('src/features/catalog/data/category-catalog.ts', 'utf8');
   const productsTs = fs.readFileSync('src/features/catalog/data/products.ts', 'utf8');
   assert.ok(productCardTsx.includes('`/products/${encodeURIComponent(product.id)}`'), 'ProductCard must link via clean Product ID');
+  const wishlistBtnTsx = fs.readFileSync('src/features/wishlist/components/WishlistButton.tsx', 'utf8');
+  assert.ok(
+    wishlistBtnTsx.includes('w-8 h-8 shrink-0') &&
+    wishlistBtnTsx.includes('width={32} height={32}') &&
+    productCardTsx.includes('w-10 h-10 p-1'),
+    'Wishlist heart SVG must render at exact 32x32 without being squeezed by button padding',
+  );
   assert.ok(categoryCatalogTs.includes('link: `/products/${params.id}`'), 'All 217 curated products must link via clean Product ID');
   assert.ok(productsTs.includes('id: "dd-brx-01"') && productsTs.includes('link: "/products/dd-brx-01"'), 'Bordeaux reference product must use clean Product ID dd-brx-01');
   assert.equal(styleLayeringTsx.includes('/products/tailored-virgin-wool-suit'), false, 'StyleLayering must use clean Product IDs instead of long slugs');

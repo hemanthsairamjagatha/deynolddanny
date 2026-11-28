@@ -6593,3 +6593,18 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+
+- **2026-11-28 — Set Wishlist Heart SVG Size to Exact `32x32` Without Padding Squeeze**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `src/features/wishlist/components/WishlistButton.tsx` so both wishlisted and outline heart `<svg>` icons render at `32×32` (`width={32} height={32}` + `w-8 h-8 shrink-0`, configurable via `iconClassName`) and made `className` default to `'p-2'` instead of unconditionally prepending `p-2` ahead of caller classes (which previously caused `p-2` to override `p-1.5` and squeeze the SVG to `16×20`). Updated `src/features/catalog/components/ProductCard.tsx` wishlist button wrapper to `w-10 h-10 p-1` (`40×40` circle with `4px` padding = exact `32×32` inner box). Added regression assertions in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `21230a1f-8abc-47e7-a974-7b7cfa9b35d2`.
+  - **Files Modified:** `src/features/wishlist/components/WishlistButton.tsx`, `src/features/catalog/components/ProductCard.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
+    - `npm --prefix backend run deploy`: PASS (Version ID `21230a1f-8abc-47e7-a974-7b7cfa9b35d2`, `286` updated assets).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

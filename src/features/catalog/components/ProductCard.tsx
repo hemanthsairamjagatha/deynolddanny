@@ -207,7 +207,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               image: colorPrimaryImg,
               link: productHref
             }}
-            className="w-8 h-8 flex items-center justify-center rounded-full bg-white/80 hover:bg-white text-neutral-600 hover:text-black shadow-xs transition-all p-1.5"
+            className="w-10 h-10 p-1 flex items-center justify-center rounded-full bg-white/80 hover:bg-white text-neutral-600 hover:text-black shadow-xs transition-all"
           />
         </div>
 
