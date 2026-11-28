@@ -762,16 +762,32 @@ function applyHomepageSections(
   if (window.location.pathname !== '/' && window.location.pathname !== '') return;
   if (!sections || !Array.isArray(sections)) return;
 
-  // A. Primary Hero Banner (3D Runway Showcase + Native Looping Video Support)
+  // A. Primary Hero Banner (Videos / Images / Hybrid Display Modes)
   const hero = Array.isArray(sections) ? sections.find((s) => (s.sectionType ?? s.section_type) === 'hero_banner') : null;
   if (hero) {
     const props = hero.props ?? hero.config_json ?? {};
+    const rawMode = typeof props.heroMode === 'string' ? props.heroMode.trim().toLowerCase() : '';
+    const sanitizedMode =
+      rawMode === 'videos' || rawMode === 'images' || rawMode === 'hybrid' ? rawMode : undefined;
+    const sanitizedHeroVideos = Array.isArray(props.heroVideos)
+      ? (props.heroVideos as Array<Record<string, unknown>>)
+          .map((v) => ({
+            url: safeUrl(v?.url) ?? '',
+            poster: safeUrl(v?.poster) ?? undefined,
+            title: typeof v?.title === 'string' ? v.title.trim() : undefined,
+          }))
+          .filter((v) => Boolean(v.url))
+      : undefined;
+    const rawSlideSec = Number(props.slideDurationSec);
     const sanitizedHero: Record<string, unknown> = {
       ...props,
+      heroMode: sanitizedMode,
+      heroVideos: sanitizedHeroVideos,
+      slideDurationSec: Number.isFinite(rawSlideSec) ? Math.max(2, Math.min(30, rawSlideSec)) : undefined,
       desktopImage: safeUrl(props.desktopImage) ?? undefined,
       mobileImage: safeUrl(props.mobileImage) ?? undefined,
       imageUrl: safeUrl(props.imageUrl) ?? undefined,
-      videoUrl: safeUrl(props.videoUrl) ?? undefined,
+      videoUrl: props.videoUrl === '' ? '' : (safeUrl(props.videoUrl) ?? undefined),
       ctaUrl: safeUrl(props.ctaUrl) ?? undefined,
       secondaryCtaUrl: safeUrl(props.secondaryCtaUrl) ?? undefined,
       runwayLooks: Array.isArray(props.runwayLooks)
@@ -779,7 +795,7 @@ function applyHomepageSections(
           .map((l) => ({
             ...l,
             image: safeUrl(l.image) ?? '',
-            ctaUrl: safeUrl(l.ctaUrl) ?? '/categories',
+            ctaUrl: safeUrl(l.ctaUrl) ?? '/collections',
           }))
           .filter((l) => Boolean(l.image))
         : undefined,

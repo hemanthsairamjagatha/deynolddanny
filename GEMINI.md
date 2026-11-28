@@ -5613,3 +5613,18 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+
+- **2026-11-28 — Admin Hero Display Mode (`Videos`, `Images`, `Hybrid`) Synced Live to Storefront Homepage Hero**:
+  - **Status:** COMPLETE
+  - **Summary:** Added a 3-option **Hero Display Mode** selector (`Videos` / `Images` / `Hybrid`, stored in `config.heroMode`) to `HeroBannerEditor` in `admin/src/modules/studio/PageEditor.tsx` along with multi-video playlist management (`config.heroVideos`, poster image, `↑`/`↓` reorder, and backward-compatible `config.videoUrl` sync), multi-image slide gallery management (`config.runwayLooks`, focal X/Y, `↑`/`↓` reorder, and `config.slideDurationSec` 3–15s control), and a text-free live preview matching the storefront. Wired sanitized propagation of `heroMode`, `heroVideos`, and `slideDurationSec` in `src/lib/storefront/live-cms.ts` (`applyHomepageSections`) and refactored `src/features/home/components/HeroRunwayExperience.tsx` to execute strictly according to `effectiveMode` (`videos`: plays only configured hero video(s); `images`: renders only hero image slide(s) with no `<video>` element; `hybrid`: alternates seamlessly between configured hero video(s) and image slide(s)) while preserving zero visible text overlays (`<h1 className="sr-only">` only). Added unit coverage in `tests/frontend-unit.test.mjs`, passed all frontend checks and full Astro + Admin OS build, and deployed Cloudflare Worker Version `8605a18f-7e0b-4d2a-8868-3907a92bd303`.
+  - **Files Modified:** `admin/src/modules/studio/PageEditor.tsx`, `src/lib/storefront/live-cms.ts`, `src/features/home/components/HeroRunwayExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including assertions for `videos`/`images`/`hybrid` modes in `PageEditor.tsx` and `HeroRunwayExperience.tsx` plus zero visible hero text).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA `PageEditor-DqGbIfAJ.js`).
+    - `npm --prefix backend run deploy`: PASS (Version ID `8605a18f-7e0b-4d2a-8868-3907a92bd303`, `343` updated assets).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

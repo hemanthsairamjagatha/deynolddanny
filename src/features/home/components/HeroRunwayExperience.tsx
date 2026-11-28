@@ -1,9 +1,17 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+
+export type HeroMediaMode = 'videos' | 'images' | 'hybrid';
+
+export interface HeroVideoItem {
+  url: string;
+  poster?: string;
+  title?: string;
+}
 
 export interface RunwayLook {
-  code: string;
-  title: string;
-  subtitle: string;
+  code?: string;
+  title?: string;
+  subtitle?: string;
   image: string;
   ctaLabel?: string;
   ctaUrl?: string;
@@ -11,11 +19,13 @@ export interface RunwayLook {
   focalY?: number;
   startScale?: number;
   endScale?: number;
-  /** Video chapter start time in seconds when synced to a continuous cinema film */
   videoStartSec?: number;
 }
 
 export interface HeroCmsPayload {
+  heroMode?: HeroMediaMode;
+  heroVideos?: HeroVideoItem[];
+  slideDurationSec?: number;
   topbarLeft?: string;
   topbarRight?: string;
   eyebrow?: string;
@@ -43,71 +53,52 @@ declare global {
   }
 }
 
-// Upgraded full-length live-motion runway + emblem-only 3D Blender leather/gold-thread crest (zero clones, zero watermark)
 const DEFAULT_VIDEO_URL = '/hero-runway-cinema.mp4?v=5';
-const LOOK_DURATION_MS = 7000;
+const DEFAULT_SLIDE_MS = 6000;
 
 const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
   {
     code: 'LOOK 01',
     title: 'The Monolith Obsidian Overcoat',
-    subtitle: 'Full-Canvas Double-Breasted Virgin Wool · Open-Collar Ivory Silk',
     image: '/images/hero-runway-look-01.jpg',
-    ctaLabel: 'Explore Outerwear',
-    ctaUrl: '/categories/overcoats',
     focalX: 64,
     focalY: 22,
     startScale: 1.01,
     endScale: 1.085,
-    videoStartSec: 0,
   },
   {
     code: 'LOOK 02',
     title: 'Bordeaux Velvet Evening Atelier',
-    subtitle: 'Sculpted Burgundy Silk-Peak Lapel · Black Ribbed Cashmere',
     image: '/images/hero-runway-look-02.jpg',
-    ctaLabel: 'Shop Tailoring',
-    ctaUrl: '/categories/tailoring',
     focalX: 64,
     focalY: 22,
     startScale: 1.01,
     endScale: 1.085,
-    videoStartSec: 2.57,
   },
   {
     code: 'LOOK 03',
     title: 'Architectural Ivory Bespoke Suit',
-    subtitle: 'Sculpted Double-Breasted Suiting · Hand-Burnished Calfskin',
     image: '/images/hero-runway-2.jpg',
-    ctaLabel: 'Explore Tailoring',
-    ctaUrl: '/categories/tailoring',
     focalX: 64,
     focalY: 22,
     startScale: 1.01,
     endScale: 1.085,
-    videoStartSec: 5.07,
   },
   {
     code: 'ATELIER CREST',
     title: 'Obsidian Leather & Braided Gold Thread',
-    subtitle: 'Hand-Embossed Tuscan Calfskin · The Iconic Anchor Monogram',
     image: '/images/atelier-leather-crest.jpg',
-    ctaLabel: 'Discover The House',
-    ctaUrl: '/about',
     focalX: 62,
     focalY: 48,
     startScale: 1.0,
     endScale: 1.075,
-    videoStartSec: 6.5,
   },
 ];
 
-/** Normalize video path so cache-buster differences never restart playback */
 function normalizeVideoPath(url: string): string {
   return url.trim().split('?')[0] || '';
 }
 
-/** Upgrade legacy repeating Veo clip path automatically to our new non-repeating cinema master */
 function resolveHeroVideoUrl(rawUrl: unknown, fallback: string): string {
   if (typeof rawUrl !== 'string') return fallback;
   const trimmed = rawUrl.trim();
@@ -118,13 +109,16 @@ function resolveHeroVideoUrl(rawUrl: unknown, fallback: string): string {
   return trimmed;
 }
 
+type PlaylistEntry =
+  | { kind: 'video'; url: string; poster: string; title: string }
+  | { kind: 'image'; image: string; focalX: number; focalY: number; startScale: number; endScale: number; title: string };
+
 export const HeroRunwayExperience: React.FC = () => {
-  const [cms, setCms] = useState<HeroCmsPayload>({ videoUrl: DEFAULT_VIDEO_URL });
+  const [cms, setCms] = useState<HeroCmsPayload>({ heroMode: 'videos', videoUrl: DEFAULT_VIDEO_URL });
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
-  const isPaused = false;
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
+  const [videoFailedUrls, setVideoFailedUrls] = useState<Record<string, boolean>>({});
   const [videoReady, setVideoReady] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, tx: 0, ty: 0 });
   const [cycleKey, setCycleKey] = useState(0);
@@ -132,10 +126,8 @@ export const HeroRunwayExperience: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
-  const progressFillRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const heroInViewRef = useRef<boolean>(true);
 
-  // Respect prefers-reduced-motion
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -145,7 +137,7 @@ export const HeroRunwayExperience: React.FC = () => {
     return () => mq.removeEventListener?.('change', onChange);
   }, []);
 
-  // Hydrate live CMS hero config from live-cms.ts WITHOUT interrupting identical video playback
+  // Hydrate live CMS hero config (supports Videos / Images / Hybrid modes)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const applyPayload = (detail: HeroCmsPayload) => {
@@ -157,17 +149,40 @@ export const HeroRunwayExperience: React.FC = () => {
               ? resolveHeroVideoUrl(detail.videoUrl, prev.videoUrl || DEFAULT_VIDEO_URL)
               : prev.videoUrl || DEFAULT_VIDEO_URL;
 
-        const prevNorm = normalizeVideoPath(prev.videoUrl || '');
-        const nextNorm = normalizeVideoPath(nextVideo);
-        if (prevNorm !== nextNorm) {
-          setVideoFailed(false);
+        const nextVideos = Array.isArray(detail.heroVideos)
+          ? detail.heroVideos
+              .map((v) => ({
+                url: resolveHeroVideoUrl(v?.url, ''),
+                poster: v?.poster,
+                title: v?.title,
+              }))
+              .filter((v) => Boolean(v.url))
+          : prev.heroVideos;
+
+        const nextMode: HeroMediaMode =
+          detail.heroMode === 'videos' || detail.heroMode === 'images' || detail.heroMode === 'hybrid'
+            ? detail.heroMode
+            : nextVideos && nextVideos.length > 0
+              ? 'videos'
+              : nextVideo
+                ? 'videos'
+                : 'images';
+
+        if (prev.heroMode !== nextMode) {
+          setActiveIdx(0);
+          setPrevIdx(null);
+          setVideoReady(false);
+          setCycleKey((k) => k + 1);
+        } else if (normalizeVideoPath(prev.videoUrl || '') !== normalizeVideoPath(nextVideo)) {
           setVideoReady(false);
         }
 
         return {
           ...prev,
           ...detail,
-          videoUrl: prevNorm === nextNorm ? prev.videoUrl : nextVideo,
+          heroMode: nextMode,
+          heroVideos: nextVideos,
+          videoUrl: nextVideo,
         };
       });
     };
@@ -206,94 +221,149 @@ export const HeroRunwayExperience: React.FC = () => {
     };
   }, []);
 
-  // Build effective zero-clone runway looks (automatically upgrades old hero-runway-1.jpg multi-person clones)
-  const looks: RunwayLook[] = React.useMemo(() => {
+  const slideDurationMs = useMemo(() => {
+    const sec = Number(cms.slideDurationSec);
+    return Number.isFinite(sec) && sec >= 2 && sec <= 30 ? Math.round(sec * 1000) : DEFAULT_SLIDE_MS;
+  }, [cms.slideDurationSec]);
+
+  const effectiveMode: HeroMediaMode = useMemo(() => {
+    if (cms.heroMode === 'videos' || cms.heroMode === 'images' || cms.heroMode === 'hybrid') {
+      return cms.heroMode;
+    }
+    return cms.videoUrl ? 'videos' : 'images';
+  }, [cms.heroMode, cms.videoUrl]);
+
+  const imageSlides: RunwayLook[] = useMemo(() => {
     if (Array.isArray(cms.runwayLooks) && cms.runwayLooks.length > 0) {
       const valid = cms.runwayLooks.filter((l) => l && typeof l.image === 'string' && l.image.trim());
-      if (valid.length > 0) {
-        const usesLegacyMultiModel = valid.every(
-          (l) => l.image.includes('hero-runway-1.jpg') || l.image.includes('hero-runway-2.jpg'),
-        );
-        if (!usesLegacyMultiModel) {
-          return valid.map((l, i) => ({
-            ...l,
-            videoStartSec: l.videoStartSec ?? DEFAULT_RUNWAY_LOOKS[i]?.videoStartSec ?? i * 5.5,
-          }));
-        }
-      }
+      if (valid.length > 0) return valid;
+    }
+    if (typeof cms.desktopImage === 'string' && cms.desktopImage.trim()) {
+      return [
+        {
+          code: 'SLIDE 01',
+          title: cms.headline || 'DEYNOLD DANNY',
+          image: cms.desktopImage.trim(),
+          focalX: cms.focalX ?? 50,
+          focalY: cms.focalY ?? 25,
+          startScale: 1.01,
+          endScale: 1.08,
+        },
+      ];
     }
     return DEFAULT_RUNWAY_LOOKS;
-  }, [cms]);
+  }, [cms.runwayLooks, cms.desktopImage, cms.focalX, cms.focalY, cms.headline]);
 
-  const safeIdx = activeIdx % Math.max(1, looks.length);
+  const videoSlides: HeroVideoItem[] = useMemo(() => {
+    const raw: HeroVideoItem[] =
+      Array.isArray(cms.heroVideos) && cms.heroVideos.length > 0
+        ? cms.heroVideos
+        : typeof cms.videoUrl === 'string' && cms.videoUrl.trim()
+          ? [{ url: cms.videoUrl.trim(), poster: imageSlides[0]?.image || '/images/hero-runway-look-01.jpg' }]
+          : [{ url: DEFAULT_VIDEO_URL, poster: imageSlides[0]?.image || '/images/hero-runway-look-01.jpg' }];
 
-  const videoUrl = typeof cms.videoUrl === 'string' ? cms.videoUrl.trim() : DEFAULT_VIDEO_URL;
-  const showVideo = Boolean(videoUrl) && !videoFailed && !reducedMotion;
+    return raw
+      .map((v, idx) => ({
+        url: resolveHeroVideoUrl(v.url, ''),
+        poster: v.poster || imageSlides[idx % imageSlides.length]?.image || '/images/hero-runway-look-01.jpg',
+        title: v.title || `Runway Film 0${idx + 1}`,
+      }))
+      .filter((v) => Boolean(v.url) && !videoFailedUrls[v.url]);
+  }, [cms.heroVideos, cms.videoUrl, imageSlides, videoFailedUrls]);
+
+  // Unified playlist driven strictly by Admin's selected Hero Display Mode (Videos / Images / Hybrid)
+  const playlist: PlaylistEntry[] = useMemo(() => {
+    const toImageEntry = (look: RunwayLook, idx: number): PlaylistEntry => ({
+      kind: 'image',
+      image: look.image,
+      focalX: look.focalX ?? cms.focalX ?? 50,
+      focalY: look.focalY ?? cms.focalY ?? 25,
+      startScale: look.startScale ?? 1.01,
+      endScale: look.endScale ?? 1.085,
+      title: look.title || `Hero Slide ${idx + 1}`,
+    });
+
+    const toVideoEntry = (v: HeroVideoItem): PlaylistEntry => ({
+      kind: 'video',
+      url: v.url,
+      poster: v.poster || imageSlides[0]?.image || '/images/hero-runway-look-01.jpg',
+      title: v.title || 'Runway Film',
+    });
+
+    if (effectiveMode === 'images' || reducedMotion) {
+      return imageSlides.map(toImageEntry);
+    }
+    if (effectiveMode === 'videos') {
+      if (videoSlides.length > 0) return videoSlides.map(toVideoEntry);
+      return imageSlides.map(toImageEntry);
+    }
+    // Hybrid mode: alternate/sequence all Videos followed by all Images seamlessly
+    const hybrid: PlaylistEntry[] = [
+      ...videoSlides.map(toVideoEntry),
+      ...imageSlides.map(toImageEntry),
+    ];
+    return hybrid.length > 0 ? hybrid : imageSlides.map(toImageEntry);
+  }, [effectiveMode, reducedMotion, videoSlides, imageSlides, cms.focalX, cms.focalY]);
+
+  const safeIdx = activeIdx % Math.max(1, playlist.length);
+  const currentEntry = playlist[safeIdx] ?? playlist[0];
+  const isSingleLoopingVideo = playlist.length === 1 && currentEntry?.kind === 'video';
+
+  const advanceSlide = useCallback(() => {
+    if (playlist.length <= 1) return;
+    setActiveIdx((curr) => {
+      const safeCurr = curr % playlist.length;
+      setPrevIdx(safeCurr);
+      setCycleKey((k) => k + 1);
+      return (safeCurr + 1) % playlist.length;
+    });
+  }, [playlist.length]);
 
   const ensureVideoPlaying = useCallback(() => {
     const v = videoRef.current;
-    if (!v || isPaused || !showVideo) return;
+    if (!v || currentEntry?.kind !== 'video') return;
     v.muted = true;
-    if (v.ended || (Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - 0.08)) {
+    if (isSingleLoopingVideo && (v.ended || (Number.isFinite(v.duration) && v.duration > 0 && v.currentTime >= v.duration - 0.08))) {
       v.currentTime = 0;
     }
     if (v.paused) {
       v.play().catch(() => {});
     }
-  }, [isPaused, showVideo]);
+  }, [currentEntry?.kind, isSingleLoopingVideo]);
 
-  // Bulletproof continuous loop watchdog + zero-re-render chapter progress HUD sync
+  // Reset videoReady and kick playback cleanly when switching to a video chapter
   useEffect(() => {
-    if (!showVideo || isPaused) return;
+    if (currentEntry?.kind !== 'video') return;
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true;
+    v.currentTime = 0;
+    v.play().catch(() => {});
+  }, [safeIdx, currentEntry?.kind, currentEntry?.kind === 'video' ? currentEntry.url : '']);
+
+  // Bulletproof playback watchdog for Videos & Hybrid video chapters
+  useEffect(() => {
+    if (currentEntry?.kind !== 'video') return;
     let rafId = 0;
     let lastTickMs = 0;
 
     const tick = (nowMs: number) => {
-      // Throttle HUD + watchdog to ~12fps and skip work when hero is scrolled out of view
-      if (heroInViewRef.current && nowMs - lastTickMs >= 80) {
+      if (heroInViewRef.current && nowMs - lastTickMs >= 160) {
         lastTickMs = nowMs;
         const v = videoRef.current;
         if (v && Number.isFinite(v.duration) && v.duration > 0) {
-          const dur = v.duration;
-          const t = v.currentTime;
-
-          // Failsafe: if any browser stalls or lands on the final frame despite native `loop`, immediately loop back
-          if (v.ended || (v.paused && v.readyState >= 2 && !document.hidden)) {
-            if (t >= dur - 0.12 || v.ended) {
+          if (isSingleLoopingVideo && (v.ended || (v.paused && v.readyState >= 2 && !document.hidden))) {
+            if (v.currentTime >= v.duration - 0.12 || v.ended) {
               v.currentTime = 0;
             }
             v.muted = true;
             v.play().catch(() => {});
+          } else if (!isSingleLoopingVideo && v.paused && !v.ended && v.readyState >= 2 && !document.hidden) {
+            v.muted = true;
+            v.play().catch(() => {});
           }
-
-          let matched = 0;
-          for (let i = 0; i < looks.length; i++) {
-            const look = looks[i];
-            const chStart =
-              look.videoStartSec !== undefined && look.videoStartSec < dur
-                ? look.videoStartSec
-                : (i / looks.length) * dur;
-            const nextLook = looks[i + 1];
-            const chEnd =
-              nextLook?.videoStartSec !== undefined && nextLook.videoStartSec <= dur
-                ? nextLook.videoStartSec
-                : i === looks.length - 1
-                  ? dur
-                  : ((i + 1) / looks.length) * dur;
-            const chSpan = Math.max(0.1, chEnd - chStart);
-            const segFill = Math.min(1, Math.max(0, (t - chStart) / chSpan));
-            const fillEl = progressFillRefs.current[i];
-            if (fillEl) {
-              fillEl.style.transform = `scaleX(${segFill})`;
-            }
-            if (t >= chStart) {
-              matched = i;
-            }
-          }
-          setActiveIdx((prev) => (prev === matched ? prev : matched));
         }
       }
-
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -308,9 +378,7 @@ export const HeroRunwayExperience: React.FC = () => {
         (entries) => {
           const visible = Boolean(entries[0]?.isIntersecting);
           heroInViewRef.current = visible;
-          if (visible) {
-            ensureVideoPlaying();
-          }
+          if (visible) ensureVideoPlaying();
         },
         { threshold: 0.1 },
       );
@@ -323,21 +391,16 @@ export const HeroRunwayExperience: React.FC = () => {
       document.removeEventListener('visibilitychange', onVisibility);
       observer?.disconnect();
     };
-  }, [showVideo, isPaused, looks, ensureVideoPlaying]);
+  }, [currentEntry?.kind, isSingleLoopingVideo, ensureVideoPlaying]);
 
-  // Auto-advance multi-chapter editorial cinema slides when video is unavailable or loading
+  // Image slide timer (runs in Images mode and during image segments of Hybrid mode)
   useEffect(() => {
-    const useSlideClock = !showVideo || !videoReady;
-    if (isPaused || reducedMotion || !useSlideClock || looks.length <= 1) return;
-    const timer = window.setInterval(() => {
-      setActiveIdx((curr) => {
-        setPrevIdx(curr);
-        setCycleKey((k) => k + 1);
-        return (curr + 1) % looks.length;
-      });
-    }, LOOK_DURATION_MS);
-    return () => window.clearInterval(timer);
-  }, [isPaused, reducedMotion, showVideo, videoReady, looks.length]);
+    if (reducedMotion || playlist.length <= 1 || currentEntry?.kind !== 'image') return;
+    const timer = window.setTimeout(() => {
+      advanceSlide();
+    }, slideDurationMs);
+    return () => window.clearTimeout(timer);
+  }, [reducedMotion, playlist.length, currentEntry?.kind, safeIdx, slideDurationMs, advanceSlide]);
 
   // Clear exiting slide after smooth dissolve completes
   useEffect(() => {
@@ -346,20 +409,7 @@ export const HeroRunwayExperience: React.FC = () => {
     return () => window.clearTimeout(t);
   }, [prevIdx, activeIdx]);
 
-  // Sync manual play/pause cleanly
-  useEffect(() => {
-    if (!showVideo) return;
-    const v = videoRef.current;
-    if (!v) return;
-    v.muted = true;
-    if (isPaused) {
-      v.pause();
-    } else {
-      v.play().catch(() => {});
-    }
-  }, [isPaused, showVideo, videoUrl]);
-
-  // Subtle 60fps sunlit golden dust-mote atmosphere inside the travertine beam
+  // Subtle sunlit golden dust-mote atmosphere
   useEffect(() => {
     if (reducedMotion || typeof window === 'undefined') return;
     const canvas = canvasRef.current;
@@ -397,14 +447,11 @@ export const HeroRunwayExperience: React.FC = () => {
       if (heroInViewRef.current && !document.hidden) {
         ctx.clearRect(0, 0, width, height);
         for (const m of motes) {
-          if (!isPaused) {
-            m.x = (m.x + m.vx + 1) % 1;
-            m.y = (m.y + m.vy + 1) % 1;
-          }
+          m.x = (m.x + m.vx + 1) % 1;
+          m.y = (m.y + m.vy + 1) % 1;
           const shimmer = 0.65 + 0.35 * Math.sin(now * 0.0012 + m.phase);
           const px = m.x * width;
           const py = m.y * height;
-          // Weight golden motes softly toward the sunlit center-right beam
           const beamBoost = px > width * 0.36 ? 1 : 0.42;
           ctx.beginPath();
           ctx.arc(px, py, m.r, 0, Math.PI * 2);
@@ -420,7 +467,7 @@ export const HeroRunwayExperience: React.FC = () => {
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
     };
-  }, [reducedMotion, isPaused]);
+  }, [reducedMotion]);
 
   // Subtle 3D camera parallax on desktop pointers
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -451,6 +498,7 @@ export const HeroRunwayExperience: React.FC = () => {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
       className="dd-runway-stage"
+      data-hero-mode={effectiveMode}
       role="region"
       aria-roledescription="carousel"
       aria-label="DEYNOLD DANNY Runway Showcase"
@@ -469,38 +517,55 @@ export const HeroRunwayExperience: React.FC = () => {
               }
         }
       >
-        {/* High-craft zero-clone editorial slides remain underneath as crisp poster & fallback */}
-        {looks.map((look, idx) => {
+        {/* Background poster & Image slides (active in Images mode, Hybrid image chapters, and instant poster before video ready) */}
+        {playlist.map((entry, idx) => {
           const isActive = idx === safeIdx;
           const isExiting = idx === prevIdx && idx !== safeIdx;
-          const fx = look.focalX ?? 64;
-          const fy = look.focalY ?? 22;
-          const s0 = look.startScale ?? 1.01;
-          const s1 = look.endScale ?? 1.085;
 
+          if (entry.kind === 'image') {
+            return (
+              <div
+                key={`img-${entry.image}-${idx}`}
+                aria-hidden={!isActive}
+                className={`dd-runway-slide ${isActive ? 'is-active' : ''} ${isExiting ? 'is-exiting' : ''}`}
+                style={
+                  {
+                    '--runway-s0': String(entry.startScale),
+                    '--runway-s1': String(entry.endScale),
+                    '--runway-duration': `${slideDurationMs}ms`,
+                  } as React.CSSProperties
+                }
+              >
+                <img
+                  key={isActive ? `active-${idx}-${cycleKey}` : `idle-${idx}`}
+                  src={entry.image}
+                  alt={`${headline} — ${entry.title}`}
+                  className="dd-runway-img"
+                  width={1600}
+                  height={900}
+                  style={{ objectPosition: `${entry.focalX}% ${entry.focalY}%` }}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding={idx === 0 ? 'sync' : 'async'}
+                  fetchPriority={idx === 0 ? 'high' : 'low'}
+                />
+              </div>
+            );
+          }
+
+          // Video chapter instant poster underneath the video player
           return (
             <div
-              key={`${look.code}-${idx}`}
+              key={`vid-poster-${entry.url}-${idx}`}
               aria-hidden={!isActive}
-              className={`dd-runway-slide ${isActive ? 'is-active' : ''} ${isExiting ? 'is-exiting' : ''} ${
-                isPaused ? 'is-paused' : ''
-              }`}
-              style={
-                {
-                  '--runway-s0': String(s0),
-                  '--runway-s1': String(s1),
-                  '--runway-duration': `${LOOK_DURATION_MS}ms`,
-                } as React.CSSProperties
-              }
+              className={`dd-runway-slide ${isActive ? 'is-active' : ''} ${isExiting ? 'is-exiting' : ''}`}
             >
               <img
-                key={isActive ? `active-${idx}-${cycleKey}` : `idle-${idx}`}
-                src={look.image}
-                alt={`${headline} — ${look.title}`}
+                src={entry.poster}
+                alt={`${headline} — ${entry.title}`}
                 className="dd-runway-img"
                 width={1600}
                 height={900}
-                style={{ objectPosition: `${fx}% ${fy}%` }}
+                style={{ objectPosition: `${cms.focalX ?? 56}% ${cms.focalY ?? 30}%` }}
                 loading={idx === 0 ? 'eager' : 'lazy'}
                 decoding={idx === 0 ? 'sync' : 'async'}
                 fetchPriority={idx === 0 ? 'high' : 'low'}
@@ -509,16 +574,17 @@ export const HeroRunwayExperience: React.FC = () => {
           );
         })}
 
-        {/* Primary Continuous-Loop Cinema Film (Zero-Pause Watchdog + Native Loop) */}
-        {showVideo && (
+        {/* Active Video Element (rendered strictly in Videos mode and Hybrid video chapters — never in Images mode) */}
+        {currentEntry?.kind === 'video' && (
           <video
+            key={`hero-vid-${currentEntry.url}-${safeIdx}`}
             ref={videoRef}
-            src={videoUrl}
-            poster={looks[0]?.image || '/images/hero-runway-look-01.jpg'}
+            src={currentEntry.url}
+            poster={currentEntry.poster}
             width={1280}
             height={720}
             autoPlay
-            loop
+            loop={isSingleLoopingVideo}
             muted
             playsInline
             preload="metadata"
@@ -531,16 +597,21 @@ export const HeroRunwayExperience: React.FC = () => {
               ensureVideoPlaying();
             }}
             onEnded={() => {
-              const v = videoRef.current;
-              if (v && !isPaused) {
-                v.currentTime = 0;
-                v.play().catch(() => {});
+              if (isSingleLoopingVideo) {
+                const v = videoRef.current;
+                if (v) {
+                  v.currentTime = 0;
+                  v.play().catch(() => {});
+                }
+              } else {
+                advanceSlide();
               }
             }}
             onStalled={() => ensureVideoPlaying()}
             onError={() => {
-              setVideoFailed(true);
+              setVideoFailedUrls((prev) => ({ ...prev, [currentEntry.url]: true }));
               setVideoReady(false);
+              if (playlist.length > 1) advanceSlide();
             }}
             className="dd-runway-media dd-runway-video-primary"
             style={{ opacity: videoReady ? 1 : 0 }}

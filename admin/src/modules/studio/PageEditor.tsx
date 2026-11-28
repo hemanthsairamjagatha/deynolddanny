@@ -169,7 +169,15 @@ function LegalDocumentEditor({ config, onChange }: { config: Record<string, unkn
   );
 }
 
-// ─── 2. VISUAL HERO BANNER EDITOR (3D RUNWAY LOOKS + NATIVE VIDEO + PREVIEW) ─
+// ─── 2. VISUAL HERO BANNER EDITOR (VIDEOS / IMAGES / HYBRID + LIVE PREVIEW) ─
+type HeroMediaMode = 'videos' | 'images' | 'hybrid';
+
+interface HeroVideoDraft {
+  url: string;
+  poster?: string;
+  title?: string;
+}
+
 interface RunwayLookDraft {
   code?: string;
   title?: string;
@@ -185,20 +193,75 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
   const set = (k: string, v: unknown) => onChange({ ...config, [k]: v });
   const fx = Number(config.focalX ?? 64);
   const fy = Number(config.focalY ?? 26);
-  const overlayOpacity = Number(config.overlayOpacity ?? 18);
+  const overlayOpacity = Number(config.overlayOpacity ?? 0);
   const overlayColor = String(config.overlayColor ?? '#000000');
-  const videoUrl = String(config.videoUrl ?? '');
-  const looks: RunwayLookDraft[] = Array.isArray(config.runwayLooks) ? (config.runwayLooks as RunwayLookDraft[]) : [];
-  const previewImg = String(looks[0]?.image || config.desktopImage || '/hero-banner.jpg');
+  const legacyVideoUrl = String(config.videoUrl ?? '').trim();
+  const slideDurationSec = Math.max(2, Math.min(30, Number(config.slideDurationSec ?? 6) || 6));
 
-  const updateLooks = (next: RunwayLookDraft[]) => set('runwayLooks', next);
+  const heroMode: HeroMediaMode =
+    config.heroMode === 'videos' || config.heroMode === 'images' || config.heroMode === 'hybrid'
+      ? config.heroMode
+      : legacyVideoUrl
+        ? 'videos'
+        : 'images';
+
+  const videos: HeroVideoDraft[] = Array.isArray(config.heroVideos) && config.heroVideos.length > 0
+    ? (config.heroVideos as HeroVideoDraft[])
+    : legacyVideoUrl
+      ? [{ url: legacyVideoUrl, poster: String(config.desktopImage ?? '/images/hero-runway-look-01.jpg'), title: 'Primary Runway Film' }]
+      : [];
+
+  const looks: RunwayLookDraft[] = Array.isArray(config.runwayLooks) ? (config.runwayLooks as RunwayLookDraft[]) : [];
+  const previewImg = String(looks[0]?.image || config.desktopImage || '/images/hero-runway-look-01.jpg');
+  const previewVideo = videos[0]?.url || legacyVideoUrl;
+
+  const updateVideos = (next: HeroVideoDraft[]) => {
+    const firstUrl = next.find((v) => v.url?.trim())?.url?.trim() ?? '';
+    onChange({
+      ...config,
+      heroVideos: next,
+      videoUrl: firstUrl,
+    });
+  };
+
+  const updateLooks = (next: RunwayLookDraft[]) => {
+    const firstImg = next.find((l) => l.image?.trim())?.image?.trim();
+    onChange({
+      ...config,
+      runwayLooks: next,
+      ...(firstImg ? { desktopImage: firstImg } : {}),
+    });
+  };
+
+  const setHeroMode = (mode: HeroMediaMode) => {
+    const nextPatch: Record<string, unknown> = { ...config, heroMode: mode };
+    if ((mode === 'videos' || mode === 'hybrid') && videos.length === 0) {
+      const seedUrl = legacyVideoUrl || '/hero-runway-cinema.mp4?v=5';
+      nextPatch.heroVideos = [{ url: seedUrl, poster: previewImg, title: 'Runway Film 01' }];
+      nextPatch.videoUrl = seedUrl;
+    }
+    if ((mode === 'images' || mode === 'hybrid') && looks.length === 0) {
+      nextPatch.runwayLooks = [
+        { code: 'SLIDE 01', title: 'Hero Image 01', image: previewImg, focalX: fx, focalY: fy },
+      ];
+    }
+    onChange(nextPatch);
+  };
+
+  const modeOptions: Array<{ value: HeroMediaMode; label: string; desc: string }> = [
+    { value: 'videos', label: 'Videos', desc: 'Play looping video(s) only on the main page hero' },
+    { value: 'images', label: 'Images', desc: 'Display crisp editorial image slide(s) only (no video)' },
+    { value: 'hybrid', label: 'Hybrid', desc: 'Alternate seamlessly between Videos and Images' },
+  ];
+
+  const showPreviewVideo = (heroMode === 'videos' || heroMode === 'hybrid') && Boolean(previewVideo);
 
   return (
     <div className="col-span-2 space-y-5">
-      {/* Live Hero Visual Preview */}
-      <div className="relative w-full aspect-[16/9] max-h-72 rounded-xl overflow-hidden border border-ink-200 bg-ink-900">
-        {videoUrl ? (
-          <video src={videoUrl} poster={previewImg} muted loop autoPlay playsInline className="w-full h-full object-cover" />
+      {/* Live Full-Bleed Visual Preview (Text-Free) */}
+      <div className="relative w-full aspect-[16/9] max-h-64 rounded-xl overflow-hidden border border-ink-200 bg-ink-900">
+        {showPreviewVideo ? (
+          <video key={previewVideo} src={previewVideo} poster={previewImg} muted loop autoPlay playsInline className="w-full h-full object-cover" />
         ) : (
           previewImg && (
             <img
@@ -209,158 +272,233 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
             />
           )
         )}
-        <div
-          className="absolute inset-0"
-          style={{ backgroundColor: overlayColor, opacity: Math.max(0, Math.min(85, overlayOpacity)) / 100 }}
-        />
-        <div className="absolute bottom-4 left-5 right-5 text-white">
-          <p className="text-[10px] uppercase tracking-[0.28em] opacity-90">{String(config.eyebrow ?? '')}</p>
-          <p className="text-xl sm:text-2xl font-light tracking-wider mt-0.5">{String(config.headline ?? '')}</p>
-          <p className="text-[11px] uppercase tracking-[0.16em] opacity-85 mt-1">{String(config.description ?? config.tagline ?? '')}</p>
-          <div className="flex flex-wrap gap-2 mt-3">
-            {Boolean(config.ctaLabel) && (
-              <span className="px-3 py-1.5 bg-white text-black text-[10px] uppercase tracking-[0.16em] font-medium">
-                {String(config.ctaLabel)}
-              </span>
-            )}
-            {Boolean(config.secondaryCtaLabel) && (
-              <span className="px-3 py-1.5 border border-white/80 text-white text-[10px] uppercase tracking-[0.16em] font-medium">
-                {String(config.secondaryCtaLabel)}
-              </span>
-            )}
-          </div>
+        {overlayOpacity > 0 && (
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{ backgroundColor: overlayColor, opacity: Math.max(0, Math.min(75, overlayOpacity)) / 100 }}
+          />
+        )}
+        <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 text-white text-[10px] font-mono uppercase tracking-widest">
+          Mode: {heroMode}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Input
-          label="Topbar Season Label"
-          value={String(config.topbarLeft ?? '')}
-          onChange={(e) => set('topbarLeft', e.target.value)}
-          placeholder="AUTUMN / WINTER 2026 (defaults to Brand Editorial Tagline)"
-        />
-        <Input
-          label="Topbar Edition / City Label"
-          value={String(config.topbarRight ?? '')}
-          onChange={(e) => set('topbarRight', e.target.value)}
-          placeholder="NEW DELHI · ATELIER EDITION"
-        />
-        <Input label="Eyebrow Text" value={String(config.eyebrow ?? '')} onChange={(e) => set('eyebrow', e.target.value)} placeholder="AUTUMN / WINTER 2026 · MENSWEAR RUNWAY" />
-        <Input label="Main Hero Headline" value={String(config.headline ?? '')} onChange={(e) => set('headline', e.target.value)} placeholder="DEYNOLD DANNY" />
-        <div className="sm:col-span-2">
-          <Input
-            label="Subheadline / Tagline"
-            value={String(config.description ?? config.tagline ?? '')}
-            onChange={(e) => onChange({ ...config, description: e.target.value, tagline: e.target.value })}
-            placeholder="Architectural Bespoke Tailoring & Cashmere"
-          />
+      {/* 3-Option Hero Display Mode Selector: Videos | Images | Hybrid */}
+      <div className="space-y-2">
+        <label className="block text-xs font-semibold uppercase tracking-wider text-ink-700">
+          Hero Display Mode
+        </label>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" role="radiogroup" aria-label="Hero Display Mode">
+          {modeOptions.map((opt) => {
+            const active = heroMode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setHeroMode(opt.value)}
+                className={`text-left p-3.5 rounded-xl border transition-all ${
+                  active
+                    ? 'border-ink-900 bg-ink-900 text-white shadow-sm'
+                    : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-sm font-semibold">{opt.label}</span>
+                  <span
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                      active ? 'border-gold-400 bg-gold-400' : 'border-ink-300'
+                    }`}
+                  >
+                    {active && <span className="w-1.5 h-1.5 rounded-full bg-ink-900" />}
+                  </span>
+                </div>
+                <p className={`text-[11px] leading-snug ${active ? 'text-white/80' : 'text-ink-500'}`}>
+                  {opt.desc}
+                </p>
+              </button>
+            );
+          })}
         </div>
+      </div>
 
-        <div className="sm:col-span-2 p-4 rounded-xl border border-gold-300 bg-gold-50/40 space-y-2">
-          <ImageUrlField
-            label="Optional Looping Runway Video (.mp4 / .webm)"
-            value={videoUrl}
-            onChange={(url) => set('videoUrl', url)}
-            allowVideo
-            placeholder="Upload .mp4 / .webm or paste URL (leave blank for 3D Multi-Look Runway)"
-          />
-          <p className="text-[11px] text-ink-500">
-            When a video is uploaded or linked, the homepage plays a silent looping runway film automatically (with your Desktop Image as instant poster). Remove or leave blank to display the interactive 3D-Depth Runway Looks below.
-          </p>
-        </div>
+      {/* VIDEOS PLAYLIST SECTION (visible in Videos & Hybrid modes) */}
+      {(heroMode === 'videos' || heroMode === 'hybrid') && (
+        <div className="p-4 rounded-xl border border-gold-300 bg-gold-50/40 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-ink-900">Hero Videos ({videos.length})</h3>
+              <p className="text-xs text-ink-500">
+                {heroMode === 'videos'
+                  ? 'Upload or link 1 video to loop seamlessly, or multiple videos to play in sequence.'
+                  : 'Videos play first in your Hybrid rotation before transitioning smoothly to your Hero Images.'}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                updateVideos([
+                  ...videos,
+                  {
+                    url: '/hero-runway-cinema.mp4?v=5',
+                    poster: previewImg,
+                    title: `Runway Film 0${videos.length + 1}`,
+                  },
+                ])
+              }
+            >
+              + Add Video
+            </Button>
+          </div>
 
-        <div className="sm:col-span-2">
-          <ImageUrlField
-            label="Primary Hero / Video Poster Image (16:9 recommended)"
-            value={String(config.desktopImage ?? '')}
-            onChange={(url) => set('desktopImage', url)}
-            onPickMeta={(a) => onChange({ ...config, desktopImage: a.url, focalX: a.defaultFocalX, focalY: a.defaultFocalY })}
-          />
+          {videos.length === 0 ? (
+            <p className="text-xs text-ink-500 py-2">No videos added yet. Click &ldquo;+ Add Video&rdquo; to upload an .mp4 or .webm file.</p>
+          ) : (
+            videos.map((vid, idx) => (
+              <div key={idx} className="p-3.5 rounded-xl border border-ink-200 bg-white space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono font-semibold text-ink-700">VIDEO #{idx + 1}</span>
+                  <div className="flex gap-1">
+                    <Button size="sm" variant="ghost" disabled={idx === 0} onClick={() => updateVideos(moveArr(videos, idx, -1))}>↑</Button>
+                    <Button size="sm" variant="ghost" disabled={idx === videos.length - 1} onClick={() => updateVideos(moveArr(videos, idx, 1))}>↓</Button>
+                    <Button size="sm" variant="ghost" className="text-red-600" onClick={() => updateVideos(videos.filter((_, i) => i !== idx))}>Remove</Button>
+                  </div>
+                </div>
+                <ImageUrlField
+                  label="Video File (.mp4 / .webm)"
+                  value={vid.url ?? ''}
+                  onChange={(url) => updateVideos(videos.map((v, i) => (i === idx ? { ...v, url } : v)))}
+                  allowVideo
+                  placeholder="Upload .mp4 / .webm or paste video URL"
+                />
+                <ImageUrlField
+                  label="Poster / Fallback Image (optional)"
+                  value={vid.poster ?? ''}
+                  onChange={(poster) => updateVideos(videos.map((v, i) => (i === idx ? { ...v, poster } : v)))}
+                  placeholder="/images/hero-runway-look-01.jpg"
+                />
+              </div>
+            ))
+          )}
         </div>
+      )}
 
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-ink-700">Focal Point X ({fx}%)</label>
-          <input type="range" min={0} max={100} value={fx} onChange={(e) => set('focalX', Number(e.target.value))} className="w-full accent-gold-500" />
-        </div>
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-ink-700">Focal Point Y ({fy}%)</label>
-          <input type="range" min={0} max={100} value={fy} onChange={(e) => set('focalY', Number(e.target.value))} className="w-full accent-gold-500" />
-        </div>
+      {/* IMAGES GALLERY SECTION (visible in Images & Hybrid modes) */}
+      {(heroMode === 'images' || heroMode === 'hybrid') && (
+        <div className="p-4 rounded-xl border border-ink-200 bg-ink-50/40 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-ink-900">Hero Images ({looks.length})</h3>
+              <p className="text-xs text-ink-500">
+                {heroMode === 'images'
+                  ? 'Upload 1 image for a static hero or multiple images for a smooth crossfading showcase.'
+                  : 'Images crossfade cleanly right after your video(s) finish in Hybrid mode.'}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                updateLooks([
+                  ...looks,
+                  {
+                    code: `SLIDE 0${looks.length + 1}`,
+                    title: `Hero Slide ${looks.length + 1}`,
+                    image: '/images/hero-runway-look-01.jpg',
+                    focalX: 50,
+                    focalY: 25,
+                  },
+                ])
+              }
+            >
+              + Add Image
+            </Button>
+          </div>
 
+          <div className="space-y-1 max-w-xs">
+            <label className="text-xs font-medium text-ink-700">Image Slide Duration ({slideDurationSec}s)</label>
+            <input
+              type="range"
+              min={3}
+              max={15}
+              value={slideDurationSec}
+              onChange={(e) => set('slideDurationSec', Number(e.target.value))}
+              className="w-full accent-gold-500"
+            />
+          </div>
+
+          {looks.length === 0 ? (
+            <p className="text-xs text-ink-500 py-2">No images added yet. Click &ldquo;+ Add Image&rdquo; to upload or select hero photography.</p>
+          ) : (
+            looks.map((look, idx) => (
+              <div key={idx} className="p-3.5 rounded-xl border border-ink-200 bg-white space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono font-semibold text-ink-700">IMAGE #{idx + 1}</span>
+                  <div className="flex gap-1">
+                    <Button size="sm" variant="ghost" disabled={idx === 0} onClick={() => updateLooks(moveArr(looks, idx, -1))}>↑</Button>
+                    <Button size="sm" variant="ghost" disabled={idx === looks.length - 1} onClick={() => updateLooks(moveArr(looks, idx, 1))}>↓</Button>
+                    <Button size="sm" variant="ghost" className="text-red-600" onClick={() => updateLooks(looks.filter((_, i) => i !== idx))}>Remove</Button>
+                  </div>
+                </div>
+                <ImageUrlField
+                  label="Hero Image (16:9 recommended)"
+                  value={look.image ?? ''}
+                  onChange={(image) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, image } : l)))}
+                  onPickMeta={(a) =>
+                    updateLooks(
+                      looks.map((l, i) =>
+                        i === idx ? { ...l, image: a.url, focalX: a.defaultFocalX, focalY: a.defaultFocalY } : l,
+                      ),
+                    )
+                  }
+                />
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] font-medium text-ink-600">Focal X ({look.focalX ?? 50}%)</label>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={look.focalX ?? 50}
+                      onChange={(e) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, focalX: Number(e.target.value) } : l)))}
+                      className="w-full accent-gold-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-medium text-ink-600">Focal Y ({look.focalY ?? 25}%)</label>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={look.focalY ?? 25}
+                      onChange={(e) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, focalY: Number(e.target.value) } : l)))}
+                      className="w-full accent-gold-500"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
+
+      {/* Subtle Optional Overlay Tint & Accessibility Label */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-ink-200">
         <div className="flex items-center gap-3">
           <input type="color" value={overlayColor} onChange={(e) => set('overlayColor', e.target.value)} className="w-9 h-9 rounded border cursor-pointer" />
           <div className="flex-1">
-            <label className="text-xs font-medium text-ink-700 block">Overlay Tint Opacity ({overlayOpacity}%)</label>
-            <input type="range" min={0} max={75} value={overlayOpacity} onChange={(e) => set('overlayOpacity', Number(e.target.value))} className="w-full accent-gold-500" />
+            <label className="text-xs font-medium text-ink-700 block">Optional Tint Opacity ({overlayOpacity}%)</label>
+            <input type="range" min={0} max={60} value={overlayOpacity} onChange={(e) => set('overlayOpacity', Number(e.target.value))} className="w-full accent-gold-500" />
           </div>
         </div>
-
-        <div />
-
-        <Input label="Default Primary CTA Label" value={String(config.ctaLabel ?? '')} onChange={(e) => set('ctaLabel', e.target.value)} placeholder="Shop This Look" />
-        <Input label="Default Primary CTA URL" value={String(config.ctaUrl ?? '')} onChange={(e) => set('ctaUrl', e.target.value)} placeholder="/categories/overcoats" />
-        <Input label="Secondary CTA Label" value={String(config.secondaryCtaLabel ?? '')} onChange={(e) => set('secondaryCtaLabel', e.target.value)} placeholder="Explore Collection" />
-        <Input label="Secondary CTA URL" value={String(config.secondaryCtaUrl ?? '')} onChange={(e) => set('secondaryCtaUrl', e.target.value)} placeholder="/categories" />
-      </div>
-
-      {/* 3D Runway Looks Sequence Editor */}
-      <div className="pt-4 border-t border-ink-200 space-y-3">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-ink-900">3D Runway Looks Sequence ({looks.length})</h3>
-            <p className="text-xs text-ink-500">Models advance one-by-one in 3D depth with per-look &quot;Shop This Look&quot; links.</p>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() =>
-              updateLooks([
-                ...looks,
-                {
-                  code: `LOOK 0${looks.length + 1}`,
-                  title: 'New Menswear Runway Look',
-                  subtitle: 'Italian Virgin Wool · Artisanal Tailoring',
-                  image: '/images/hero-runway-1.jpg',
-                  ctaLabel: 'Shop This Look',
-                  ctaUrl: '/categories/tailoring',
-                  focalX: 64,
-                  focalY: 26,
-                },
-              ])
-            }
-          >
-            + Add Runway Look
-          </Button>
-        </div>
-
-        {looks.map((look, idx) => (
-          <div key={idx} className="p-4 rounded-xl border border-ink-200 bg-ink-50/40 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-semibold text-ink-600">{look.code || `LOOK 0${idx + 1}`}</span>
-              <div className="flex gap-1">
-                <Button size="sm" variant="ghost" disabled={idx === 0} onClick={() => updateLooks(moveArr(looks, idx, -1))}>↑</Button>
-                <Button size="sm" variant="ghost" disabled={idx === looks.length - 1} onClick={() => updateLooks(moveArr(looks, idx, 1))}>↓</Button>
-                <Button size="sm" variant="ghost" className="text-red-600" onClick={() => updateLooks(looks.filter((_, i) => i !== idx))}>Remove</Button>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input label="Look Code" value={look.code ?? ''} onChange={(e) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, code: e.target.value } : l)))} placeholder="LOOK 01" />
-              <Input label="Look Title" value={look.title ?? ''} onChange={(e) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, title: e.target.value } : l)))} />
-              <div className="sm:col-span-2">
-                <Input label="Fabric / Garment Subtitle" value={look.subtitle ?? ''} onChange={(e) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, subtitle: e.target.value } : l)))} />
-              </div>
-              <Input label="Shop CTA Label" value={look.ctaLabel ?? ''} onChange={(e) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, ctaLabel: e.target.value } : l)))} placeholder="Shop This Look" />
-              <Input label="Shop Destination URL" value={look.ctaUrl ?? ''} onChange={(e) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, ctaUrl: e.target.value } : l)))} placeholder="/categories/overcoats" />
-              <div className="sm:col-span-2">
-                <ImageUrlField
-                  label="Runway Look Image"
-                  value={look.image ?? ''}
-                  onChange={(url) => updateLooks(looks.map((l, i) => (i === idx ? { ...l, image: url } : l)))}
-                />
-              </div>
-            </div>
-          </div>
-        ))}
+        <Input
+          label="SEO / Screen-Reader Title (hidden visually)"
+          value={String(config.headline ?? '')}
+          onChange={(e) => set('headline', e.target.value)}
+          placeholder="DEYNOLD DANNY"
+        />
       </div>
     </div>
   );
