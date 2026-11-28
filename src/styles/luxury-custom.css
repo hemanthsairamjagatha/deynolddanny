@@ -2996,10 +2996,10 @@ label:focus-visible {
 .product-list__inner--scroller {
   display: flex;
   gap: 16px;
-  overflow-x: auto;
+  overflow-x: hidden;
+  overflow-y: hidden;
   scroll-behavior: smooth;
   scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
   margin: 0px 20px;
@@ -3057,29 +3057,6 @@ label:focus-visible {
   aspect-ratio: 245 / 358;
   background-color: #f7f4ec;
   overflow: hidden;
-}
-
-/* Subtle bottom indicator slider bar visible on card hover */
-.mastery-image-box::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 18%;
-  width: 25%;
-  height: 2px;
-  background-color: #111111;
-  opacity: 0;
-  transform: translateY(2px);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.mastery-product-card:hover .mastery-image-box::after,
-.mastery-product-card:focus-within .mastery-image-box::after,
-.mastery-product-card.is-hovered .mastery-image-box::after {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .mastery-image-link {
@@ -3210,12 +3187,6 @@ label:focus-visible {
   visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
-}
-
-/* Suppress slider indicator line when size picker is open */
-.mastery-product-card.is-size-picker-open .mastery-image-box::after {
-  opacity: 0 !important;
-  display: none !important;
 }
 
 /* Quick Sizes Strip spreads across the entire image horizontally only */
@@ -3572,6 +3543,9 @@ a.product-item-meta__title:hover {
   .mastery-carousel-track,
   .product-list__inner,
   .product-list__inner--scroller {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
     padding: 0;
   }
 
@@ -3598,6 +3572,9 @@ a.product-item-meta__title:hover {
   .mastery-carousel-track,
   .product-list__inner,
   .product-list__inner--scroller {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
     padding: 0;
   }
 
@@ -4673,6 +4650,8 @@ body {
     gap: 16px !important;
     margin: 0 !important;
     padding: 0 0 12px 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
     scroll-snap-type: x mandatory !important;
     -webkit-overflow-scrolling: touch !important;
   }

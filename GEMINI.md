@@ -5673,3 +5673,18 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** `git push origin main` requires GitHub Credential Manager re-authentication so Vercel deploys commits `61edc6b` and this commit to `https://www.deynolddanny.co.in/`.
+
+
+- **2026-11-28 — Remove Invisible Desktop Scrollbar & Hover Slider Line on Product Carousel Cards**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `.mastery-carousel-track`, `.product-list__inner`, and `.product-list__inner--scroller` in `src/styles/luxury-custom.css` from `overflow-x: auto` (which implicitly computed `overflow-y: auto` with hidden scrollbars and triggered accidental trackpad/cursor scrolling over cards) to `overflow-x: hidden; overflow-y: hidden;` on desktop while keeping programmatic `←` / `→` arrow navigation intact and preserving touch horizontal swiping (`overflow-x: auto; overflow-y: hidden;`) on mobile (`max-width: 820px` / `768px` / `480px`). Removed the hover bottom black indicator slider bar (`.mastery-image-box::after`) from product cards (`media_1795869292098_db08f0c0.jpg`, `media_1795869307620_42f7f88e.jpg`). Added regression assertions in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `078cc2b6-9a83-48b3-bc01-4f8042f2e792`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
+    - `npm --prefix backend run deploy`: PASS (Version ID `078cc2b6-9a83-48b3-bc01-4f8042f2e792`, `300` updated assets).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** `git push origin main` requires GitHub Credential Manager re-authentication so Vercel publishes the queued local commits to `https://www.deynolddanny.co.in/`.

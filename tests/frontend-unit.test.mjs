@@ -1040,6 +1040,17 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
     liveCmsTs.includes('style.order = String(orderNum)'),
     'live-cms must dynamically reorder homepage sections on main page to match Visual Studio drag-and-drop sortOrder',
   );
+  const luxuryCss = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+  assert.ok(
+    luxuryCss.includes('overflow-x: hidden;\n  overflow-y: hidden;') ||
+    luxuryCss.includes('overflow-x: hidden;\r\n  overflow-y: hidden;'),
+    'Desktop product carousel track must disable invisible mouse/trackpad scrollbars (arrows remain active)',
+  );
+  assert.equal(
+    luxuryCss.includes('.mastery-product-card:hover .mastery-image-box::after'),
+    false,
+    'Product card must not render bottom hover scrollbar indicator line',
+  );
   assert.ok(globalCss.includes('content-visibility: auto;') && globalCss.includes('contain-intrinsic-size:'), 'Below-the-fold sections must use content-visibility: auto paired with contain-intrinsic-size');
   assert.ok(vercelCfg.headers.some((h) => h.source === '/_astro/:path*'), 'vercel.json must configure immutable caching for /_astro assets');
   assert.ok(vercelCfg.headers.some((h) => h.source === '/admin/assets/:path*'), 'vercel.json must configure immutable caching for /admin/assets');
