@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, Textarea, Spinner, Tabs, InfoTooltip, EmptyState } from '../../components/ui';
+import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, AlertBanner, Textarea, Spinner, Tabs, InfoTooltip, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { returns as returnsApi } from '../../lib/api';
 
@@ -20,6 +20,8 @@ export default function ReturnsPage() {
   const [note, setNote] = useState('');
   const [restock, setRestock] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   async function load() {
     setLoading(true);
@@ -40,15 +42,22 @@ export default function ReturnsPage() {
     setSelected(item);
     setAction(act);
     setNote('');
-    setRestock(act === 'approve' || act === 'complete');
+    setRestock(act === 'complete');
   }
 
   async function handleReviewSubmit() {
     if (!selected) return;
     setSaving(true);
+    setError('');
+    setNotice('');
     try {
-      await returnsApi.review(selected.id, action, note, restock);
+      const res = await returnsApi.review(selected.id, action, note, action === 'complete' ? restock : false);
+      if (!res.success) {
+        setError(res.error?.message ?? 'Failed to process return review.');
+        return;
+      }
       setSelected(null);
+      setNotice(`Return request #${String(selected.id).slice(-6).toUpperCase()} updated (${action}).`);
       load();
     } finally {
       setSaving(false);
@@ -115,6 +124,9 @@ export default function ReturnsPage() {
         description="Inspect customer return requests, approve shipments, and manage reverse inventory restocks."
       />
 
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
+
       <Tabs active={tab} onChange={setTab} tabs={RETURN_TABS} />
 
       <Card>
@@ -146,7 +158,7 @@ export default function ReturnsPage() {
             {action === 'complete' && 'Marking as completed confirms the returned item was inspected and delivered back to the atelier.'}
           </p>
 
-          {(action === 'approve' || action === 'complete') && (
+          {action === 'complete' && (
             <div className="p-3 bg-ink-50 border border-ink-100 rounded-md">
               <label className="flex items-center gap-2 cursor-pointer text-sm text-ink-900 font-medium">
                 <input
@@ -155,8 +167,8 @@ export default function ReturnsPage() {
                   onChange={e => setRestock(e.target.checked)}
                   className="rounded text-gold-600 focus:ring-gold-500"
                 />
-                Restock inventory automatically
-                <InfoTooltip content="When enabled, returns items directly to available stock matrix for this product variant." />
+                Restock inventory automatically (idempotent)
+                <InfoTooltip content="When enabled, returns inspected items once to available stock for this variant." />
               </label>
             </div>
           )}

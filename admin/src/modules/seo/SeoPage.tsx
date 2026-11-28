@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PageHeader, Card, DataTable, Button, Badge, Modal, Input, Select, Textarea, Spinner, EmptyState } from '../../components/ui';
+import { PageHeader, Card, DataTable, Button, Badge, Modal, ConfirmModal, AlertBanner, Input, Select, Textarea, Spinner, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { seo as seoApi } from '../../lib/api';
 
@@ -23,6 +23,10 @@ export default function SeoPage() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<RedirectRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -74,9 +78,15 @@ export default function SeoPage() {
         status_code: Number(form.status_code),
         note: form.note.trim() || undefined,
       };
-      if (editing) await seoApi.redirects.update(editing.id, payload);
-      else await seoApi.redirects.create(payload);
+      const res = editing
+        ? await seoApi.redirects.update(editing.id, payload)
+        : await seoApi.redirects.create(payload);
+      if (!res.success) {
+        setError(res.error?.message ?? 'Failed to save redirect.');
+        return;
+      }
       setModalOpen(false);
+      setNotice(editing ? `Redirect ${payload.source_path} updated.` : `Redirect ${payload.source_path} created.`);
       load();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Failed to save redirect');
@@ -86,14 +96,36 @@ export default function SeoPage() {
   }
 
   async function toggleActive(r: RedirectRow) {
-    await seoApi.redirects.update(r.id, { is_active: r.is_active ? 0 : 1 });
+    setPageError('');
+    setNotice('');
+    const nextState = r.is_active ? 0 : 1;
+    const res = await seoApi.redirects.update(r.id, { is_active: nextState });
+    if (!res.success) {
+      setPageError(res.error?.message ?? 'Failed to update redirect state.');
+      return;
+    }
+    setNotice(`Redirect ${r.source_path} ${nextState ? 'enabled' : 'paused'}.`);
     load();
   }
 
-  async function remove(r: RedirectRow) {
-    if (!confirm(`Delete redirect from ${r.source_path}?`)) return;
-    await seoApi.redirects.delete(r.id);
-    load();
+  async function confirmRemove() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setPageError('');
+    setNotice('');
+    try {
+      const res = await seoApi.redirects.delete(deleteTarget.id);
+      if (!res.success) {
+        setPageError(res.error?.message ?? 'Failed to delete redirect.');
+        return;
+      }
+      const path = deleteTarget.source_path;
+      setDeleteTarget(null);
+      setNotice(`Redirect ${path} deleted.`);
+      load();
+    } finally {
+      setDeleting(false);
+    }
   }
 
   const columns: Column<RedirectRow>[] = [
@@ -111,7 +143,7 @@ export default function SeoPage() {
         <div className="flex justify-end gap-1.5">
           <Button size="sm" variant="ghost" onClick={() => toggleActive(r)}>{r.is_active !== 0 ? 'Pause' : 'Enable'}</Button>
           <Button size="sm" variant="ghost" onClick={() => openEdit(r)}>Edit</Button>
-          <Button size="sm" variant="danger" onClick={() => remove(r)}>Delete</Button>
+          <Button size="sm" variant="danger" onClick={() => setDeleteTarget(r)}>Delete</Button>
         </div>
       ),
     },
@@ -124,6 +156,8 @@ export default function SeoPage() {
         description="Preserve search equity when restructuring collections, product slugs, or seasonal campaigns."
         actions={<Button onClick={openCreate}>+ Add Redirect</Button>}
       />
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="error" message={pageError} onDismiss={() => setPageError('')} />
       <Card padding={false}>
         {loading ? (
           <div className="flex justify-center py-16"><Spinner /></div>
@@ -185,6 +219,16 @@ export default function SeoPage() {
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete URL Redirect"
+        description={<p>Permanently delete redirect from <strong>{deleteTarget?.source_path}</strong>?</p>}
+        confirmLabel="Delete Redirect"
+        loading={deleting}
+        onConfirm={confirmRemove}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

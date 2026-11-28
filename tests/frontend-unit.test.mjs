@@ -896,6 +896,91 @@ test('Quiet Luxury Announcement Bar (desktop rotator + mobile spec) and Hero non
   assert.ok(heroAstro.includes('dd-runway-look-editorial') && heroAstro.includes('dd-hero-topbar'), 'HeroBanner styles must include editorial hairline composition');
 });
 
+test('Security audit regressions: live-cms URL/CSS/font sanitizers, zero innerHTML sinks, and edge CSP/security headers', async () => {
+  setupBrowserGlobals();
+  const liveCms = await bundleTsModule('src/lib/storefront/live-cms.ts', tmpBundleDir, 'live-cms-sec');
+  const liveCmsSrc = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
+  const adminBarSrc = fs.readFileSync('src/components/layout/AdminStorefrontBar.tsx', 'utf8');
+  const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  const cfHeaders = fs.readFileSync('public/_headers', 'utf8');
+
+  // 1. safeUrl rejects protocol-relative, backslash, control-char, and javascript: URLs
+  assert.equal(liveCms.safeUrl('/products/cady-trousers'), '/products/cady-trousers');
+  assert.equal(liveCms.safeUrl('#footer'), '#footer');
+  assert.equal(liveCms.safeUrl('https://www.deynolddanny.co.in/about'), 'https://www.deynolddanny.co.in/about');
+  assert.equal(liveCms.safeUrl('//evil.example/phish'), null);
+  assert.equal(liveCms.safeUrl('/\\evil.example/phish'), null);
+  assert.equal(liveCms.safeUrl('javascript:alert(1)'), null);
+  assert.equal(liveCms.safeUrl('/ok\r\nSet-Cookie: pwn=1'), null);
+
+  // 2. sanitizeCssColor & sanitizeFontFamily block CSS injection payloads
+  assert.equal(liveCms.sanitizeCssColor('#141311'), '#141311');
+  assert.equal(liveCms.sanitizeCssColor('rgb(20, 19, 17)'), 'rgb(20, 19, 17)');
+  assert.equal(liveCms.sanitizeCssColor('#111; background:url(https://evil.example/leak)'), null);
+  assert.equal(liveCms.sanitizeFontFamily('Cormorant Garamond'), 'Cormorant Garamond');
+  assert.equal(liveCms.sanitizeFontFamily("Montserrat'; } body { display:none"), null);
+
+  // 3. Zero innerHTML sinks in AdminStorefrontBar and live-cms.ts
+  assert.equal(adminBarSrc.includes('.innerHTML'), false, 'AdminStorefrontBar must not use innerHTML');
+  assert.equal(liveCmsSrc.includes('.innerHTML'), false, 'live-cms.ts must not use innerHTML');
+  assert.ok(adminBarSrc.includes('headers.Authorization = `Bearer ${token}`'), 'AdminStorefrontBar cache flush must send Authorization Bearer token');
+
+  // 4. Vercel & Cloudflare edge configs enforce full CSP, HSTS, XFO, XCTO, Referrer-Policy & Permissions-Policy
+  const storefrontHeaderRule = vercelCfg.headers.find((h) => h.source.includes('(?!api/|media/|health)'));
+  const adminHeaderRule = vercelCfg.headers.find((h) => h.source === '/admin/:path*');
+  assert.ok(storefrontHeaderRule, 'vercel.json must define storefront security headers');
+  assert.ok(adminHeaderRule, 'vercel.json must define admin security headers');
+
+  const sfKeys = new Set(storefrontHeaderRule.headers.map((h) => h.key));
+  for (const required of [
+    'Strict-Transport-Security',
+    'X-Frame-Options',
+    'X-Content-Type-Options',
+    'Referrer-Policy',
+    'Permissions-Policy',
+    'Content-Security-Policy',
+  ]) {
+    assert.ok(sfKeys.has(required), `vercel.json storefront headers missing ${required}`);
+  }
+  const adminCsp = adminHeaderRule.headers.find((h) => h.key === 'Content-Security-Policy')?.value || '';
+  assert.ok(adminCsp.includes("script-src 'self';"), 'Admin CSP must strictly enforce script-src self without unsafe-inline');
+  assert.ok(adminCsp.includes("frame-ancestors 'none'"), 'Admin CSP must block framing');
+
+  assert.ok(cfHeaders.includes('Content-Security-Policy:'), 'public/_headers must include Content-Security-Policy');
+  assert.ok(cfHeaders.includes('Permissions-Policy:'), 'public/_headers must include Permissions-Policy');
+  assert.ok(cfHeaders.includes('X-Frame-Options: DENY'), 'public/_headers must include X-Frame-Options: DENY');
+});
+
+test('Homepage CTAs, collection routing, section query views & Core Web Vitals performance regressions', async () => {
+  const fs = await import('node:fs');
+  const indexAstro = fs.readFileSync('src/pages/index.astro', 'utf8');
+  const baseLayout = fs.readFileSync('src/layouts/BaseLayout.astro', 'utf8');
+  const heroTsx = fs.readFileSync('src/features/home/components/HeroRunwayExperience.tsx', 'utf8');
+  const styleLayeringTsx = fs.readFileSync('src/features/home/components/StyleLayering.tsx', 'utf8');
+  const catListingTsx = fs.readFileSync('src/features/catalog/components/LiveCategoryListing.tsx', 'utf8');
+  const globalCss = fs.readFileSync('src/styles/global.css', 'utf8');
+  const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+
+  // 1. Homepage SHOP ALL CTAs route directly to filtered product views / curated collections (never dumping to /categories)
+  assert.ok(indexAstro.includes('viewAllLink="/categories/all?section=best-sellers"'));
+  assert.ok(indexAstro.includes('viewAllLink="/categories/all?section=new-arrivals&sort=newest"'));
+  assert.ok(styleLayeringTsx.includes("'/collections'"));
+  assert.ok(catListingTsx.includes("sectionParam === 'best-sellers'") && catListingTsx.includes("sectionParam === 'new-arrivals'"));
+
+  // 2. Performance & Core Web Vitals guardrails
+  assert.equal(indexAstro.includes('allCatalogProducts='), false, 'index.astro must not inline duplicate 250KB allCatalogProducts JSON');
+  assert.ok(indexAstro.includes('rel="preload"') && indexAstro.includes('fetchpriority="high"'), 'Homepage must preload LCP hero poster with fetchpriority=high');
+  assert.ok(indexAstro.includes('<StyleLayering client:visible'), 'Below-the-fold StyleLayering must use client:visible');
+  assert.ok(indexAstro.includes('<CartDrawer client:idle'), 'CartDrawer must use client:idle');
+  assert.ok(baseLayout.includes('<CookieConsentBanner client:idle'), 'CookieConsentBanner must use client:idle');
+  assert.ok(baseLayout.includes('media="print"') && baseLayout.includes("onload=\"this.media='all'\""), 'Google Fonts must load non-blocking');
+  assert.equal(heroTsx.includes('setVideoTimeSec'), false, 'HeroRunwayExperience must not trigger 60fps setVideoTimeSec React re-renders');
+  assert.ok(heroTsx.includes("fetchPriority={idx === 0 ? 'high' : 'low'}"), 'Hero slides must prioritize slide 0 high and hidden slides low');
+  assert.ok(globalCss.includes('content-visibility: auto;') && globalCss.includes('contain-intrinsic-size:'), 'Below-the-fold sections must use content-visibility: auto paired with contain-intrinsic-size');
+  assert.ok(vercelCfg.headers.some((h) => h.source === '/_astro/:path*'), 'vercel.json must configure immutable caching for /_astro assets');
+  assert.ok(vercelCfg.headers.some((h) => h.source === '/admin/assets/:path*'), 'vercel.json must configure immutable caching for /admin/assets');
+});
+
 
 
 

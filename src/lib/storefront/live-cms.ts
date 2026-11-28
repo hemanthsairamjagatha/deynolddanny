@@ -30,19 +30,53 @@ interface PublishedBundle {
   };
 }
 
-function safeUrl(val: unknown): string | null {
+export function safeUrl(val: unknown): string | null {
   if (typeof val !== 'string') return null;
   const trimmed = val.trim();
-  if (!trimmed) return null;
-  if (
-    trimmed.startsWith('/') ||
-    trimmed.startsWith('#') ||
-    trimmed.startsWith('https://') ||
-    trimmed.startsWith('http://')
-  ) {
+  if (!trimmed || /[\x00-\x1f\x7f]/.test(trimmed)) return null;
+  if (trimmed.startsWith('/')) {
+    if (trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.includes('\\')) {
+      return null;
+    }
+    return trimmed;
+  }
+  if (trimmed.startsWith('#')) {
+    return trimmed;
+  }
+  if (trimmed.startsWith('https://') || trimmed.startsWith('http://')) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return trimmed;
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function sanitizeCssColor(val: unknown): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed.length > 64 || /[;{}<>\\"'`]/.test(trimmed)) return null;
+  if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^(?:rgb|rgba|hsl|hsla)\(\s*[0-9.%\s,/+-]{3,48}\)$/.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^[a-zA-Z]{3,20}$/.test(trimmed)) {
     return trimmed;
   }
   return null;
+}
+
+export function sanitizeFontFamily(val: unknown): string | null {
+  if (typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed || !/^[a-zA-Z0-9\s-]{1,64}$/.test(trimmed)) return null;
+  return trimmed;
 }
 
 // ─── 1. BRAND IDENTITY & DESIGN TOKENS ───────────────────────────────────────
@@ -51,25 +85,27 @@ function applyBrand(brand: Record<string, unknown> | undefined) {
   const root = document.documentElement;
   const colors = (brand.colors && typeof brand.colors === 'object' ? brand.colors : {}) as Record<string, unknown>;
 
-  const primary = colors.primary ?? brand.primaryColor;
-  if (typeof primary === 'string' && primary.trim()) {
-    root.style.setProperty('--color-primary', primary.trim());
+  const primary = sanitizeCssColor(colors.primary ?? brand.primaryColor);
+  if (primary) {
+    root.style.setProperty('--color-primary', primary);
   }
-  const secondary = colors.secondary;
-  if (typeof secondary === 'string' && secondary.trim()) {
-    root.style.setProperty('--color-secondary', secondary.trim());
+  const secondary = sanitizeCssColor(colors.secondary);
+  if (secondary) {
+    root.style.setProperty('--color-secondary', secondary);
   }
-  const accent = colors.accent ?? brand.accentColor;
-  if (typeof accent === 'string' && accent.trim()) {
-    root.style.setProperty('--color-accent', accent.trim());
+  const accent = sanitizeCssColor(colors.accent ?? brand.accentColor);
+  if (accent) {
+    root.style.setProperty('--color-accent', accent);
   }
-  if (typeof colors.headerBg === 'string' && colors.headerBg.trim()) {
+  const headerBg = sanitizeCssColor(colors.headerBg);
+  if (headerBg) {
     const header = document.getElementById('header');
-    if (header) header.style.backgroundColor = colors.headerBg.trim();
+    if (header) header.style.backgroundColor = headerBg;
   }
-  if (typeof colors.footerBg === 'string' && colors.footerBg.trim()) {
+  const footerBg = sanitizeCssColor(colors.footerBg);
+  if (footerBg) {
     const footer = document.getElementById('footer');
-    if (footer) footer.style.setProperty('background-color', colors.footerBg.trim(), 'important');
+    if (footer) footer.style.setProperty('background-color', footerBg, 'important');
   }
 
   // Live Typography (dynamically loads Google Font when changed from default Montserrat)
@@ -77,11 +113,12 @@ function applyBrand(brand: Record<string, unknown> | undefined) {
     | { displayFont?: string; bodyFont?: string }
     | null;
   if (typography) {
+    const safeDisplayFont = sanitizeFontFamily(typography.displayFont);
+    const safeBodyFont = sanitizeFontFamily(typography.bodyFont);
     const fontsToLoad = Array.from(
-      new Set([typography.displayFont, typography.bodyFont].filter((f): f is string => typeof f === 'string' && Boolean(f.trim()))),
+      new Set([safeDisplayFont, safeBodyFont].filter((f): f is string => Boolean(f))),
     );
-    for (const fontName of fontsToLoad) {
-      const cleanFont = fontName.trim();
+    for (const cleanFont of fontsToLoad) {
       if (cleanFont.toLowerCase() !== 'montserrat' && !document.getElementById(`dd-gfont-${cleanFont}`)) {
         const link = document.createElement('link');
         link.id = `dd-gfont-${cleanFont}`;
@@ -90,12 +127,12 @@ function applyBrand(brand: Record<string, unknown> | undefined) {
         document.head.appendChild(link);
       }
     }
-    if (typography.displayFont?.trim()) {
-      root.style.setProperty('--font-display', `'${typography.displayFont.trim()}', serif`);
+    if (safeDisplayFont) {
+      root.style.setProperty('--font-display', `'${safeDisplayFont}', serif`);
     }
-    if (typography.bodyFont?.trim()) {
-      root.style.setProperty('--font-sans', `'${typography.bodyFont.trim()}', sans-serif`);
-      document.body.style.fontFamily = `'${typography.bodyFont.trim()}', -apple-system, BlinkMacSystemFont, sans-serif`;
+    if (safeBodyFont) {
+      root.style.setProperty('--font-sans', `'${safeBodyFont}', sans-serif`);
+      document.body.style.fontFamily = `'${safeBodyFont}', -apple-system, BlinkMacSystemFont, sans-serif`;
     }
   }
 
@@ -248,18 +285,10 @@ function applyAnnouncement(navigation: Record<string, unknown> | undefined) {
   const header = document.getElementById('header');
   if (!header || !header.parentElement) return;
 
-  const bgColor =
-    typeof bar.bgColor === 'string' && bar.bgColor.trim()
-      ? bar.bgColor.trim() === '#111111'
-        ? '#0d0d0d'
-        : bar.bgColor.trim()
-      : '#0d0d0d';
-  const textColor =
-    typeof bar.textColor === 'string' && bar.textColor.trim()
-      ? bar.textColor.trim().toLowerCase() === '#ffffff'
-        ? '#f4f2ee'
-        : bar.textColor.trim()
-      : '#f4f2ee';
+  const safeBarBg = sanitizeCssColor(bar.bgColor);
+  const bgColor = safeBarBg ? (safeBarBg === '#111111' ? '#0d0d0d' : safeBarBg) : '#0d0d0d';
+  const safeBarText = sanitizeCssColor(bar.textColor);
+  const textColor = safeBarText ? (safeBarText.toLowerCase() === '#ffffff' ? '#f4f2ee' : safeBarText) : '#f4f2ee';
   const rotateSecRaw = Number(bar.autoRotateSeconds ?? 6);
   const rotateMs = Math.max(3000, Math.min(30000, (Number.isFinite(rotateSecRaw) ? rotateSecRaw : 6) * 1000));
 
@@ -777,30 +806,21 @@ function applyHomepageSections(
       const secEl = document.getElementById(targetId);
       if (!secEl) return;
       if (typeof props.title === 'string' && props.title.trim()) {
-        const titleText = props.title.trim() === 'Our Best Sellers' ? 'Best Sellers' : props.title.trim();
         const h2 = secEl.querySelector<HTMLElement>('h2');
-        if (h2) h2.textContent = titleText;
+        if (h2) h2.textContent = props.title.trim();
       }
       const ctaUrl = safeUrl(props.ctaUrl);
-      if (ctaUrl) {
+      if (ctaUrl && ctaUrl !== '/categories') {
         const link = secEl.querySelector<HTMLAnchorElement>('a.mastery-view-all');
         if (link) {
           link.href = ctaUrl;
-          if (targetId === 'thread-of-mastery' || targetId === 'new-arrival') {
-            link.textContent = 'SHOP ALL';
-          } else if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
-            const raw = props.ctaLabel.trim();
-            const ctaText =
-              raw.toLowerCase().includes('best seller') ||
-                raw.toLowerCase().includes('new arrival') ||
-                raw.toLowerCase().includes('looks')
-                ? 'SHOP ALL'
-                : raw;
-            link.textContent = ctaText;
-          } else {
-            link.textContent = 'SHOP ALL';
+          if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
+            link.textContent = props.ctaLabel.trim();
           }
         }
+      } else if (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) {
+        const link = secEl.querySelector<HTMLAnchorElement>('a.mastery-view-all');
+        if (link) link.textContent = props.ctaLabel.trim();
       }
     });
     (window as unknown as { __ddCarouselsCms?: Record<string, Record<string, unknown>> }).__ddCarouselsCms = carouselMap;
@@ -854,8 +874,10 @@ function applyHomepageSections(
       img.loading = 'lazy';
       img.width = 762;
       img.height = 762;
-      if (item.focalX !== undefined && item.focalY !== undefined) {
-        img.style.objectPosition = `${item.focalX}% ${item.focalY}%`;
+      if (typeof item.focalX === 'number' && Number.isFinite(item.focalX) && typeof item.focalY === 'number' && Number.isFinite(item.focalY)) {
+        const fx = Math.max(0, Math.min(100, item.focalX));
+        const fy = Math.max(0, Math.min(100, item.focalY));
+        img.style.objectPosition = `${fx}% ${fy}%`;
       }
       wrap.appendChild(img);
 
@@ -889,16 +911,10 @@ function applyHomepageSections(
       if (typeof props.text !== 'string' || !props.text.trim()) continue;
       const div = document.createElement('div');
       div.className = 'dd-dynamic-cms-section';
-      div.style.cssText = `
-        width: 100%;
-        padding: 18px 24px;
-        text-align: center;
-        font-size: 12px;
-        letter-spacing: 0.18em;
-        text-transform: uppercase;
-        background: ${typeof props.bgColor === 'string' && props.bgColor ? props.bgColor : '#111111'};
-        color: ${typeof props.textColor === 'string' && props.textColor ? props.textColor : '#ffffff'};
-      `;
+      div.style.cssText =
+        'width: 100%; padding: 18px 24px; text-align: center; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;';
+      div.style.backgroundColor = sanitizeCssColor(props.bgColor) ?? '#111111';
+      div.style.color = sanitizeCssColor(props.textColor) ?? '#ffffff';
       const linkUrl = safeUrl(props.linkUrl);
       if (linkUrl) {
         const a = document.createElement('a');
@@ -917,16 +933,12 @@ function applyHomepageSections(
     const styleWrap = document.getElementById('latest-news');
     if (styleSec) {
       if (styleWrap) styleWrap.style.display = '';
-      const props = styleSec.props ?? styleSec.config_json ?? {};
-      const ctaLink = styleWrap?.querySelector<HTMLAnchorElement>('a.mastery-view-all');
-      if (ctaLink) ctaLink.textContent = 'SHOP ALL';
-      if (typeof props.ctaLabel === 'string') {
-        const raw = props.ctaLabel.trim();
-        if (!raw || raw.toLowerCase().includes('looks') || raw.toLowerCase().includes('layering')) {
-          props.ctaLabel = 'SHOP ALL';
-        }
-      } else {
+      const props = { ...(styleSec.props ?? styleSec.config_json ?? {}) };
+      if (typeof props.ctaLabel !== 'string' || !props.ctaLabel.trim()) {
         props.ctaLabel = 'SHOP ALL';
+      }
+      if (typeof props.ctaUrl !== 'string' || !props.ctaUrl.trim() || props.ctaUrl.trim() === '/categories') {
+        props.ctaUrl = '/collections';
       }
       (window as unknown as { __ddStyleLayeringCms?: Record<string, unknown> }).__ddStyleLayeringCms = props;
       window.dispatchEvent(new CustomEvent('dd:style-layering-cms-update', { detail: props }));
@@ -1022,7 +1034,7 @@ function applyLegalDocument(sections: CmsSectionPayload[] | undefined) {
   const clausesEl = container.querySelector<HTMLElement>('[data-cms-clauses]');
   const clauses = props.sections as Array<{ heading?: string; body?: string; id?: string }> | undefined;
   if (clausesEl && Array.isArray(clauses) && clauses.length > 0) {
-    clausesEl.innerHTML = '';
+    clausesEl.textContent = '';
     for (const c of clauses) {
       if (!c || (!c.heading && !c.body)) continue;
       const sec = document.createElement('section');

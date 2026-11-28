@@ -95,54 +95,66 @@ const handleReturnReview = async (c: any) => {
   }
 
   if ((status === 'closed' || status === 'inspected' || status === 'refunded') && restock) {
-    const requestedItems = safeJsonParse<Array<{ orderItemId?: string; variantId?: string; quantity?: number }>>(
-      String(ret.items_json ?? '[]'),
-      [],
-    );
-    const orderItemsRes = (await c.env.DB
-      .prepare(`SELECT id, variant_id, quantity FROM order_items WHERE order_id = ?1`)
-      .bind(ret.order_id)
-      .all()) as { results?: Array<{ id: string; variant_id: string; quantity: number }> };
-    const orderItems = orderItemsRes.results ?? [];
+    // Idempotency guard: prevent double-restocking inventory if review is submitted repeatedly with restock=true
+    const existingRestock = (await c.env.DB
+      .prepare(
+        `SELECT id FROM inventory_movements
+         WHERE movement_type = 'return_restock' AND notes = ?1
+         LIMIT 1`,
+      )
+      .bind(`Restocked from return request ${returnId}`)
+      .first()) as { id: string } | null;
 
-    const toRestock: Array<{ variantId: string; quantity: number }> = [];
-    if (requestedItems.length > 0) {
-      for (const reqItem of requestedItems) {
-        const matched = orderItems.find(
-          (oi) => (reqItem.orderItemId && oi.id === reqItem.orderItemId) || (reqItem.variantId && oi.variant_id === reqItem.variantId),
-        );
-        if (matched?.variant_id) {
-          const qty = Math.min(matched.quantity, Math.max(1, Number(reqItem.quantity || matched.quantity)));
-          toRestock.push({ variantId: matched.variant_id, quantity: qty });
+    if (!existingRestock) {
+      const requestedItems = safeJsonParse<Array<{ orderItemId?: string; variantId?: string; quantity?: number }>>(
+        String(ret.items_json ?? '[]'),
+        [],
+      );
+      const orderItemsRes = (await c.env.DB
+        .prepare(`SELECT id, variant_id, quantity FROM order_items WHERE order_id = ?1`)
+        .bind(ret.order_id)
+        .all()) as { results?: Array<{ id: string; variant_id: string; quantity: number }> };
+      const orderItems = orderItemsRes.results ?? [];
+
+      const toRestock: Array<{ variantId: string; quantity: number }> = [];
+      if (requestedItems.length > 0) {
+        for (const reqItem of requestedItems) {
+          const matched = orderItems.find(
+            (oi) => (reqItem.orderItemId && oi.id === reqItem.orderItemId) || (reqItem.variantId && oi.variant_id === reqItem.variantId),
+          );
+          if (matched?.variant_id) {
+            const qty = Math.min(matched.quantity, Math.max(1, Number(reqItem.quantity || matched.quantity)));
+            toRestock.push({ variantId: matched.variant_id, quantity: qty });
+          }
+        }
+      } else {
+        for (const oi of orderItems) {
+          if (oi.variant_id) toRestock.push({ variantId: oi.variant_id, quantity: oi.quantity });
         }
       }
-    } else {
-      for (const oi of orderItems) {
-        if (oi.variant_id) toRestock.push({ variantId: oi.variant_id, quantity: oi.quantity });
+
+      if (toRestock.length > 0) {
+        await c.env.DB.batch(
+          toRestock.map((r) =>
+            c.env.DB
+              .prepare(`UPDATE product_variants SET stock = stock + ?1, updated_at = ?2 WHERE id = ?3`)
+              .bind(r.quantity, now, r.variantId),
+          ),
+        );
+
+        await recordInventoryMovements(
+          c.env.DB,
+          toRestock.map((r) => ({
+            variantId: r.variantId,
+            orderId: String(ret.order_id),
+            movementType: 'return_restock',
+            qtyDelta: r.quantity,
+            actorId: adminId,
+            notes: `Restocked from return request ${returnId}`,
+          })),
+        );
+        await invalidateStorefrontCache(c.env);
       }
-    }
-
-    if (toRestock.length > 0) {
-      await c.env.DB.batch(
-        toRestock.map((r) =>
-          c.env.DB
-            .prepare(`UPDATE product_variants SET stock = stock + ?1, updated_at = ?2 WHERE id = ?3`)
-            .bind(r.quantity, now, r.variantId),
-        ),
-      );
-
-      await recordInventoryMovements(
-        c.env.DB,
-        toRestock.map((r) => ({
-          variantId: r.variantId,
-          orderId: String(ret.order_id),
-          movementType: 'return_restock',
-          qtyDelta: r.quantity,
-          actorId: adminId,
-          notes: `Restocked from return request ${returnId}`,
-        })),
-      );
-      await invalidateStorefrontCache(c.env);
     }
   }
 

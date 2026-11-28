@@ -4,11 +4,32 @@ import { decodeBase64ToBytes } from '../services/r2Storage.js';
 
 const media = new Hono<{ Bindings: Env }>();
 
+const SAFE_MEDIA_MIMES = new Set([
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+  'video/mp4',
+  'video/webm',
+]);
+
+function resolveSafeMediaMime(raw: string | null | undefined): { contentType: string; isSafeInline: boolean } {
+  const normalized = (raw || '').split(';')[0]?.trim().toLowerCase() || '';
+  if (SAFE_MEDIA_MIMES.has(normalized)) {
+    return { contentType: normalized, isSafeInline: true };
+  }
+  return { contentType: 'application/octet-stream', isSafeInline: false };
+}
+
 function buildMediaHeaders(contentType: string): Headers {
   const headers = new Headers();
-  headers.set('Content-Type', contentType || 'application/octet-stream');
+  const resolved = resolveSafeMediaMime(contentType);
+  headers.set('Content-Type', resolved.contentType);
   headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
+  headers.set('Content-Disposition', resolved.isSafeInline ? 'inline' : 'attachment');
   return headers;
 }
 
@@ -51,13 +72,9 @@ media.get('/*', async (c) => {
   if (c.env.MEDIA_BUCKET) {
     const obj = await c.env.MEDIA_BUCKET.get(key);
     if (obj) {
-      const headers = new Headers();
-      obj.writeHttpMetadata(headers);
-      if (!headers.get('Content-Type')) {
-        headers.set('Content-Type', 'image/jpeg');
-      }
-      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-      headers.set('X-Content-Type-Options', 'nosniff');
+      const rawHeaders = new Headers();
+      obj.writeHttpMetadata(rawHeaders);
+      const headers = buildMediaHeaders(rawHeaders.get('Content-Type') || 'image/jpeg');
       return new Response(obj.body as BodyInit, { status: 200, headers });
     }
   }

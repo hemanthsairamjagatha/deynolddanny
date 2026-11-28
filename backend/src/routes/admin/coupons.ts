@@ -50,8 +50,20 @@ async function logCouponAction(
 
 adminCoupons.get('/', requirePermission('coupons.read'), async (c) => {
   const result = await c.env.DB
-    .prepare(`SELECT * FROM coupons ORDER BY created_at DESC`)
-    .all<DbCoupon>();
+    .prepare(
+      `SELECT c.*,
+              COALESCE((
+                SELECT COUNT(*) FROM coupon_redemptions cr
+                WHERE cr.coupon_id = c.id AND cr.status IN ('applied', 'held')
+              ), 0) AS active_redemption_count,
+              COALESCE((
+                SELECT COUNT(*) FROM coupon_redemptions cr
+                WHERE cr.coupon_id = c.id
+              ), 0) AS total_redemption_records
+       FROM coupons c
+       ORDER BY c.created_at DESC`,
+    )
+    .all<DbCoupon & { active_redemption_count: number; total_redemption_records: number }>();
   const items = result.results ?? [];
   return c.json({ success: true, data: { items, coupons: items } });
 });
@@ -63,6 +75,80 @@ adminCoupons.get('/:id', requirePermission('coupons.read'), async (c) => {
     return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Coupon not found.', status: 404 } }, 404);
   }
   return c.json({ success: true, data: coupon });
+});
+
+adminCoupons.get('/:id/redemptions', requirePermission('coupons.read'), async (c) => {
+  const id = c.req.param('id');
+  const coupon = await c.env.DB.prepare(`SELECT id, code FROM coupons WHERE id = ?1 LIMIT 1`).bind(id).first<{ id: string; code: string }>();
+  if (!coupon) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Coupon not found.', status: 404 } }, 404);
+  }
+  const rows = await c.env.DB
+    .prepare(
+      `SELECT cr.id, cr.order_id, cr.user_id, cr.discount_paise, cr.status, cr.created_at,
+              o.order_number, o.total_paise, o.payment_status, u.email AS customer_email, u.full_name AS customer_name
+       FROM coupon_redemptions cr
+       LEFT JOIN orders o ON o.id = cr.order_id
+       LEFT JOIN users u ON u.id = cr.user_id
+       WHERE cr.coupon_id = ?1
+       ORDER BY cr.created_at DESC
+       LIMIT 100`,
+    )
+    .bind(id)
+    .all<Record<string, unknown>>();
+  return c.json({
+    success: true,
+    data: { coupon, items: rows.results ?? [] },
+  });
+});
+
+adminCoupons.post('/:id/duplicate', requirePermission('coupons.write'), async (c) => {
+  const id = c.req.param('id');
+  const adminId = c.get('userId');
+  const ip = c.req.header('CF-Connecting-IP') ?? null;
+
+  const src = await c.env.DB.prepare(`SELECT * FROM coupons WHERE id = ?1 LIMIT 1`).bind(id).first<DbCoupon>();
+  if (!src) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Coupon not found.', status: 404 } }, 404);
+  }
+
+  let nextCode = `${src.code.slice(0, 42)}_COPY`;
+  for (let i = 2; i <= 20; i++) {
+    const clash = await c.env.DB
+      .prepare(`SELECT id FROM coupons WHERE code = ?1 COLLATE NOCASE LIMIT 1`)
+      .bind(nextCode)
+      .first<{ id: string }>();
+    if (!clash) break;
+    nextCode = `${src.code.slice(0, 40)}_COPY${i}`;
+  }
+
+  const newId = generateId('cpn_');
+  const now = nowIso();
+  await c.env.DB
+    .prepare(
+      `INSERT INTO coupons (
+         id, code, discount_type, discount_value, min_order_paise,
+         max_discount_paise, usage_limit, used_count, is_active, expires_at, created_at
+       ) VALUES (?1,?2,?3,?4,?5,?6,?7,0,0,?8,?9)`,
+    )
+    .bind(
+      newId,
+      nextCode,
+      src.discount_type,
+      src.discount_value,
+      src.min_order_paise,
+      src.max_discount_paise ?? null,
+      src.usage_limit ?? null,
+      src.expires_at ?? null,
+      now,
+    )
+    .run();
+
+  await logCouponAction(c.env.DB, adminId, 'DUPLICATE_COUPON', newId, { sourceId: id, code: nextCode }, ip);
+  await invalidateStorefrontCache(c.env);
+
+  const created = await c.env.DB.prepare(`SELECT * FROM coupons WHERE id = ?1`).bind(newId).first<DbCoupon>();
+  return c.json({ success: true, data: created }, 201);
 });
 
 adminCoupons.post('/', requirePermission('coupons.write'), zValidator('json', createCouponSchema), async (c) => {
@@ -119,9 +205,9 @@ adminCoupons.patch('/:id', requirePermission('coupons.write'), zValidator('json'
   const body = c.req.valid('json');
 
   const existing = await c.env.DB
-    .prepare(`SELECT id, discount_type FROM coupons WHERE id = ?1`)
+    .prepare(`SELECT id, code, discount_type, discount_value FROM coupons WHERE id = ?1`)
     .bind(id)
-    .first<{ id: string; discount_type: string }>();
+    .first<{ id: string; code: string; discount_type: string; discount_value: number }>();
 
   if (!existing) {
     return c.json(
@@ -130,8 +216,22 @@ adminCoupons.patch('/:id', requirePermission('coupons.write'), zValidator('json'
     );
   }
 
+  if (body.code && body.code.toUpperCase() !== existing.code.toUpperCase()) {
+    const dupCode = await c.env.DB
+      .prepare(`SELECT id FROM coupons WHERE code = ?1 COLLATE NOCASE AND id != ?2 LIMIT 1`)
+      .bind(body.code, id)
+      .first<{ id: string }>();
+    if (dupCode) {
+      return c.json(
+        { success: false, error: { code: 'CONFLICT', message: `Coupon code "${body.code}" already exists.`, status: 409 } },
+        409,
+      );
+    }
+  }
+
   const effectiveType = body.discountType ?? existing.discount_type;
-  if (effectiveType === 'percentage' && body.discountValue !== undefined && body.discountValue > 100) {
+  const effectiveValue = body.discountValue ?? existing.discount_value;
+  if (effectiveType === 'percentage' && effectiveValue > 100) {
     return c.json(
       {
         success: false,
@@ -185,26 +285,59 @@ adminCoupons.patch('/:id', requirePermission('coupons.write'), zValidator('json'
 
 adminCoupons.delete('/:id', requirePermission('coupons.write'), async (c) => {
   const id = c.req.param('id');
+  const force = c.req.query('force') === 'true' || c.req.query('force') === '1';
   const adminId = c.get('userId');
   const ip = c.req.header('CF-Connecting-IP') ?? null;
 
+  const existing = await c.env.DB
+    .prepare(`SELECT id, code, used_count FROM coupons WHERE id = ?1 LIMIT 1`)
+    .bind(id)
+    .first<{ id: string; code: string; used_count: number }>();
+
+  if (!existing) {
+    return c.json(
+      { success: false, error: { code: 'NOT_FOUND', message: 'Coupon not found.', status: 404 } },
+      404,
+    );
+  }
+
   const redemptionRow = await c.env.DB
-    .prepare(`SELECT COUNT(*) AS cnt FROM coupon_redemptions WHERE coupon_id = ?1`)
+    .prepare(
+      `SELECT COUNT(*) AS cnt FROM coupon_redemptions
+       WHERE coupon_id = ?1 AND status IN ('applied', 'held')`,
+    )
     .bind(id)
     .first<{ cnt: number }>();
 
-  if (Number(redemptionRow?.cnt ?? 0) > 0) {
-    await c.env.DB.prepare(`UPDATE coupons SET is_active = 0 WHERE id = ?1`).bind(id).run();
-    await logCouponAction(c.env.DB, adminId, 'DEACTIVATE_COUPON_WITH_REDEMPTIONS', id, {}, ip);
-    await invalidateStorefrontCache(c.env);
-    return c.json({ success: true, data: { deactivated: true, reason: 'Coupon has historical redemptions and was deactivated instead of hard-deleted.' } });
+  const activeRedemptions = Math.max(Number(redemptionRow?.cnt ?? 0), Number(existing.used_count ?? 0));
+
+  if (activeRedemptions > 0 && !force) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'COUPON_HAS_REDEMPTIONS',
+          message: `Coupon "${existing.code}" has ${activeRedemptions} historical redemption(s). Deactivate it to preserve analytics, or confirm permanent deletion (order coupon snapshots remain intact).`,
+          status: 409,
+          activeRedemptions,
+        },
+      },
+      409,
+    );
   }
 
   await c.env.DB.prepare(`DELETE FROM coupons WHERE id = ?1`).bind(id).run();
-  await logCouponAction(c.env.DB, adminId, 'DELETE_COUPON', id, {}, ip);
+  await logCouponAction(
+    c.env.DB,
+    adminId,
+    activeRedemptions > 0 ? 'FORCE_DELETE_COUPON' : 'DELETE_COUPON',
+    id,
+    { code: existing.code, activeRedemptions, force },
+    ip,
+  );
   await invalidateStorefrontCache(c.env);
 
-  return c.json({ success: true, data: { deleted: true } });
+  return c.json({ success: true, data: { deleted: true, code: existing.code, forced: force && activeRedemptions > 0 } });
 });
 
 export default adminCoupons;

@@ -5,7 +5,11 @@ import type { Env } from '../types/bindings.js';
 import { GATEWAY_FETCH_TIMEOUT_MS } from '../config/constants.js';
 import { resolveStorePolicy } from '../config/policy.js';
 import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
-import { checkShiprocketPincode, getShiprocketToken } from '../services/shiprocket.js';
+import {
+  checkShiprocketPincode,
+  getShiprocketToken,
+  resolveShiprocketSettings,
+} from '../services/shiprocket.js';
 import { nowIso } from '../db/client.js';
 
 const shipping = new Hono<{ Bindings: Env }>();
@@ -27,6 +31,8 @@ shipping.post('/pincode-check', zValidator('json', pincodeSchema), async (c) => 
 
   const { deliveryPincode } = c.req.valid('json');
   const policy = resolveStorePolicy(c.env);
+  const srSettings = await resolveShiprocketSettings(c.env.DB, c.env);
+  const pickupPincode = srSettings.pickupPincode || policy.shiprocketPickupPincode;
 
   const cached = await c.env.DB
     .prepare(`SELECT * FROM pincode_cache WHERE pincode = ?1`)
@@ -53,7 +59,7 @@ shipping.post('/pincode-check', zValidator('json', pincodeSchema), async (c) => 
     }
   }
 
-  if (!policy.shiprocketPickupPincode || !c.env.SHIPROCKET_EMAIL || !c.env.SHIPROCKET_PASSWORD) {
+  if (!pickupPincode || !c.env.SHIPROCKET_EMAIL || !c.env.SHIPROCKET_PASSWORD) {
     if (policy.courierFailOpen) {
       return c.json({
         success: true,
@@ -80,16 +86,27 @@ shipping.post('/pincode-check', zValidator('json', pincodeSchema), async (c) => 
   }
 
   try {
-    const token = await getShiprocketToken(
+    let token = await getShiprocketToken(
       c.env.CATALOG_KV,
       c.env.SHIPROCKET_EMAIL,
       c.env.SHIPROCKET_PASSWORD,
     );
-    const result = await checkShiprocketPincode(
-      token,
-      policy.shiprocketPickupPincode,
-      deliveryPincode,
-    );
+    let result;
+    try {
+      result = await checkShiprocketPincode(token, pickupPincode, deliveryPincode);
+    } catch (firstErr) {
+      if (firstErr instanceof Error && firstErr.message.includes('HTTP 401')) {
+        token = await getShiprocketToken(
+          c.env.CATALOG_KV,
+          c.env.SHIPROCKET_EMAIL,
+          c.env.SHIPROCKET_PASSWORD,
+          true,
+        );
+        result = await checkShiprocketPincode(token, pickupPincode, deliveryPincode);
+      } else {
+        throw firstErr;
+      }
+    }
 
     await c.env.DB
       .prepare(
@@ -118,6 +135,7 @@ shipping.post('/pincode-check', zValidator('json', pincodeSchema), async (c) => 
       },
     });
   } catch (err) {
+    console.error('[Shipping] Serviceability check error:', err);
     if (policy.courierFailOpen) {
       return c.json({
         success: true,
@@ -135,7 +153,7 @@ shipping.post('/pincode-check', zValidator('json', pincodeSchema), async (c) => 
         success: false,
         error: {
           code: 'COURIER_UNAVAILABLE',
-          message: `Serviceability check temporarily unavailable: ${err instanceof Error ? err.message : 'timeout'}`,
+          message: 'Serviceability check temporarily unavailable. Please retry shortly.',
           status: 502,
         },
       },
@@ -149,6 +167,12 @@ shipping.post('/pincode-check', zValidator('json', pincodeSchema), async (c) => 
  * BFF proxy to India Post lookup so browser doesn't expose client requests directly.
  */
 shipping.get('/pincode-lookup', async (c) => {
+  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const rl = await checkD1RateLimit(c.env.DB, `pincode_lookup:${ip}`, 30, 60);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse(), 429);
+  }
+
   const pincode = (c.req.query('pincode') || '').replace(/\D/g, '');
   if (!/^\d{6}$/.test(pincode)) {
     return c.json(

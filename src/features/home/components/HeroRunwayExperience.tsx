@@ -124,14 +124,14 @@ export const HeroRunwayExperience: React.FC = () => {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
-  const [videoTimeSec, setVideoTimeSec] = useState(0);
-  const [videoDurationSec, setVideoDurationSec] = useState(10);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, tx: 0, ty: 0 });
   const [cycleKey, setCycleKey] = useState(0);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const progressFillRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const heroInViewRef = useRef<boolean>(true);
 
   // Respect prefers-reduced-motion
   useEffect(() => {
@@ -273,48 +273,63 @@ export const HeroRunwayExperience: React.FC = () => {
     [looks, safeIdx, showVideo, videoReady, isPaused],
   );
 
-  // Bulletproof continuous loop watchdog + real-time Look HUD sync (NEVER pauses after one rotation)
+  // Bulletproof continuous loop watchdog + zero-re-render chapter progress HUD sync
   useEffect(() => {
     if (!showVideo || isPaused) return;
     let rafId = 0;
+    let lastTickMs = 0;
 
-    const tick = () => {
-      const v = videoRef.current;
-      if (v && Number.isFinite(v.duration) && v.duration > 0) {
-        const dur = v.duration;
-        const t = v.currentTime;
+    const tick = (nowMs: number) => {
+      // Throttle HUD + watchdog to ~12fps and skip work when hero is scrolled out of view
+      if (heroInViewRef.current && nowMs - lastTickMs >= 80) {
+        lastTickMs = nowMs;
+        const v = videoRef.current;
+        if (v && Number.isFinite(v.duration) && v.duration > 0) {
+          const dur = v.duration;
+          const t = v.currentTime;
 
-        // Failsafe: if any browser stalls or lands on the final frame despite native `loop`, immediately loop back
-        if (v.ended || (v.paused && v.readyState >= 2 && !document.hidden)) {
-          if (t >= dur - 0.12 || v.ended) {
-            v.currentTime = 0;
+          // Failsafe: if any browser stalls or lands on the final frame despite native `loop`, immediately loop back
+          if (v.ended || (v.paused && v.readyState >= 2 && !document.hidden)) {
+            if (t >= dur - 0.12 || v.ended) {
+              v.currentTime = 0;
+            }
+            v.muted = true;
+            v.play().catch(() => {});
           }
-          v.muted = true;
-          v.play().catch(() => {});
-        }
 
-        setVideoTimeSec(t);
-        setVideoDurationSec(dur);
-
-        let matched = 0;
-        for (let i = looks.length - 1; i >= 0; i--) {
-          const fallbackStart = (i / looks.length) * dur;
-          const configuredStart = looks[i].videoStartSec;
-          const start =
-            configuredStart !== undefined && configuredStart < dur ? configuredStart : fallbackStart;
-          if (t >= start) {
-            matched = i;
-            break;
+          let matched = 0;
+          for (let i = 0; i < looks.length; i++) {
+            const look = looks[i];
+            const chStart =
+              look.videoStartSec !== undefined && look.videoStartSec < dur
+                ? look.videoStartSec
+                : (i / looks.length) * dur;
+            const nextLook = looks[i + 1];
+            const chEnd =
+              nextLook?.videoStartSec !== undefined && nextLook.videoStartSec <= dur
+                ? nextLook.videoStartSec
+                : i === looks.length - 1
+                  ? dur
+                  : ((i + 1) / looks.length) * dur;
+            const chSpan = Math.max(0.1, chEnd - chStart);
+            const segFill = Math.min(1, Math.max(0, (t - chStart) / chSpan));
+            const fillEl = progressFillRefs.current[i];
+            if (fillEl) {
+              fillEl.style.transform = `scaleX(${segFill})`;
+            }
+            if (t >= chStart) {
+              matched = i;
+            }
           }
+          setActiveIdx((prev) => (prev === matched ? prev : matched));
         }
-        setActiveIdx((prev) => (prev === matched ? prev : matched));
       }
 
       rafId = window.requestAnimationFrame(tick);
     };
 
     const onVisibility = () => {
-      if (!document.hidden) ensureVideoPlaying();
+      if (!document.hidden && heroInViewRef.current) ensureVideoPlaying();
     };
     document.addEventListener('visibilitychange', onVisibility);
 
@@ -322,11 +337,13 @@ export const HeroRunwayExperience: React.FC = () => {
     if (stageRef.current && typeof IntersectionObserver !== 'undefined') {
       observer = new IntersectionObserver(
         (entries) => {
-          if (entries[0]?.isIntersecting) {
+          const visible = Boolean(entries[0]?.isIntersecting);
+          heroInViewRef.current = visible;
+          if (visible) {
             ensureVideoPlaying();
           }
         },
-        { threshold: 0.15 },
+        { threshold: 0.1 },
       );
       observer.observe(stageRef.current);
     }
@@ -408,21 +425,23 @@ export const HeroRunwayExperience: React.FC = () => {
     }));
 
     const render = (now: number) => {
-      ctx.clearRect(0, 0, width, height);
-      for (const m of motes) {
-        if (!isPaused) {
-          m.x = (m.x + m.vx + 1) % 1;
-          m.y = (m.y + m.vy + 1) % 1;
+      if (heroInViewRef.current && !document.hidden) {
+        ctx.clearRect(0, 0, width, height);
+        for (const m of motes) {
+          if (!isPaused) {
+            m.x = (m.x + m.vx + 1) % 1;
+            m.y = (m.y + m.vy + 1) % 1;
+          }
+          const shimmer = 0.65 + 0.35 * Math.sin(now * 0.0012 + m.phase);
+          const px = m.x * width;
+          const py = m.y * height;
+          // Weight golden motes softly toward the sunlit center-right beam
+          const beamBoost = px > width * 0.36 ? 1 : 0.42;
+          ctx.beginPath();
+          ctx.arc(px, py, m.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(236, 206, 148, ${(m.alpha * shimmer * beamBoost).toFixed(3)})`;
+          ctx.fill();
         }
-        const shimmer = 0.65 + 0.35 * Math.sin(now * 0.0012 + m.phase);
-        const px = m.x * width;
-        const py = m.y * height;
-        // Weight golden motes softly toward the sunlit center-right beam
-        const beamBoost = px > width * 0.36 ? 1 : 0.42;
-        ctx.beginPath();
-        ctx.arc(px, py, m.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(236, 206, 148, ${(m.alpha * shimmer * beamBoost).toFixed(3)})`;
-        ctx.fill();
       }
       rafId = window.requestAnimationFrame(render);
     };
@@ -461,7 +480,10 @@ export const HeroRunwayExperience: React.FC = () => {
   const primaryCtaLabel = currentLook.ctaLabel || cms.ctaLabel?.trim() || 'Explore Look';
   const primaryCtaUrl = currentLook.ctaUrl || cms.ctaUrl?.trim() || '/categories/overcoats';
   const secondaryCtaLabel = cms.secondaryCtaLabel?.trim() || 'View Collection';
-  const secondaryCtaUrl = cms.secondaryCtaUrl?.trim() || '/categories';
+  const secondaryCtaUrl =
+    cms.secondaryCtaUrl?.trim() && cms.secondaryCtaUrl.trim() !== '/categories'
+      ? cms.secondaryCtaUrl.trim()
+      : '/collections';
   const overlayOpacity =
     typeof cms.overlayOpacity === 'number' ? Math.max(0, Math.min(65, cms.overlayOpacity)) / 100 : 0.1;
   const overlayColor = cms.overlayColor || '#000000';
@@ -516,26 +538,30 @@ export const HeroRunwayExperience: React.FC = () => {
                 src={look.image}
                 alt={`${headline} — ${look.title}`}
                 className="dd-runway-img"
+                width={1600}
+                height={900}
                 style={{ objectPosition: `${fx}% ${fy}%` }}
                 loading={idx === 0 ? 'eager' : 'lazy'}
                 decoding={idx === 0 ? 'sync' : 'async'}
-                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                fetchPriority={idx === 0 ? 'high' : 'low'}
               />
             </div>
           );
         })}
 
-        {/* Primary Continuous-Loop 1080p Cinema Film (Zero-Pause Watchdog + Native Loop) */}
+        {/* Primary Continuous-Loop Cinema Film (Zero-Pause Watchdog + Native Loop) */}
         {showVideo && (
           <video
             ref={videoRef}
             src={videoUrl}
             poster={looks[0]?.image || '/images/hero-runway-look-01.jpg'}
+            width={1280}
+            height={720}
             autoPlay
             loop
             muted
             playsInline
-            preload="auto"
+            preload="metadata"
             onLoadedData={() => {
               setVideoReady(true);
               ensureVideoPlaying();
@@ -651,23 +677,6 @@ export const HeroRunwayExperience: React.FC = () => {
           <div className="dd-runway-steps" role="tablist" aria-label="Select runway chapter">
             {looks.map((look, idx) => {
               const active = idx === safeIdx;
-              const dur = videoDurationSec > 0 ? videoDurationSec : 10;
-              const chStart =
-                look.videoStartSec !== undefined && look.videoStartSec < dur
-                  ? look.videoStartSec
-                  : (idx / looks.length) * dur;
-              const nextLook = looks[idx + 1];
-              const chEnd =
-                nextLook?.videoStartSec !== undefined && nextLook.videoStartSec <= dur
-                  ? nextLook.videoStartSec
-                  : idx === looks.length - 1
-                    ? dur
-                    : ((idx + 1) / looks.length) * dur;
-              const chSpan = Math.max(0.1, chEnd - chStart);
-              const segFill =
-                showVideo && videoReady
-                  ? Math.min(1, Math.max(0, (videoTimeSec - chStart) / chSpan))
-                  : 0;
               return (
                 <button
                   key={`${look.code}-${idx}`}
@@ -681,8 +690,11 @@ export const HeroRunwayExperience: React.FC = () => {
                   <span className="dd-runway-step-track">
                     {showVideo && videoReady ? (
                       <span
+                        ref={(el) => {
+                          progressFillRefs.current[idx] = el;
+                        }}
                         className="dd-runway-step-fill"
-                        style={{ transform: `scaleX(${segFill})`, transition: 'transform 0.1s linear' }}
+                        style={{ transform: 'scaleX(0)', transition: 'transform 0.1s linear' }}
                       />
                     ) : (
                       <span

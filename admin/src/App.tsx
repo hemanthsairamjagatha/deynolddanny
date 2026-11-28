@@ -23,6 +23,7 @@ const SizeGuidesPage = lazy(() => import('./modules/catalog/SizeGuidesPage'));
 const InventoryPage = lazy(() => import('./modules/inventory/InventoryPage'));
 const OrdersListPage = lazy(() => import('./modules/orders/OrdersListPage'));
 const OrderDetailPage = lazy(() => import('./modules/orders/OrderDetailPage'));
+const ShippingPage = lazy(() => import('./modules/shipping/ShippingPage'));
 const PaymentsPage = lazy(() => import('./modules/payments/PaymentsPage'));
 const CustomersListPage = lazy(() => import('./modules/customers/CustomersListPage'));
 const CustomerDetailPage = lazy(() => import('./modules/customers/CustomerDetailPage'));
@@ -47,6 +48,22 @@ function PageLoading() {
   );
 }
 
+function RequirePerm({ perms, children }: { perms: string[]; children: React.ReactNode }) {
+  const { hasPermission } = useAuth();
+  if (perms.length > 0 && !perms.some((p) => hasPermission(p))) {
+    return (
+      <div className="max-w-lg mx-auto mt-16 bg-white border border-ink-200 rounded-2xl p-8 text-center shadow-sm">
+        <p className="text-xs uppercase tracking-[0.2em] text-red-600 font-semibold">Access Restricted</p>
+        <h2 className="text-lg font-display font-semibold text-ink-900 mt-2">Permission Required</h2>
+        <p className="text-sm text-ink-500 mt-2">
+          Your staff role does not include access to this Commerce OS module. Contact a Super Admin if you need access.
+        </p>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
 function ProtectedApp() {
   const { user, loading, mfaRequired } = useAuth();
   if (loading) return <div className="flex items-center justify-center h-screen"><Spinner /></div>;
@@ -58,36 +75,37 @@ function ProtectedApp() {
         <Routes>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="brand" element={<BrandPage />} />
-          <Route path="studio" element={<StudioPage />} />
-          <Route path="studio/:pageId" element={<PageEditor />} />
-          <Route path="style-layering" element={<StyleLayeringPage />} />
-          <Route path="navigation" element={<NavigationPage />} />
-          <Route path="media" element={<MediaLibraryPage />} />
-          <Route path="catalog/products" element={<ProductsListPage />} />
-          <Route path="catalog/products/new" element={<ProductEditor />} />
-          <Route path="catalog/products/:id" element={<ProductEditor />} />
-          <Route path="catalog/categories" element={<CategoriesPage />} />
-          <Route path="catalog/collections" element={<CollectionsPage />} />
-          <Route path="catalog/size-guides" element={<SizeGuidesPage />} />
-          <Route path="inventory" element={<InventoryPage />} />
-          <Route path="orders" element={<OrdersListPage />} />
-          <Route path="orders/:id" element={<OrderDetailPage />} />
-          <Route path="payments" element={<PaymentsPage />} />
-          <Route path="customers" element={<CustomersListPage />} />
-          <Route path="customers/:id" element={<CustomerDetailPage />} />
-          <Route path="returns" element={<ReturnsPage />} />
-          <Route path="disputes" element={<DisputesPage />} />
-          <Route path="promotions/coupons" element={<CouponsPage />} />
-          <Route path="marketing/newsletter" element={<NewsletterPage />} />
-          <Route path="reviews" element={<ReviewsPage />} />
-          <Route path="concierge" element={<InquiriesPage />} />
-          <Route path="analytics" element={<AnalyticsPage />} />
-          <Route path="messaging/templates" element={<TemplatesPage />} />
-          <Route path="seo" element={<SeoPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="security" element={<SecurityPage />} />
-          <Route path="system/health" element={<SystemHealthPage />} />
+          <Route path="brand" element={<RequirePerm perms={['brand.write', 'cms.read']}><BrandPage /></RequirePerm>} />
+          <Route path="studio" element={<RequirePerm perms={['cms.read', 'cms.write']}><StudioPage /></RequirePerm>} />
+          <Route path="studio/:pageId" element={<RequirePerm perms={['cms.read', 'cms.write']}><PageEditor /></RequirePerm>} />
+          <Route path="style-layering" element={<RequirePerm perms={['cms.read', 'cms.write']}><StyleLayeringPage /></RequirePerm>} />
+          <Route path="navigation" element={<RequirePerm perms={['navigation.write', 'cms.read']}><NavigationPage /></RequirePerm>} />
+          <Route path="media" element={<RequirePerm perms={['media.read', 'media.write']}><MediaLibraryPage /></RequirePerm>} />
+          <Route path="catalog/products" element={<RequirePerm perms={['catalog.read', 'catalog.write']}><ProductsListPage /></RequirePerm>} />
+          <Route path="catalog/products/new" element={<RequirePerm perms={['catalog.write']}><ProductEditor /></RequirePerm>} />
+          <Route path="catalog/products/:id" element={<RequirePerm perms={['catalog.read', 'catalog.write']}><ProductEditor /></RequirePerm>} />
+          <Route path="catalog/categories" element={<RequirePerm perms={['catalog.read', 'cms.read']}><CategoriesPage /></RequirePerm>} />
+          <Route path="catalog/collections" element={<RequirePerm perms={['catalog.read', 'cms.read']}><CollectionsPage /></RequirePerm>} />
+          <Route path="catalog/size-guides" element={<RequirePerm perms={['catalog.read', 'catalog.write']}><SizeGuidesPage /></RequirePerm>} />
+          <Route path="inventory" element={<RequirePerm perms={['inventory.read', 'inventory.adjust']}><InventoryPage /></RequirePerm>} />
+          <Route path="orders" element={<RequirePerm perms={['orders.read', 'orders.fulfill']}><OrdersListPage /></RequirePerm>} />
+          <Route path="orders/:id" element={<RequirePerm perms={['orders.read', 'orders.fulfill']}><OrderDetailPage /></RequirePerm>} />
+          <Route path="shipping" element={<RequirePerm perms={['orders.read', 'orders.fulfill', 'settings.write']}><ShippingPage /></RequirePerm>} />
+          <Route path="payments" element={<RequirePerm perms={['orders.read', 'orders.refund', 'disputes.manage']}><PaymentsPage /></RequirePerm>} />
+          <Route path="customers" element={<RequirePerm perms={['customers.read']}><CustomersListPage /></RequirePerm>} />
+          <Route path="customers/:id" element={<RequirePerm perms={['customers.read']}><CustomerDetailPage /></RequirePerm>} />
+          <Route path="returns" element={<RequirePerm perms={['returns.manage', 'orders.read']}><ReturnsPage /></RequirePerm>} />
+          <Route path="disputes" element={<RequirePerm perms={['disputes.manage', 'orders.read']}><DisputesPage /></RequirePerm>} />
+          <Route path="promotions/coupons" element={<RequirePerm perms={['coupons.read', 'coupons.write']}><CouponsPage /></RequirePerm>} />
+          <Route path="marketing/newsletter" element={<RequirePerm perms={['customers.read']}><NewsletterPage /></RequirePerm>} />
+          <Route path="reviews" element={<RequirePerm perms={['reviews.moderate']}><ReviewsPage /></RequirePerm>} />
+          <Route path="concierge" element={<RequirePerm perms={['inquiries.manage']}><InquiriesPage /></RequirePerm>} />
+          <Route path="analytics" element={<RequirePerm perms={['analytics.read']}><AnalyticsPage /></RequirePerm>} />
+          <Route path="messaging/templates" element={<RequirePerm perms={['templates.write', 'logs.read']}><TemplatesPage /></RequirePerm>} />
+          <Route path="seo" element={<RequirePerm perms={['seo.write', 'cms.read']}><SeoPage /></RequirePerm>} />
+          <Route path="settings" element={<RequirePerm perms={['settings.write', 'dashboard.read']}><SettingsPage /></RequirePerm>} />
+          <Route path="security" element={<RequirePerm perms={['security.manage', 'logs.read']}><SecurityPage /></RequirePerm>} />
+          <Route path="system/health" element={<RequirePerm perms={['health.read', 'settings.write', 'logs.read']}><SystemHealthPage /></RequirePerm>} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Suspense>

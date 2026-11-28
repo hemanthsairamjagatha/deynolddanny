@@ -273,13 +273,75 @@ app.route('/api/admin', admin);
 
 // ─── Unified Cloudflare Workers Static Assets (Storefront + /admin SPA) ─────
 
-const ADMIN_HTML_HEADERS = {
+const STOREFRONT_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://sdk.cashfree.com https://checkout.razorpay.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://deynold-danny-backend.deynolddanny.workers.dev https://api.cashfree.com https://sandbox.cashfree.com https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com",
+  "frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com https://api.razorpay.com https://checkout.razorpay.com",
+  "form-action 'self' https://payments.cashfree.com https://payments-test.cashfree.com https://api.razorpay.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const ADMIN_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "connect-src 'self' https://deynold-danny-backend.deynolddanny.workers.dev",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+const STOREFRONT_HTML_HEADERS: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(self)',
+  'Content-Security-Policy': STOREFRONT_CSP,
+};
+
+const ADMIN_HTML_HEADERS: Record<string, string> = {
+  'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'X-Robots-Tag': 'noindex, nofollow',
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Content-Security-Policy': ADMIN_CSP,
   'Cache-Control': 'no-cache',
 };
+
+function applyStorefrontSecurityHeaders(headers: Headers): Headers {
+  for (const [k, v] of Object.entries(STOREFRONT_HTML_HEADERS)) {
+    headers.set(k, v);
+  }
+  return headers;
+}
+
+function isSafeRedirectTarget(target: string): boolean {
+  const trimmed = target.trim();
+  if (!trimmed || /[\r\n\x00-\x1f\x7f]/.test(trimmed)) return false;
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//') && !trimmed.startsWith('/\\') && !trimmed.includes('\\');
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
 async function serveAdminSpa(c: any) {
   if (!c.env.ASSETS) return c.notFound();
@@ -588,7 +650,7 @@ app.get('*', async (c, next) => {
     cleanPath === '/pages/live'
   ) {
     const notFoundRes = await c.env.ASSETS.fetch(new Request(new URL('/404.html', c.req.url)));
-    const headers = new Headers(notFoundRes.headers);
+    const headers = applyStorefrontSecurityHeaders(new Headers(notFoundRes.headers));
     headers.set('X-Robots-Tag', 'noindex, nofollow');
     return new Response(notFoundRes.body, { status: 404, headers });
   }
@@ -603,7 +665,7 @@ app.get('*', async (c, next) => {
         .bind(cleanPath)
         .first<{ id: string; target_path: string; status_code: number }>();
 
-      if (redirect) {
+      if (redirect && isSafeRedirectTarget(redirect.target_path)) {
         c.executionCtx.waitUntil(
           c.env.DB.prepare(`UPDATE cms_redirects SET hits = hits + 1 WHERE id = ?1`).bind(redirect.id).run().catch(() => {}),
         );
@@ -616,6 +678,11 @@ app.get('*', async (c, next) => {
 
   const assetRes = await c.env.ASSETS.fetch(c.req.raw);
   if (assetRes.status !== 404) {
+    const ct = (assetRes.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html')) {
+      const headers = applyStorefrontSecurityHeaders(new Headers(assetRes.headers));
+      return new Response(assetRes.body, { status: assetRes.status, headers });
+    }
     return assetRes;
   }
 
@@ -625,7 +692,7 @@ app.get('*', async (c, next) => {
       new Request(new URL('/checkout/confirmation/index.html', c.req.url)),
     );
     if (confirmRes.status === 200) {
-      const headers = new Headers(confirmRes.headers);
+      const headers = applyStorefrontSecurityHeaders(new Headers(confirmRes.headers));
       headers.set('X-Robots-Tag', 'noindex, nofollow');
       headers.set('Cache-Control', 'no-store, private');
       return new Response(confirmRes.body, { status: 200, headers });
@@ -707,7 +774,7 @@ app.get('*', async (c, next) => {
               },
             ],
           });
-          const headers = new Headers(shellRes.headers);
+          const headers = applyStorefrontSecurityHeaders(new Headers(shellRes.headers));
           headers.set('Content-Type', 'text/html; charset=utf-8');
           return new Response(enriched, { status: 200, headers });
         }
@@ -753,7 +820,7 @@ app.get('*', async (c, next) => {
               },
             ],
           });
-          const headers = new Headers(shellRes.headers);
+          const headers = applyStorefrontSecurityHeaders(new Headers(shellRes.headers));
           headers.set('Content-Type', 'text/html; charset=utf-8');
           return new Response(enriched, { status: 200, headers });
         }
@@ -796,7 +863,7 @@ app.get('*', async (c, next) => {
               },
             ],
           });
-          const headers = new Headers(shellRes.headers);
+          const headers = applyStorefrontSecurityHeaders(new Headers(shellRes.headers));
           headers.set('Content-Type', 'text/html; charset=utf-8');
           return new Response(enriched, { status: 200, headers });
         }
@@ -826,7 +893,7 @@ app.get('*', async (c, next) => {
             canonicalUrl,
             noindex: false,
           });
-          const headers = new Headers(shellRes.headers);
+          const headers = applyStorefrontSecurityHeaders(new Headers(shellRes.headers));
           headers.set('Content-Type', 'text/html; charset=utf-8');
           return new Response(enriched, { status: 200, headers });
         }
@@ -845,7 +912,7 @@ app.get('*', async (c, next) => {
       .bind(cleanPath)
       .first<{ id: string; target_path: string; status_code: number }>();
 
-    if (redirect) {
+    if (redirect && isSafeRedirectTarget(redirect.target_path)) {
       c.executionCtx.waitUntil(
         c.env.DB.prepare(`UPDATE cms_redirects SET hits = hits + 1 WHERE id = ?1`).bind(redirect.id).run().catch(() => { }),
       );
@@ -856,7 +923,8 @@ app.get('*', async (c, next) => {
   }
 
   const notFoundRes = await c.env.ASSETS.fetch(new Request(new URL('/404.html', c.req.url)));
-  return new Response(notFoundRes.body, { status: 404, headers: notFoundRes.headers });
+  const notFoundHeaders = applyStorefrontSecurityHeaders(new Headers(notFoundRes.headers));
+  return new Response(notFoundRes.body, { status: 404, headers: notFoundHeaders });
 });
 
 setupErrorHandler(app);

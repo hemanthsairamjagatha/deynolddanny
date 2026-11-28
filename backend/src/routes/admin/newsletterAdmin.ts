@@ -54,15 +54,18 @@ newsletterAdmin.get('/', requirePermission('customers.read'), async (c) => {
 // ─── PATCH /api/admin/newsletter/:id ─────────────────────────────────────────
 newsletterAdmin.patch(
   '/:id',
-  requirePermission('customers.read'),
+  requirePermission('customers.write'),
   zValidator('json', z.object({ status: z.enum(['active', 'unsubscribed']) })),
   async (c) => {
     const id = c.req.param('id');
     const { status } = c.req.valid('json');
-    await c.env.DB
+    const res = await c.env.DB
       .prepare(`UPDATE newsletter_subscribers SET status = ?1 WHERE id = ?2`)
       .bind(status, id)
       .run();
+    if ((res.meta.changes ?? 0) === 0) {
+      return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Subscriber not found.', status: 404 } }, 404);
+    }
     await auditAdminAction(c, 'UPDATE_NEWSLETTER_SUBSCRIBER', 'newsletter_subscriber', id, { status });
     await invalidateStorefrontCache(c.env);
     return c.json({ success: true, data: { id, status } });
@@ -70,9 +73,12 @@ newsletterAdmin.patch(
 );
 
 // ─── DELETE /api/admin/newsletter/:id ────────────────────────────────────────
-newsletterAdmin.delete('/:id', requirePermission('customers.read'), async (c) => {
+newsletterAdmin.delete('/:id', requirePermission('customers.write'), async (c) => {
   const id = c.req.param('id');
-  await c.env.DB.prepare(`DELETE FROM newsletter_subscribers WHERE id = ?1`).bind(id).run();
+  const res = await c.env.DB.prepare(`DELETE FROM newsletter_subscribers WHERE id = ?1`).bind(id).run();
+  if ((res.meta.changes ?? 0) === 0) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Subscriber not found.', status: 404 } }, 404);
+  }
   await auditAdminAction(c, 'DELETE_NEWSLETTER_SUBSCRIBER', 'newsletter_subscriber', id);
   await invalidateStorefrontCache(c.env);
   return c.json({ success: true, data: { deleted: true } });

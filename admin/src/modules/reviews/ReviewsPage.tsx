@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, Textarea, Spinner, Tabs, EmptyState } from '../../components/ui';
+import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, ConfirmModal, AlertBanner, Textarea, Spinner, Tabs, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { reviews as reviewsApi } from '../../lib/api';
 
@@ -32,6 +32,10 @@ export default function ReviewsPage() {
   const [replyTarget, setReplyTarget] = useState<ReviewRow | null>(null);
   const [replyText, setReplyText] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ReviewRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   async function load() {
     setLoading(true);
@@ -48,27 +52,50 @@ export default function ReviewsPage() {
   useEffect(() => { load(); }, [tab]);
 
   async function moderate(id: string, status: 'approved' | 'rejected') {
-    await reviewsApi.moderate(id, status);
+    setError('');
+    setNotice('');
+    const res = await reviewsApi.moderate(id, status);
+    if (!res.success) { setError(res.error?.message ?? 'Failed to moderate review.'); return; }
+    setNotice(`Review marked as ${status}.`);
     load();
   }
 
   async function toggleFeature(r: ReviewRow) {
-    await reviewsApi.feature(r.id, !r.is_featured);
+    setError('');
+    setNotice('');
+    const next = !r.is_featured;
+    const res = await reviewsApi.feature(r.id, next);
+    if (!res.success) { setError(res.error?.message ?? 'Failed to update featured flag.'); return; }
+    setNotice(next ? 'Review featured.' : 'Review unfeatured.');
     load();
   }
 
-  async function remove(id: string) {
-    if (!confirm('Permanently delete this customer review?')) return;
-    await reviewsApi.delete(id);
-    load();
+  async function confirmRemove() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await reviewsApi.delete(deleteTarget.id);
+      if (!res.success) { setError(res.error?.message ?? 'Failed to delete review.'); return; }
+      setDeleteTarget(null);
+      setNotice('Review permanently deleted.');
+      load();
+    } finally {
+      setDeleting(false);
+    }
   }
 
   async function saveReply() {
     if (!replyTarget) return;
     setSaving(true);
+    setError('');
+    setNotice('');
     try {
-      await reviewsApi.reply(replyTarget.id, replyText);
+      const res = await reviewsApi.reply(replyTarget.id, replyText);
+      if (!res.success) { setError(res.error?.message ?? 'Failed to publish reply.'); return; }
       setReplyTarget(null);
+      setNotice('Official atelier reply published.');
       load();
     } finally {
       setSaving(false);
@@ -123,7 +150,7 @@ export default function ReviewsPage() {
           {r.status !== 'rejected' && <Button size="sm" variant="ghost" onClick={() => moderate(r.id, 'rejected')}>Reject</Button>}
           <Button size="sm" variant="outline" onClick={() => toggleFeature(r)}>{r.is_featured ? 'Unfeature' : 'Feature'}</Button>
           <Button size="sm" variant="ghost" onClick={() => { setReplyTarget(r); setReplyText(r.admin_reply ?? ''); }}>Reply</Button>
-          <Button size="sm" variant="danger" onClick={() => remove(r.id)}>Delete</Button>
+          <Button size="sm" variant="danger" onClick={() => setDeleteTarget(r)}>Delete</Button>
         </div>
       ),
     },
@@ -135,6 +162,8 @@ export default function ReviewsPage() {
         title="Customer Reviews"
         description="Moderate verified product reviews, highlight editorial testimonials, and publish official atelier responses."
       />
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
       <Tabs active={tab} onChange={setTab} tabs={REVIEW_TABS} />
       <Card padding={false}>
         {loading ? (
@@ -177,6 +206,16 @@ export default function ReviewsPage() {
           </div>
         )}
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Customer Review"
+        description={<p>Permanently delete this review by <strong>{deleteTarget?.reviewer_name ?? 'Client'}</strong>?</p>}
+        confirmLabel="Delete Review"
+        loading={deleting}
+        onConfirm={confirmRemove}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

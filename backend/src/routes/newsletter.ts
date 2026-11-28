@@ -5,8 +5,19 @@ import type { Env } from '../types/bindings.js';
 import { generateId } from '../services/crypto.js';
 import { PREFIX_NEWSLETTER } from '../config/constants.js';
 import { nowIso } from '../db/client.js';
+import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
 
 const newsletter = new Hono<{ Bindings: Env }>();
+
+function resolveNewsletterIp(c: { req: { header: (name: string) => string | undefined }; env: Env }): string {
+  const cfIp = c.req.header('CF-Connecting-IP')?.trim();
+  if (cfIp) return cfIp;
+  if (c.env.ENVIRONMENT === 'development') {
+    const xff = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
+    if (xff) return xff;
+  }
+  return 'unknown';
+}
 
 const subscribeSchema = z.object({
   email: z.string().email().toLowerCase(),
@@ -14,6 +25,12 @@ const subscribeSchema = z.object({
 
 // ─── GET /api/newsletter/status?email= ────────────────────────────────────────
 newsletter.get('/status', async (c) => {
+  const ip = resolveNewsletterIp(c);
+  const rl = await checkD1RateLimit(c.env.DB, `nl_status:${ip}`, 10, 60);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse('Too many subscription status checks. Please wait a minute.'), 429);
+  }
+
   const email = c.req.query('email')?.trim().toLowerCase();
   if (!email || !email.includes('@')) {
     return c.json({ success: false, error: { message: 'Valid email required' } }, 400);
@@ -37,6 +54,12 @@ newsletter.get('/status', async (c) => {
 // ─── POST /api/newsletter/subscribe ─────────────────────────────────────────
 
 newsletter.post('/subscribe', zValidator('json', subscribeSchema), async (c) => {
+  const ip = resolveNewsletterIp(c);
+  const rl = await checkD1RateLimit(c.env.DB, `nl_sub:${ip}`, 10, 3600);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse('Too many newsletter requests. Please try again later.'), 429);
+  }
+
   const { email } = c.req.valid('json');
   const id = generateId(PREFIX_NEWSLETTER);
   const unsubToken = generateId('ut_');
@@ -74,6 +97,12 @@ newsletter.post('/subscribe', zValidator('json', subscribeSchema), async (c) => 
 
 // ─── POST /api/newsletter/unsubscribe ────────────────────────────────────────
 newsletter.post('/unsubscribe', zValidator('json', subscribeSchema), async (c) => {
+  const ip = resolveNewsletterIp(c);
+  const rl = await checkD1RateLimit(c.env.DB, `nl_unsub:${ip}`, 10, 3600);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse('Too many unsubscribe requests. Please try again later.'), 429);
+  }
+
   const { email } = c.req.valid('json');
   const res = await c.env.DB
     .prepare(`UPDATE newsletter_subscribers SET status = 'unsubscribed' WHERE email = ?1`)
@@ -89,6 +118,12 @@ newsletter.post('/unsubscribe', zValidator('json', subscribeSchema), async (c) =
 // ─── GET /api/newsletter/unsubscribe?token= ──────────────────────────────────
 
 newsletter.get('/unsubscribe', async (c) => {
+  const ip = resolveNewsletterIp(c);
+  const rl = await checkD1RateLimit(c.env.DB, `nl_unsub_tok:${ip}`, 15, 3600);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse('Too many unsubscribe attempts. Please try again later.'), 429);
+  }
+
   const token = c.req.query('token');
   if (!token) {
     return c.json(

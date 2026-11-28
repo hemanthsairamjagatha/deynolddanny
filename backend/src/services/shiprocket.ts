@@ -7,8 +7,56 @@
  */
 
 import { GATEWAY_FETCH_TIMEOUT_MS } from '../config/constants.js';
+import type { Env } from '../types/bindings.js';
 
 const SHIPROCKET_API_BASE = 'https://apiv2.shiprocket.in/v1/external';
+
+export interface ShiprocketPickupAddress {
+  pickupLocation: string;
+  pinCode: string;
+  city: string;
+  state: string;
+  isPrimary: boolean;
+  status: number;
+}
+
+export interface ResolvedShiprocketSettings {
+  pickupPincode: string | null;
+  pickupLocation: string | null;
+  channelId: string | undefined;
+}
+
+/**
+ * Resolves Shiprocket runtime settings from D1 `store_settings` with fallback to Worker env vars.
+ */
+export async function resolveShiprocketSettings(
+  db: D1Database,
+  env: Env,
+): Promise<ResolvedShiprocketSettings> {
+  let dbSettings: Record<string, unknown> = {};
+  try {
+    const row = await db
+      .prepare(`SELECT settings_json FROM store_settings WHERE id = 'default' LIMIT 1`)
+      .first<{ settings_json: string }>();
+    if (row?.settings_json) {
+      dbSettings = JSON.parse(row.settings_json) as Record<string, unknown>;
+    }
+  } catch {
+    // Fallback to env defaults
+  }
+
+  const rawPin = String(dbSettings.shiprocketPickupPincode || env.SHIPROCKET_PICKUP_PINCODE || '').replace(/\D/g, '');
+  const pickupPincode = /^\d{6}$/.test(rawPin) ? rawPin : null;
+  const rawLoc = String(dbSettings.shiprocketPickupLocation || '').trim();
+  const pickupLocation = rawLoc || null;
+  const rawChannel = String(env.SHIPROCKET_CHANNEL_ID || '').trim();
+
+  return {
+    pickupPincode,
+    pickupLocation,
+    channelId: rawChannel || undefined,
+  };
+}
 
 export interface ShiprocketItem {
   name: string;
@@ -77,14 +125,17 @@ export async function getShiprocketToken(
   kv: KVNamespace,
   email: string,
   password: string,
+  forceRefresh = false,
 ): Promise<string> {
   const cacheKey = `shiprocket:token:${email.toLowerCase()}`;
 
-  try {
-    const cached = await kv.get(cacheKey, 'text');
-    if (cached) return cached;
-  } catch {
-    // KV read fail is non-fatal
+  if (!forceRefresh) {
+    try {
+      const cached = await kv.get(cacheKey, 'text');
+      if (cached) return cached;
+    } catch {
+      // KV read fail is non-fatal
+    }
   }
 
   const response = await fetch(`${SHIPROCKET_API_BASE}/auth/login`, {
@@ -113,6 +164,53 @@ export async function getShiprocketToken(
   return data.token;
 }
 
+export async function listShiprocketPickupLocations(
+  token: string,
+): Promise<ShiprocketPickupAddress[]> {
+  const response = await fetch(`${SHIPROCKET_API_BASE}/settings/company/pickup`, {
+    method: 'GET',
+    signal: AbortSignal.timeout(GATEWAY_FETCH_TIMEOUT_MS),
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/json',
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Shiprocket pickup locations HTTP ${response.status}`);
+  }
+
+  const json = (await response.json()) as {
+    data?: {
+      shipping_address?: Array<{
+        pickup_location?: string;
+        pin_code?: string;
+        city?: string;
+        state?: string;
+        is_primary_location?: number | boolean;
+        status?: number;
+      }> | null;
+    };
+  };
+
+  const list = Array.isArray(json?.data?.shipping_address) ? json.data.shipping_address : [];
+  return list
+    .filter((item) => Boolean(item?.pickup_location))
+    .map((item) => ({
+      pickupLocation: String(item.pickup_location || '').trim(),
+      pinCode: String(item.pin_code || '').replace(/\D/g, ''),
+      city: String(item.city || '').trim(),
+      state: String(item.state || '').trim(),
+      isPrimary: Boolean(item.is_primary_location),
+      status: Number(item.status ?? 1),
+    }));
+}
+
+function normalizeIndianPhone(phone: string): string {
+  const digits = (phone || '').replace(/\D/g, '');
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+
 export async function createShiprocketOrder(
   token: string,
   payload: ShiprocketCreateOrderPayload,
@@ -124,27 +222,27 @@ export async function createShiprocketOrder(
     order_date: payload.orderDate,
     pickup_location: payload.pickupLocation || 'Primary',
     channel_id: payload.channelId || '',
-    billing_customer_name: payload.billingCustomerName,
-    billing_last_name: payload.billingLastName || '',
-    billing_address: payload.billingAddress,
-    billing_address_2: payload.billingAddress2 || '',
-    billing_city: payload.billingCity,
-    billing_pincode: payload.billingPincode,
-    billing_state: payload.billingState,
+    billing_customer_name: payload.billingCustomerName.trim(),
+    billing_last_name: (payload.billingLastName || '').trim(),
+    billing_address: payload.billingAddress.trim(),
+    billing_address_2: (payload.billingAddress2 || '').trim(),
+    billing_city: payload.billingCity.trim(),
+    billing_pincode: payload.billingPincode.replace(/\D/g, ''),
+    billing_state: payload.billingState.trim(),
     billing_country: payload.billingCountry || 'India',
-    billing_email: payload.billingEmail,
-    billing_phone: payload.billingPhone,
+    billing_email: payload.billingEmail.trim(),
+    billing_phone: normalizeIndianPhone(payload.billingPhone),
     shipping_is_billing: true,
-    shipping_customer_name: payload.shippingCustomerName,
-    shipping_last_name: payload.shippingLastName || '',
-    shipping_address: payload.shippingAddress,
-    shipping_address_2: payload.shippingAddress2 || '',
-    shipping_city: payload.shippingCity,
-    shipping_pincode: payload.shippingPincode,
-    shipping_state: payload.shippingState,
+    shipping_customer_name: payload.shippingCustomerName.trim(),
+    shipping_last_name: (payload.shippingLastName || '').trim(),
+    shipping_address: payload.shippingAddress.trim(),
+    shipping_address_2: (payload.shippingAddress2 || '').trim(),
+    shipping_city: payload.shippingCity.trim(),
+    shipping_pincode: payload.shippingPincode.replace(/\D/g, ''),
+    shipping_state: payload.shippingState.trim(),
     shipping_country: payload.shippingCountry || 'India',
-    shipping_email: payload.shippingEmail,
-    shipping_phone: payload.shippingPhone,
+    shipping_email: payload.shippingEmail.trim(),
+    shipping_phone: normalizeIndianPhone(payload.shippingPhone),
     order_items: payload.orderItems,
     payment_method: payload.paymentMethod,
     shipping_charges: payload.shippingChargesRupees ?? 0,
@@ -357,7 +455,14 @@ export async function checkShiprocketPincode(
   }
 
   const json = (await response.json()) as any;
-  const recommendedCourier = json?.data?.available_courier_companies?.[0];
+  const companies: any[] = Array.isArray(json?.data?.available_courier_companies)
+    ? json.data.available_courier_companies
+    : [];
+  const recommendedId = json?.data?.recommended_courier_company_id;
+  const recommendedCourier =
+    (recommendedId
+      ? companies.find((c) => Number(c.courier_company_id) === Number(recommendedId))
+      : null) ?? companies[0];
 
   if (!recommendedCourier) {
     return { serviceable: false };
@@ -367,8 +472,10 @@ export async function checkShiprocketPincode(
     serviceable: true,
     courierName: recommendedCourier.courier_name,
     courierCompanyId: recommendedCourier.courier_company_id,
-    estimatedDeliveryDays: recommendedCourier.etd_hours
-      ? Math.ceil(recommendedCourier.etd_hours / 24)
-      : 3,
+    estimatedDeliveryDays: recommendedCourier.estimated_delivery_days
+      ? Number(recommendedCourier.estimated_delivery_days)
+      : recommendedCourier.etd_hours
+        ? Math.ceil(recommendedCourier.etd_hours / 24)
+        : 3,
   };
 }

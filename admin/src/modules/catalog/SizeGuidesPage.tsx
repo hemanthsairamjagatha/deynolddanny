@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PageHeader, Button, Card, DataTable, Modal, Input, Textarea, Select, Spinner, EmptyState } from '../../components/ui';
+import { PageHeader, Button, Card, DataTable, Modal, ConfirmModal, AlertBanner, Input, Textarea, Select, Spinner, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { sizeGuides, categories as categoriesApi } from '../../lib/api';
 
@@ -24,9 +24,12 @@ export default function SizeGuidesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<NormalizedGuide | null>(null);
   const [saving, setSaving] = useState(false);
-  const [deleting, setDeleting] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<NormalizedGuide | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({ title: '', slug: '', categorySlug: '', notesText: '', tablesJson: '[]' });
   const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [notice, setNotice] = useState('');
 
   const autoSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -113,14 +116,23 @@ export default function SizeGuidesPage() {
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this size guide?')) return;
-    setDeleting(id);
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setPageError('');
+    setNotice('');
     try {
-      await sizeGuides.delete(id);
+      const res = await sizeGuides.delete(deleteTarget.id);
+      if (!res.success) {
+        setPageError(res.error?.message ?? 'Failed to delete size guide.');
+        return;
+      }
+      const title = deleteTarget.title;
+      setDeleteTarget(null);
+      setNotice(`Size guide "${title}" deleted.`);
       load();
     } finally {
-      setDeleting(null);
+      setDeleting(false);
     }
   }
 
@@ -136,7 +148,7 @@ export default function SizeGuidesPage() {
           <Button size="sm" variant="outline" onClick={() => openEdit(r)}>
             Edit
           </Button>
-          <Button size="sm" variant="danger" loading={deleting === r.id} onClick={() => handleDelete(r.id)}>
+          <Button size="sm" variant="danger" onClick={() => setDeleteTarget(r)}>
             Delete
           </Button>
         </div>
@@ -147,6 +159,8 @@ export default function SizeGuidesPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Size Guides" description="Manage garment measurement matrices and fit notes shown on product detail pages." actions={<Button onClick={openCreate}>+ Add Size Guide</Button>} />
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="error" message={pageError} onDismiss={() => setPageError('')} />
       <Card padding={false}>
         {loading ? (
           <div className="flex justify-center py-16">
@@ -191,6 +205,16 @@ export default function SizeGuidesPage() {
           </div>
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Size Guide"
+        description={<p>Permanently delete size guide <strong>{deleteTarget?.title}</strong>?</p>}
+        confirmLabel="Delete Guide"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

@@ -9,10 +9,13 @@ const seo = new Hono<{ Bindings: Env }>();
 
 function isSafeRedirectTarget(target: string): boolean {
   const trimmed = target.trim();
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
+  if (!trimmed || /[\r\n\x00-\x1f\x7f\\]/.test(trimmed)) return false;
+  if (trimmed.startsWith('/')) {
+    return !trimmed.startsWith('//') && !trimmed.startsWith('/\\');
+  }
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    return parsed.protocol === 'https:';
   } catch {
     return false;
   }
@@ -24,13 +27,16 @@ const redirectSchema = z.object({
     .trim()
     .min(1)
     .max(300)
-    .refine((v) => v.startsWith('/') && !v.startsWith('//'), 'source_path must start with a single /'),
+    .refine(
+      (v) => v.startsWith('/') && !v.startsWith('//') && !/[\r\n\x00-\x1f\x7f\\]/.test(v),
+      'source_path must start with a single / and contain no backslashes or control characters',
+    ),
   target_path: z
     .string()
     .trim()
     .min(1)
     .max(500)
-    .refine(isSafeRedirectTarget, 'target_path must be a relative path (/...) or http(s) URL'),
+    .refine(isSafeRedirectTarget, 'target_path must be a relative path (/...) or https:// URL'),
   status_code: z.union([z.literal(301), z.literal(302)]).default(301),
   note: z.string().max(300).optional().default(''),
   is_active: z.union([z.boolean(), z.literal(0), z.literal(1)]).optional(),

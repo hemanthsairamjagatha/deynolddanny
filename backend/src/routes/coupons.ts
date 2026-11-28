@@ -55,7 +55,10 @@ const validateCouponSchema = z.object({
 });
 
 coupons.post('/validate', zValidator('json', validateCouponSchema), async (c) => {
-  const ip = c.req.header('CF-Connecting-IP') || c.req.header('x-forwarded-for') || 'unknown';
+  const ip =
+    c.req.header('CF-Connecting-IP')?.trim() ||
+    (c.env.ENVIRONMENT === 'development' ? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() : undefined) ||
+    'unknown';
   const rl = await checkD1RateLimit(c.env.DB, `coupon_validate:${ip}`, 20, 60);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many promotional code checks. Please wait a minute.'), 429);

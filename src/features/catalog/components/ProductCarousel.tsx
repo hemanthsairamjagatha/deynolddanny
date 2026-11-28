@@ -133,16 +133,13 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   }, [id]);
 
   const rawTitle = (typeof cmsProps?.title === 'string' && cmsProps.title.trim()) || title;
-  const effectiveTitle = rawTitle === 'Our Best Sellers' ? 'Best Sellers' : rawTitle;
-  const effectiveViewAllLink = (typeof cmsProps?.ctaUrl === 'string' && cmsProps.ctaUrl.trim()) || viewAllLink;
+  const effectiveTitle = rawTitle;
+  const effectiveViewAllLink =
+    (typeof cmsProps?.ctaUrl === 'string' && cmsProps.ctaUrl.trim() && cmsProps.ctaUrl.trim() !== '/categories'
+      ? cmsProps.ctaUrl.trim()
+      : null) || viewAllLink;
   const rawCtaLabel = typeof cmsProps?.ctaLabel === 'string' && cmsProps.ctaLabel.trim() ? cmsProps.ctaLabel.trim() : null;
-  const effectiveCtaLabel =
-    !rawCtaLabel ||
-    rawCtaLabel.toLowerCase().includes('best seller') ||
-    rawCtaLabel.toLowerCase().includes('new arrival') ||
-    rawCtaLabel.toLowerCase().includes('looks')
-      ? ctaLabel || 'SHOP ALL'
-      : rawCtaLabel || ctaLabel || 'SHOP ALL';
+  const effectiveCtaLabel = rawCtaLabel || ctaLabel || 'SHOP ALL';
   const effectiveShowModelView = typeof cmsProps?.showModelView === 'boolean' ? cmsProps.showModelView : showModelView;
   const effectiveLimit = typeof cmsProps?.limit === 'number' && cmsProps.limit > 0 ? cmsProps.limit : 16;
   const effectiveSectionGroup =

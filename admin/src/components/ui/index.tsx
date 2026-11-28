@@ -43,12 +43,104 @@ export function Badge({ variant = 'default', size = 'sm', children }: { variant?
 export function statusVariant(s: string): BadgeVariant {
   const m: Record<string, BadgeVariant> = {
     active: 'success', published: 'success', approved: 'success', complete: 'success',
-    fulfilled: 'success', completed: 'success', resolved: 'success',
-    pending: 'warning', draft: 'default', review: 'warning', 'in_progress': 'warning',
-    processing: 'info', shipped: 'info', open: 'info',
+    fulfilled: 'success', completed: 'success', resolved: 'success', delivered: 'success',
+    paid: 'success', won: 'success', redeemed: 'success', applied: 'success',
+    pending: 'warning', draft: 'default', review: 'warning', in_progress: 'warning',
+    requested: 'warning', ndr_pending: 'warning', return_requested: 'warning',
+    partially_refunded: 'warning', new: 'warning', held: 'warning', under_review: 'warning',
+    processing: 'info', shipped: 'info', open: 'info', confirmed: 'info',
     cancelled: 'danger', rejected: 'danger', archived: 'danger', failed: 'danger',
+    expired: 'danger', lost: 'danger', disputed: 'danger',
+    closed: 'default', returned: 'default', refunded: 'default', released: 'default',
   };
   return m[s?.toLowerCase()] ?? 'default';
+}
+
+// ─── AlertBanner ──────────────────────────────────────────────────────────────
+export function AlertBanner({
+  variant = 'error',
+  message,
+  onDismiss,
+}: {
+  variant?: 'error' | 'success' | 'warning' | 'info';
+  message: string;
+  onDismiss?: () => void;
+}) {
+  if (!message) return null;
+  const styles: Record<string, string> = {
+    error: 'bg-red-50 border-red-200 text-red-800',
+    success: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+    warning: 'bg-amber-50 border-amber-200 text-amber-800',
+    info: 'bg-blue-50 border-blue-200 text-blue-800',
+  };
+  return (
+    <div
+      role={variant === 'error' ? 'alert' : 'status'}
+      className={`border text-sm px-4 py-3 rounded-xl flex items-start justify-between gap-3 ${styles[variant]}`}
+    >
+      <span className="leading-relaxed">{message}</span>
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          aria-label="Dismiss message"
+          className="text-current opacity-60 hover:opacity-100 text-xs font-semibold px-1"
+        >
+          ✕
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ─── ConfirmModal ─────────────────────────────────────────────────────────────
+export function ConfirmModal({
+  open,
+  title,
+  description,
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
+  variant = 'danger',
+  loading = false,
+  secondaryAction,
+  onConfirm,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  description: React.ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  variant?: 'danger' | 'primary';
+  loading?: boolean;
+  secondaryAction?: { label: string; onClick: () => void; loading?: boolean };
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={loading}>
+            {cancelLabel}
+          </Button>
+          {secondaryAction && (
+            <Button variant="outline" loading={secondaryAction.loading} onClick={secondaryAction.onClick}>
+              {secondaryAction.label}
+            </Button>
+          )}
+          <Button variant={variant} loading={loading} onClick={onConfirm}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <div className="text-sm text-ink-700 leading-relaxed">{description}</div>
+    </Modal>
+  );
 }
 
 // ─── InfoTooltip ──────────────────────────────────────────────────────────────

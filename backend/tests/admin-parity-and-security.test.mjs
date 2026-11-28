@@ -538,3 +538,486 @@ test('Repaired SQL routes: review submission, returns review + atomic restock, d
     await worker.dispose();
   }
 });
+
+test('Security audit regressions: review oracle guard, MFA re-setup lock, idempotent return restock, strict SEO redirects, media sandbox & Fetch-Metadata CSRF', async () => {
+  const worker = await createTestWorker({
+    ENVIRONMENT: 'production',
+    ENABLE_TEST_CHECKOUT_FALLBACK: 'false',
+    FRONTEND_URL: 'https://www.deynolddanny.co.in',
+    ALLOWED_ORIGINS: 'https://www.deynolddanny.co.in',
+    ADMIN_EMAILS: 'hardened-admin@deynolddanny.test',
+  });
+  try {
+    const admin = await authenticateUser(worker, 'hardened-admin@deynolddanny.test', { fullName: 'Hardened Admin' });
+    const buyer = await authenticateUser(worker, 'verified-buyer@deynolddanny.test', { fullName: 'Verified Buyer' });
+    const variant = await getSeedVariant(worker, 5);
+    const now = new Date().toISOString();
+
+    // Seed a paid order for verified-buyer@deynolddanny.test on this product
+    const paidOrderId = `ord_sec_${crypto.randomUUID().slice(0, 8)}`;
+    await worker.db
+      .prepare(
+        `INSERT INTO orders (
+           id, order_number, user_id, status, payment_status,
+           subtotal_paise, discount_paise, shipping_paise, total_paise,
+           shipping_name, shipping_phone, shipping_line1, shipping_city, shipping_state, shipping_pincode,
+           created_at, updated_at
+         ) VALUES (?1, ?2, ?3, 'delivered', 'paid', 150000, 0, 0, 150000, 'Verified Buyer', '9876543210', '10 MG Road', 'Bengaluru', 'Karnataka', '560001', ?4, ?4)`,
+      )
+      .bind(paidOrderId, `DD-SEC-${Date.now()}`, buyer.user.id, now)
+      .run();
+
+    await worker.db
+      .prepare(
+        `INSERT INTO order_items (
+           id, order_id, variant_id, product_id, title_snapshot, sku_snapshot, size_snapshot, color_snapshot, image_snapshot, unit_price_paise, quantity, total_paise
+         ) VALUES (?1, ?2, ?3, ?4, 'Atelier Garment', ?5, 'M', 'Obsidian', '/images/mastery-1-model.jpg', 150000, 1, 150000)`,
+      )
+      .bind(
+        `oi_sec_${crypto.randomUUID().slice(0, 8)}`,
+        paidOrderId,
+        variant.id,
+        variant.product_id,
+        variant.sku || 'DD-SEC-SKU',
+      )
+      .run();
+
+    // 1. Unauthenticated review with buyer's email MUST NOT spoof verifiedPurchase or act as purchase oracle
+    const anonRev = await worker.request(`/api/reviews/product/${variant.slug}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        authorName: 'Spoofer',
+        authorEmail: 'verified-buyer@deynolddanny.test',
+        rating: 5,
+        title: 'Spoof attempt',
+        body: 'Testing that unauthenticated submission never gains verified purchase badge.',
+      }),
+    });
+    assert.equal(anonRev.status, 201);
+    assert.equal(anonRev.json.data.verifiedPurchase, false);
+
+    // 2. MFA setup must be blocked with 409 MFA_ALREADY_ENABLED once MFA is active
+    const firstSetup = await worker.request('/api/admin/security/mfa/setup', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(firstSetup.status, 200);
+
+    await worker.db
+      .prepare(`UPDATE users SET mfa_enabled = 1 WHERE id = ?1`)
+      .bind(admin.user.id)
+      .run();
+
+    const secondSetup = await worker.request('/api/admin/security/mfa/setup', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(secondSetup.status, 409);
+    assert.equal(secondSetup.json.error.code, 'MFA_ALREADY_ENABLED');
+
+    // 3. Return completion restock must be idempotent across repeated PATCH calls
+    const retId = `ret_sec_${crypto.randomUUID().slice(0, 8)}`;
+    await worker.db
+      .prepare(
+        `INSERT INTO return_requests (id, order_id, user_id, status, reason, items_json, created_at, updated_at)
+         VALUES (?1, ?2, ?3, 'requested', 'Fit preference', ?4, ?5, ?5)`,
+      )
+      .bind(retId, paidOrderId, buyer.user.id, JSON.stringify([{ variantId: variant.id, quantity: 1 }]), now)
+      .run();
+
+    const stockBeforeRet = (
+      await worker.db.prepare('SELECT stock FROM product_variants WHERE id = ?1').bind(variant.id).first()
+    ).stock;
+
+    const ret1 = await worker.request(`/api/admin/returns/${retId}/review`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.accessToken}` },
+      body: JSON.stringify({ action: 'complete', note: 'First restock', restock: true }),
+    });
+    assert.equal(ret1.status, 200);
+
+    const ret2 = await worker.request(`/api/admin/returns/${retId}/review`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.accessToken}` },
+      body: JSON.stringify({ action: 'complete', note: 'Duplicate restock attempt', restock: true }),
+    });
+    assert.equal(ret2.status, 200);
+
+    const stockAfterRet = (
+      await worker.db.prepare('SELECT stock FROM product_variants WHERE id = ?1').bind(variant.id).first()
+    ).stock;
+    assert.equal(stockAfterRet, stockBeforeRet + 1, 'Repeated return review calls must not double-restock');
+
+    // 4. Hardened SEO redirect validation blocks backslash/protocol-relative and insecure http:// targets
+    const badRedirects = [
+      { source_path: '/bad-1', target_path: '/\\evil.example/phish' },
+      { source_path: '/bad-2', target_path: 'http://evil.example/downgrade' },
+      { source_path: '/bad-3\r\nX-Injected: 1', target_path: '/categories/shirts' },
+    ];
+    for (const payload of badRedirects) {
+      const r = await worker.request('/api/admin/seo/redirects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${admin.accessToken}` },
+        body: JSON.stringify(payload),
+      });
+      assert.equal(r.status, 400, `Expected 400 for unsafe redirect ${JSON.stringify(payload)}`);
+    }
+
+    // 5. Media route enforces strict MIME allowlist + sandbox CSP for non-allowlisted types like SVG
+    await worker.db
+      .prepare(
+        `INSERT OR REPLACE INTO media_blobs (asset_key, mime_type, data_base64, created_at)
+         VALUES (?1, ?2, ?3, ?4)`,
+      )
+      .bind(
+        'uploads/xss-probe.svg',
+        'image/svg+xml',
+        Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>').toString('base64'),
+        now,
+      )
+      .run();
+
+    const mediaRes = await worker.request('/media/uploads/xss-probe.svg');
+    assert.equal(mediaRes.status, 200);
+    assert.equal(mediaRes.headers.get('content-type'), 'application/octet-stream');
+    assert.ok((mediaRes.headers.get('content-disposition') || '').includes('attachment'));
+    const mediaCsp = mediaRes.headers.get('content-security-policy') || '';
+    assert.ok(mediaCsp.includes("default-src 'none'") && mediaCsp.includes('sandbox'));
+
+    // 6. Fetch Metadata CSRF guard blocks cross-site mutations without Origin (while allowing webhooks)
+    const csrfRawRes = await worker.mf.dispatchFetch('https://api.deynolddanny.com/api/auth/refresh', {
+      method: 'POST',
+      headers: { 'Sec-Fetch-Site': 'cross-site' },
+    });
+    const csrfBody = await csrfRawRes.json();
+    assert.equal(csrfRawRes.status, 403);
+    assert.equal(csrfBody?.error?.code, 'CSRF_BLOCKED');
+
+    const webhookRawRes = await worker.mf.dispatchFetch('https://api.deynolddanny.com/api/payments/webhook', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Sec-Fetch-Site': 'cross-site',
+      },
+      body: JSON.stringify({ event: 'noop' }),
+    });
+    const webhookBody = await webhookRawRes.json();
+    assert.notEqual(webhookBody?.error?.code, 'CSRF_BLOCKED');
+  } finally {
+    await worker.dispose();
+  }
+});
+
+test('Admin Coupons CRUD/force-delete/duplicate/redemptions, Newsletter write RBAC, Inquiry delete, Dispute resolved filter & Shipping center', async () => {
+  const worker = await createTestWorker({
+    ENVIRONMENT: 'development',
+    ADMIN_EMAILS: 'super-ops@deynolddanny.test',
+  });
+  try {
+    const admin = await authenticateUser(worker, 'super-ops@deynolddanny.test', { fullName: 'Super Ops' });
+    const customer = await authenticateUser(worker, 'coupon-buyer@deynolddanny.test', { fullName: 'Coupon Buyer' });
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${admin.accessToken}`,
+    };
+    const now = new Date().toISOString();
+
+    // 1. Create two coupons and test duplicate-code conflict on PATCH
+    const c1 = await worker.request('/api/admin/coupons', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        code: 'TESTRELEASE',
+        discountType: 'fixed_amount',
+        discountValue: 50000,
+        minOrderPaise: 100000,
+        usageLimit: 10,
+        isActive: false,
+      }),
+    });
+    assert.equal(c1.status, 201);
+    const c1Id = c1.json.data.id;
+
+    const c2 = await worker.request('/api/admin/coupons', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        code: 'TESTREDEEMED',
+        discountType: 'percentage',
+        discountValue: 15,
+        minOrderPaise: 100000,
+        usageLimit: 12,
+        isActive: true,
+      }),
+    });
+    assert.equal(c2.status, 201);
+    const c2Id = c2.json.data.id;
+
+    const dupCodePatch = await worker.request(`/api/admin/coupons/${c1Id}`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ code: 'TESTREDEEMED' }),
+    });
+    assert.equal(dupCodePatch.status, 409);
+
+    // 2. Duplicate coupon creates paused copy
+    const dupRes = await worker.request(`/api/admin/coupons/${c2Id}/duplicate`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(dupRes.status, 201);
+    assert.equal(dupRes.json.data.code, 'TESTREDEEMED_COPY');
+    assert.equal(dupRes.json.data.is_active, 0);
+
+    // 3. Seed orders + coupon_redemptions: c1 has ONLY a 'released' row, c2 has a 'redeemed' row
+    const ordRelId = `ord_crel_${crypto.randomUUID().slice(0, 8)}`;
+    const ordRedId = `ord_cred_${crypto.randomUUID().slice(0, 8)}`;
+    for (const [oid, num, code] of [
+      [ordRelId, `DD-CREL-${Date.now()}`, 'TESTRELEASE'],
+      [ordRedId, `DD-CRED-${Date.now()}`, 'TESTREDEEMED'],
+    ]) {
+      await worker.db
+        .prepare(
+          `INSERT INTO orders (
+             id, order_number, user_id, status, payment_status,
+             subtotal_paise, discount_paise, shipping_paise, total_paise, coupon_code,
+             shipping_name, shipping_phone, shipping_line1, shipping_city, shipping_state, shipping_pincode,
+             created_at, updated_at
+           ) VALUES (?1, ?2, ?3, 'confirmed', 'paid', 200000, 30000, 0, 170000, ?4, 'Coupon Buyer', '9876543210', '1 Park St', 'Mumbai', 'Maharashtra', '400001', ?5, ?5)`,
+        )
+        .bind(oid, num, customer.user.id, code, now)
+        .run();
+    }
+
+    await worker.db
+      .prepare(
+        `INSERT INTO coupon_redemptions (id, coupon_id, user_id, order_id, discount_paise, status, created_at)
+         VALUES (?1, ?2, ?3, ?4, 50000, 'released', ?5)`,
+      )
+      .bind(`cr_rel_${crypto.randomUUID().slice(0, 8)}`, c1Id, customer.user.id, ordRelId, now)
+      .run();
+
+    await worker.db
+      .prepare(
+        `INSERT INTO coupon_redemptions (id, coupon_id, user_id, order_id, discount_paise, status, created_at)
+         VALUES (?1, ?2, ?3, ?4, 30000, 'applied', ?5)`,
+      )
+      .bind(`cr_red_${crypto.randomUUID().slice(0, 8)}`, c2Id, customer.user.id, ordRedId, now)
+      .run();
+
+    // 4. Redemptions audit endpoint lists the redeemed order
+    const redHist = await worker.request(`/api/admin/coupons/${c2Id}/redemptions`, {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(redHist.status, 200);
+    assert.equal(redHist.json.data.items.length, 1);
+
+    // 5. Coupon with ONLY 'released' redemptions hard-deletes immediately without force
+    const delRel = await worker.request(`/api/admin/coupons/${c1Id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(delRel.status, 200);
+    assert.equal(delRel.json.data.deleted, true);
+
+    // 6. Coupon with active 'redeemed' history returns 409 without ?force=true, then hard-deletes with ?force=true while preserving order snapshot
+    const delRedBlocked = await worker.request(`/api/admin/coupons/${c2Id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(delRedBlocked.status, 409);
+    assert.equal(delRedBlocked.json.error.code, 'COUPON_HAS_REDEMPTIONS');
+
+    const delRedForced = await worker.request(`/api/admin/coupons/${c2Id}?force=true`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(delRedForced.status, 200);
+    assert.equal(delRedForced.json.data.deleted, true);
+    assert.equal(delRedForced.json.data.forced, true);
+
+    const ordSnapshot = await worker.db
+      .prepare(`SELECT coupon_code FROM orders WHERE id = ?1`)
+      .bind(ordRedId)
+      .first();
+    assert.equal(ordSnapshot.coupon_code, 'TESTREDEEMED', 'Order coupon_code snapshot must survive force coupon delete');
+
+    // 7. Newsletter write RBAC: role_order_manager has customers.read ONLY and must get 403 on PATCH/DELETE
+    const inviteRes = await worker.request('/api/admin/security/staff', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        email: 'order-mgr@deynolddanny.test',
+        fullName: 'Order Manager',
+        roleId: 'role_order_manager',
+      }),
+    });
+    assert.equal(inviteRes.status, 201);
+    const orderMgr = await authenticateUser(worker, 'order-mgr@deynolddanny.test', { fullName: 'Order Manager' });
+
+    const subId = `nl_${crypto.randomUUID().slice(0, 8)}`;
+    await worker.db
+      .prepare(`INSERT INTO newsletter_subscribers (id, email, status, unsub_token, created_at) VALUES (?1, 'vip@deynolddanny.test', 'active', 'tok_1', ?2)`)
+      .bind(subId, now)
+      .run();
+
+    const forbiddenNlDel = await worker.request(`/api/admin/newsletter/${subId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${orderMgr.accessToken}` },
+    });
+    assert.equal(forbiddenNlDel.status, 403, 'customers.read staff must NOT be able to delete newsletter subscribers');
+
+    const allowedNlDel = await worker.request(`/api/admin/newsletter/${subId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(allowedNlDel.status, 200);
+
+    // 8. Inquiry delete works cleanly
+    const inqId = `inq_${crypto.randomUUID().slice(0, 8)}`;
+    await worker.db
+      .prepare(
+        `INSERT INTO contact_inquiries (id, name, email, subject, message, status, created_at, updated_at)
+         VALUES (?1, 'Spam Probe', 'spam@example.com', 'Test', 'Test inquiry body text', 'new', ?2, ?2)`,
+      )
+      .bind(inqId, now)
+      .run();
+    const delInq = await worker.request(`/api/admin/inquiries/${inqId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(delInq.status, 200);
+
+    // 9. Disputes ?status=resolved includes 'won' disputes
+    const wonDispId = `disp_won_${crypto.randomUUID().slice(0, 8)}`;
+    await worker.db
+      .prepare(
+        `INSERT INTO payment_disputes (id, order_id, gateway, gateway_dispute_id, amount_paise, reason_code, status, created_at, updated_at)
+         VALUES (?1, ?2, 'cashfree', 'cf_disp_1', 170000, 'fraud', 'won', ?3, ?3)`,
+      )
+      .bind(wonDispId, ordRedId, now)
+      .run();
+    const resolvedList = await worker.request('/api/admin/disputes?status=resolved', {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(resolvedList.status, 200);
+    assert.ok(resolvedList.json.data.items.some((d) => d.id === wonDispId));
+
+    // 10. Shipping Admin status & shipments queue endpoints respond cleanly
+    const shipStatus = await worker.request('/api/admin/shipping/status', {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(shipStatus.status, 200);
+    assert.equal(shipStatus.json.data.queue.readyToShip, 2);
+
+    const shipQueue = await worker.request('/api/admin/shipping/shipments?stage=ready', {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(shipQueue.status, 200);
+    assert.equal(shipQueue.json.data.items.length, 2);
+
+    // 11. Shipping Automation settings toggle + Manual Dispatch + Cancel Shipment + Mark Delivered
+    const autoSet = await worker.request('/api/admin/shipping/settings', {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({
+        autoBookShiprocketOnPayment: true,
+        defaultParcelLengthCm: 35,
+        defaultParcelBreadthCm: 25,
+        defaultParcelHeightCm: 6,
+        defaultParcelWeightKg: 0.8,
+      }),
+    });
+    assert.equal(autoSet.status, 200);
+    assert.equal(autoSet.json.data.autoBookShiprocketOnPayment, true);
+    assert.equal(autoSet.json.data.defaultParcelWeightKg, 0.8);
+
+    const shipStatusAfter = await worker.request('/api/admin/shipping/status', {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(shipStatusAfter.status, 200);
+    assert.equal(shipStatusAfter.json.data.automation.autoBookShiprocketOnPayment, true);
+
+    // Unpaid order MUST be blocked from manual dispatch (400 UNPAID_ORDER)
+    const unpaidOrdId = `ord_unp_${crypto.randomUUID().slice(0, 8)}`;
+    await worker.db
+      .prepare(
+        `INSERT INTO orders (
+           id, order_number, user_id, status, payment_status,
+           subtotal_paise, discount_paise, shipping_paise, total_paise,
+           shipping_name, shipping_phone, shipping_line1, shipping_city, shipping_state, shipping_pincode,
+           created_at, updated_at
+         ) VALUES (?1, ?2, ?3, 'pending', 'pending', 150000, 0, 0, 150000, 'Unpaid Buyer', '9876543210', '1 Park St', 'Mumbai', 'Maharashtra', '400001', ?4, ?4)`,
+      )
+      .bind(unpaidOrdId, `DD-UNP-${Date.now()}`, customer.user.id, now)
+      .run();
+
+    const unpaidDispatch = await worker.request(`/api/admin/orders/${unpaidOrdId}/tracking`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ courierPartner: 'BlueDart', trackingNumber: 'BD-UNPAID-1' }),
+    });
+    assert.equal(unpaidDispatch.status, 400);
+    assert.equal(unpaidDispatch.json.error.code, 'UNPAID_ORDER');
+
+    // Manual dispatch succeeds on paid order -> Cancel Shipment returns to confirmed -> Re-dispatch & Mark Delivered
+    const manualDispatch = await worker.request(`/api/admin/orders/${ordRedId}/tracking`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ courierPartner: 'BlueDart', trackingNumber: 'BD-LIVE-9901' }),
+    });
+    assert.equal(manualDispatch.status, 200);
+
+    const cancelShip = await worker.request(`/api/admin/orders/${ordRedId}/cancel-shipment`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(cancelShip.status, 200);
+    assert.equal(cancelShip.json.data.status, 'confirmed');
+
+    const reDispatch = await worker.request(`/api/admin/orders/${ordRedId}/tracking`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ courierPartner: 'Delhivery', trackingNumber: 'DLV-8802' }),
+    });
+    assert.equal(reDispatch.status, 200);
+
+    const markDelivered = await worker.request(`/api/admin/orders/${ordRedId}/mark-delivered`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(markDelivered.status, 200);
+    assert.equal(markDelivered.json.data.status, 'delivered');
+
+    // 12. Permanent delete works on unused category & unused product, while curated collections return live D1 products
+    const tempCat = await worker.request('/api/admin/categories', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ slug: 'temp-capsule-del', title: 'Temp Capsule', subtitle: 'Temp', imageUrl: '/images/category-shirts.jpg' }),
+    });
+    assert.equal(tempCat.status, 201);
+    const delTempCat = await worker.request(`/api/admin/categories/${tempCat.json.data.id}?permanent=true`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(delTempCat.status, 200);
+    assert.equal(delTempCat.json.data.deleted, true);
+
+    const aw26Col = await worker.request('/api/storefront/collections/aw26-architectural');
+    assert.equal(aw26Col.status, 200);
+    assert.ok(aw26Col.json.data.products.length >= 4, 'AW26 curated collection must return live D1 products');
+
+    const pubBundle = await worker.request('/api/storefront/published');
+    assert.equal(pubBundle.status, 200);
+    const secs = pubBundle.json.data.homepageSections ?? [];
+    const masterySec = secs.find((s) => s.sectionKey === 'mastery');
+    const newSec = secs.find((s) => s.sectionKey === 'new-collection');
+    const styleSec = secs.find((s) => s.sectionKey === 'style-layering');
+    assert.equal(masterySec?.props?.ctaUrl, '/categories/all?section=best-sellers');
+    assert.equal(newSec?.props?.ctaUrl, '/categories/all?section=new-arrivals&sort=newest');
+    assert.equal(styleSec?.props?.ctaUrl, '/collections');
+  } finally {
+    await worker.dispose();
+  }
+});

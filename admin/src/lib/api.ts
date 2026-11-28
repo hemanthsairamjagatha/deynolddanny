@@ -299,10 +299,28 @@ export const orders = {
     patch<void>(`/api/admin/orders/${id}/tracking`, { courierPartner, trackingNumber }),
   ship: (id: string, d?: { lengthCm?: number; breadthCm?: number; heightCm?: number; weightKg?: number }) =>
     post<Record<string, unknown>>(`/api/admin/orders/${id}/ship`, d ?? {}),
+  cancelShipment: (id: string) => post<Record<string, unknown>>(`/api/admin/orders/${id}/cancel-shipment`),
+  markDelivered: (id: string) => post<Record<string, unknown>>(`/api/admin/orders/${id}/mark-delivered`),
+  track: (id: string) => get<Record<string, unknown>>(`/api/admin/orders/${id}/tracking`),
+  pincodeCheck: (deliveryPincode: string) =>
+    post<Record<string, unknown>>('/api/admin/orders/pincode-check', { deliveryPincode }),
   reconcile: (id: string) => post<Record<string, unknown>>(`/api/admin/orders/${id}/reconcile`),
   cancel: (id: string, reason: string) => post<void>(`/api/admin/orders/${id}/cancel`, { reason }),
   refund: (id: string, amountPaise: number, reason: string, restockItems = false) =>
     post<Record<string, unknown>>(`/api/admin/orders/${id}/refund`, { amountPaise, reason, restockItems }),
+};
+
+// ─── Shipping & Shiprocket ───────────────────────────────────────────────────
+export const shipping = {
+  status: () => get<Record<string, unknown>>('/api/admin/shipping/status'),
+  shipments: (stage?: string) => get<{ items: Record<string, unknown>[] }>(`/api/admin/shipping/shipments${qs({ stage })}`),
+  updateSettings: (d: {
+    autoBookShiprocketOnPayment?: boolean;
+    defaultParcelLengthCm?: number;
+    defaultParcelBreadthCm?: number;
+    defaultParcelHeightCm?: number;
+    defaultParcelWeightKg?: number;
+  }) => patch<Record<string, unknown>>('/api/admin/shipping/settings', d),
 };
 
 // ─── Customers ────────────────────────────────────────────────────────────────
@@ -379,9 +397,13 @@ export const reviews = {
 export const coupons = {
   list: () => get<Record<string, unknown>>('/api/admin/coupons'),
   get: (id: string) => get<Record<string, unknown>>(`/api/admin/coupons/${id}`),
+  redemptions: (id: string) =>
+    get<{ coupon: { id: string; code: string }; items: Record<string, unknown>[] }>(`/api/admin/coupons/${id}/redemptions`),
   create: (d: Record<string, unknown>) => post<Coupon>('/api/admin/coupons', d),
   update: (id: string, d: Record<string, unknown>) => patch<Coupon>(`/api/admin/coupons/${id}`, d),
-  delete: (id: string) => del<void>(`/api/admin/coupons/${id}`),
+  duplicate: (id: string) => post<Coupon>(`/api/admin/coupons/${id}/duplicate`),
+  delete: (id: string, force = false) =>
+    del<{ deleted?: boolean; code?: string; forced?: boolean }>(`/api/admin/coupons/${id}${force ? '?force=true' : ''}`),
 };
 
 // ─── Inquiries ────────────────────────────────────────────────────────────────
@@ -392,6 +414,7 @@ export const inquiries = {
     patch<void>(`/api/admin/inquiries/${id}`, { status: d.status, internalNotes: d.internalNotes ?? d.internal_note }),
   reply: (id: string, body: string, subject?: string) =>
     post<void>(`/api/admin/inquiries/${id}/reply`, { replyMessage: body, replySubject: subject }),
+  delete: (id: string) => del<void>(`/api/admin/inquiries/${id}`),
 };
 
 // ─── Size Guides ──────────────────────────────────────────────────────────────

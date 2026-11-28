@@ -55,9 +55,21 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const [notFound, setNotFound] = useState<boolean>(false);
 
   // Category toolbar states (sticky controls per reference)
+  const [sectionParam] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return (new URLSearchParams(window.location.search).get('section') || '').trim().toLowerCase();
+  });
   const [isModelView, setIsModelView] = useState<boolean>(true);
   const [isSortOpen, setIsSortOpen] = useState<boolean>(false);
-  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest' | 'name-asc'>('featured');
+  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest' | 'name-asc'>(() => {
+    if (typeof window === 'undefined') return 'featured';
+    const qs = new URLSearchParams(window.location.search);
+    const s = (qs.get('sort') || '').trim().toLowerCase();
+    if (s === 'newest' || s === 'price-asc' || s === 'price-desc' || s === 'name-asc') return s;
+    const sec = (qs.get('section') || '').trim().toLowerCase();
+    if (sec === 'new-arrivals' || sec === 'new_arrivals' || sec === 'style_space') return 'newest';
+    return 'featured';
+  });
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
   const [selectedPriceRange, setSelectedPriceRange] = useState<string>('all');
   const [selectedSize, setSelectedSize] = useState<string>('all');
@@ -235,7 +247,41 @@ export const LiveCategoryListing: React.FC<Props> = ({
         }
 
         if (isAllCategory) {
-          if (!initialCategory) {
+          const isBestSellers = sectionParam === 'best-sellers' || sectionParam === 'bestsellers' || sectionParam === 'mastery';
+          const isNewArrivals = sectionParam === 'new-arrivals' || sectionParam === 'new_arrivals' || sectionParam === 'style_space';
+          if (isBestSellers) {
+            setCategory({
+              slug: 'all',
+              title: 'Best Sellers',
+              subtitle: 'Most Coveted Atelier Signatures',
+              description:
+                'Discover DEYNOLD DANNY client favorites — full-canvas virgin wool tailoring, Grade-A cashmere knitwear, Giza cotton shirting, and handcrafted calfskin leather.',
+              heroEditorialImg: '/images/mastery-1-model.jpg',
+              heroEditorialTitle: 'Atelier Best Sellers',
+              heroEditorialSubtitle: 'Signature Archive',
+              duoEditorialLeftImg: '/images/mastery-2-model.jpg',
+              duoEditorialLeftTitle: 'Enduring Tailoring',
+              duoEditorialRightImg: '/images/mastery-3-model.jpg',
+              duoEditorialRightTitle: 'Refined Craftsmanship',
+            });
+            if (typeof document !== 'undefined') document.title = 'Best Sellers | DEYNOLD DANNY';
+          } else if (isNewArrivals) {
+            setCategory({
+              slug: 'all',
+              title: 'New Arrivals',
+              subtitle: 'Latest Seasonal Atelier Releases',
+              description:
+                'Explore the newest arrivals from the DEYNOLD DANNY house — fresh architectural silhouettes, transitional outerwear, selvedge denim, and merino-cashmere layers.',
+              heroEditorialImg: '/images/style-2-model.jpg',
+              heroEditorialTitle: 'New Arrivals',
+              heroEditorialSubtitle: 'Autumn / Winter 2026',
+              duoEditorialLeftImg: '/images/style-1-model.jpg',
+              duoEditorialLeftTitle: 'New Season Footwear',
+              duoEditorialRightImg: '/images/style-3-model.jpg',
+              duoEditorialRightTitle: 'Contemporary Layering',
+            });
+            if (typeof document !== 'undefined') document.title = 'New Arrivals | DEYNOLD DANNY';
+          } else if (!initialCategory) {
             setCategory({
               slug: 'all',
               title: 'All',
@@ -365,13 +411,34 @@ export const LiveCategoryListing: React.FC<Props> = ({
     return true;
   });
 
+  const isBestSellersView = sectionParam === 'best-sellers' || sectionParam === 'bestsellers' || sectionParam === 'mastery';
+  const isNewArrivalsView = sectionParam === 'new-arrivals' || sectionParam === 'new_arrivals' || sectionParam === 'style_space';
+
   const sortedProducts = [...filteredProducts].sort((a, b) => {
     if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
     if (sortBy === 'price-desc') return b.priceNum - a.priceNum;
     if (sortBy === 'name-asc') return a.title.localeCompare(b.title);
-    if (sortBy === 'newest') {
-      if (a.badge === 'NEW ARRIVAL' || a.badge === 'NEW IN') return -1;
-      if (b.badge === 'NEW ARRIVAL' || b.badge === 'NEW IN') return 1;
+    if (sortBy === 'newest' || isNewArrivalsView) {
+      const aNew =
+        a.sectionGroup === 'style_space' ||
+        a.sectionGroup === 'news' ||
+        a.badge === 'NEW ARRIVAL' ||
+        a.badge === 'NEW IN' ||
+        a.tag === 'NEW';
+      const bNew =
+        b.sectionGroup === 'style_space' ||
+        b.sectionGroup === 'news' ||
+        b.badge === 'NEW ARRIVAL' ||
+        b.badge === 'NEW IN' ||
+        b.tag === 'NEW';
+      if (aNew && !bNew) return -1;
+      if (!aNew && bNew) return 1;
+    }
+    if (isBestSellersView) {
+      const aBest = a.sectionGroup === 'mastery' || a.badge === 'BESTSELLER' || a.tag === 'BESTSELLER';
+      const bBest = b.sectionGroup === 'mastery' || b.badge === 'BESTSELLER' || b.tag === 'BESTSELLER';
+      if (aBest && !bBest) return -1;
+      if (!aBest && bBest) return 1;
     }
     return 0;
   });

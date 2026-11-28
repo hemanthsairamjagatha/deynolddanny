@@ -5,6 +5,7 @@ import { assertSafeRuntimeSecrets } from '../../config/policy.js';
 import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 import { releaseExpiredReservations } from '../../services/stockEngine.cron.js';
 import { resolveCashfreeConfig } from '../../services/cashfree.js';
+import { resolveShiprocketSettings } from '../../services/shiprocket.js';
 import { nowIso } from '../../db/client.js';
 
 const systemAdmin = new Hono<{ Bindings: Env }>();
@@ -52,6 +53,8 @@ systemAdmin.get('/health', requirePermission('health.read', 'settings.write', 'l
 
   const pick = (i: number) => Number(((counts[i]?.results?.[0] as { cnt?: number } | undefined)?.cnt) ?? 0);
   const cfConfig = resolveCashfreeConfig(env);
+  const srSettings = await resolveShiprocketSettings(env.DB, env);
+  const srCredsOk = Boolean(env.SHIPROCKET_EMAIL && env.SHIPROCKET_PASSWORD);
 
   return c.json({
     success: true,
@@ -78,9 +81,9 @@ systemAdmin.get('/health', requirePermission('health.read', 'settings.write', 'l
           detail: env.RAZORPAY_KEY_ID ? `Key: ${env.RAZORPAY_KEY_ID.slice(0, 12)}…` : 'Optional secondary (not enabled)',
         },
         shiprocket: {
-          ok: Boolean(env.SHIPROCKET_EMAIL && env.SHIPROCKET_PASSWORD),
-          detail: env.SHIPROCKET_EMAIL
-            ? `Configured (pickup ${env.SHIPROCKET_PICKUP_PINCODE || 'not set'})`
+          ok: srCredsOk && Boolean(srSettings.pickupPincode),
+          detail: srCredsOk
+            ? `API linked · Pickup PIN: ${srSettings.pickupPincode || 'not set in Settings'} · Location: ${srSettings.pickupLocation || 'Primary'} · Webhook: ${env.SHIPROCKET_WEBHOOK_TOKEN ? 'secured' : 'not set'}`
             : 'Not configured',
         },
       },

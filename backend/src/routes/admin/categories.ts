@@ -195,9 +195,40 @@ adminCategories.post('/:id/restore', requirePermission('catalog.write'), async (
 
 adminCategories.delete('/:id', requirePermission('catalog.delete'), async (c) => {
   const id = c.req.param('id');
+  const permanent = c.req.query('permanent') === 'true' || c.req.query('permanent') === '1';
+  const existing = await c.env.DB
+    .prepare(`SELECT id, slug FROM categories WHERE id = ?1 LIMIT 1`)
+    .bind(id)
+    .first<{ id: string; slug: string }>();
+  if (!existing) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Category not found.', status: 404 } }, 404);
+  }
+  if (permanent) {
+    const linked = await c.env.DB
+      .prepare(`SELECT COUNT(*) AS cnt FROM products WHERE category_id = ?1`)
+      .bind(id)
+      .first<{ cnt: number }>();
+    if (Number(linked?.cnt ?? 0) > 0) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'CATEGORY_IN_USE',
+            message: `Cannot permanently delete category with ${linked?.cnt} linked product(s). Reassign products or archive instead.`,
+            status: 409,
+          },
+        },
+        409,
+      );
+    }
+    await c.env.DB.prepare(`DELETE FROM categories WHERE id = ?1`).bind(id).run();
+    await invalidateStorefrontCache(c.env);
+    await auditAdminAction(c, 'DELETE_CATEGORY', 'category', id, { slug: existing.slug });
+    return c.json({ success: true, data: { deleted: true } });
+  }
   await c.env.DB.prepare(`UPDATE categories SET is_active = 0 WHERE id = ?1`).bind(id).run();
   await invalidateStorefrontCache(c.env);
-  await auditAdminAction(c, 'ARCHIVE_CATEGORY', 'category', id);
+  await auditAdminAction(c, 'ARCHIVE_CATEGORY', 'category', id, { slug: existing.slug });
   return c.json({ success: true, data: { archived: true } });
 });
 

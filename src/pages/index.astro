@@ -73,6 +73,13 @@ const webSiteJsonLd = {
 ---
 
 <Layout jsonLd={[organizationJsonLd, webSiteJsonLd]}>
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    href="/images/hero-runway-look-01.jpg"
+    fetchpriority="high"
+  />
 
   <!-- Header with Two Tiers, Mobile Drawer & Cart Trigger -->
   <Header />
@@ -88,9 +95,8 @@ const webSiteJsonLd = {
       id="thread-of-mastery"
       title="Best Sellers"
       ctaLabel="SHOP ALL"
-      viewAllLink="/categories"
+      viewAllLink="/categories/all?section=best-sellers"
       products={masteryProducts}
-      allCatalogProducts={liveProducts}
       sectionClass="mastery-section"
       sectionGroup="mastery"
     />
@@ -102,18 +108,17 @@ const webSiteJsonLd = {
     <ProductCarousel
       client:visible
       id="new-arrival"
-      title="NEW ARRIVAL"
+      title="NEW ARRIVALS"
       ctaLabel="SHOP ALL"
-      viewAllLink="/categories"
+      viewAllLink="/categories/all?section=new-arrivals&sort=newest"
       products={styleSpaceProducts}
-      allCatalogProducts={liveProducts}
       sectionClass="mastery-section"
       sectionGroup="style_space"
     />
 
     <!-- 4. Style Layering Editorial Lookbook Section (Referenced Design) -->
     <div id="latest-news">
-      <StyleLayering client:load />
+      <StyleLayering client:visible />
     </div>
   </main>
 
@@ -121,5 +126,5 @@ const webSiteJsonLd = {
   <Footer />
 
   <!-- Interactive Slide-Over Cart Drawer (DevTools auto-detect, INR subtotal) -->
-  <CartDrawer client:load />
+  <CartDrawer client:idle />
 </Layout>

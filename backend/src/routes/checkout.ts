@@ -53,9 +53,41 @@ function safeOriginFromUrl(raw: string | null | undefined): string | null {
   }
 }
 
+function resolveAllowedReturnOrigins(env: Env): Set<string> {
+  const origins = new Set<string>(
+    [
+      safeOriginFromUrl(env.FRONTEND_URL),
+      safeOriginFromUrl(env.ADMIN_URL),
+      safeOriginFromUrl(env.BACKEND_URL),
+      'https://deynolddanny.com',
+      'https://www.deynolddanny.com',
+      'https://deynolddanny.co.in',
+      'https://www.deynolddanny.co.in',
+      'https://deynold-danny-backend.deynolddanny.workers.dev',
+      ...(env.ALLOWED_ORIGINS
+        ? env.ALLOWED_ORIGINS.split(',').map((s) => safeOriginFromUrl(s.trim()))
+        : []),
+    ].filter((u): u is string => Boolean(u)),
+  );
+  return origins;
+}
+
+function isAllowedReturnOrigin(origin: string | null, env: Env): origin is string {
+  if (!origin) return false;
+  const allowed = resolveAllowedReturnOrigins(env);
+  if (allowed.has(origin)) return true;
+  if (
+    (env.ENVIRONMENT === 'development' || !env.ENVIRONMENT) &&
+    (/^http:\/\/localhost:\d+$/.test(origin) || /^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
+  ) {
+    return true;
+  }
+  return false;
+}
+
 /**
- * Resolves live HTTPS callback URLs for Cashfree return_url & notify_url automatically
- * from the active HTTP request and CORS-validated Origin so only API keys are needed.
+ * Resolves live HTTPS callback URLs for Cashfree return_url & notify_url strictly
+ * against allowlisted storefront origins (never reflecting arbitrary untrusted Referer hosts).
  */
 function resolveCashfreeCallbackUrls(
   reqUrl: string,
@@ -67,8 +99,8 @@ function resolveCashfreeCallbackUrls(
 ): { returnUrl: string; notifyUrl: string } {
   const reqOrigin = safeOriginFromUrl(reqUrl) || 'https://deynold-danny-backend.deynolddanny.workers.dev';
   const envBackendOrigin = safeOriginFromUrl(env.BACKEND_URL);
-  const envFrontendOrigin = safeOriginFromUrl(env.FRONTEND_URL);
-  const reqClientOrigin = safeOriginFromUrl(originHeader) || safeOriginFromUrl(refererHeader);
+  const envFrontendOrigin = safeOriginFromUrl(env.FRONTEND_URL) || 'https://www.deynolddanny.co.in';
+  const candidateClientOrigin = safeOriginFromUrl(originHeader) || safeOriginFromUrl(refererHeader);
 
   // notify_url must always reach this exact backend Worker over public HTTPS without redirects
   const notifyOrigin = isPublicHttpsOrigin(reqOrigin)
@@ -77,14 +109,15 @@ function resolveCashfreeCallbackUrls(
       ? envBackendOrigin
       : reqOrigin;
 
-  // return_url sends the customer's browser back to the exact storefront origin they checked out from
-  const returnOrigin = isPublicHttpsOrigin(reqClientOrigin)
-    ? reqClientOrigin
-    : isPublicHttpsOrigin(reqOrigin)
-      ? reqOrigin
+  // return_url sends the customer's browser ONLY to a strictly allowlisted storefront origin
+  const returnOrigin =
+    isPublicHttpsOrigin(candidateClientOrigin) && isAllowedReturnOrigin(candidateClientOrigin, env)
+      ? candidateClientOrigin
       : isPublicHttpsOrigin(envFrontendOrigin)
         ? envFrontendOrigin
-        : envFrontendOrigin || reqOrigin;
+        : isPublicHttpsOrigin(reqOrigin) && isAllowedReturnOrigin(reqOrigin, env)
+          ? reqOrigin
+          : envFrontendOrigin;
 
   return {
     returnUrl: `${returnOrigin}/checkout/confirmation?order_id=${encodeURIComponent(orderId)}&order_number=${encodeURIComponent(orderNumber)}`,

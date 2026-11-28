@@ -10,7 +10,6 @@ const adminDisputes = new Hono<{ Bindings: Env }>();
 // ─── GET /api/admin/disputes ─────────────────────────────────────────────────
 adminDisputes.get('/', requirePermission('disputes.manage', 'orders.read'), async (c) => {
   const rawStatus = c.req.query('status')?.trim();
-  const status = rawStatus === 'resolved' ? 'closed' : rawStatus;
 
   let sql = `
     SELECT pd.*, o.order_number, o.shipping_name, o.total_paise, u.email AS customer_email
@@ -20,8 +19,10 @@ adminDisputes.get('/', requirePermission('disputes.manage', 'orders.read'), asyn
     WHERE 1=1
   `;
   const bindings: unknown[] = [];
-  if (status) {
-    bindings.push(status);
+  if (rawStatus === 'resolved') {
+    sql += ` AND pd.status IN ('closed', 'won', 'lost')`;
+  } else if (rawStatus) {
+    bindings.push(rawStatus);
     sql += ` AND pd.status = ?${bindings.length}`;
   }
   sql += ` ORDER BY pd.created_at DESC`;

@@ -69,6 +69,30 @@ export const cors = createMiddleware(async (c, next) => {
     );
   }
 
+  // Defense-in-depth CSRF protection: reject cross-site Fetch Metadata mutations
+  // when Origin is stripped or not explicitly allowlisted (exempting signed external webhooks).
+  const method = c.req.method.toUpperCase();
+  const isStateChanging = method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
+  const reqPath = c.req.path;
+  const isExternalWebhook =
+    reqPath === '/api/payments/webhook' || reqPath.startsWith('/api/webhooks/');
+  const secFetchSite = (c.req.header('Sec-Fetch-Site') ?? '').trim().toLowerCase();
+
+  if (
+    isStateChanging &&
+    !isExternalWebhook &&
+    secFetchSite === 'cross-site' &&
+    (!origin || !exactAllowed.has(normalizedOrigin))
+  ) {
+    return c.json(
+      {
+        success: false,
+        error: { code: 'CSRF_BLOCKED', message: 'Cross-site state-changing request rejected.', status: 403 },
+      },
+      403,
+    );
+  }
+
   await next();
 
   if (origin && isAllowed) {

@@ -13,13 +13,12 @@ import {
 } from '../../db/queries/orders.js';
 import {
   getShiprocketToken,
-  createShiprocketOrder,
-  assignShiprocketAWB,
-  generateShiprocketPickup,
   trackShiprocketShipment,
   checkShiprocketPincode,
   cancelShiprocketOrder,
+  resolveShiprocketSettings,
 } from '../../services/shiprocket.js';
+import { bookShiprocketForOrder } from '../../services/orderFulfillment.js';
 import { fetchRazorpayOrder, fetchRazorpayOrderPayments } from '../../services/razorpay.js';
 import { fetchCashfreeOrder, resolveCashfreeConfig } from '../../services/cashfree.js';
 import {
@@ -177,6 +176,50 @@ adminOrders.post('/:id/ship', requirePermission('orders.fulfill'), zValidator('j
   const adminId = c.get('userId');
   const ip = c.req.header('CF-Connecting-IP') ?? null;
   const body = c.req.valid('json');
+
+  const result = await bookShiprocketForOrder(c.env, id, {
+    actorId: adminId,
+    courierId: body.courierId,
+    lengthCm: body.lengthCm,
+    breadthCm: body.breadthCm,
+    heightCm: body.heightCm,
+    weightKg: body.weightKg,
+    mode: 'manual',
+    executionCtx: c.executionCtx,
+  });
+
+  if (!result.ok) {
+    return c.json(
+      { success: false, error: { code: result.code, message: result.message, status: result.status } },
+      result.status as 400 | 404 | 409 | 422 | 502 | 503,
+    );
+  }
+
+  await logAdminOrderAction(
+    c.env.DB,
+    adminId,
+    'FULFILL_SHIPROCKET',
+    id,
+    {
+      shipmentId: result.data.shiprocketShipmentId,
+      srOrderId: result.data.shiprocketOrderId,
+      awbCode: result.data.shiprocketAwb,
+      courierName: result.data.courierPartner,
+      pickupScheduled: result.data.pickupScheduled,
+      pickupWarning: result.data.pickupWarning,
+    },
+    ip,
+  );
+
+  return c.json({ success: true, data: result.data });
+});
+
+// ─── POST /api/admin/orders/:id/cancel-shipment ──────────────────────────────
+
+adminOrders.post('/:id/cancel-shipment', requirePermission('orders.fulfill'), async (c) => {
+  const id = c.req.param('id');
+  const adminId = c.get('userId');
+  const ip = c.req.header('CF-Connecting-IP') ?? null;
   const env = c.env;
 
   const order = await getOrderById(env.DB, id);
@@ -186,14 +229,13 @@ adminOrders.post('/:id/ship', requirePermission('orders.fulfill'), zValidator('j
       404,
     );
   }
-
-  if (order.status !== 'confirmed' && order.status !== 'processing') {
+  if (order.status !== 'shipped' && order.status !== 'ndr_pending') {
     return c.json(
       {
         success: false,
         error: {
           code: 'INVALID_ORDER_STATE',
-          message: `Cannot ship an order in '${order.status}' status.`,
+          message: `Cannot cancel shipment when order status is '${order.status}'.`,
           status: 400,
         },
       },
@@ -201,238 +243,129 @@ adminOrders.post('/:id/ship', requirePermission('orders.fulfill'), zValidator('j
     );
   }
 
-  if (order.payment_status !== 'paid') {
-    return c.json(
-      {
-        success: false,
-        error: {
-          code: 'UNPAID_ORDER',
-          message: 'Cannot dispatch an order whose payment is not verified/paid.',
-          status: 400,
-        },
-      },
-      400,
-    );
+  let shiprocketCancelled = false;
+  let shiprocketWarning: string | undefined;
+  if (order.shiprocket_order_id && env.SHIPROCKET_EMAIL && env.SHIPROCKET_PASSWORD) {
+    try {
+      const srToken = await getShiprocketToken(env.CATALOG_KV, env.SHIPROCKET_EMAIL, env.SHIPROCKET_PASSWORD);
+      await cancelShiprocketOrder(srToken, [Number(order.shiprocket_order_id)]);
+      shiprocketCancelled = true;
+    } catch (err: unknown) {
+      shiprocketWarning = err instanceof Error ? err.message : 'Shiprocket cancel call skipped';
+    }
   }
 
-  const rawItemsRes = await env.DB
-    .prepare(`SELECT * FROM order_items WHERE order_id = ?1`)
-    .bind(id)
-    .all<Record<string, any>>();
-  const rawItems = rawItemsRes.results ?? [];
-
-  const user = await env.DB
-    .prepare(`SELECT email FROM users WHERE id = ?1`)
-    .bind(order.user_id)
-    .first<{ email: string }>();
-
-  if (!user) {
-    return c.json(
-      { success: false, error: { code: 'USER_NOT_FOUND', message: 'Order customer not found.', status: 404 } },
-      404,
-    );
-  }
-
-  let srToken: string;
-  if (!env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
-    return c.json(
-      {
-        success: false,
-        error: { code: 'SHIPROCKET_UNCONFIGURED', message: 'Shiprocket credentials are not configured.', status: 503 },
-      },
-      503,
-    );
-  }
-  try {
-    srToken = await getShiprocketToken(env.CATALOG_KV, env.SHIPROCKET_EMAIL, env.SHIPROCKET_PASSWORD);
-  } catch (err: any) {
-    return c.json(
-      {
-        success: false,
-        error: { code: 'SHIPROCKET_AUTH_FAILED', message: err.message, status: 502 },
-      },
-      502,
-    );
-  }
-
-  // Pass accurate net discounted selling prices and shipping charges to match total_paise
-  const shiprocketItems = rawItems.map((it) => {
-    const qty = Math.max(1, Number(it.quantity ?? 1));
-    const lineGross = Number(it.total_paise ?? it.unit_price_paise * qty);
-    const lineDiscount = Number(it.discount_paise ?? 0);
-    const netUnitPaise = Math.max(100, Math.round((lineGross - lineDiscount) / qty));
-    return {
-      name: String(it.title_snapshot),
-      sku: String(it.sku_snapshot || it.id),
-      units: qty,
-      selling_price: parseFloat(paiseToRupeesFloat(netUnitPaise)),
-      discount: parseFloat(paiseToRupeesFloat(Math.round(lineDiscount / qty))),
-      hsn: it.hsn_code ? String(it.hsn_code) : undefined,
-    };
-  });
-
-  const netMerchandisePaise = Math.max(0, order.subtotal_paise - order.discount_paise);
-
-  let shipmentId: number;
-  let srOrderId: number;
-  try {
-    const srOrder = await createShiprocketOrder(srToken, {
-      orderId: order.id,
-      orderNumber: order.order_number,
-      orderDate: new Date(order.created_at).toISOString().replace('T', ' ').substring(0, 16),
-      channelId: env.SHIPROCKET_CHANNEL_ID,
-      billingCustomerName: order.shipping_name,
-      billingAddress: order.shipping_line1,
-      billingAddress2: order.shipping_line2 || undefined,
-      billingCity: order.shipping_city,
-      billingPincode: order.shipping_pincode,
-      billingState: order.shipping_state,
-      billingCountry: order.shipping_country || 'India',
-      billingEmail: user.email,
-      billingPhone: order.shipping_phone,
-      shippingCustomerName: order.shipping_name,
-      shippingAddress: order.shipping_line1,
-      shippingAddress2: order.shipping_line2 || undefined,
-      shippingCity: order.shipping_city,
-      shippingPincode: order.shipping_pincode,
-      shippingState: order.shipping_state,
-      shippingCountry: order.shipping_country || 'India',
-      shippingEmail: user.email,
-      shippingPhone: order.shipping_phone,
-      orderItems: shiprocketItems,
-      paymentMethod: 'Prepaid',
-      subTotalRupees: parseFloat(paiseToRupeesFloat(netMerchandisePaise)),
-      totalDiscountRupees: parseFloat(paiseToRupeesFloat(order.discount_paise)),
-      shippingChargesRupees: parseFloat(paiseToRupeesFloat(order.shipping_paise)),
-      lengthCm: body.lengthCm,
-      breadthCm: body.breadthCm,
-      heightCm: body.heightCm,
-      weightKg: body.weightKg,
-    });
-    shipmentId = srOrder.shipmentId;
-    srOrderId = srOrder.orderId;
-  } catch (err: any) {
-    return c.json(
-      {
-        success: false,
-        error: {
-          code: 'SHIPROCKET_ORDER_FAILED',
-          message: `Failed to create shipment on Shiprocket: ${err.message}`,
-          status: 502,
-        },
-      },
-      502,
-    );
-  }
-
-  let awbCode: string;
-  let courierName: string;
-  try {
-    const awbRes = await assignShiprocketAWB(srToken, shipmentId, body.courierId);
-    awbCode = awbRes.awbCode;
-    courierName = awbRes.courierName;
-  } catch (err: any) {
-    return c.json(
-      {
-        success: false,
-        error: {
-          code: 'SHIPROCKET_AWB_FAILED',
-          message: `Shipment ${shipmentId} created but AWB assignment failed: ${err.message}`,
-          status: 502,
-        },
-      },
-      502,
-    );
-  }
-
-  let pickupScheduled = true;
-  let pickupWarning: string | undefined;
-  try {
-    await generateShiprocketPickup(srToken, [shipmentId]);
-  } catch (err: any) {
-    pickupScheduled = false;
-    pickupWarning = err.message;
-  }
-
-  const shippedAt = nowIso();
+  const now = nowIso();
   await env.DB
     .prepare(
-      `UPDATE orders SET
-         status = 'shipped',
-         courier_partner = ?1,
-         tracking_number = ?2,
-         shiprocket_order_id = ?3,
-         shiprocket_shipment_id = ?4,
-         shiprocket_awb = ?5,
-         shiprocket_courier = ?6,
-         shipped_at = ?7,
-         updated_at = ?7
-       WHERE id = ?8`,
+      `UPDATE orders
+       SET status = 'confirmed',
+           courier_partner = NULL,
+           tracking_number = NULL,
+           shiprocket_order_id = NULL,
+           shiprocket_shipment_id = NULL,
+           shiprocket_awb = NULL,
+           shiprocket_courier = NULL,
+           shipped_at = NULL,
+           updated_at = ?1
+       WHERE id = ?2`,
     )
-    .bind(
-      courierName,
-      awbCode,
-      String(srOrderId),
-      String(shipmentId),
-      awbCode,
-      courierName,
-      shippedAt,
-      order.id,
-    )
+    .bind(now, order.id)
     .run();
 
   await appendOrderAuditLog(
     env.DB,
     order.id,
-    'ship',
-    `Shipped via ${courierName} (AWB: ${awbCode}, pickupScheduled=${pickupScheduled}${pickupWarning ? `, warning=${pickupWarning}` : ''})`,
+    'shipment_cancelled',
+    `Shipment cancelled & returned to Ready-to-Ship queue (prev AWB: ${order.shiprocket_awb || order.tracking_number || 'none'}${shiprocketWarning ? `, note: ${shiprocketWarning}` : ''})`,
     adminId,
   );
-
-  c.executionCtx.waitUntil(
-    recordAndSendEmail(
-      env.DB,
-      `order_shipped:${order.order_number}:${awbCode}`,
-      'order_shipped',
-      user.email,
-      { orderNumber: order.order_number, courierName, awbCode },
-      () =>
-        sendOrderShippedEmail(
-          env.RESEND_API_KEY,
-          user.email,
-          order.order_number,
-          courierName,
-          awbCode,
-          env.RESEND_FROM_EMAIL,
-        ),
-    ).catch((err) => console.error('Ship email fail:', err)),
-  );
-
   await logAdminOrderAction(
     env.DB,
     adminId,
-    'FULFILL_SHIPROCKET',
+    'CANCEL_SHIPMENT',
     id,
-    { shipmentId, srOrderId, awbCode, courierName, pickupScheduled, pickupWarning },
+    { prevAwb: order.shiprocket_awb || order.tracking_number, shiprocketCancelled, shiprocketWarning },
     ip,
   );
 
   return c.json({
     success: true,
-    data: {
-      orderId: order.id,
-      orderNumber: order.order_number,
-      status: 'shipped',
-      courierPartner: courierName,
-      trackingNumber: awbCode,
-      shiprocketOrderId: String(srOrderId),
-      shiprocketShipmentId: String(shipmentId),
-      shiprocketAwb: awbCode,
-      pickupScheduled,
-      pickupWarning,
-      shippedAt,
-    },
+    data: { orderId: id, status: 'confirmed', shiprocketCancelled, shiprocketWarning },
   });
+});
+
+// ─── POST /api/admin/orders/:id/mark-delivered ───────────────────────────────
+
+adminOrders.post('/:id/mark-delivered', requirePermission('orders.fulfill'), async (c) => {
+  const id = c.req.param('id');
+  const adminId = c.get('userId');
+  const ip = c.req.header('CF-Connecting-IP') ?? null;
+  const env = c.env;
+
+  const order = await getOrderById(env.DB, id);
+  if (!order) {
+    return c.json(
+      { success: false, error: { code: 'NOT_FOUND', message: 'Order not found.', status: 404 } },
+      404,
+    );
+  }
+  if (!['shipped', 'ndr_pending', 'confirmed', 'processing'].includes(order.status)) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'INVALID_ORDER_STATE',
+          message: `Cannot mark order delivered from '${order.status}' status.`,
+          status: 400,
+        },
+      },
+      400,
+    );
+  }
+  if (order.payment_status !== 'paid' && order.payment_status !== 'partially_refunded') {
+    return c.json(
+      {
+        success: false,
+        error: { code: 'UNPAID_ORDER', message: 'Cannot mark an unpaid order as delivered.', status: 400 },
+      },
+      400,
+    );
+  }
+
+  const deliveredAt = nowIso();
+  await env.DB
+    .prepare(`UPDATE orders SET status = 'delivered', delivered_at = ?1, updated_at = ?1 WHERE id = ?2`)
+    .bind(deliveredAt, order.id)
+    .run();
+
+  await appendOrderAuditLog(
+    env.DB,
+    order.id,
+    'delivered',
+    `Order marked delivered by admin (${order.courier_partner || 'Manual Delivery'})`,
+    adminId,
+  );
+  await logAdminOrderAction(env.DB, adminId, 'MARK_DELIVERED', id, { deliveredAt }, ip);
+
+  const userRow = await env.DB
+    .prepare(`SELECT email FROM users WHERE id = ?1`)
+    .bind(order.user_id)
+    .first<{ email: string }>();
+  if (userRow?.email) {
+    c.executionCtx.waitUntil(
+      recordAndSendEmail(
+        env.DB,
+        `order_delivered:${order.order_number}`,
+        'order_delivered',
+        userRow.email,
+        { orderNumber: order.order_number },
+        () => sendOrderDeliveredEmail(env.RESEND_API_KEY, userRow.email, order.order_number, env.RESEND_FROM_EMAIL),
+      ).catch(() => {}),
+    );
+  }
+
+  return c.json({ success: true, data: { orderId: id, status: 'delivered', deliveredAt } });
 });
 
 // ─── GET /api/admin/orders/:id/tracking ──────────────────────────────────────
@@ -528,14 +461,16 @@ adminOrders.post('/pincode-check', requirePermission('orders.read', 'orders.fulf
   const { deliveryPincode } = c.req.valid('json');
   const env = c.env;
   const policy = resolveStorePolicy(env);
+  const srSettings = await resolveShiprocketSettings(env.DB, env);
+  const pickupPincode = srSettings.pickupPincode || policy.shiprocketPickupPincode;
 
-  if (!policy.shiprocketPickupPincode || !env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
+  if (!pickupPincode || !env.SHIPROCKET_EMAIL || !env.SHIPROCKET_PASSWORD) {
     return c.json(
       {
         success: false,
         error: {
           code: 'SERVICEABILITY_UNCONFIGURED',
-          message: 'Warehouse origin pincode (SHIPROCKET_PICKUP_PINCODE) or Shiprocket credentials missing.',
+          message: 'Warehouse origin pincode (Admin Settings → Shiprocket Pickup PIN Code) or Shiprocket credentials missing.',
           status: 503,
         },
       },
@@ -548,7 +483,7 @@ adminOrders.post('/pincode-check', requirePermission('orders.read', 'orders.fulf
       throw new Error('Shiprocket credentials not configured');
     }
     const srToken = await getShiprocketToken(env.CATALOG_KV, env.SHIPROCKET_EMAIL, env.SHIPROCKET_PASSWORD);
-    const result = await checkShiprocketPincode(srToken, policy.shiprocketPickupPincode, deliveryPincode);
+    const result = await checkShiprocketPincode(srToken, pickupPincode, deliveryPincode);
     await env.DB
       .prepare(
         `INSERT OR REPLACE INTO pincode_cache (pincode, serviceable, courier_data, cached_at)
@@ -675,6 +610,16 @@ adminOrders.patch('/:id/tracking', requirePermission('orders.fulfill'), zValidat
     );
   }
 
+  if (order.payment_status !== 'paid' && order.payment_status !== 'partially_refunded') {
+    return c.json(
+      {
+        success: false,
+        error: { code: 'UNPAID_ORDER', message: 'Cannot dispatch an order whose payment is not verified/paid.', status: 400 },
+      },
+      400,
+    );
+  }
+
   const shippedAt = nowIso();
   await updateOrderTracking(c.env.DB, id, { courierPartner, trackingNumber, shippedAt });
   await appendOrderAuditLog(
@@ -768,7 +713,11 @@ adminOrders.post('/:id/refund', requirePermission('orders.refund'), zValidator('
     return c.json({ success: true, data: result });
   } catch (err: any) {
     const msg = err?.message || 'Refund failed';
-    const status = msg.startsWith('DISPUTE_FROZEN') || msg.startsWith('INVALID_REFUND_AMOUNT') ? 400 : 502;
+    const status = msg.startsWith('INVALID_REFUND_AMOUNT')
+      ? 400
+      : msg.startsWith('DISPUTE_FROZEN') || msg.startsWith('ORDER_NOT_PAID')
+        ? 409
+        : 502;
     return c.json(
       { success: false, error: { code: 'REFUND_REJECTED', message: msg, status } },
       status,

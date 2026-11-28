@@ -232,7 +232,7 @@ export const adminAuth = createMiddleware(async (c, next) => {
   const path = new URL(c.req.url).pathname;
   const isMfaExemptPath =
     path.endsWith('/api/admin/ping') ||
-    path.includes('/api/admin/mfa');
+    path.endsWith('/api/admin/security/mfa/status');
 
   if (profile.mfaEnabled && !mfaVerified && !isMfaExemptPath) {
     return c.json(
@@ -295,7 +295,10 @@ export async function auditAdminAction(
   metadata?: unknown,
 ): Promise<void> {
   const adminId = c.get('userId') || 'system';
-  const ip = c.req.header('CF-Connecting-IP') || c.req.header('x-forwarded-for') || null;
+  const ip =
+    c.req.header('CF-Connecting-IP') ||
+    (c.env.ENVIRONMENT === 'development' ? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() : null) ||
+    null;
   await c.env.DB
     .prepare(
       `INSERT INTO admin_logs (id, admin_id, action, entity_type, entity_id, metadata, ip_address, created_at)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, Textarea, Select, Spinner, Tabs, EmptyState } from '../../components/ui';
+import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, ConfirmModal, AlertBanner, Textarea, Select, Spinner, Tabs, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { inquiries as inquiriesApi } from '../../lib/api';
 
@@ -31,6 +31,10 @@ export default function InquiriesPage() {
   const [manageTarget, setManageTarget] = useState<InquiryRow | null>(null);
   const [manageForm, setManageForm] = useState({ status: 'in_progress', internal_note: '' });
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<InquiryRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   async function load() {
     setLoading(true);
@@ -56,10 +60,15 @@ export default function InquiriesPage() {
   async function handleReply() {
     if (!replyTarget || !replyBody.trim()) return;
     setSaving(true);
+    setError('');
+    setNotice('');
     try {
-      await inquiriesApi.reply(replyTarget.id, replyBody);
+      const res = await inquiriesApi.reply(replyTarget.id, replyBody);
+      if (!res.success) { setError(res.error?.message ?? 'Failed to send reply.'); return; }
+      const name = replyTarget.name;
       setReplyTarget(null);
       setReplyBody('');
+      setNotice(`Email reply sent to ${name} and marked resolved.`);
       load();
     } finally {
       setSaving(false);
@@ -69,12 +78,32 @@ export default function InquiriesPage() {
   async function handleUpdate() {
     if (!manageTarget) return;
     setSaving(true);
+    setError('');
+    setNotice('');
     try {
-      await inquiriesApi.update(manageTarget.id, manageForm);
+      const res = await inquiriesApi.update(manageTarget.id, manageForm);
+      if (!res.success) { setError(res.error?.message ?? 'Failed to update inquiry.'); return; }
       setManageTarget(null);
+      setNotice('Inquiry status & internal notes saved.');
       load();
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await inquiriesApi.delete(deleteTarget.id);
+      if (!res.success) { setError(res.error?.message ?? 'Failed to delete inquiry.'); return; }
+      setDeleteTarget(null);
+      setNotice('Inquiry deleted.');
+      load();
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -106,6 +135,7 @@ export default function InquiriesPage() {
         <div className="flex justify-end gap-1.5">
           <Button size="sm" variant="primary" onClick={() => { setReplyTarget(r); setReplyBody(''); }}>Reply</Button>
           <Button size="sm" variant="outline" onClick={() => { setManageTarget(r); setManageForm({ status: r.status, internal_note: r.internal_note ?? '' }); }}>Status</Button>
+          <Button size="sm" variant="danger" onClick={() => setDeleteTarget(r)}>Delete</Button>
         </div>
       ),
     },
@@ -117,6 +147,8 @@ export default function InquiriesPage() {
         title="Concierge Desk"
         description="Respond to client inquiries submitted through the storefront contact form, track resolution status, and log private notes."
       />
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
       <Tabs active={tab} onChange={setTab} tabs={INQUIRY_TABS} />
       <Card padding={false}>
         {loading ? (
@@ -190,6 +222,16 @@ export default function InquiriesPage() {
           />
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Concierge Inquiry"
+        description={<p>Permanently delete inquiry from <strong>{deleteTarget?.name}</strong> ({deleteTarget?.email})?</p>}
+        confirmLabel="Delete Inquiry"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

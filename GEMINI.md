@@ -200,8 +200,8 @@ implementation record accurate, not to rewrite standing rules.
 
 ### Current repository structure / implementation snapshot
 
-- **Verification date:** 2026-11-27
-- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [24/24], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [21/21], `npm run build` [297 Astro pages + Admin SPA])
+- **Verification date:** 2026-11-28
+- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [26/26], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [24/24 across `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `admin-parity-and-security.test.mjs` 6/6], `npm run build` [297 Astro pages + Admin SPA], `trufflehog` [0 verified secrets], `trivy fs` [0 secrets, 0 misconfigs, 0 HIGH/CRITICAL vulns in `backend/` and `admin/`])
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with Quiet Luxury desktop announcement rotator + mobile marquee, continuous-loop live-motion runway + 3D Blender obsidian leather & braided gold-thread logo hero via `public/hero-runway-cinema.mp4`, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -222,12 +222,17 @@ implementation record accurate, not to rewrite standing rules.
   - `/about` -> `src/pages/about.astro` (The House of Deynold Danny editorial page, live-editable via Commerce OS CMS `page_about`)
   - `/legal/{privacy-policy,shipping-returns,terms,cookie-policy}` -> `src/pages/legal/*.astro` (World-class Indian DPDP Act 2023 / Consumer Protection Rules 2020 / GDPR / CCPA policies, live-editable via Commerce OS Visual Content Studio)
   - `/orders/track` (alias `/track`) -> `src/pages/orders/track.astro` (`noindex`, PII-verified milestone & Shiprocket tracking)
-  - `/admin` & `/admin/*` -> Dedicated Commerce OS SPA (`admin/`, compiled into `dist/admin` during `npm run build` and served directly by Cloudflare Workers Static Assets with `X-Robots-Tag: noindex, nofollow`, `public/_headers`, and `Disallow: /admin/` in `robots.txt`; includes `/admin/payments`, `/admin/marketing/newsletter`, `/admin/system/health`)
+  - `/admin` & `/admin/*` -> Dedicated Commerce OS SPA (`admin/`, compiled into `dist/admin` during `npm run build` and served directly by Cloudflare Workers Static Assets with `X-Robots-Tag: noindex, nofollow`, `public/_headers`, and `Disallow: /admin/` in `robots.txt`; includes `/admin/payments`, `/admin/shipping`, `/admin/marketing/newsletter`, `/admin/system/health`)
   - `/404` & `/500` -> `src/pages/404.astro`, `src/pages/500.astro` (`noindex`, branded error pages)
   - `/robots.txt` & `/sitemap.xml` -> `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`
 
 ```text
 deynold-danny-ecommerce/
+├── .agents/
+│   └── skills/
+│       ├── deynold-security-audit/{SKILL.md, trufflehog-exclude.txt}
+│       ├── security-audit/              # Installed from cloudflare/security-audit-skill
+│       └── skill-inspector/             # Installed from NVIDIA/SkillSpector
 ├── admin/                               # Deynold Danny Commerce Operating System (dedicated React + Vite SPA served at /admin/*)
 │   ├── src/
 │   │   ├── components/{MediaPickerModal.tsx, ui/index.tsx}
@@ -256,6 +261,7 @@ deynold-danny-ecommerce/
 │   │   │   ├── security/SecurityPage.tsx
 │   │   │   ├── seo/SeoPage.tsx
 │   │   │   ├── settings/SettingsPage.tsx
+│   │   │   ├── shipping/ShippingPage.tsx
 │   │   │   ├── studio/{PageEditor.tsx, StudioPage.tsx, StyleLayeringPage.tsx}
 │   │   │   └── system/SystemHealthPage.tsx
 │   │   ├── styles/globals.css
@@ -283,7 +289,8 @@ deynold-danny-ecommerce/
 │   │   ├── 0018_remove_carousel_category_tabs.sql
 │   │   ├── 0019_seo_canonical_links_and_size_guide.sql
 │   │   ├── 0020_announcement_bar_and_hero_upgrade.sql
-│   │   └── 0021_hero_full_length_and_emblem_only.sql
+│   │   ├── 0021_hero_full_length_and_emblem_only.sql
+│   │   └── 0022_homepage_ctas_collections_and_catalog_fill.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -291,9 +298,9 @@ deynold-danny-ecommerce/
 │   │   ├── middleware/{adminAuth.ts, auth.ts, cors.ts, errorHandler.ts, rateLimit.ts, securityHeaders.ts}
 │   │   ├── queues/emailConsumer.ts
 │   │   ├── routes/
-│   │   │   ├── admin/{analyticsAdmin.ts, brand.ts, categories.ts, cms.ts, collections.ts, coupons.ts, customers.ts, dashboard.ts, disputes.ts, index.ts, inquiries.ts, inventory.ts, logs.ts, media.ts, navigation.ts, newsletterAdmin.ts, orders.ts, payments.ts, products.ts, returns.ts, reviews.ts, security.ts, seo.ts, settings.ts, sizeGuides.ts, systemAdmin.ts, templates.ts, uploads.ts}
+│   │   │   ├── admin/{analyticsAdmin.ts, brand.ts, categories.ts, cms.ts, collections.ts, coupons.ts, customers.ts, dashboard.ts, disputes.ts, index.ts, inquiries.ts, inventory.ts, logs.ts, media.ts, navigation.ts, newsletterAdmin.ts, orders.ts, payments.ts, products.ts, returns.ts, reviews.ts, security.ts, seo.ts, settings.ts, shippingAdmin.ts, sizeGuides.ts, systemAdmin.ts, templates.ts, uploads.ts}
 │   │   │   └── {analytics.ts, auth.ts, cart.ts, categories.ts, checkout.ts, contact.ts, coupons.ts, media.ts, newsletter.ts, orders.ts, payments.ts, products.ts, reviews.ts, search.ts, shipping.ts, storefront.ts, users.ts, webhooks.ts, wishlist.ts}
-│   │   ├── services/{cache.ts, cashfree.ts, crypto.ts, fxRates.ts, jwt.ts, mfa.ts, money.ts, orderLifecycle.ts, r2Storage.ts, razorpay.ts, resend.ts, shiprocket.ts, stockEngine.cron.ts, stockEngine.ts, storefrontCache.ts}
+│   │   ├── services/{cache.ts, cashfree.ts, crypto.ts, fxRates.ts, jwt.ts, mfa.ts, money.ts, orderFulfillment.ts, orderLifecycle.ts, r2Storage.ts, razorpay.ts, resend.ts, shiprocket.ts, stockEngine.cron.ts, stockEngine.ts, storefrontCache.ts}
 │   │   └── types/{api.ts, bindings.d.ts, models.ts}
 │   ├── tests/
 │   │   ├── helpers/miniflare-harness.mjs
@@ -306,7 +313,6 @@ deynold-danny-ecommerce/
 │   ├── favicon.svg
 │   ├── hero-banner.jpg
 │   ├── hero-banner.png
-│   ├── hero-runway.mp4
 │   ├── hero-runway-cinema.mp4
 │   ├── logo.png
 │   └── images/...
@@ -314,7 +320,7 @@ deynold-danny-ecommerce/
 │   └── build-admin.mjs
 ├── src/
 │   ├── components/
-│   │   └── layout/{AccountTrigger.tsx, CurrencySelector.tsx, Footer.astro, Header.astro}
+│   │   └── layout/{AccountTrigger.tsx, AdminStorefrontBar.tsx, CurrencySelector.tsx, Footer.astro, Header.astro}
 │   ├── config/{ecommerce.config.ts, navigation.config.ts, routes.ts, site.config.ts}
 │   ├── data/products.ts
 │   ├── features/
@@ -5419,3 +5425,78 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-27 — Permanent Defensive Security Toolchain Setup & Full-Stack Security Audit Remediation**:
+  - **Status:** COMPLETE
+  - **Summary:** Permanently installed best-fit defensive security skills and scanners at `$0` cost without touching `C:` for heavy tools: `cloudflare/security-audit-skill` (`.agents/skills/security-audit/`), `NVIDIA/SkillSpector` (`.agents/skills/skill-inspector/`), project playbook `.agents/skills/deynold-security-audit/{SKILL.md,trufflehog-exclude.txt}`, portable `trivy 0.76.2` (`D:\Tools\Security\trivy\trivy.exe` + cache `D:\Tools\Security\trivy-cache`), and verified `trufflehog 3.100.1` (`C:\Users\heman\.local\bin\trufflehog.exe`). Audited storefront (`src/`), Commerce OS Admin SPA (`admin/`), Hono Cloudflare Worker backend (`backend/`), and edge configs (`vercel.json`, `public/_headers`, `backend/wrangler.toml`), then remediated every confirmed finding: (1) atomic D1 `refunded_paise` reservation with gateway-error rollback + atomic `stock_committed = 0` restock claim in `backend/src/services/orderLifecycle.ts` (eliminating concurrent double-refund/double-restock TOCTOU races), plus clean `409` status mapping in `backend/src/routes/orders.ts` and `backend/src/routes/admin/orders.ts`; (2) eliminated unauthenticated verified-purchase spoofing & email purchase oracle in `backend/src/routes/reviews.ts` by checking verified orders only for authenticated `userId`; (3) blocked MFA secret overwrite on `POST /api/admin/security/mfa/setup` when `mfa_enabled = 1` (`409 MFA_ALREADY_ENABLED`), added D1 rate limits + audit logs to `/mfa/enable` & `/mfa/disable`, and filtered revoked sessions in `GET /sessions`; (4) fixed `isMfaExemptPath` and removed non-dev `x-forwarded-for` trust in `backend/src/middleware/adminAuth.ts`, `auth.ts`, `contact.ts`, `coupons.ts`; (5) strictly allowlisted Cashfree `returnUrl` origins in `backend/src/routes/checkout.ts` so untrusted `Referer` hosts can never hijack payment callbacks; (6) enforced serve-time `SAFE_MEDIA_MIMES` allowlist + `Content-Security-Policy: default-src 'none'; sandbox` + `Content-Disposition: attachment` fallback in `backend/src/routes/media.ts`, and fixed `backend/src/middleware/securityHeaders.ts` so it never clobbers route-specific CSP headers (defaulting API responses to `default-src 'none'; frame-ancestors 'none'`); (7) hardened SEO redirect validation in `backend/src/routes/admin/seo.ts` and serve-time redirect checks in `backend/src/index.ts` against `//`, `/\`, `\`, CR/LF, and `http://` targets; (8) added idempotent restock guard in `backend/src/routes/admin/returns.ts`; (9) added Fetch Metadata (`Sec-Fetch-Site: cross-site`) CSRF guard in `backend/src/middleware/cors.ts` (exempting signed external webhooks); (10) added D1 rate limits on `/api/auth/refresh`, `/api/auth/logout`, `/api/newsletter/*`, `/api/shipping/pincode-lookup`, `/api/products/:slug/restock-notify` and sanitized courier 502 error messages in `backend/src/routes/shipping.ts`; (11) deployed full storefront & strict Admin (`script-src 'self'`) CSP + HSTS + XFO + XCTO + Referrer-Policy + Permissions-Policy headers across `backend/src/index.ts`, `vercel.json`, and `public/_headers`; (12) hardened `safeUrl`, added `sanitizeCssColor` & `sanitizeFontFamily`, eliminated `.innerHTML` in `src/lib/storefront/live-cms.ts` and `src/components/layout/AdminStorefrontBar.tsx`, and wired `Authorization: Bearer` on Admin bar cache flush; (13) added full regression test coverage across `backend/tests/payment-security.test.mjs`, `backend/tests/admin-parity-and-security.test.mjs`, and `tests/frontend-unit.test.mjs`.
+  - **Files Added:** `.agents/skills/deynold-security-audit/{SKILL.md,trufflehog-exclude.txt}`, `.agents/skills/security-audit/**`, `.agents/skills/skill-inspector/**`.
+  - **Files Modified:** `backend/src/index.ts`, `backend/src/middleware/{adminAuth.ts,cors.ts,securityHeaders.ts}`, `backend/src/routes/{auth.ts,checkout.ts,contact.ts,coupons.ts,media.ts,newsletter.ts,orders.ts,products.ts,reviews.ts,shipping.ts}`, `backend/src/routes/admin/{orders.ts,returns.ts,security.ts,seo.ts}`, `backend/src/services/orderLifecycle.ts`, `backend/tests/{admin-parity-and-security.test.mjs,payment-security.test.mjs}`, `public/_headers`, `src/components/layout/AdminStorefrontBar.tsx`, `src/lib/storefront/live-cms.ts`, `tests/frontend-unit.test.mjs`, `vercel.json`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added workspace-local `.agents/skills/` defensive security playbooks (`deynold-security-audit`, `security-audit`, `skill-inspector`); no application architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`25 / 25` unit tests passed).
+    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
+    - `npm --prefix backend test` (`db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `node --test backend/tests/admin-parity-and-security.test.mjs` 5/5): PASS (`23 / 23` Miniflare integration & security regression tests passed).
+    - `npm run build`: PASS (`297` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
+    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets, `0` unverified secrets).
+    - `trivy fs . --skip-db-update --scanners vuln,secret,misconfig --severity HIGH,CRITICAL`: PASS (`0` secrets, `0` misconfigurations, `0` HIGH/CRITICAL vulns in `admin/package-lock.json` and `backend/package-lock.json`; `8` build/dev-time advisories in root `package-lock.json` for `astro@4.16.19`, `sharp@0.33.5`, `vite@5.4.21` — non-runtime because storefront ships static HTML; major framework upgrades deferred pending explicit approval per `GEMINI.md` §3).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None (changes are verified locally and ready for live deploy to Cloudflare Worker + Vercel on user confirmation).
+
+- **2026-11-27 — Shiprocket Production Credentials Setup, Integration Hardening & Production Worker Deploy**:
+  - **Status:** COMPLETE
+  - **Summary:** Securely stored `SHIPROCKET_EMAIL` and `SHIPROCKET_PASSWORD` in Cloudflare Workers production secrets via `wrangler secret put --env production` (never committed to git or config files) and verified live Shiprocket API authentication (`company_id=6041525`, active `CUSTOM` channel `6624671`, live serviceability API `200 OK`). Audited and fixed all Shiprocket integration gaps: added `resolveShiprocketSettings(db, env)` and `listShiprocketPickupLocations(token)` in `backend/src/services/shiprocket.ts` so D1 `store_settings.shiprocketPickupPincode` and `shiprocketPickupLocation` are honored consistently across `POST /api/shipping/pincode-check`, `POST /api/admin/orders/pincode-check`, `POST /api/admin/orders/:id/ship`, and `GET /api/admin/system/health`; added 401 token force-refresh retry, recommended courier selection (`recommended_courier_company_id`), and 10-digit Indian phone normalization in `shiprocket.ts`; returned actionable `422 SHIPROCKET_PICKUP_MISSING` when the Shiprocket account has zero pickup addresses configured (`shipping_address: null` observed live); configured production `SHIPROCKET_CHANNEL_ID = "6624671"` in `backend/wrangler.toml`; exposed `shiprocketPickupLocation` in `backend/src/routes/admin/settings.ts` and `admin/src/modules/settings/SettingsPage.tsx`; fixed Admin `OrderDetailPage.tsx` to display `shiprocketAwb`/`trackingNumber` after booking; and deployed the hardened Worker + Admin SPA + security fixes to Cloudflare Workers production.
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/services/shiprocket.ts`, `backend/src/routes/shipping.ts`, `backend/src/routes/admin/{orders.ts,settings.ts,systemAdmin.ts}`, `backend/wrangler.toml`, `admin/src/modules/{orders/OrderDetailPage.tsx,settings/SettingsPage.tsx}`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
+    - `npm --prefix backend test`: PASS (`23 / 23` Miniflare integration & security tests passed).
+    - `npm run build`: PASS (`297` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
+    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets).
+    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production`, Version ID `f624dbfe-0557-47bb-849b-1a026de610ce`).
+    - Live API verification (`curl.exe -s https://www.deynolddanny.co.in/api/config/storefront` & `curl.exe -sI https://deynold-danny-backend.deynolddanny.workers.dev/health`): PASS (`200 OK` with hardened `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** User must add a Pickup Address in Shiprocket Dashboard (`Settings → Pickup Address`) and save that 6-digit Pickup PIN + Location Name in Admin → Settings (and optionally configure `SHIPROCKET_WEBHOOK_TOKEN` for automated Shiprocket delivery webhooks) before booking live shipments; Vercel static frontend + `vercel.json` CSP headers will go live once `origin/main` is pushed.
+
+- **2026-11-28 — Admin OS Full Audit: Coupons Delete & Operations Overhaul, Shipping & Shiprocket Center (`/admin/shipping`), RBAC & Subpage Hardening**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed silent/broken Coupons delete & management operations and completed an end-to-end operational + security audit across all Admin OS subpages and backend `/api/admin/*` routes. In `backend/src/routes/admin/coupons.ts`, fixed `DELETE /:id` to count only active redemptions (`status IN ('applied', 'held')` per `coupon_redemptions` CHECK constraint) so coupons with only `released` aborted-checkout holds hard-delete immediately, returned explicit `409 COUPON_HAS_REDEMPTIONS` without `?force=true`, enabled audited `?force=true` hard deletion while preserving immutable `orders.coupon_code` snapshots, added `GET /:id/redemptions` audit history and `POST /:id/duplicate` cloning, and added duplicate-code `409` + percentage-cap validation on `PATCH /:id`. Remediated an RBAC privilege-escalation gap in `backend/src/routes/admin/newsletterAdmin.ts` (`PATCH`/`DELETE` upgraded from `customers.read` to `customers.write` with `404` checks), fixed `GET /api/admin/disputes?status=resolved` to include `won`/`lost`/`closed`, added audited `DELETE /api/admin/inquiries/:id`, and added duplicate-slug `409` handling in `sizeGuides.ts`. Built the missing **Shipping & Shiprocket Logistics Operations Center** (`backend/src/routes/admin/shippingAdmin.ts` mounted at `/api/admin/shipping`, `admin/src/modules/shipping/ShippingPage.tsx` routed at `/admin/shipping`) with live Shiprocket health, pickup address status, pincode serviceability tester, and tabbed shipment booking/tracking queue. Added `<AlertBanner />` and `<ConfirmModal />` UI primitives (`admin/src/components/ui/index.tsx`), enforced RBAC guards on every sidebar link, topbar action, and React route (`AdminLayout.tsx`, `App.tsx`) + fixed sidebar clipping (`min-w-[16rem] overflow-x-hidden`), overhauled `CouponsPage.tsx` (KPIs, search/status tabs, `Expired`/`Limit Reached` badges, local-timezone datetime editing, copy/clone/redemptions modal, and two-option force-delete modal), and hardened 9 other subpages (`SeoPage`, `ReviewsPage`, `ReturnsPage`, `DisputesPage`, `InquiriesPage`, `NewsletterPage` including CSV formula-injection neutralization, `CollectionsPage`, `SizeGuidesPage`, `StudioPage`) to replace `window.confirm()` and surface all API errors. Added comprehensive 10-step regression test in `backend/tests/admin-parity-and-security.test.mjs` and deployed the updated Worker to production.
+  - **Files Added:** `backend/src/routes/admin/shippingAdmin.ts`, `admin/src/modules/shipping/ShippingPage.tsx`.
+  - **Files Modified:** `backend/src/routes/admin/{coupons.ts,disputes.ts,index.ts,inquiries.ts,newsletterAdmin.ts,sizeGuides.ts}`, `backend/tests/admin-parity-and-security.test.mjs`, `admin/src/{App.tsx,components/ui/index.tsx,layouts/AdminLayout.tsx,lib/api.ts}`, `admin/src/modules/{catalog/CollectionsPage.tsx,catalog/SizeGuidesPage.tsx,concierge/InquiriesPage.tsx,disputes/DisputesPage.tsx,marketing/NewsletterPage.tsx,promotions/CouponsPage.tsx,returns/ReturnsPage.tsx,reviews/ReviewsPage.tsx,seo/SeoPage.tsx,studio/StudioPage.tsx}`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `backend/src/routes/admin/shippingAdmin.ts` (mounted at `/api/admin/shipping`) and `admin/src/modules/shipping/ShippingPage.tsx` (routed at `/admin/shipping`). No other architecture or directory-structure changes.
+  - **Validation:**
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
+    - `npm --prefix backend test`: PASS (`24 / 24` Miniflare integration & security regression tests passed, including new 10-step Coupons/RBAC/Shipping suite).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`25 / 25`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `0` hints).
+    - `npm run build` & `npm run build:admin`: PASS (`297` Astro pages + Admin SPA with `ShippingPage` and `CouponsPage` compiled into `dist/` and `dist/admin`).
+    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets, `0` unverified secrets).
+    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production`, Version ID `23323361-f491-4c76-82a5-104ef78b6b69`, 275 static assets uploaded).
+    - Live Worker health check (`curl.exe -s https://deynold-danny-backend.deynolddanny.workers.dev/health`): PASS (`200 OK`, `status: "ok"`).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** Backend API is live in production, while `https://deynolddanny.co.in/admin/*` currently serves the previous Vercel build (`index-BlkUUaEE.js`); committing and pushing `origin/main` to GitHub will deploy the updated Admin OS UI (`CouponsPage`, `ShippingPage`, `ConfirmModal`, RBAC guards) and `vercel.json` CSP headers to Vercel.
+
+- **2026-11-28 — Storefront CTA & Collection Routing, Admin Live-Sync & Permanent Delete Fixes, Automated + Manual Shipping Engine, and Core Web Vitals Performance Overhaul**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed homepage CTA destinations, populated all empty D1 collections & homepage categories, repaired Admin-to-Storefront live sync & delete bugs, built a full Automated + Manual Shipping workflow, and executed a comprehensive Core Web Vitals / loading speed optimization. Created and applied D1 migration `0022_homepage_ctas_collections_and_catalog_fill.sql` fixing Best Sellers (`ctaUrl: /categories/all?section=best-sellers`), New Arrivals (`NEW ARRIVALS`, `ctaUrl: /categories/all?section=new-arrivals&sort=newest`), Style Layering (`ctaUrl: /collections`, canonical `/categories/overcoats` & `/categories/tailoring` links, live sub-₹2,000 prices), seeding 6 flagship sub-₹2,000 D1 products + 24 variants for previously empty homepage categories (`denim-jackets`, `polo-t-shirts`, `hoodies`, `denim-shirts`, `suits`, `sweaters`), and populating `collection_products` (`aw26-architectural`: 8, `quiet-luxury-cashmere`: 6, `archival-accessories`: 6). Updated `LiveCategoryListing.tsx` to honor `?section=best-sellers`, `?section=new-arrivals`, and `?sort=newest`, and updated `LiveCollectionExperience.tsx` so empty D1 collections never wipe curated fallbacks. Fixed Admin-to-Storefront sync: added `invalidateStorefrontCache` to `DELETE /api/admin/cms/sections/:sectionId` and `PATCH /api/admin/cms/pages/:pageId/reorder` (`cms.ts`), removed hard overrides of Admin-edited carousel titles/CTA labels in `live-cms.ts` and `ProductCarousel.tsx`, and added `?permanent=true` hard-delete support (with `409` referential integrity guards) to `admin/categories.ts` and `admin/products.ts`. Built shared `backend/src/services/orderFulfillment.ts` (`bookShiprocketForOrder` + fail-safe `attemptAutoBookShiprocketOnPayment` hooked into `finalizePaidOrder` in `orderLifecycle.ts`), added `PATCH /api/admin/shipping/settings`, `POST /api/admin/orders/:id/cancel-shipment`, `POST /api/admin/orders/:id/mark-delivered`, unpaid-order guard on `PATCH /api/admin/orders/:id/tracking`, and upgraded `ShippingPage.tsx` + `OrderDetailPage.tsx` with Automated vs Manual Mode toggle, parcel defaults, Book Shiprocket parcel modal, Manual Custom Courier Dispatch modal, Cancel Shipment, and Mark Delivered controls. Executed performance optimizations: removed 250KB duplicate `allCatalogProducts` HTML bloat from `index.astro` (`dist/index.html` 320 KB → 224.1 KB), removed unused 5.21 MB `public/hero-runway.mp4`, compressed 22 hero/category/logo images via `sharp` (`10,231 KB → 1,902 KB`, saving 8.13 MB / 81.4%), eliminated the 60fps `setVideoTimeSec` React re-render storm in `HeroRunwayExperience.tsx` (using direct DOM `progressFillRefs` + IntersectionObserver pause), added hero poster `<link rel="preload" as="image" fetchpriority="high">` and `fetchPriority={idx === 0 ? 'high' : 'low'}`, made Google Fonts non-render-blocking (`BaseLayout.astro`), deferred `CookieConsentBanner`/`CartDrawer` to `client:idle` and `StyleLayering` to `client:visible`, added `content-visibility: auto` + `contain-intrinsic-size` on below-the-fold sections (`global.css`), and added immutable/long-TTL caching in `vercel.json` + `public/_headers`. Deployed Worker Version `f4903fde-0972-4b34-a55e-c2f912fa7f32`, applied live D1 migration `0022`, and verified live production endpoints (`22` D1 products, `8/6/6` collection items, updated CTAs).
+  - **Files Added:** `backend/migrations/0022_homepage_ctas_collections_and_catalog_fill.sql`, `backend/src/services/orderFulfillment.ts`.
+  - **Files Deleted:** `public/hero-runway.mp4` (unused 5.21 MB legacy video).
+  - **Files Modified:** `backend/src/services/orderLifecycle.ts`, `backend/src/routes/admin/{categories.ts,cms.ts,orders.ts,products.ts,settings.ts,shippingAdmin.ts}`, `backend/tests/admin-parity-and-security.test.mjs`, `admin/src/lib/api.ts`, `admin/src/modules/{orders/OrderDetailPage.tsx,shipping/ShippingPage.tsx}`, `src/pages/index.astro`, `src/layouts/BaseLayout.astro`, `src/styles/global.css`, `src/lib/storefront/live-cms.ts`, `src/features/home/components/{HeroRunwayExperience.tsx,StyleLayering.tsx}`, `src/features/catalog/components/{LiveCategoryListing.tsx,LiveCollectionExperience.tsx,ProductCarousel.tsx}`, `public/_headers`, `vercel.json`, `public/logo.png`, `public/hero-banner.jpg`, `public/images/*.jpg` (20 compressed hero/category assets), `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `backend/migrations/0022_homepage_ctas_collections_and_catalog_fill.sql` and `backend/src/services/orderFulfillment.ts`; removed unused `public/hero-runway.mp4`. No other architecture or directory-structure changes.
+  - **Validation:**
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
+    - `npm --prefix backend test`: PASS (`24 / 24` Miniflare integration & security tests, including Automated/Manual Shipping, Cancel Shipment, Mark Delivered, Permanent Delete, Collections & Homepage CTA checks).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including Homepage CTA, section query views & Core Web Vitals regression test).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`297` Astro pages + Admin OS SPA; `dist/index.html` = `224.1 KB`).
+    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets, `0` unverified secrets).
+    - `npx wrangler d1 migrations apply deynold-danny-db --remote --env production`: PASS (`0022_homepage_ctas_collections_and_catalog_fill.sql` applied cleanly).
+    - `npm --prefix backend run deploy`: PASS (Version ID `f4903fde-0972-4b34-a55e-c2f912fa7f32`, 352 static assets uploaded).
+    - Live production verification (`https://www.deynolddanny.co.in/api/storefront/published`, `/api/products?limit=48`, `/api/storefront/collections/*`): PASS (`22` D1 products, `aw26: 8 / cashmere: 6 / archival: 6`, all 3 homepage CTAs verified live).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** Production D1 + Cloudflare Workers backend are live; committing and pushing `origin/main` to GitHub is needed so Vercel builds and serves the updated Storefront HTML/compressed assets/caching headers and Admin OS UI on `www.deynolddanny.co.in` / `deynolddanny.co.in`.

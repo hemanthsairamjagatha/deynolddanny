@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, Textarea, Input, Spinner, Tabs, InfoTooltip, EmptyState } from '../../components/ui';
+import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, AlertBanner, Select, Textarea, Input, Spinner, Tabs, InfoTooltip, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { disputes as disputesApi } from '../../lib/api';
 
@@ -15,9 +15,12 @@ export default function DisputesPage() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<any | null>(null);
+  const [outcome, setOutcome] = useState<'under_review' | 'won' | 'lost' | 'closed'>('won');
   const [resolution, setResolution] = useState('');
   const [refundRupees, setRefundRupees] = useState('');
   const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
 
   async function load() {
     setLoading(true);
@@ -36,6 +39,7 @@ export default function DisputesPage() {
 
   function openResolve(item: any) {
     setSelected(item);
+    setOutcome('won');
     setResolution('');
     setRefundRupees('');
   }
@@ -43,10 +47,17 @@ export default function DisputesPage() {
   async function handleResolveSubmit() {
     if (!selected) return;
     setSaving(true);
+    setError('');
+    setNotice('');
     try {
       const refundPaise = refundRupees ? Math.round(Number(refundRupees) * 100) : undefined;
-      await disputesApi.resolve(selected.id, resolution, refundPaise);
+      const res = await disputesApi.resolve(selected.id, resolution, refundPaise, outcome);
+      if (!res.success) {
+        setError(res.error?.message ?? 'Failed to resolve dispute.');
+        return;
+      }
       setSelected(null);
+      setNotice(`Dispute #${String(selected.id).slice(-6).toUpperCase()} updated to "${outcome}".`);
       load();
     } finally {
       setSaving(false);
@@ -114,6 +125,9 @@ export default function DisputesPage() {
         description="Investigate payment provider chargebacks, fulfillment claims, and customer escalation tickets."
       />
 
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
+
       <Tabs active={tab} onChange={setTab} tabs={DISPUTE_TABS} />
 
       <Card>
@@ -136,8 +150,20 @@ export default function DisputesPage() {
       >
         <div className="space-y-4">
           <p className="text-sm text-ink-600">
-            Document how this dispute was settled. If issuing a financial concession or goodwill gesture, provide the refund amount.
+            Document how this dispute was settled. Closing a dispute (Won / Lost / Closed) automatically unfreezes the order for refunds or reconciliation.
           </p>
+
+          <Select
+            label="Resolution Outcome"
+            value={outcome}
+            onChange={e => setOutcome(e.target.value as 'under_review' | 'won' | 'lost' | 'closed')}
+            options={[
+              { value: 'won', label: 'Won — Merchant Evidence Accepted' },
+              { value: 'lost', label: 'Lost — Chargeback Upheld' },
+              { value: 'closed', label: 'Closed — Settled Directly' },
+              { value: 'under_review', label: 'Under Review — Keep Frozen' },
+            ]}
+          />
 
           <div>
             <label className="label-sm flex items-center gap-1">

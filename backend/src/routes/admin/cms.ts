@@ -394,7 +394,15 @@ adminCms.post('/sections/:sectionId/duplicate', requirePermission('cms.write'), 
 // ─── DELETE /api/admin/cms/sections/:sectionId ───────────────────────────────
 adminCms.delete('/sections/:sectionId', requirePermission('cms.write'), async (c) => {
   const sectionId = c.req.param('sectionId');
+  const existing = await c.env.DB
+    .prepare(`SELECT id FROM cms_sections WHERE id = ?1 LIMIT 1`)
+    .bind(sectionId)
+    .first<{ id: string }>();
+  if (!existing) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Section not found.', status: 404 } }, 404);
+  }
   await c.env.DB.prepare(`DELETE FROM cms_sections WHERE id = ?1`).bind(sectionId).run();
+  await invalidateStorefrontCache(c.env);
   await auditAdminAction(c, 'DELETE_CMS_SECTION', 'cms_section', sectionId);
   return c.json({ success: true, data: { deleted: true } });
 });
@@ -415,6 +423,7 @@ adminCms.patch(
         .bind(idx + 1, now, id, pageId),
     );
     await c.env.DB.batch(stmts);
+    await invalidateStorefrontCache(c.env);
 
     await auditAdminAction(c, 'REORDER_CMS_SECTIONS', 'cms_page', pageId, { orderedSectionIds });
     return c.json({ success: true, data: { reordered: orderedSectionIds.length } });

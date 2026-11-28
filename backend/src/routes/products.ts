@@ -11,6 +11,7 @@ import type {
 } from '../types/api.js';
 import type { DbProduct, DbProductVariant } from '../types/models.js';
 import { authOptional } from '../middleware/auth.js';
+import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
 import {
   getProducts,
   getProductBySlug,
@@ -423,6 +424,15 @@ const restockSchema = z.object({
 });
 
 products.post('/:slug/restock-notify', zValidator('json', restockSchema), async (c) => {
+  const ip =
+    c.req.header('CF-Connecting-IP')?.trim() ||
+    (c.env.ENVIRONMENT === 'development' ? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() : undefined) ||
+    'unknown';
+  const rl = await checkD1RateLimit(c.env.DB, `restock_ip:${ip}`, 10, 3600);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse('Too many restock alert requests. Please try again later.'), 429);
+  }
+
   const slug = c.req.param('slug');
   const { email, variantId } = c.req.valid('json');
   const product = await getProductBySlug(c.env.DB, slug);

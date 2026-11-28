@@ -692,9 +692,39 @@ adminProducts.post('/:id/restore', requirePermission('catalog.write'), async (c)
 // ─── DELETE /api/admin/products/:id ──────────────────────────────────────────
 adminProducts.delete('/:id', requirePermission('catalog.delete'), async (c) => {
   const id = c.req.param('id');
+  const permanent = c.req.query('permanent') === 'true' || c.req.query('permanent') === '1';
   const existing = await c.env.DB.prepare(`SELECT id, slug FROM products WHERE id = ?1`).bind(id).first<{ id: string; slug: string }>();
   if (!existing) {
     return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Product not found.', status: 404 } }, 404);
+  }
+
+  if (permanent) {
+    const ordRef = await c.env.DB
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM order_items oi
+         INNER JOIN product_variants pv ON pv.id = oi.variant_id
+         WHERE pv.product_id = ?1`,
+      )
+      .bind(id)
+      .first<{ cnt: number }>();
+    if (Number(ordRef?.cnt ?? 0) > 0) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'PRODUCT_HAS_ORDERS',
+            message: `Product "${existing.slug}" appears in ${ordRef?.cnt} historical order item(s) and cannot be permanently deleted. Archive it instead to hide it from the storefront.`,
+            status: 409,
+          },
+        },
+        409,
+      );
+    }
+    await c.env.DB.prepare(`DELETE FROM products WHERE id = ?1`).bind(id).run();
+    await bumpCatalogCacheVersion(c.env.CATALOG_KV, existing.slug);
+    await invalidateStorefrontCache(c.env);
+    await auditAdminAction(c, 'DELETE_PRODUCT', 'product', id, { slug: existing.slug });
+    return c.json({ success: true, data: { deleted: true } });
   }
 
   await c.env.DB

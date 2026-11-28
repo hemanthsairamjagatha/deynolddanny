@@ -103,10 +103,14 @@ adminSizeGuides.patch(
     if (body.fitRules !== undefined) add('fit_rules_json', JSON.stringify(body.fitRules));
 
     vals.push(id);
-    await c.env.DB
-      .prepare(`UPDATE size_guides SET ${sets.join(', ')} WHERE id = ?${vals.length}`)
-      .bind(...vals)
-      .run();
+    try {
+      await c.env.DB
+        .prepare(`UPDATE size_guides SET ${sets.join(', ')} WHERE id = ?${vals.length}`)
+        .bind(...vals)
+        .run();
+    } catch {
+      return c.json({ success: false, error: { code: 'CONFLICT', message: 'Size guide slug already exists.', status: 409 } }, 409);
+    }
 
     await invalidateStorefrontCache(c.env);
     await auditAdminAction(c, 'UPDATE_SIZE_GUIDE', 'size_guide', id, body);

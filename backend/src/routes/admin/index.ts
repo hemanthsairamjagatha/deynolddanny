@@ -35,6 +35,7 @@ import security from './security.js';
 import analyticsAdmin from './analyticsAdmin.js';
 import newsletterAdmin from './newsletterAdmin.js';
 import systemAdmin from './systemAdmin.js';
+import shippingAdmin from './shippingAdmin.js';
 
 const admin = new Hono<{ Bindings: Env }>();
 
@@ -70,6 +71,7 @@ admin.route('/security', security);
 admin.route('/analytics', analyticsAdmin);
 admin.route('/newsletter', newsletterAdmin);
 admin.route('/system', systemAdmin);
+admin.route('/shipping', shippingAdmin);
 
 admin.get('/ping', (c) =>
   c.json({ success: true, data: { pong: true, role: c.get('userRole') } }),

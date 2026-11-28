@@ -136,4 +136,18 @@ adminInquiries.post(
   },
 );
 
+// ─── DELETE /api/admin/inquiries/:id ─────────────────────────────────────────
+adminInquiries.delete('/:id', requirePermission('inquiries.manage'), async (c) => {
+  const inquiryId = c.req.param('id');
+  const res = await c.env.DB
+    .prepare(`DELETE FROM contact_inquiries WHERE id = ?1`)
+    .bind(inquiryId)
+    .run();
+  if ((res.meta.changes ?? 0) === 0) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Inquiry not found.', status: 404 } }, 404);
+  }
+  await auditAdminAction(c, 'DELETE_INQUIRY', 'contact_inquiry', inquiryId);
+  return c.json({ success: true, data: { deleted: true } });
+});
+
 export default adminInquiries;

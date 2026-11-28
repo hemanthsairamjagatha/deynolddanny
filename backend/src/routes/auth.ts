@@ -50,6 +50,16 @@ import {
 
 const auth = new Hono<{ Bindings: Env }>();
 
+function resolveClientIp(c: { req: { header: (name: string) => string | undefined }; env: Env }): string {
+  const cfIp = c.req.header('CF-Connecting-IP')?.trim();
+  if (cfIp) return cfIp;
+  if (c.env.ENVIRONMENT === 'development') {
+    const xff = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
+    if (xff) return xff;
+  }
+  return 'unknown';
+}
+
 const emailSchema = z.object({
   email: z.string().email('Invalid email address').toLowerCase(),
 });
@@ -64,7 +74,7 @@ const verifyOtpSchema = z.object({
 auth.post('/send-otp', zValidator('json', emailSchema), async (c) => {
   const { email } = c.req.valid('json');
   const db = c.env.DB;
-  const ip = c.req.header('CF-Connecting-IP') || c.req.header('x-forwarded-for') || 'unknown';
+  const ip = resolveClientIp(c);
 
   const [emailAllowed, ipLimit] = await Promise.all([
     checkOtpRateLimit(db, email),
@@ -294,6 +304,12 @@ auth.post('/verify-otp', zValidator('json', verifyOtpSchema), async (c) => {
 // ─── POST /api/auth/refresh ──────────────────────────────────────────────────
 
 auth.post('/refresh', async (c) => {
+  const ip = resolveClientIp(c);
+  const refreshLimit = await checkD1RateLimit(c.env.DB, `refresh_ip:${ip}`, 30, 60);
+  if (!refreshLimit.allowed) {
+    return c.json(createRateLimitResponse('Too many session refresh requests. Please retry shortly.'), 429);
+  }
+
   const rawToken = getRefreshTokenFromCookie(c);
   if (!rawToken) {
     return c.json(
@@ -634,6 +650,12 @@ auth.get('/me', authRequired, async (c) => {
 // ─── POST /api/auth/logout ──────────────────────────────────────────────────
 
 auth.post('/logout', async (c) => {
+  const ip = resolveClientIp(c);
+  const logoutLimit = await checkD1RateLimit(c.env.DB, `logout_ip:${ip}`, 20, 60);
+  if (!logoutLimit.allowed) {
+    return c.json(createRateLimitResponse('Too many logout requests. Please retry shortly.'), 429);
+  }
+
   const rawToken = getRefreshTokenFromCookie(c);
   if (rawToken) {
     const tokenHash = await hashOtp(rawToken, c.env.JWT_SECRET);

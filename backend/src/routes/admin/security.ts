@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from '../../types/bindings.js';
 import { auditAdminAction, requirePermission } from '../../middleware/adminAuth.js';
+import { checkD1RateLimit, createRateLimitResponse } from '../../middleware/rateLimit.js';
 import {
   generateBase32Secret,
   buildTotpUri,
@@ -171,6 +172,27 @@ security.get('/mfa/status', async (c) => {
 security.post('/mfa/setup', async (c) => {
   const userId = c.get('userId');
   const userEmail = c.get('userEmail');
+
+  // Prevent overwriting an already-active TOTP secret without first disabling MFA via current TOTP verification
+  const existingUser = await c.env.DB
+    .prepare(`SELECT mfa_enabled FROM users WHERE id = ?1 LIMIT 1`)
+    .bind(userId)
+    .first<{ mfa_enabled: number }>();
+
+  if (existingUser?.mfa_enabled === 1) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'MFA_ALREADY_ENABLED',
+          message: 'MFA is already active. Disable existing MFA with your authenticator code before re-enrolling.',
+          status: 409,
+        },
+      },
+      409,
+    );
+  }
+
   const secret = generateBase32Secret();
   const uri = buildTotpUri(secret, userEmail);
   const encrypted = await encryptMfaSecret(secret, c.env.JWT_SECRET);
@@ -187,6 +209,12 @@ security.post('/mfa/setup', async (c) => {
 // POST /mfa/enable — verify TOTP code and mark admin_mfa_secrets verified + generate backup codes
 security.post('/mfa/enable', async (c) => {
   const userId = c.get('userId');
+  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const rl = await checkD1RateLimit(c.env.DB, `mfa_enable:${userId}:${ip}`, 8, 900);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse('Too many MFA verification attempts. Try again later.'), 429);
+  }
+
   const { code } = await c.req.json<{ code: string }>();
   if (!code) {
     return c.json({ success: false, error: { message: 'code is required' } }, 400);
@@ -220,12 +248,19 @@ security.post('/mfa/enable', async (c) => {
     ).bind(userId),
   ]);
 
+  await auditAdminAction(c, 'MFA_ENABLED', 'user', userId);
   return c.json({ success: true, data: { backupCodes: codes } });
 });
 
 // POST /mfa/disable — disable MFA (requires TOTP verification)
 security.post('/mfa/disable', async (c) => {
   const userId = c.get('userId');
+  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const rl = await checkD1RateLimit(c.env.DB, `mfa_disable:${userId}:${ip}`, 8, 900);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse('Too many MFA verification attempts. Try again later.'), 429);
+  }
+
   const { code } = await c.req.json<{ code: string }>();
   if (!code) {
     return c.json({ success: false, error: { message: 'code is required' } }, 400);
@@ -250,6 +285,7 @@ security.post('/mfa/disable', async (c) => {
     c.env.DB.prepare(`UPDATE users SET mfa_enabled = 0, updated_at = datetime('now') WHERE id = ?`).bind(userId),
   ]);
 
+  await auditAdminAction(c, 'MFA_DISABLED', 'user', userId);
   return c.json({ success: true });
 });
 
@@ -261,7 +297,7 @@ security.get('/sessions', async (c) => {
   const rows = await c.env.DB.prepare(
     `SELECT token_hash AS jti, created_at, expires_at, mfa_verified
      FROM refresh_tokens
-     WHERE user_id = ? AND expires_at > datetime('now')
+     WHERE user_id = ? AND revoked_at IS NULL AND expires_at > datetime('now')
      ORDER BY created_at DESC`,
   ).bind(userId).all();
   return c.json({ success: true, data: rows.results });

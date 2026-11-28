@@ -1308,3 +1308,148 @@ test('Applying a coupon after an aborted checkout supersedes stale Idempotency-K
     await new Promise((resolve) => mockServer.close(resolve));
   }
 });
+
+test('Security audit regressions: atomic refund race guard & Cashfree returnUrl origin allowlist', async () => {
+  let capturedReturnUrl = null;
+  let cfSeq = 0;
+
+  const mockServer = http.createServer((req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      const url = new URL(req.url || '/', 'http://127.0.0.1');
+      if (req.method === 'POST' && url.pathname === '/orders') {
+        const body = JSON.parse(raw);
+        capturedReturnUrl = body?.order_meta?.return_url || null;
+        cfSeq += 1;
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            cf_order_id: `cf_sec_${cfSeq}`,
+            order_id: body.order_id,
+            order_amount: body.order_amount,
+            order_currency: 'INR',
+            order_status: 'ACTIVE',
+            payment_session_id: `session_sec_${cfSeq}`,
+          }),
+        );
+        return;
+      }
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'Not found' }));
+    });
+  });
+
+  await new Promise((resolve) => mockServer.listen(0, '127.0.0.1', resolve));
+  const { port } = mockServer.address();
+
+  const worker = await createTestWorker({
+    ENVIRONMENT: 'production',
+    ENABLE_TEST_CHECKOUT_FALLBACK: 'false',
+    FRONTEND_URL: 'https://www.deynolddanny.co.in',
+    ALLOWED_ORIGINS: 'https://www.deynolddanny.co.in',
+    CASHFREE_APP_ID: '9988776655',
+    CASHFREE_SECRET_KEY: 'cfsk_ma_prod_mock_secret_key_999',
+    CASHFREE_API_URL: `http://127.0.0.1:${port}`,
+    CASHFREE_API_VERSION: '2023-08-01',
+    ADMIN_EMAILS: 'race-admin@deynolddanny.test',
+  });
+
+  try {
+    const variant = await getSeedVariant(worker, 5);
+    const patron = await authenticateUser(worker, 'race-patron@deynolddanny.test', { fullName: 'Race Patron' });
+    const admin = await authenticateUser(worker, 'race-admin@deynolddanny.test', { role: 'admin', fullName: 'Race Admin' });
+
+    // 1. Spoofed Referer header must NEVER hijack Cashfree return_url
+    const co = await worker.request('/api/checkout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${patron.accessToken}`,
+        Origin: 'https://www.deynolddanny.co.in',
+        Referer: 'https://evil.attacker.example/checkout',
+      },
+      body: JSON.stringify({
+        shippingName: 'Race Patron',
+        shippingPhone: '9876543210',
+        shippingLine1: '10 Lutyens Lane',
+        shippingCity: 'New Delhi',
+        shippingState: 'Delhi',
+        shippingPincode: '110001',
+        items: [{ variantId: variant.id, quantity: 1 }],
+      }),
+    });
+    assert.equal(co.status, 201);
+    assert.ok(capturedReturnUrl, 'Expected Cashfree return_url to be set');
+    assert.ok(
+      capturedReturnUrl.startsWith('https://www.deynolddanny.co.in/checkout/confirmation?order_id='),
+      `Expected allowlisted return_url, got ${capturedReturnUrl}`,
+    );
+    assert.equal(capturedReturnUrl.includes('evil.attacker.example'), false);
+
+    // 2. Concurrent full refund race: only ONE refund may succeed and restock stock ONCE
+    const orderId = co.json.data.orderId;
+    const totalPaise = co.json.data.totalPaise;
+
+    await worker.db
+      .prepare(
+        `UPDATE orders
+         SET cf_order_id = 'test_race_order_1',
+             cf_payment_id = 'test_pay_race_1',
+             status = 'confirmed',
+             payment_status = 'paid',
+             stock_committed = 1,
+             refunded_paise = 0
+         WHERE id = ?1`,
+      )
+      .bind(orderId)
+      .run();
+
+    const stockBefore = (
+      await worker.db.prepare('SELECT stock FROM product_variants WHERE id = ?1').bind(variant.id).first()
+    ).stock;
+
+    const [refA, refB] = await Promise.all([
+      worker.request(`/api/admin/orders/${orderId}/refund`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${admin.accessToken}`,
+        },
+        body: JSON.stringify({ amountPaise: totalPaise, reason: 'Concurrent refund A', restockItems: true }),
+      }),
+      worker.request(`/api/admin/orders/${orderId}/refund`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${admin.accessToken}`,
+        },
+        body: JSON.stringify({ amountPaise: totalPaise, reason: 'Concurrent refund B', restockItems: true }),
+      }),
+    ]);
+
+    const statuses = [refA.status, refB.status].sort((a, b) => a - b);
+    assert.equal(statuses[0], 200, `Expected exactly one concurrent refund to succeed, got ${statuses.join(',')}`);
+    assert.ok(
+      statuses[1] === 400 || statuses[1] === 409,
+      `Expected second concurrent refund to be rejected with 400/409, got ${statuses[1]}`,
+    );
+
+    const ordAfter = await worker.db
+      .prepare('SELECT refunded_paise, payment_status, stock_committed FROM orders WHERE id = ?1')
+      .bind(orderId)
+      .first();
+    assert.equal(ordAfter.refunded_paise, totalPaise, 'Total refunded_paise must never exceed order total');
+    assert.equal(ordAfter.payment_status, 'refunded');
+    assert.equal(ordAfter.stock_committed, 0);
+
+    const stockAfter = (
+      await worker.db.prepare('SELECT stock FROM product_variants WHERE id = ?1').bind(variant.id).first()
+    ).stock;
+    assert.equal(stockAfter, stockBefore + 1, 'Concurrent refunds must restock inventory at most once');
+  } finally {
+    await worker.dispose();
+    await new Promise((resolve) => mockServer.close(resolve));
+  }
+});

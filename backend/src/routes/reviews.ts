@@ -123,22 +123,24 @@ reviews.post(
     const allowWithoutPurchase = Boolean(settings.allowReviewsWithoutPurchase ?? true);
     const autoApprove = Boolean(settings.autoApproveReviews ?? false);
 
-    // Check if authenticated user (or email) completed an order containing this product
+    // Only verify purchase status for authenticated users — never trust unauthenticated self-asserted email
+    // (prevents verified-purchase spoofing and customer purchase-history email enumeration).
     let verifiedPurchase = 0;
-    const purchaseRow = await c.env.DB
-      .prepare(
-        `SELECT o.id FROM orders o
-         INNER JOIN order_items oi ON oi.order_id = o.id
-         LEFT JOIN users u ON u.id = o.user_id
-         WHERE (o.user_id = ?1 OR LOWER(u.email) = LOWER(?2))
-           AND oi.product_id = ?3
-           AND o.payment_status = 'paid'
-         LIMIT 1`,
-      )
-      .bind(userId ?? '', input.authorEmail, product.id)
-      .first<{ id: string }>();
+    if (userId) {
+      const purchaseRow = await c.env.DB
+        .prepare(
+          `SELECT o.id FROM orders o
+           INNER JOIN order_items oi ON oi.order_id = o.id
+           WHERE o.user_id = ?1
+             AND oi.product_id = ?2
+             AND o.payment_status = 'paid'
+           LIMIT 1`,
+        )
+        .bind(userId, product.id)
+        .first<{ id: string }>();
 
-    if (purchaseRow) verifiedPurchase = 1;
+      if (purchaseRow) verifiedPurchase = 1;
+    }
 
     if (!allowWithoutPurchase && verifiedPurchase === 0) {
       return c.json(

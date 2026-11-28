@@ -466,7 +466,25 @@ orders.post('/:orderId/cancel', authRequired, zValidator('json', cancelSchema), 
     }
     const refundable = Math.max(0, order.total_paise - (order.refunded_paise ?? 0));
     if (refundable > 0) {
-      await initiateOrderRefund(c.env, order, refundable, reason, true, userId, c.executionCtx);
+      try {
+        await initiateOrderRefund(c.env, order, refundable, reason, true, userId, c.executionCtx);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'Refund initiation failed.';
+        if (msg.startsWith('INVALID_REFUND_AMOUNT:') || msg.startsWith('DISPUTE_FROZEN:')) {
+          return c.json(
+            {
+              success: false,
+              error: {
+                code: 'CANCEL_CONFLICT',
+                message: 'Order refund is already in progress or completed.',
+                status: 409,
+              },
+            },
+            409,
+          );
+        }
+        throw err;
+      }
     }
     await c.env.DB
       .prepare(

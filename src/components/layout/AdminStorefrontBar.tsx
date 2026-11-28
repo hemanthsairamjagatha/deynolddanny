@@ -14,7 +14,10 @@ export const AdminStorefrontBar: React.FC = () => {
   const handleFlushCache = async () => {
     setIsFlushing(true);
     try {
-      await fetch('/api/admin/system/flush-cache', { method: 'POST', credentials: 'include' });
+      const token = getAccessToken() || (await ensureAuthenticatedSession());
+      const headers: Record<string, string> = {};
+      if (token) headers.Authorization = `Bearer ${token}`;
+      await fetch('/api/admin/system/flush-cache', { method: 'POST', credentials: 'include', headers });
       const liveCmsModule = await import('../../lib/storefront/live-cms');
       await liveCmsModule.hydrateLiveStorefront();
     } catch {
@@ -119,7 +122,17 @@ export const AdminStorefrontBar: React.FC = () => {
               gap: 6px;
               transition: all 0.2s ease;
             `;
-            badge.innerHTML = `<span style="color:#fbbf24">✎</span> <span>${sc.label}</span> <span style="opacity:0.7">↗</span>`;
+            const iconSpan = document.createElement('span');
+            iconSpan.style.color = '#fbbf24';
+            iconSpan.textContent = '✎';
+            const labelSpan = document.createElement('span');
+            labelSpan.textContent = sc.label;
+            const arrowSpan = document.createElement('span');
+            arrowSpan.style.opacity = '0.7';
+            arrowSpan.textContent = '↗';
+            badge.appendChild(iconSpan);
+            badge.appendChild(labelSpan);
+            badge.appendChild(arrowSpan);
             badge.onmouseenter = () => { badge.style.backgroundColor = '#d97706'; badge.style.color = '#ffffff'; };
             badge.onmouseleave = () => { badge.style.backgroundColor = '#171717'; badge.style.color = '#f5f5f5'; };
             el.appendChild(badge);

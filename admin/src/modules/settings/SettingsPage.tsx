@@ -24,6 +24,7 @@ interface StoreConfigForm {
   freeShippingThresholdRupees: string;
   standardShippingRupees: string;
   shiprocketPickupPincode: string;
+  shiprocketPickupLocation: string;
   taxInclusive: boolean;
   gstPercent: string;
   upiMaxRupees: string;
@@ -46,6 +47,7 @@ const defaults: StoreConfigForm = {
   freeShippingThresholdRupees: '5000',
   standardShippingRupees: '0',
   shiprocketPickupPincode: '',
+  shiprocketPickupLocation: 'Primary',
   taxInclusive: true,
   gstPercent: '12',
   upiMaxRupees: '100000',
@@ -83,6 +85,7 @@ export default function SettingsPage() {
         freeShippingThresholdRupees: toRupees('freeShippingThresholdPaise', defaults.freeShippingThresholdRupees),
         standardShippingRupees: toRupees('standardShippingPaise', defaults.standardShippingRupees),
         shiprocketPickupPincode: String(d.shiprocketPickupPincode ?? ''),
+        shiprocketPickupLocation: String(d.shiprocketPickupLocation ?? 'Primary'),
         taxInclusive: d.taxInclusive !== undefined ? Boolean(d.taxInclusive) : defaults.taxInclusive,
         gstPercent: d.gstPercent !== undefined ? String(d.gstPercent) : defaults.gstPercent,
         upiMaxRupees: toRupees('upiMaxPaise', defaults.upiMaxRupees),
@@ -129,6 +132,7 @@ export default function SettingsPage() {
         freeShippingThresholdPaise: Math.round(Number(form.freeShippingThresholdRupees || 0) * 100),
         standardShippingPaise: Math.round(Number(form.standardShippingRupees || 0) * 100),
         shiprocketPickupPincode: form.shiprocketPickupPincode.trim(),
+        shiprocketPickupLocation: form.shiprocketPickupLocation.trim(),
         taxInclusive: form.taxInclusive,
         gstPercent: Number(form.gstPercent || 12),
         upiMaxPaise: Math.round(Number(form.upiMaxRupees || 100000) * 100),
@@ -323,6 +327,13 @@ export default function SettingsPage() {
               value={form.shiprocketPickupPincode}
               onChange={e => setForm(f => ({ ...f, shiprocketPickupPincode: e.target.value }))}
               placeholder="400001"
+            />
+            <Input
+              label="Shiprocket Pickup Location Name"
+              tooltip="Exact pickup address nickname configured in Shiprocket Dashboard → Settings → Pickup Address (e.g. Primary, Warehouse)."
+              value={form.shiprocketPickupLocation}
+              onChange={e => setForm(f => ({ ...f, shiprocketPickupLocation: e.target.value }))}
+              placeholder="Primary"
             />
           </div>
         </Card>

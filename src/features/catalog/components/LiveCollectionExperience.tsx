@@ -74,7 +74,13 @@ export const LiveCollectionExperience: React.FC<Props> = ({
         .then((res) => {
           if (!active) return;
           if (res.success && res.data) {
-            setDetail(res.data);
+            setDetail((prev) => {
+              const liveProds = Array.isArray(res.data!.products) ? res.data!.products : [];
+              return {
+                ...res.data!,
+                products: liveProds.length > 0 ? liveProds : (prev?.products ?? []),
+              };
+            });
             if (typeof document !== 'undefined') {
               document.title = `${res.data.title} | DEYNOLD DANNY`;
             }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { PageHeader, Card, KpiCard, Button, Badge, SearchBar, Tabs, Spinner, EmptyState } from '../../components/ui';
+import { PageHeader, Card, KpiCard, Button, Badge, ConfirmModal, AlertBanner, SearchBar, Tabs, Spinner, EmptyState } from '../../components/ui';
 import { newsletter as newsletterApi } from '../../lib/api';
 
 interface SubscriberRow {
@@ -16,6 +16,9 @@ export default function NewsletterPage() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<SubscriberRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -38,22 +41,46 @@ export default function NewsletterPage() {
   }, [statusFilter, search]);
 
   async function toggleStatus(row: SubscriberRow) {
+    setError('');
+    setNotice('');
     const next = row.status === 'active' ? 'unsubscribed' : 'active';
-    await newsletterApi.updateStatus(row.id, next);
+    const res = await newsletterApi.updateStatus(row.id, next);
+    if (!res.success) {
+      setError(res.error?.message ?? 'Failed to update subscriber status.');
+      return;
+    }
     setNotice(`${row.email} marked as ${next}.`);
     await load();
   }
 
-  async function remove(row: SubscriberRow) {
-    if (!confirm(`Permanently remove ${row.email} from newsletter list?`)) return;
-    await newsletterApi.delete(row.id);
-    setNotice(`Removed ${row.email}.`);
-    await load();
+  async function confirmRemove() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await newsletterApi.delete(deleteTarget.id);
+      if (!res.success) {
+        setError(res.error?.message ?? 'Failed to delete subscriber.');
+        return;
+      }
+      const email = deleteTarget.email;
+      setDeleteTarget(null);
+      setNotice(`Removed ${email}.`);
+      await load();
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  function safeCsvCell(val: string): string {
+    const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+    return `"${safe.replace(/"/g, '""')}"`;
   }
 
   function exportCsv() {
     const header = 'email,status,subscribed_at\n';
-    const body = items.map((r) => `"${r.email.replace(/"/g, '""')}",${r.status},${r.created_at}`).join('\n');
+    const body = items.map((r) => `${safeCsvCell(r.email)},${safeCsvCell(r.status)},${safeCsvCell(r.created_at)}`).join('\n');
     const blob = new Blob([header + body], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -75,7 +102,8 @@ export default function NewsletterPage() {
         }
       />
 
-      {notice && <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-xl">{notice}</div>}
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <KpiCard label="Total Subscribers" value={String(stats.total)} />
@@ -125,7 +153,7 @@ export default function NewsletterPage() {
                       <Button size="sm" variant="outline" onClick={() => toggleStatus(r)}>
                         {r.status === 'active' ? 'Unsubscribe' : 'Re-activate'}
                       </Button>
-                      <Button size="sm" variant="ghost" className="text-red-500" onClick={() => remove(r)}>
+                      <Button size="sm" variant="ghost" className="text-red-500" onClick={() => setDeleteTarget(r)}>
                         Delete
                       </Button>
                     </div>
@@ -136,6 +164,16 @@ export default function NewsletterPage() {
           </table>
         )}
       </Card>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Remove Newsletter Subscriber"
+        description={<p>Permanently remove <strong>{deleteTarget?.email}</strong> from the newsletter audience?</p>}
+        confirmLabel="Remove Subscriber"
+        loading={deleting}
+        onConfirm={confirmRemove}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

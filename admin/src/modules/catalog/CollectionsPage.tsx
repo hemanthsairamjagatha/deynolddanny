@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { collections as colApi, products as productsApi } from '../../lib/api';
-import { PageHeader, Button, Card, DataTable, Modal, Input, Textarea, Badge } from '../../components/ui';
+import { PageHeader, Button, Card, DataTable, Modal, ConfirmModal, AlertBanner, Input, Textarea, Badge } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { ImageUrlField } from '../../components/MediaPickerModal';
 
@@ -22,6 +22,10 @@ export default function CollectionsPage() {
   const [assignModal, setAssignModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<NormalizedCollection | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState({ title: '', slug: '', eyebrow: 'Curated Capsule', description: '', heroImage: '/images/category-abiti.jpg', isActive: true });
   const [products, setProducts] = useState<Record<string, unknown>[]>([]);
@@ -97,15 +101,36 @@ export default function CollectionsPage() {
 
   const saveAssign = async () => {
     if (!assignTarget) return;
-    await colApi.assignProducts(assignTarget, selectedProductIds);
+    setPageError('');
+    setNotice('');
+    const res = await colApi.assignProducts(assignTarget, selectedProductIds);
+    if (!res.success) {
+      setPageError(res.error?.message ?? 'Failed to assign products.');
+      return;
+    }
     setAssignModal(false);
+    setNotice(`Updated collection product assignments (${selectedProductIds.length} pieces).`);
     load();
   };
 
-  const del = async (id: string) => {
-    if (!confirm('Delete this collection?')) return;
-    await colApi.delete(id);
-    load();
+  const confirmDel = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setPageError('');
+    setNotice('');
+    try {
+      const res = await colApi.delete(deleteTarget.id);
+      if (!res.success) {
+        setPageError(res.error?.message ?? 'Failed to delete collection.');
+        return;
+      }
+      const title = deleteTarget.title;
+      setDeleteTarget(null);
+      setNotice(`Collection "${title}" deleted.`);
+      load();
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const columns: Column<NormalizedCollection>[] = [
@@ -145,7 +170,7 @@ export default function CollectionsPage() {
           <Button size="sm" variant="outline" onClick={() => openAssign(c.id)}>
             Assign Products
           </Button>
-          <Button size="sm" variant="ghost" onClick={() => del(c.id)} className="text-red-500 hover:bg-red-50">
+          <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(c)} className="text-red-500 hover:bg-red-50">
             Delete
           </Button>
         </div>
@@ -171,6 +196,10 @@ export default function CollectionsPage() {
           </Button>
         }
       />
+      <div className="space-y-3 mb-4">
+        <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+        <AlertBanner variant="error" message={pageError} onDismiss={() => setPageError('')} />
+      </div>
       <Card padding={false}>
         <DataTable columns={columns} data={cols} loading={loading} emptyTitle="No collections yet" />
       </Card>
@@ -236,6 +265,16 @@ export default function CollectionsPage() {
         </div>
         <p className="text-xs text-ink-500 mt-2">{selectedProductIds.length} selected</p>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete Collection"
+        description={<p>Permanently delete collection <strong>{deleteTarget?.title}</strong>?</p>}
+        confirmLabel="Delete Collection"
+        loading={deleting}
+        onConfirm={confirmDel}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

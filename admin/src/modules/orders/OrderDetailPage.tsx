@@ -73,7 +73,21 @@ export default function OrderDetailPage() {
     try {
       const res = await ordersApi.ship(id);
       if (!res.success) { setError(res.error?.message ?? 'Shiprocket booking failed.'); return; }
-      setNotice(`Shiprocket shipment booked! AWB: ${(res.data as any)?.awbCode ?? 'Assigned'}`);
+      setNotice(
+        `Shiprocket shipment booked! AWB: ${(res.data as any)?.shiprocketAwb ?? (res.data as any)?.trackingNumber ?? 'Assigned'}`,
+      );
+      await load();
+    } finally { setSaving(false); }
+  }
+
+  async function handleCancelShipment() {
+    if (!id) return;
+    setSaving(true);
+    setError('');
+    try {
+      const res = await ordersApi.cancelShipment(id);
+      if (!res.success) { setError(res.error?.message ?? 'Cancel shipment failed.'); return; }
+      setNotice('Shipment cancelled & order returned to Ready to Ship queue.');
       await load();
     } finally { setSaving(false); }
   }
@@ -202,6 +216,9 @@ export default function OrderDetailPage() {
             </>
           )}
           {canShip && <Button size="sm" loading={saving} onClick={handleBookShiprocket}>Book Shiprocket</Button>}
+          {['shipped', 'ndr_pending'].includes(order.status) && (
+            <Button size="sm" variant="outline" loading={saving} onClick={handleCancelShipment}>Cancel Shipment</Button>
+          )}
           <Button size="sm" variant="outline" onClick={() => { setTrackingForm({ courierPartner: order.courierPartner ?? '', trackingNumber: order.trackingNumber ?? order.shiprocketAwb ?? '' }); setModal('tracking'); }}>Courier / AWB</Button>
           <Button size="sm" variant="outline" onClick={() => { setStatusForm({ status: order.status, reason: '' }); setModal('status'); }}>Update Status</Button>
           {isPaid && refundablePaise > 0 && (

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cms } from '../../lib/api';
-import { PageHeader, Button, Badge, statusVariant, Card, DataTable, Modal, Input, Select } from '../../components/ui';
+import { PageHeader, Button, Badge, statusVariant, Card, DataTable, Modal, ConfirmModal, AlertBanner, Input, Select } from '../../components/ui';
 import type { Column } from '../../components/ui';
 
 interface NormalizedCmsPage {
@@ -34,6 +34,10 @@ export default function StudioPage() {
   const [modal, setModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<NormalizedCmsPage | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({ title: '', slug: '', pageType: 'custom' });
 
   const load = () => {
@@ -98,16 +102,35 @@ export default function StudioPage() {
 
   const publish = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await cms.pages.publish(id);
+    setPageError('');
+    setNotice('');
+    const res = await cms.pages.publish(id);
+    if (!res.success) {
+      setPageError(res.error?.message ?? 'Failed to publish page.');
+      return;
+    }
+    setNotice('Page published live to storefront.');
     load();
   };
 
-  const deletePage = async (p: NormalizedCmsPage, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (p.isSystemRoute) return;
-    if (!confirm(`Delete "${p.title}"? This cannot be undone.`)) return;
-    await cms.pages.delete(p.id);
-    load();
+  const confirmDeletePage = async () => {
+    if (!deleteTarget || deleteTarget.isSystemRoute) return;
+    setDeleting(true);
+    setPageError('');
+    setNotice('');
+    try {
+      const res = await cms.pages.delete(deleteTarget.id);
+      if (!res.success) {
+        setPageError(res.error?.message ?? 'Failed to delete page.');
+        return;
+      }
+      const title = deleteTarget.title;
+      setDeleteTarget(null);
+      setNotice(`Page "${title}" permanently deleted.`);
+      load();
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const cols: Column<NormalizedCmsPage>[] = [
@@ -159,7 +182,15 @@ export default function StudioPage() {
             </Button>
           )}
           {!p.isSystemRoute && (
-            <Button size="sm" variant="ghost" onClick={(e) => deletePage(p, e)} className="text-red-500 hover:text-red-700 hover:bg-red-50">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={(e) => {
+                e.stopPropagation();
+                setDeleteTarget(p);
+              }}
+              className="text-red-500 hover:text-red-700 hover:bg-red-50"
+            >
               Delete
             </Button>
           )}
@@ -175,6 +206,11 @@ export default function StudioPage() {
         description="Control every inch of your storefront visually — Homepage Hero, Category Grids, Editorial Lookbooks, Header & Footer Menus, Brand Identity, and Legal Policies."
         actions={<Button onClick={() => setModal(true)}>+ New Page</Button>}
       />
+
+      <div className="space-y-3 mb-4">
+        <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+        <AlertBanner variant="error" message={pageError} onDismiss={() => setPageError('')} />
+      </div>
 
       {/* Executive Quick-Launch Storefront Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
@@ -270,6 +306,16 @@ export default function StudioPage() {
           {error && <p className="text-xs text-red-600">{error}</p>}
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete CMS Page"
+        description={<p>Permanently delete page <strong>{deleteTarget?.title}</strong>? This cannot be undone.</p>}
+        confirmLabel="Delete Page"
+        loading={deleting}
+        onConfirm={confirmDeletePage}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

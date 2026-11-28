@@ -23,6 +23,7 @@ import {
   createRazorpayRefund,
 } from './razorpay.js';
 import { createCashfreeRefund, resolveCashfreeConfig } from './cashfree.js';
+import { attemptAutoBookShiprocketOnPayment } from './orderFulfillment.js';
 import {
   recordAndSendEmail,
   sendOrderCancelledEmail,
@@ -271,6 +272,15 @@ export async function finalizePaidOrder(
     );
   }
 
+  // Trigger fail-safe Automated Shiprocket booking if enabled in Admin Shipping Center
+  if (nextStatus === 'confirmed') {
+    executionCtx.waitUntil(
+      attemptAutoBookShiprocketOnPayment(env, order.id, executionCtx).catch((err) =>
+        console.error('Auto-Shiprocket fulfillment hook failed:', err),
+      ),
+    );
+  }
+
   return { status: nextStatus, paymentStatus: 'paid', allocated };
 }
 
@@ -511,44 +521,86 @@ export async function initiateOrderRefund(
     );
   }
 
+  // Atomically reserve the refundable balance in D1 BEFORE invoking external payment gateways
+  // to prevent concurrent double-refund TOCTOU races.
+  const claimNow = nowIso();
+  const claimRes = await env.DB
+    .prepare(
+      `UPDATE orders
+       SET refunded_paise = COALESCE(refunded_paise, 0) + ?1,
+           updated_at = ?2
+       WHERE id = ?3
+         AND dispute_frozen = 0
+         AND payment_status IN ('paid', 'partially_refunded')
+         AND (total_paise - COALESCE(refunded_paise, 0)) >= ?1`,
+    )
+    .bind(amountPaise, claimNow, order.id)
+    .run();
+
+  if ((claimRes.meta.changes ?? 0) !== 1) {
+    throw new Error(
+      'INVALID_REFUND_AMOUNT: Concurrent or duplicate refund blocked — remaining refundable balance exceeded or order frozen.',
+    );
+  }
+
   const refundId = generateId('rfnd_');
   let gatewayRefundId = refundId;
   let gateway: 'razorpay' | 'cashfree' | 'manual' = 'manual';
   const paymentId = order.cf_payment_id || '';
   const cfConfig = resolveCashfreeConfig(env);
 
-  if (paymentId.startsWith('pay_') && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
-    const res = await createRazorpayRefund(
-      paymentId,
-      amountPaise,
-      { orderId: order.id, orderNumber: order.order_number, reason },
-      env.RAZORPAY_KEY_ID,
-      env.RAZORPAY_KEY_SECRET,
-    );
-    gatewayRefundId = res.id;
-    gateway = 'razorpay';
-  } else if (
-    order.cf_order_id &&
-    !order.cf_order_id.startsWith('test_') &&
-    !order.cf_order_id.startsWith('order_') &&
-    cfConfig.configured
-  ) {
-    const res = await createCashfreeRefund(
-      order.order_number,
-      refundId,
-      paiseToRupeesFloat(amountPaise),
-      reason,
-      cfConfig.appId,
-      cfConfig.secretKey,
-      cfConfig.apiUrl,
-      cfConfig.apiVersion,
-    );
-    gatewayRefundId = res.cfRefundId;
-    gateway = 'cashfree';
+  try {
+    if (paymentId.startsWith('pay_') && env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET) {
+      const res = await createRazorpayRefund(
+        paymentId,
+        amountPaise,
+        { orderId: order.id, orderNumber: order.order_number, reason },
+        env.RAZORPAY_KEY_ID,
+        env.RAZORPAY_KEY_SECRET,
+      );
+      gatewayRefundId = res.id;
+      gateway = 'razorpay';
+    } else if (
+      order.cf_order_id &&
+      !order.cf_order_id.startsWith('test_') &&
+      !order.cf_order_id.startsWith('order_') &&
+      cfConfig.configured
+    ) {
+      const res = await createCashfreeRefund(
+        order.order_number,
+        refundId,
+        paiseToRupeesFloat(amountPaise),
+        reason,
+        cfConfig.appId,
+        cfConfig.secretKey,
+        cfConfig.apiUrl,
+        cfConfig.apiVersion,
+      );
+      gatewayRefundId = res.cfRefundId;
+      gateway = 'cashfree';
+    }
+  } catch (gatewayErr) {
+    // Roll back atomic refund reservation if the external gateway rejected or failed
+    await env.DB
+      .prepare(
+        `UPDATE orders
+         SET refunded_paise = MAX(0, COALESCE(refunded_paise, 0) - ?1),
+             updated_at = ?2
+         WHERE id = ?3`,
+      )
+      .bind(amountPaise, nowIso(), order.id)
+      .run()
+      .catch((rollbackErr) => console.error('Failed to rollback refund reservation:', rollbackErr));
+    throw gatewayErr;
   }
 
-  const newRefundedPaise = alreadyRefunded + amountPaise;
-  const isFullRefund = newRefundedPaise >= order.total_paise;
+  const freshOrderRow = await env.DB
+    .prepare(`SELECT refunded_paise, total_paise FROM orders WHERE id = ?1 LIMIT 1`)
+    .bind(order.id)
+    .first<{ refunded_paise: number; total_paise: number }>();
+
+  const newRefundedPaise = freshOrderRow?.refunded_paise ?? alreadyRefunded + amountPaise;
+  const isFullRefund = newRefundedPaise >= (freshOrderRow?.total_paise ?? order.total_paise);
   const nextPayStatus: 'partially_refunded' | 'refunded' = isFullRefund
     ? 'refunded'
     : 'partially_refunded';
@@ -575,37 +627,43 @@ export async function initiateOrderRefund(
     env.DB
       .prepare(
         `UPDATE orders
-         SET refunded_paise = ?1,
-             payment_status = ?2,
-             status = CASE WHEN ?3 = 1 THEN 'refunded' ELSE status END,
-             updated_at = ?4
-         WHERE id = ?5`,
+         SET payment_status = ?1,
+             status = CASE WHEN ?2 = 1 THEN 'refunded' ELSE status END,
+             updated_at = ?3
+         WHERE id = ?4`,
       )
-      .bind(newRefundedPaise, nextPayStatus, isFullRefund ? 1 : 0, now, order.id),
+      .bind(nextPayStatus, isFullRefund ? 1 : 0, now, order.id),
   ]);
 
   if (restockItems && isFullRefund && order.stock_committed === 1) {
-    const itemsRes = await env.DB
-      .prepare(`SELECT variant_id, quantity FROM order_items WHERE order_id = ?1`)
-      .bind(order.id)
-      .all<{ variant_id: string; quantity: number }>();
+    const restockClaim = await env.DB
+      .prepare(`UPDATE orders SET stock_committed = 0, updated_at = ?1 WHERE id = ?2 AND stock_committed = 1`)
+      .bind(now, order.id)
+      .run();
 
-    const items = itemsRes.results ?? [];
-    for (const item of items) {
-      await restockCommittedStock(env.DB, item.variant_id, item.quantity);
-    }
-    if (items.length > 0) {
-      await recordInventoryMovements(
-        env.DB,
-        items.map((item) => ({
-          variantId: item.variant_id,
-          orderId: order.id,
-          movementType: 'return_restock',
-          qtyDelta: item.quantity,
-          actorId,
-          notes: `Restocked on refund ${refundId}`,
-        })),
-      );
+    if ((restockClaim.meta.changes ?? 0) === 1) {
+      const itemsRes = await env.DB
+        .prepare(`SELECT variant_id, quantity FROM order_items WHERE order_id = ?1`)
+        .bind(order.id)
+        .all<{ variant_id: string; quantity: number }>();
+
+      const items = itemsRes.results ?? [];
+      for (const item of items) {
+        await restockCommittedStock(env.DB, item.variant_id, item.quantity);
+      }
+      if (items.length > 0) {
+        await recordInventoryMovements(
+          env.DB,
+          items.map((item) => ({
+            variantId: item.variant_id,
+            orderId: order.id,
+            movementType: 'return_restock',
+            qtyDelta: item.quantity,
+            actorId,
+            notes: `Restocked on refund ${refundId}`,
+          })),
+        );
+      }
     }
   }
 

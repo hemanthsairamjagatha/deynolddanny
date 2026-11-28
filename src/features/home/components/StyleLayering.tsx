@@ -392,11 +392,11 @@ export const StyleLayering: React.FC = () => {
 
   const sectionTitle = cmsConfig?.title?.trim() || 'STYLE LAYERING';
   const rawCta = cmsConfig?.ctaLabel?.trim();
-  const sectionCtaLabel =
-    !rawCta || rawCta.toLowerCase().includes('looks') || rawCta.toLowerCase().includes('layering')
-      ? 'SHOP ALL'
-      : rawCta;
-  const sectionCtaUrl = cmsConfig?.ctaUrl?.trim() || '/categories';
+  const sectionCtaLabel = rawCta || 'SHOP ALL';
+  const sectionCtaUrl =
+    cmsConfig?.ctaUrl?.trim() && cmsConfig.ctaUrl.trim() !== '/categories'
+      ? cmsConfig.ctaUrl.trim()
+      : '/collections';
 
   const LOOKS_COUNT = looks.length;
   // Triple the looks array for infinite looping: [0..N-1, N..2N-1 (middle original), 2N..3N-1]
