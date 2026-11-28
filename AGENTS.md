@@ -6578,3 +6578,18 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+
+- **2026-11-28 — Eliminate Pre-Hydration Default Hero Media Flash Before Admin Live CMS Loads**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed the homepage hero initial-paint race where `HeroRunwayExperience.tsx` initialized with `DEFAULT_VIDEO_URL` and `/images/hero-runway-look-01.jpg` (and `src/pages/index.astro` preloaded `/images/hero-runway-look-01.jpg`), causing the default overcoat visual to appear first before transitioning to the Admin-configured Images/Videos/Hybrid hero media. Added `cmsReady` gating in `src/features/home/components/HeroRunwayExperience.tsx` so the hero renders a clean `#070707` stage until live CMS hydrates (with `dd:hero-cms-fallback` + `2200ms` offline safety fallback), replaced the hardcoded hero image preload in `src/pages/index.astro` with `<link rel="preload" as="fetch" href="/api/storefront/published" crossorigin="anonymous" fetchpriority="high" />`, dispatched `dd:hero-cms-fallback` on failure/missing-hero in `src/lib/storefront/live-cms.ts`, changed `+ Add Image` in `admin/src/modules/studio/PageEditor.tsx` to start with an empty `image: ''` slot instead of the legacy overcoat image, added regression assertions in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `aaa3074d-b9a7-4017-8e96-65b080e64ae9`.
+  - **Files Modified:** `src/features/home/components/HeroRunwayExperience.tsx`, `src/lib/storefront/live-cms.ts`, `src/pages/index.astro`, `admin/src/modules/studio/PageEditor.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
+    - `npm --prefix backend run deploy`: PASS (Version ID `aaa3074d-b9a7-4017-8e96-65b080e64ae9`, `342` updated assets).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

@@ -804,6 +804,8 @@ function applyHomepageSections(
     // Hydrate React HeroRunwayExperience cleanly via window cache + CustomEvent
     (window as unknown as { __ddHeroCms?: Record<string, unknown> }).__ddHeroCms = sanitizedHero;
     window.dispatchEvent(new CustomEvent('dd:hero-cms-update', { detail: sanitizedHero }));
+  } else {
+    window.dispatchEvent(new CustomEvent('dd:hero-cms-fallback'));
   }
 
   // B. Product Carousels (Our Best Sellers & New Arrival) full live CMS hydration
@@ -1311,7 +1313,11 @@ export async function hydrateLiveStorefront(): Promise<void> {
         // Support BOTH top-level homepageSections (canonical) and nested homepage.sections
         const homeSecs = json.data.homepageSections ?? json.data.homepage?.sections;
         applyHomepageSections(homeSecs, json.data.categories, json.data.collections);
+      } else {
+        window.dispatchEvent(new CustomEvent('dd:hero-cms-fallback'));
       }
+    } else {
+      window.dispatchEvent(new CustomEvent('dd:hero-cms-fallback'));
     }
 
     if (cmsPageSlug) {
@@ -1332,5 +1338,6 @@ export async function hydrateLiveStorefront(): Promise<void> {
     }
   } catch {
     // Silent fail-safe: static pre-rendered luxury storefront remains untouched.
+    window.dispatchEvent(new CustomEvent('dd:hero-cms-fallback'));
   }
 }

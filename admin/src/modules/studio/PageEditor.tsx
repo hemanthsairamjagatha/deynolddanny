@@ -406,7 +406,7 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
                   {
                     code: `SLIDE 0${looks.length + 1}`,
                     title: `Hero Slide ${looks.length + 1}`,
-                    image: '/images/hero-runway-look-01.jpg',
+                    image: '',
                     focalX: 50,
                     focalY: 25,
                   },

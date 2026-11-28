@@ -114,7 +114,8 @@ type PlaylistEntry =
   | { kind: 'image'; image: string; focalX: number; focalY: number; startScale: number; endScale: number; title: string };
 
 export const HeroRunwayExperience: React.FC = () => {
-  const [cms, setCms] = useState<HeroCmsPayload>({ heroMode: 'videos', videoUrl: DEFAULT_VIDEO_URL });
+  const [cms, setCms] = useState<HeroCmsPayload>({});
+  const [cmsReady, setCmsReady] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -127,6 +128,7 @@ export const HeroRunwayExperience: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const heroInViewRef = useRef<boolean>(true);
+  const cmsReadyRef = useRef<boolean>(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -138,16 +140,31 @@ export const HeroRunwayExperience: React.FC = () => {
   }, []);
 
   // Hydrate live CMS hero config (supports Videos / Images / Hybrid modes)
+  // Wait for published CMS before rendering media so default overcoat/video never flashes ahead of Admin's configured hero.
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    const activateFallback = () => {
+      if (cmsReadyRef.current) return;
+      cmsReadyRef.current = true;
+      setCms((prev) => ({
+        heroMode: prev.heroMode || 'videos',
+        videoUrl: prev.videoUrl ?? DEFAULT_VIDEO_URL,
+        ...prev,
+      }));
+      setCmsReady(true);
+    };
+
     const applyPayload = (detail: HeroCmsPayload) => {
+      const wasReady = cmsReadyRef.current;
+      cmsReadyRef.current = true;
       setCms((prev) => {
         const nextVideo =
           detail.videoUrl === ''
             ? ''
             : typeof detail.videoUrl === 'string' && detail.videoUrl.trim()
               ? resolveHeroVideoUrl(detail.videoUrl, prev.videoUrl || DEFAULT_VIDEO_URL)
-              : prev.videoUrl || DEFAULT_VIDEO_URL;
+              : prev.videoUrl || '';
 
         const nextVideos = Array.isArray(detail.heroVideos)
           ? detail.heroVideos
@@ -168,7 +185,7 @@ export const HeroRunwayExperience: React.FC = () => {
                 ? 'videos'
                 : 'images';
 
-        if (prev.heroMode !== nextMode) {
+        if (!wasReady || prev.heroMode !== nextMode) {
           setActiveIdx(0);
           setPrevIdx(null);
           setVideoReady(false);
@@ -185,6 +202,7 @@ export const HeroRunwayExperience: React.FC = () => {
           videoUrl: nextVideo,
         };
       });
+      setCmsReady(true);
     };
 
     if (window.__ddHeroCms) {
@@ -196,7 +214,11 @@ export const HeroRunwayExperience: React.FC = () => {
         applyPayload(detail);
       }
     };
+    const fallbackHandler = () => activateFallback();
+
     window.addEventListener('dd:hero-cms-update', handler);
+    window.addEventListener('dd:hero-cms-fallback', fallbackHandler);
+    const safetyTimer = window.setTimeout(activateFallback, 2200);
 
     const brandHandler = (e: Event) => {
       const b = (e as CustomEvent<Record<string, unknown>>).detail;
@@ -216,7 +238,9 @@ export const HeroRunwayExperience: React.FC = () => {
     window.addEventListener('dd:brand-cms-update', brandHandler);
 
     return () => {
+      window.clearTimeout(safetyTimer);
       window.removeEventListener('dd:hero-cms-update', handler);
+      window.removeEventListener('dd:hero-cms-fallback', fallbackHandler);
       window.removeEventListener('dd:brand-cms-update', brandHandler);
     };
   }, []);
@@ -272,7 +296,9 @@ export const HeroRunwayExperience: React.FC = () => {
   }, [cms.heroVideos, cms.videoUrl, imageSlides, videoFailedUrls]);
 
   // Unified playlist driven strictly by Admin's selected Hero Display Mode (Videos / Images / Hybrid)
+  // Empty until live CMS resolves (or offline fallback triggers) so no stale default media ever flashes first.
   const playlist: PlaylistEntry[] = useMemo(() => {
+    if (!cmsReady) return [];
     const toImageEntry = (look: RunwayLook, idx: number): PlaylistEntry => ({
       kind: 'image',
       image: look.image,
@@ -303,7 +329,7 @@ export const HeroRunwayExperience: React.FC = () => {
       ...imageSlides.map(toImageEntry),
     ];
     return hybrid.length > 0 ? hybrid : imageSlides.map(toImageEntry);
-  }, [effectiveMode, reducedMotion, videoSlides, imageSlides, cms.focalX, cms.focalY]);
+  }, [cmsReady, effectiveMode, reducedMotion, videoSlides, imageSlides, cms.focalX, cms.focalY]);
 
   const safeIdx = activeIdx % Math.max(1, playlist.length);
   const currentEntry = playlist[safeIdx] ?? playlist[0];

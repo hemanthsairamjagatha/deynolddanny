@@ -1011,10 +1011,13 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
     heroTsx.includes("effectiveMode === 'images'") &&
     heroTsx.includes("effectiveMode === 'videos'") &&
     heroTsx.includes('data-hero-mode={effectiveMode}') &&
+    heroTsx.includes('if (!cmsReady) return [];') &&
+    heroTsx.includes('dd:hero-cms-fallback') &&
+    !indexAstro.includes('/images/hero-runway-look-01.jpg') &&
     pageEditorTsx.includes("value: 'videos'") &&
     pageEditorTsx.includes("value: 'images'") &&
     pageEditorTsx.includes("value: 'hybrid'"),
-    'Hero must support Videos, Images, and Hybrid display modes across Admin PageEditor and live HeroRunwayExperience',
+    'Hero must support Videos, Images, and Hybrid display modes without flashing stale default media before CMS hydration',
   );
   const liveCmsTs = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
   assert.ok(liveCmsTs.includes("new CustomEvent('dd:brand-cms-update'"), 'live-cms must dispatch dd:brand-cms-update when brand hydrates');
