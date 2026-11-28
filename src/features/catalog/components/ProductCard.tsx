@@ -44,7 +44,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const safeColorIdx = selectedColorIndex < colors.length ? selectedColorIndex : 0;
   const activeColor = colors[safeColorIdx] || colors[0];
-  const productHref = product.link || (product.slug ? `/products/${product.slug}` : `/products/${product.id}`);
+  const productHref = product.id
+    ? `/products/${encodeURIComponent(product.id)}`
+    : product.link || (product.slug ? `/products/${product.slug}` : '#');
 
   // Variants matching active colour
   const colorVariants = (product.variants || []).filter(

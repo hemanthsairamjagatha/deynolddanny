@@ -14,20 +14,21 @@ export async function getStaticPaths() {
   const curatedProducts = getAllCuratedProducts();
 
   const seen = new Set<string>();
-  const combined = [...baseProducts, ...curatedProducts].filter((product) => {
-    const s = getProductSlug(product);
-    if (!s || seen.has(s)) return false;
-    seen.add(s);
-    return true;
-  });
-
-  return combined.map((product) => {
-    const slug = getProductSlug(product);
-    return {
-      params: { slug },
-      props: { product }
-    };
-  });
+  const paths: Array<{ params: { slug: string }; props: { product: ProductCardData } }> = [];
+  for (const product of [...baseProducts, ...curatedProducts]) {
+    const idKey = (product.id || '').trim();
+    const slugKey = getProductSlug(product);
+    // Pre-render BOTH clean Product ID URLs (/products/<id>) AND legacy slug URLs (/products/<slug>) for zero 404s
+    for (const routeKey of [idKey, slugKey]) {
+      if (!routeKey || seen.has(routeKey)) continue;
+      seen.add(routeKey);
+      paths.push({
+        params: { slug: routeKey },
+        props: { product },
+      });
+    }
+  }
+  return paths;
 }
 
 interface Props {
@@ -60,14 +61,14 @@ const COMPLEMENTARY_CATEGORY_MAP: Record<string, string[]> = {
 };
 
 const toRelatedItem = (p: ProductCardData): RelatedItem => ({
-  id: p.slug || p.id,
+  id: p.id || p.slug || '',
   title: p.title,
   price: p.price.includes('€')
     ? `₹ ${p.priceNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
     : p.price,
   priceNum: p.priceNum,
   image: p.defaultImg,
-  link: `/products/${getProductSlug(p)}`,
+  link: `/products/${p.id || getProductSlug(p)}`,
   badge: p.badge ?? undefined,
 });
 

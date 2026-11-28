@@ -4,21 +4,21 @@ export interface NavItem {
 }
 
 export const primaryNavItems: NavItem[] = [
-  { label: 'Women', href: '/categories/clothing' },
-  { label: 'Men', href: '/categories/shirts' },
-  { label: 'Shop by Occasion', href: '/#new-arrival' },
+  { label: 'Collections', href: '/collections' },
+  { label: 'New Arrivals', href: '/collections/new-arrivals' },
+  { label: 'Best Sellers', href: '/collections/best-sellers' },
   { label: 'Shop by Category', href: '/categories' },
-  { label: 'Shop by Fabric', href: '/#thread-of-mastery' },
-  { label: 'Journal', href: '/#latest-news' }
+  { label: 'Men', href: '/categories/shirts' },
+  { label: 'Women', href: '/categories/clothing' }
 ];
 
 export const drawerCollectionsNavItems: NavItem[] = [
-  { label: 'Women', href: '/categories/clothing' },
-  { label: 'Men', href: '/categories/shirts' },
-  { label: 'Shop by Occasion', href: '/#new-arrival' },
+  { label: 'Collections', href: '/collections' },
+  { label: 'New Arrivals', href: '/collections/new-arrivals' },
+  { label: 'Best Sellers', href: '/collections/best-sellers' },
   { label: 'Shop by Category', href: '/categories' },
-  { label: 'Shop by Fabric', href: '/#thread-of-mastery' },
-  { label: 'Journal', href: '/#latest-news' }
+  { label: 'Men', href: '/categories/shirts' },
+  { label: 'Women', href: '/categories/clothing' }
 ];
 
 export const footerGetToKnowUs: NavItem[] = [

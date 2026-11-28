@@ -1196,7 +1196,7 @@ The required completion report in Section 20 must state that both instruction fi
 ### Current repository structure / implementation snapshot
 
 - **Verification date:** 2026-11-28
-- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [26/26], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [24/24 across `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `admin-parity-and-security.test.mjs` 6/6], `npm run build` [297 Astro pages + Admin SPA], `trufflehog` [0 verified secrets], `trivy fs` [0 secrets, 0 misconfigs, 0 HIGH/CRITICAL vulns in `backend/` and `admin/`])
+- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [26/26], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [24/24 across `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `admin-parity-and-security.test.mjs` 6/6], `npm run build` [539 Astro pages + Admin SPA], `trufflehog` [0 verified secrets], `trivy fs` [0 secrets, 0 misconfigs, 0 HIGH/CRITICAL vulns in `backend/` and `admin/`])
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with Quiet Luxury desktop announcement rotator + mobile marquee, continuous-loop live-motion runway + 3D Blender obsidian leather & braided gold-thread logo hero via `public/hero-runway-cinema.mp4`, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -1285,7 +1285,8 @@ deynold-danny-ecommerce/
 │   │   ├── 0019_seo_canonical_links_and_size_guide.sql
 │   │   ├── 0020_announcement_bar_and_hero_upgrade.sql
 │   │   ├── 0021_hero_full_length_and_emblem_only.sql
-│   │   └── 0022_homepage_ctas_collections_and_catalog_fill.sql
+│   │   ├── 0022_homepage_ctas_collections_and_catalog_fill.sql
+│   │   └── 0023_collections_big_grid_and_international_ia.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -6450,3 +6451,22 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** Production D1 + Cloudflare Workers backend are live; committing and pushing `origin/main` to GitHub is needed so Vercel builds and serves the updated Storefront HTML/compressed assets/caching headers and Admin OS UI on `www.deynolddanny.co.in` / `deynolddanny.co.in`.
+
+- **2026-11-28 — International Luxury IA Overhaul: Product ID Routing (Zero Slug Clutter) & Collections Big Grid vs Categories Taxonomy**:
+  - **Status:** COMPLETE
+  - **Summary:** Upgraded the storefront, backend, and Admin OS to international luxury ecommerce standards across product routing and Collections vs Categories taxonomy. Enabled universal product dual-resolution (`id`, `sku_prefix`, or legacy `slug`) in `backend/src/db/queries/products.ts` (`getProductBySlug`), made `slug` optional with automatic unique derivation in `POST /api/admin/products` (`backend/src/routes/admin/products.ts`), updated product card/search/collection API links to clean permanent Product IDs (`/products/<id>`) across `backend/src/routes/{products.ts,search.ts,storefront.ts}` and `src/features/catalog/components/ProductCard.tsx`, and pre-rendered BOTH `/products/<id>` and legacy `/products/<slug>` in `src/pages/products/[slug].astro` (539 total Astro pages) for zero 404s. Removed raw slug inputs/text from Admin OS (`admin/src/modules/catalog/{ProductEditor.tsx,ProductsListPage.tsx}`), replacing them with clean Product ID & Style Code / SKU Prefix displays and `/products/<id>` live preview links. Established a clean international separation between **Collections** (editorial worlds & merchandising) and **Categories** (garment taxonomy): created and applied D1 migration `0023_collections_big_grid_and_international_ia.sql` seeding 6 flagship curated collections (`aw26-architectural`, `quiet-luxury-cashmere`, `sartorial-shirting`, `evening-atelier`, `modern-leisure`, `archival-accessories`) with live D1 products; added dynamic virtual collections `best-sellers` and `new-arrivals` in `backend/src/routes/storefront.ts` and pre-rendered all 8 routes in `src/pages/collections/[slug].astro`; switched the Homepage Big 3×2 Editorial Grid (`CategoryGrid.astro` + `live-cms.ts`) to render the 6 Curated Collections live-synced from Admin → Collections; routed Best Sellers (`SHOP ALL`) → `/collections/best-sellers`, New Arrivals (`SHOP ALL`) → `/collections/new-arrivals`, Style Layering → `/collections`, and Header Nav (`Header.astro`, `navigation.config.ts`) to Collections + Categories; and upgraded `LiveCollectionExperience.tsx` with full sort, size/price filters, model/product view toggle, and sibling collection pills. Extended backend & frontend test suites, verified all 50 automated tests + builds + TruffleHog (0 secrets), applied remote D1 migration `0023`, and deployed Worker Version `c5b58b3d-58c8-4d91-b5b8-fa9a051301b0`.
+  - **Files Added:** `backend/migrations/0023_collections_big_grid_and_international_ia.sql`.
+  - **Files Modified:** `backend/src/db/queries/products.ts`, `backend/src/routes/{products.ts,search.ts,storefront.ts}`, `backend/src/routes/admin/products.ts`, `backend/tests/admin-parity-and-security.test.mjs`, `admin/src/modules/catalog/{ProductEditor.tsx,ProductsListPage.tsx}`, `src/pages/{index.astro,collections/[slug].astro,products/[slug].astro}`, `src/components/layout/Header.astro`, `src/config/navigation.config.ts`, `src/features/home/components/CategoryGrid.astro`, `src/features/catalog/{api/catalog.api.ts,components/{LiveCollectionExperience.tsx,ProductCard.tsx}}`, `src/lib/storefront/live-cms.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `backend/migrations/0023_collections_big_grid_and_international_ia.sql`. No other architecture or directory-structure changes.
+  - **Validation:**
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
+    - `npm --prefix backend test`: PASS (`24 / 24`, including Product ID/SKU dual-resolution, slugless product creation, permanent delete, 6 curated collections & virtual `best-sellers`/`new-arrivals`).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including Product ID card URLs & Collections Big Grid checks).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`539` Astro pages + Admin OS SPA).
+    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets, `0` unverified secrets).
+    - `npx wrangler d1 migrations apply deynold-danny-db --remote --env production`: PASS (`0023_collections_big_grid_and_international_ia.sql` applied cleanly).
+    - `npm --prefix backend run deploy`: PASS (Version ID `c5b58b3d-58c8-4d91-b5b8-fa9a051301b0`, 350 static assets uploaded).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None (pushed to `origin/main` for Vercel deployment right after doc sync).

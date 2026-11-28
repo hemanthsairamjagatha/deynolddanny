@@ -878,13 +878,13 @@ export default function ProductEditor() {
       />
       <PageHeader
         title={isNew ? 'New Product' : form.title || 'Edit Product'}
-        description={isNew ? 'Add a new piece to the Deynold Danny catalogue.' : `Editing product · /products/${form.slug}`}
+        description={isNew ? 'Add a new piece to the Deynold Danny catalogue.' : `Product ID: ${id} · /products/${id}`}
         actions={
           <div className="flex items-center gap-3 flex-wrap">
             {hasUnsavedChanges && <Badge variant="warning">Unsaved changes</Badge>}
-            {!isNew && form.slug && (
+            {!isNew && id && (
               <a
-                href={`/products/${form.slug}`}
+                href={`/products/${id}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-2 text-xs font-medium text-ink-700 border border-ink-200 rounded-lg hover:border-ink-900 bg-white transition-colors"
@@ -955,13 +955,13 @@ export default function ProductEditor() {
               />
             </div>
             <Input
-              label="URL Slug (SEO Product Link)"
-              tooltip="Human-readable product URL (e.g. /products/white-shirt-premium) improves Google search ranking and customer trust."
-              value={form.slug}
-              onChange={(e) => updateForm((f) => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}
+              label="Product ID (Permanent Storefront Reference)"
+              tooltip="Permanent unique product identifier used across storefront URLs (/products/<id>), orders, and inventory."
+              value={isNew ? 'Auto-generated on save' : (id ?? '')}
+              disabled
             />
             <Input
-              label="SKU Prefix"
+              label="Style Code / SKU Prefix"
               value={form.sku_prefix}
               onChange={(e) => {
                 skuManuallyEditedRef.current = true;

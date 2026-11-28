@@ -108,10 +108,17 @@ export async function getProducts(
   };
 }
 
-export async function getProductBySlug(db: D1Database, slug: string): Promise<DbProduct | null> {
+export async function getProductBySlug(db: D1Database, identifier: string): Promise<DbProduct | null> {
+  const key = identifier.trim();
+  if (!key) return null;
   return db
-    .prepare(`SELECT * FROM products WHERE slug = ?1 AND is_active = 1`)
-    .bind(slug)
+    .prepare(
+      `SELECT * FROM products
+       WHERE is_active = 1
+         AND (id = ?1 OR slug = ?1 OR LOWER(sku_prefix) = LOWER(?1))
+       LIMIT 1`,
+    )
+    .bind(key)
     .first<DbProduct>();
 }
 

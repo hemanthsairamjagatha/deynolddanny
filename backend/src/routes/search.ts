@@ -23,7 +23,7 @@ search.get('/', async (c) => {
     title: p.title,
     badge: p.badge ?? null,
     defaultImg: p.default_img,
-    link: `/products/${p.slug}`,
+    link: `/products/${p.id}`,
     price: formatPaiseToDisplay(p.price_paise),
     priceNum: paiseToRupees(p.price_paise),
     pricePaise: p.price_paise,

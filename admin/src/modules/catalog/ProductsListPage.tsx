@@ -264,7 +264,7 @@ export default function ProductsListPage() {
               {p.is_featured === 1 && <Badge variant="gold">Featured</Badge>}
             </p>
             <p className="text-xs text-ink-400 font-mono">
-              /{p.slug} {p.sku_prefix ? `· ${p.sku_prefix}` : ''}
+              ID: {p.id}{p.sku_prefix ? ` · SKU: ${p.sku_prefix}` : ''}
             </p>
           </div>
         </div>
@@ -435,7 +435,7 @@ export default function ProductsListPage() {
       )}
 
       <div className="flex flex-wrap gap-3 mb-3">
-        <SearchBar value={search} onChange={setSearch} placeholder="Search products by title, slug, or SKU…" className="flex-1 min-w-[220px] max-w-sm" />
+        <SearchBar value={search} onChange={setSearch} placeholder="Search products by title, Product ID, or SKU…" className="flex-1 min-w-[220px] max-w-sm" />
         <button onClick={() => { setPage(1); load(1); }} className="px-4 py-2 text-sm bg-white border border-ink-200 rounded-lg hover:bg-ink-50 transition-colors">
           Search
         </button>

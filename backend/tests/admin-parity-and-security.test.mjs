@@ -1007,6 +1007,53 @@ test('Admin Coupons CRUD/force-delete/duplicate/redemptions, Newsletter write RB
     const aw26Col = await worker.request('/api/storefront/collections/aw26-architectural');
     assert.equal(aw26Col.status, 200);
     assert.ok(aw26Col.json.data.products.length >= 4, 'AW26 curated collection must return live D1 products');
+    assert.ok(aw26Col.json.data.products[0].link.startsWith('/products/'), 'Collection product links must be valid');
+    assert.equal(aw26Col.json.data.products[0].link, `/products/${aw26Col.json.data.products[0].id}`, 'Collection product links must use clean Product ID');
+
+    // 13. Virtual Best Sellers & New Arrivals collections + all 6 Big Grid collections + Product ID/SKU dual-resolution + slugless product creation
+    const bestCol = await worker.request('/api/storefront/collections/best-sellers');
+    assert.equal(bestCol.status, 200);
+    assert.ok(bestCol.json.data.products.length >= 4, 'Virtual best-sellers collection must return active products');
+
+    const newCol = await worker.request('/api/storefront/collections/new-arrivals');
+    assert.equal(newCol.status, 200);
+    assert.ok(newCol.json.data.products.length >= 4, 'Virtual new-arrivals collection must return active products');
+
+    const allCols = await worker.request('/api/storefront/collections');
+    assert.equal(allCols.status, 200);
+    assert.ok(allCols.json.data.items.length >= 6, 'At least 6 curated collections must power the Homepage Big Grid');
+
+    // Admin can create a product WITHOUT passing a slug; backend auto-derives internal slug and resolves by ID, SKU, or slug
+    const sluglessCreate = await worker.request('/api/admin/products', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        title: 'Cashmere Silk Sartorial Overshirt',
+        sku_prefix: 'DD-CSO-99',
+        price_paise: 175000,
+        category_id: 'cat-shirts',
+        section_group: 'style_space',
+        default_img: '/images/mastery-3-model.jpg',
+      }),
+    });
+    assert.equal(sluglessCreate.status, 201);
+    const createdId = sluglessCreate.json.data.id;
+    const byId = await worker.request(`/api/products/${createdId}`);
+    assert.equal(byId.status, 200);
+    assert.equal(byId.json.data.id, createdId);
+    const bySku = await worker.request('/api/products/DD-CSO-99');
+    assert.equal(bySku.status, 200);
+    assert.equal(bySku.json.data.id, createdId);
+    const availById = await worker.request(`/api/products/${createdId}/availability`);
+    assert.equal(availById.status, 200);
+
+    // Clean up temporary test product permanently
+    const permDelProd = await worker.request(`/api/admin/products/${createdId}?permanent=true`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(permDelProd.status, 200);
+    assert.equal(permDelProd.json.data.deleted, true);
 
     const pubBundle = await worker.request('/api/storefront/published');
     assert.equal(pubBundle.status, 200);
@@ -1014,8 +1061,8 @@ test('Admin Coupons CRUD/force-delete/duplicate/redemptions, Newsletter write RB
     const masterySec = secs.find((s) => s.sectionKey === 'mastery');
     const newSec = secs.find((s) => s.sectionKey === 'new-collection');
     const styleSec = secs.find((s) => s.sectionKey === 'style-layering');
-    assert.equal(masterySec?.props?.ctaUrl, '/categories/all?section=best-sellers');
-    assert.equal(newSec?.props?.ctaUrl, '/categories/all?section=new-arrivals&sort=newest');
+    assert.equal(masterySec?.props?.ctaUrl, '/collections/best-sellers');
+    assert.equal(newSec?.props?.ctaUrl, '/collections/new-arrivals');
     assert.equal(styleSec?.props?.ctaUrl, '/collections');
   } finally {
     await worker.dispose();

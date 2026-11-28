@@ -164,15 +164,19 @@ export async function fetchProductBySlug(slug: string): Promise<ProductCardData 
     return normalizeProduct(res.data);
   }
 
-  const local = getLocalProductBySlug(slug);
+  const local =
+    getLocalProductBySlug(slug) ||
+    allProducts.find((p) => p.id === slug || (p.sku && p.sku.toLowerCase() === slug.toLowerCase()));
   if (local) {
     return normalizeProduct(local);
   }
 
-  // Check curated category catalogs for matching garment
+  // Check curated category catalogs for matching garment by ID, SKU, or legacy slug
   for (const cat of ['knitwear', 'shirts', 'trousers', 'overcoats', 'tailoring', 'footwear', 'accessories']) {
     const list = getCuratedCategoryProducts(cat);
-    const found = list.find((p) => p.slug === slug || p.id === slug);
+    const found = list.find(
+      (p) => p.id === slug || p.slug === slug || (p.sku && p.sku.toLowerCase() === slug.toLowerCase()),
+    );
     if (found) {
       return normalizeProduct(found);
     }

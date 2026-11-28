@@ -753,7 +753,7 @@ function applyPdpConfig(pdpConfig: Record<string, unknown> | undefined) {
 function applyHomepageSections(
   sections: CmsSectionPayload[] | undefined,
   liveCategories?: Array<Record<string, unknown>>,
-  _liveCollections?: Array<Record<string, unknown>>,
+  liveCollections?: Array<Record<string, unknown>>,
 ) {
   if (window.location.pathname !== '/' && window.location.pathname !== '') return;
   if (!sections || !Array.isArray(sections)) return;
@@ -827,12 +827,13 @@ function applyHomepageSections(
     window.dispatchEvent(new CustomEvent('dd:carousel-cms-update', { detail: carouselMap }));
   }
 
-  // C. Category Editorial Grid
+  // C. Big Editorial Grid — Curated Collections (live-synced from Admin -> Collections; falls back to categories only if no collections exist)
   const catGrid = Array.isArray(sections) ? sections.find((s) => (s.sectionType ?? s.section_type) === 'category_grid') : null;
   const customItems = catGrid ? ((catGrid.props ?? catGrid.config_json ?? {}).items as any[]) : null;
 
   const items: Array<{
     title?: string;
+    eyebrow?: string;
     subtitle?: string;
     href?: string;
     desktopImage?: string;
@@ -841,17 +842,28 @@ function applyHomepageSections(
     focalY?: number;
   }> = Array.isArray(customItems) && customItems.length > 0
       ? customItems
-      : Array.isArray(liveCategories) && liveCategories.length > 0
-        ? liveCategories.slice(0, 6).map((cat) => ({
-          title: String(cat.title || cat.heroTitle || cat.name || ''),
-          subtitle: String(cat.subtitle || cat.tagline || ''),
-          href: safeUrl(cat.route) ?? `/categories/${cat.slug || cat.id}`,
-          desktopImage: safeUrl(cat.imageUrl || cat.image) ?? '/images/category-abiti.jpg',
-          mobileImage: safeUrl(cat.mobileImage || cat.imageUrl || cat.image) ?? '/images/category-abiti.jpg',
-          focalX: typeof cat.focalX === 'number' ? cat.focalX : typeof cat.focal_x === 'number' ? cat.focal_x : undefined,
-          focalY: typeof cat.focalY === 'number' ? cat.focalY : typeof cat.focal_y === 'number' ? cat.focal_y : undefined,
+      : Array.isArray(liveCollections) && liveCollections.length > 0
+        ? liveCollections.slice(0, 6).map((col) => ({
+          title: String(col.title || ''),
+          eyebrow: String(col.eyebrow || ''),
+          subtitle: String(col.description || col.eyebrow || ''),
+          href: `/collections/${String(col.slug || col.id || '').replace(/^\/collections\//, '')}`,
+          desktopImage: safeUrl(col.heroImage || col.hero_image) ?? '/images/category-abiti.jpg',
+          mobileImage: safeUrl(col.mobileImage || col.mobile_image || col.heroImage || col.hero_image) ?? '/images/category-abiti.jpg',
+          focalX: typeof col.focalX === 'number' ? col.focalX : typeof col.focal_x === 'number' ? col.focal_x : undefined,
+          focalY: typeof col.focalY === 'number' ? col.focalY : typeof col.focal_y === 'number' ? col.focal_y : undefined,
         }))
-        : [];
+        : Array.isArray(liveCategories) && liveCategories.length > 0
+          ? liveCategories.slice(0, 6).map((cat) => ({
+            title: String(cat.title || cat.heroTitle || cat.name || ''),
+            subtitle: String(cat.subtitle || cat.tagline || ''),
+            href: safeUrl(cat.route) ?? `/categories/${cat.slug || cat.id}`,
+            desktopImage: safeUrl(cat.imageUrl || cat.image) ?? '/images/category-abiti.jpg',
+            mobileImage: safeUrl(cat.mobileImage || cat.imageUrl || cat.image) ?? '/images/category-abiti.jpg',
+            focalX: typeof cat.focalX === 'number' ? cat.focalX : typeof cat.focal_x === 'number' ? cat.focal_x : undefined,
+            focalY: typeof cat.focalY === 'number' ? cat.focalY : typeof cat.focal_y === 'number' ? cat.focal_y : undefined,
+          }))
+          : [];
 
   const gridEl = document.querySelector<HTMLElement>('#categories .editorial-categories-grid');
   if (gridEl && items.length > 0) {
@@ -860,7 +872,7 @@ function applyHomepageSections(
     for (const item of items) {
       if (!item?.title?.trim()) continue;
       const a = document.createElement('a');
-      a.href = safeUrl(item.href) ?? '/categories';
+      a.href = safeUrl(item.href) ?? '/collections';
       a.className = 'editorial-category-card';
       a.setAttribute('aria-label', item.title.trim());
 
@@ -889,10 +901,16 @@ function applyHomepageSections(
 
       const overlay = document.createElement('div');
       overlay.className = 'category-content-overlay image-text image-text-left';
-      const h2 = document.createElement('h2');
-      h2.className = 'category-headline image-text-title';
-      h2.textContent = item.title.trim();
-      overlay.appendChild(h2);
+      if (item.eyebrow?.trim()) {
+        const eb = document.createElement('span');
+        eb.className = 'block text-[10px] uppercase tracking-[0.24em] text-white/80 mb-1';
+        eb.textContent = item.eyebrow.trim();
+        overlay.appendChild(eb);
+      }
+      const h3 = document.createElement('h3');
+      h3.className = 'category-headline image-text-title';
+      h3.textContent = item.title.trim();
+      overlay.appendChild(h3);
       a.appendChild(overlay);
 
       gridEl.appendChild(a);
@@ -1123,7 +1141,7 @@ export async function hydrateLiveStorefront(): Promise<void> {
         applyPdpConfig(json.data.pdpConfig);
         // Support BOTH top-level homepageSections (canonical) and nested homepage.sections
         const homeSecs = json.data.homepageSections ?? json.data.homepage?.sections;
-        applyHomepageSections(homeSecs, json.data.categories);
+        applyHomepageSections(homeSecs, json.data.categories, json.data.collections);
       }
     }
 

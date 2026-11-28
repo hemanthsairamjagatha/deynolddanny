@@ -43,6 +43,42 @@ export const SEEDED_COLLECTIONS: CuratedCollectionDef[] = [
     categories: ['knitwear', 'overcoats'],
   },
   {
+    id: 'col_shirting',
+    slug: 'sartorial-shirting',
+    title: 'Sartorial Shirting & Denim',
+    seoTitle: 'Sartorial Shirting & Selvedge Denim — Giza Cotton & Normandy Linen | DEYNOLD DANNY',
+    eyebrow: 'Giza Cotton & Selvedge',
+    description:
+      'Crisp extra-long-staple Giza cotton poplin, washed Normandy linen, and Japanese indigo selvedge denim tailored with genuine mother-of-pearl buttons.',
+    heroImage: '/images/category-shirts.jpg',
+    mobileImage: '/images/category-shirts.jpg',
+    categories: ['shirts', 'trousers'],
+  },
+  {
+    id: 'col_evening',
+    slug: 'evening-atelier',
+    title: 'Evening & Formal Atelier',
+    seoTitle: 'Evening & Formal Atelier — Peak-Lapel Dinner Jackets & Horology | DEYNOLD DANNY',
+    eyebrow: 'Black-Tie & Ceremonial',
+    description:
+      'Peak-lapel dinner jackets with silk grosgrain facings, fluid satin silhouettes, formal barathea wool trousers, and Swiss automatic chronographs.',
+    heroImage: '/images/mastery-5-model.jpg',
+    mobileImage: '/images/mastery-5-model.jpg',
+    categories: ['tailoring', 'accessories'],
+  },
+  {
+    id: 'col_leisure',
+    slug: 'modern-leisure',
+    title: 'Modern Leisure & Polos',
+    seoTitle: 'Modern Leisure & Knit Polos — Mercerized Giza Cotton & Merino Hoodies | DEYNOLD DANNY',
+    eyebrow: 'Elevated Off-Duty',
+    description:
+      'Mercerized Giza knit polos, double-faced merino cashmere hoodies, and relaxed selvedge overshirts crafted for understated everyday luxury.',
+    heroImage: '/images/category-polo-t-shirts.jpg',
+    mobileImage: '/images/category-polo-t-shirts.jpg',
+    categories: ['knitwear', 'shirts'],
+  },
+  {
     id: 'col_atelier',
     slug: 'archival-accessories',
     title: 'Archival Footwear & Leather',
@@ -56,24 +92,51 @@ export const SEEDED_COLLECTIONS: CuratedCollectionDef[] = [
   },
 ];
 
+export const MERCHANDISING_COLLECTIONS: CuratedCollectionDef[] = [
+  {
+    id: 'col_best_sellers',
+    slug: 'best-sellers',
+    title: 'Best Sellers',
+    seoTitle: 'Best Sellers — Signature Luxury Menswear & Tailoring | DEYNOLD DANNY',
+    eyebrow: 'Most Coveted Signatures',
+    description:
+      'Our most requested atelier pieces — full-canvas virgin wool tailoring, Grade-A cashmere knitwear, Giza cotton shirting, and handcrafted calfskin footwear.',
+    heroImage: '/images/mastery-1-model.jpg',
+    mobileImage: '/images/mastery-1-model.jpg',
+    categories: ['tailoring', 'knitwear', 'shirts', 'trousers', 'footwear'],
+  },
+  {
+    id: 'col_new_arrivals',
+    slug: 'new-arrivals',
+    title: 'New Arrivals',
+    seoTitle: 'New Arrivals — Autumn/Winter 2026 Luxury Fashion Drops | DEYNOLD DANNY',
+    eyebrow: 'Autumn / Winter 2026 Drops',
+    description:
+      'Latest seasonal releases from the DEYNOLD DANNY atelier — selvedge denim overshirts, double-faced merino hoodies, Giza knit polos, and sculpted outerwear.',
+    heroImage: '/images/style-2-model.jpg',
+    mobileImage: '/images/style-2-model.jpg',
+    categories: ['overcoats', 'shirts', 'knitwear', 'accessories', 'footwear'],
+  },
+];
+
 export async function getStaticPaths() {
-  return SEEDED_COLLECTIONS.map((col) => {
+  const allDefs = [...SEEDED_COLLECTIONS, ...MERCHANDISING_COLLECTIONS];
+  return allDefs.map((col) => {
     const products: ProductCardData[] = [];
     const seen = new Set<string>();
     for (const cat of col.categories) {
-      for (const p of getCuratedCategoryProducts(cat).slice(0, 6)) {
-        const s = p.slug || p.id;
-        if (!seen.has(s)) {
-          seen.add(s);
-          products.push(p);
-        }
+      for (const p of getCuratedCategoryProducts(cat).slice(0, 5)) {
+        const key = p.id || p.slug;
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        products.push(p);
       }
     }
     return {
       params: { slug: col.slug },
       props: {
         collection: col,
-        products: products.slice(0, 12),
+        products: products.slice(0, 16),
       },
     };
   });
@@ -98,9 +161,13 @@ const initialDetail = {
     badge: p.badge ?? null,
     defaultImg: p.defaultImg,
     hoverImg: p.hoverImg || p.defaultImg,
-    link: p.link || `/products/${p.slug || p.id}`,
-    price: p.price,
+    link: `/products/${p.id}`,
+    price: p.price.includes('€')
+      ? `₹ ${p.priceNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      : p.price,
     priceNum: p.priceNum,
+    sizes: p.sizes ?? [],
+    colors: p.colors ?? [],
   })),
 };
 
@@ -117,17 +184,17 @@ const breadcrumbJsonLd = {
 const collectionPageJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'CollectionPage',
-  name: collection.seoTitle,
+  name: collection.title,
   description: collection.description,
   url: canonicalUrl,
   mainEntity: {
     '@type': 'ItemList',
     numberOfItems: initialDetail.products.length,
-    itemListElement: initialDetail.products.map((p: { title: string; slug: string }, idx: number) => ({
+    itemListElement: initialDetail.products.map((p, idx) => ({
       '@type': 'ListItem',
       position: idx + 1,
       name: p.title,
-      url: `${siteOrigin}/products/${p.slug}`,
+      url: `${siteOrigin}${p.link}`,
     })),
   },
 };

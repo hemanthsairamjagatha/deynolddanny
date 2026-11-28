@@ -961,11 +961,17 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   const globalCss = fs.readFileSync('src/styles/global.css', 'utf8');
   const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
 
-  // 1. Homepage SHOP ALL CTAs route directly to filtered product views / curated collections (never dumping to /categories)
-  assert.ok(indexAstro.includes('viewAllLink="/categories/all?section=best-sellers"'));
-  assert.ok(indexAstro.includes('viewAllLink="/categories/all?section=new-arrivals&sort=newest"'));
+  // 1. Homepage SHOP ALL CTAs route directly to international luxury Collection routes (never dumping to /categories)
+  assert.ok(indexAstro.includes('viewAllLink="/collections/best-sellers"'));
+  assert.ok(indexAstro.includes('viewAllLink="/collections/new-arrivals"'));
   assert.ok(styleLayeringTsx.includes("'/collections'"));
   assert.ok(catListingTsx.includes("sectionParam === 'best-sellers'") && catListingTsx.includes("sectionParam === 'new-arrivals'"));
+
+  // 1b. Product cards use clean Product ID URLs & Big Grid renders Curated Collections
+  const productCardTsx = fs.readFileSync('src/features/catalog/components/ProductCard.tsx', 'utf8');
+  const categoryGridAstro = fs.readFileSync('src/features/home/components/CategoryGrid.astro', 'utf8');
+  assert.ok(productCardTsx.includes('`/products/${encodeURIComponent(product.id)}`'), 'ProductCard must link via clean Product ID');
+  assert.ok(categoryGridAstro.includes('fetchCollections') && categoryGridAstro.includes('/collections/${col.slug}'), 'Homepage Big Grid must render Curated Collections');
 
   // 2. Performance & Core Web Vitals guardrails
   assert.equal(indexAstro.includes('allCatalogProducts='), false, 'index.astro must not inline duplicate 250KB allCatalogProducts JSON');

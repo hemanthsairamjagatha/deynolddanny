@@ -315,53 +315,168 @@ storefront.get('/collections', async (c) => {
 
 storefront.get('/collections/:slug', async (c) => {
   const slug = c.req.param('slug').trim().toLowerCase();
-  const col = await c.env.DB
-    .prepare(`SELECT * FROM collections WHERE slug = ?1 AND is_active = 1 LIMIT 1`)
-    .bind(slug)
-    .first<Record<string, unknown>>();
 
-  if (!col) {
-    return c.json(
-      { success: false, error: { code: 'NOT_FOUND', message: 'Collection not found.', status: 404 } },
-      404,
-    );
+  // Dynamic virtual merchandising collections (International Luxury Standard)
+  const virtualDefs: Record<
+    string,
+    {
+      id: string;
+      slug: string;
+      title: string;
+      eyebrow: string;
+      description: string;
+      heroImage: string;
+      sql: string;
+    }
+  > = {
+    'best-sellers': {
+      id: 'col_best_sellers',
+      slug: 'best-sellers',
+      title: 'Best Sellers',
+      eyebrow: 'Most Coveted Signatures',
+      description:
+        'Our most requested atelier pieces — full-canvas virgin wool tailoring, Grade-A cashmere knitwear, Giza cotton shirting, and handcrafted calfskin footwear.',
+      heroImage: '/images/mastery-1-model.jpg',
+      sql: `SELECT p.* FROM products p
+            WHERE p.is_active = 1
+              AND (p.section_group = 'mastery' OR UPPER(COALESCE(p.badge, '')) = 'BESTSELLER' OR p.is_featured = 1)
+            ORDER BY CASE WHEN p.section_group = 'mastery' THEN 0 ELSE 1 END, p.sort_order ASC, p.created_at DESC
+            LIMIT 48`,
+    },
+    'new-arrivals': {
+      id: 'col_new_arrivals',
+      slug: 'new-arrivals',
+      title: 'New Arrivals',
+      eyebrow: 'Autumn / Winter 2026 Drops',
+      description:
+        'Latest seasonal releases from the DEYNOLD DANNY atelier — selvedge denim overshirts, double-faced merino hoodies, Giza knit polos, and sculpted outerwear.',
+      heroImage: '/images/style-2-model.jpg',
+      sql: `SELECT p.* FROM products p
+            WHERE p.is_active = 1
+            ORDER BY CASE WHEN p.section_group IN ('style_space', 'news') THEN 0 ELSE 1 END, p.created_at DESC, p.sort_order ASC
+            LIMIT 48`,
+    },
+  };
+
+  let colMeta: {
+    id: string;
+    slug: string;
+    title: string;
+    eyebrow: string;
+    description: string;
+    heroImage: string;
+    mobileImage: string;
+    focalX: number;
+    focalY: number;
+    seo: Record<string, unknown>;
+  } | null = null;
+  let productRows: Array<Record<string, unknown>> = [];
+
+  if (virtualDefs[slug]) {
+    const vd = virtualDefs[slug];
+    colMeta = {
+      id: vd.id,
+      slug: vd.slug,
+      title: vd.title,
+      eyebrow: vd.eyebrow,
+      description: vd.description,
+      heroImage: vd.heroImage,
+      mobileImage: vd.heroImage,
+      focalX: 50,
+      focalY: 25,
+      seo: { title: `${vd.title} | DEYNOLD DANNY`, description: vd.description },
+    };
+    const res = await c.env.DB.prepare(vd.sql).all<Record<string, unknown>>();
+    productRows = res.results ?? [];
+  } else {
+    const col = await c.env.DB
+      .prepare(`SELECT * FROM collections WHERE slug = ?1 AND is_active = 1 LIMIT 1`)
+      .bind(slug)
+      .first<Record<string, unknown>>();
+
+    if (!col) {
+      return c.json(
+        { success: false, error: { code: 'NOT_FOUND', message: 'Collection not found.', status: 404 } },
+        404,
+      );
+    }
+
+    colMeta = {
+      id: String(col.id),
+      slug: String(col.slug),
+      title: String(col.title),
+      eyebrow: String(col.eyebrow ?? 'Curated Capsule'),
+      description: String(col.description ?? ''),
+      heroImage: String(col.hero_image ?? '/images/category-abiti.jpg'),
+      mobileImage: String(col.mobile_image || col.hero_image || '/images/category-abiti.jpg'),
+      focalX: Number(col.focal_x ?? 50),
+      focalY: Number(col.focal_y ?? 30),
+      seo: safeJsonParse(String(col.seo_json ?? '{}'), {}),
+    };
+
+    const prods = await c.env.DB
+      .prepare(
+        `SELECT p.* FROM products p
+         INNER JOIN collection_products cp ON cp.product_id = p.id
+         WHERE cp.collection_id = ?1 AND p.is_active = 1
+         ORDER BY cp.sort_order ASC, p.sort_order ASC`,
+      )
+      .bind(col.id)
+      .all<Record<string, unknown>>();
+    productRows = prods.results ?? [];
   }
 
-  const prods = await c.env.DB
-    .prepare(
-      `SELECT p.* FROM products p
-       INNER JOIN collection_products cp ON cp.product_id = p.id
-       WHERE cp.collection_id = ?1 AND p.is_active = 1
-       ORDER BY cp.sort_order ASC, p.sort_order ASC`,
-    )
-    .bind(col.id)
-    .all<Record<string, unknown>>();
+  // Hydrate variant sizes & colors in one batch so collection cards support filters & quick-add
+  const prodIds = productRows.map((p) => String(p.id));
+  const variantsByProd = new Map<string, Array<{ size: string; color_name: string; color_hex: string; stock: number; reserved_stock: number }>>();
+  if (prodIds.length > 0) {
+    const placeholders = prodIds.map((_, idx) => `?${idx + 1}`).join(',');
+    const vRes = await c.env.DB
+      .prepare(
+        `SELECT product_id, size, color_name, color_hex, stock, reserved_stock
+         FROM product_variants
+         WHERE is_active = 1 AND product_id IN (${placeholders})
+         ORDER BY sort_order ASC`,
+      )
+      .bind(...prodIds)
+      .all<{ product_id: string; size: string; color_name: string; color_hex: string; stock: number; reserved_stock: number }>();
+    for (const v of vRes.results ?? []) {
+      const list = variantsByProd.get(v.product_id) ?? [];
+      list.push(v);
+      variantsByProd.set(v.product_id, list);
+    }
+  }
 
   return c.json({
     success: true,
     data: {
-      id: col.id,
-      slug: col.slug,
-      title: col.title,
-      eyebrow: col.eyebrow,
-      description: col.description,
-      heroImage: col.hero_image,
-      mobileImage: col.mobile_image || col.hero_image,
-      focalX: col.focal_x,
-      focalY: col.focal_y,
-      seo: safeJsonParse(String(col.seo_json ?? '{}'), {}),
-      products: (prods.results ?? []).map((p) => ({
-        id: p.id,
-        slug: p.slug,
-        title: p.title,
-        badge: p.badge ?? null,
-        defaultImg: p.default_img,
-        hoverImg: p.hover_img,
-        link: `/products/${p.slug}`,
-        price: formatPaiseToDisplay(Number(p.price_paise)),
-        priceNum: paiseToRupees(Number(p.price_paise)),
-        pricePaise: Number(p.price_paise),
-      })),
+      ...colMeta,
+      products: productRows.map((p) => {
+        const pid = String(p.id);
+        const vars = variantsByProd.get(pid) ?? [];
+        const sizes = Array.from(new Set(vars.map((v) => v.size)));
+        const colorMap = new Map<string, string>();
+        for (const v of vars) {
+          if (v.color_name && !colorMap.has(v.color_name)) colorMap.set(v.color_name, v.color_hex || '#111111');
+        }
+        return {
+          id: pid,
+          slug: String(p.slug),
+          sku: String(p.sku_prefix ?? ''),
+          title: String(p.title),
+          badge: p.badge ?? null,
+          defaultImg: String(p.default_img),
+          hoverImg: String(p.hover_img || p.default_img),
+          link: `/products/${pid}`,
+          price: formatPaiseToDisplay(Number(p.price_paise)),
+          priceNum: paiseToRupees(Number(p.price_paise)),
+          pricePaise: Number(p.price_paise),
+          comparePrice: p.compare_paise ? formatPaiseToDisplay(Number(p.compare_paise)) : null,
+          sizes,
+          colors: Array.from(colorMap.entries()).map(([name, hex]) => ({ name, hex })),
+          sectionGroup: p.section_group ?? null,
+        };
+      }),
     },
   });
 });

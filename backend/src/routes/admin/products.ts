@@ -66,7 +66,7 @@ adminProducts.get('/', requirePermission('catalog.read'), async (c) => {
 
   if (q) {
     bindings.push(`%${q}%`);
-    whereClause += ` AND (LOWER(p.title) LIKE ?${bindings.length} OR LOWER(p.slug) LIKE ?${bindings.length} OR LOWER(p.sku_prefix) LIKE ?${bindings.length})`;
+    whereClause += ` AND (LOWER(p.title) LIKE ?${bindings.length} OR LOWER(p.id) LIKE ?${bindings.length} OR LOWER(p.slug) LIKE ?${bindings.length} OR LOWER(p.sku_prefix) LIKE ?${bindings.length})`;
   }
 
   const sortOrderMap: Record<string, string> = {
@@ -266,8 +266,8 @@ const initialImageSchema = z.object({
 });
 
 const createProductSchema = z.object({
-  id: z.string().min(2).max(60).regex(/^[a-z0-9-]+$/).optional(),
-  slug: z.string().min(2).max(120).regex(/^[a-z0-9-]+$/),
+  id: z.string().min(2).max(60).regex(/^[a-zA-Z0-9_-]+$/).optional(),
+  slug: z.string().min(2).max(120).regex(/^[a-z0-9-]+$/).optional(),
   sku_prefix: z.string().min(2).max(40),
   title: z.string().min(2).max(200),
   description: z.string().nullable().optional(),
@@ -316,16 +316,30 @@ adminProducts.post(
     }
     const id = body.id || `prod_${Date.now().toString(36)}_${generateId('').slice(0, 4)}`;
 
+    const autoDerivedSlug =
+      body.slug ||
+      body.title
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 80) ||
+      id.toLowerCase().replace(/[^a-z0-9-]/g, '-');
+
+    let effectiveSlug = autoDerivedSlug;
     const existing = await c.env.DB
       .prepare(`SELECT id FROM products WHERE slug = ?1 LIMIT 1`)
-      .bind(body.slug)
+      .bind(effectiveSlug)
       .first();
 
     if (existing) {
-      return c.json(
-        { success: false, error: { code: 'CONFLICT', message: `Product with slug '${body.slug}' already exists.`, status: 409 } },
-        409,
-      );
+      if (body.slug) {
+        return c.json(
+          { success: false, error: { code: 'CONFLICT', message: `Product with slug '${body.slug}' already exists.`, status: 409 } },
+          409,
+        );
+      }
+      effectiveSlug = `${autoDerivedSlug.slice(0, 96)}-${id.slice(-4).toLowerCase()}`;
     }
 
     const initialImgs = (body.initial_images ?? []).filter((img) => img.url.trim().length > 0);
@@ -351,7 +365,7 @@ adminProducts.post(
       )
       .bind(
         id,
-        body.slug,
+        effectiveSlug,
         body.sku_prefix,
         body.title,
         body.description ?? null,
@@ -430,7 +444,7 @@ adminProducts.post(
             movementType: 'admin_adjust',
             qtyDelta: v.stock,
             actorId: adminId,
-            notes: `Initial stock on product creation (${body.slug})`,
+            notes: `Initial stock on product creation (${id})`,
           });
         }
       }
@@ -466,16 +480,16 @@ adminProducts.post(
       createdImageCount = imgStmts.length;
     }
 
-    await bumpCatalogCacheVersion(c.env.CATALOG_KV, body.slug);
+    await bumpCatalogCacheVersion(c.env.CATALOG_KV, effectiveSlug);
     await invalidateStorefrontCache(c.env);
     await auditAdminAction(c, 'CREATE_PRODUCT', 'product', id, {
-      slug: body.slug,
+      slug: effectiveSlug,
       createdVariantCount,
       createdImageCount,
     });
 
     return c.json(
-      { success: true, data: { id, slug: body.slug, createdVariantCount, createdImageCount } },
+      { success: true, data: { id, slug: effectiveSlug, createdVariantCount, createdImageCount } },
       201,
     );
   },
