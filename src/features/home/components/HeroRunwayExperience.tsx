@@ -120,10 +120,9 @@ function resolveHeroVideoUrl(rawUrl: unknown, fallback: string): string {
 
 export const HeroRunwayExperience: React.FC = () => {
   const [cms, setCms] = useState<HeroCmsPayload>({ videoUrl: DEFAULT_VIDEO_URL });
-  const [brandCms, setBrandCms] = useState<Record<string, unknown> | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
-  const [isPaused, setIsPaused] = useState(false);
+  const isPaused = false;
   const [reducedMotion, setReducedMotion] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -187,22 +186,11 @@ export const HeroRunwayExperience: React.FC = () => {
     const brandHandler = (e: Event) => {
       const b = (e as CustomEvent<Record<string, unknown>>).detail;
       if (b && typeof b === 'object') {
-        setBrandCms(b);
         setCms((prev) => ({
           ...prev,
           headline:
             prev.headline ||
             (typeof b.displayName === 'string' && b.displayName.trim() ? b.displayName.trim() : undefined),
-          tagline:
-            prev.tagline ||
-            (typeof b.editorialTagline === 'string' && b.editorialTagline.trim()
-              ? b.editorialTagline.trim()
-              : undefined),
-          eyebrow:
-            prev.eyebrow ||
-            (typeof b.originBadgeText === 'string' && b.originBadgeText.trim()
-              ? `${b.originBadgeText.trim()} · ARCHITECTURAL TAILORING`
-              : undefined),
         }));
       }
     };
@@ -238,7 +226,6 @@ export const HeroRunwayExperience: React.FC = () => {
   }, [cms]);
 
   const safeIdx = activeIdx % Math.max(1, looks.length);
-  const currentLook = looks[safeIdx] ?? DEFAULT_RUNWAY_LOOKS[0];
 
   const videoUrl = typeof cms.videoUrl === 'string' ? cms.videoUrl.trim() : DEFAULT_VIDEO_URL;
   const showVideo = Boolean(videoUrl) && !videoFailed && !reducedMotion;
@@ -254,28 +241,6 @@ export const HeroRunwayExperience: React.FC = () => {
       v.play().catch(() => {});
     }
   }, [isPaused, showVideo]);
-
-  const goToLook = useCallback(
-    (nextIndex: number) => {
-      const normalized = ((nextIndex % looks.length) + looks.length) % looks.length;
-      setPrevIdx(safeIdx);
-      setActiveIdx(normalized);
-      setCycleKey((k) => k + 1);
-
-      const v = videoRef.current;
-      if (v && showVideo && videoReady && Number.isFinite(v.duration) && v.duration > 0) {
-        const targetSec =
-          looks[normalized]?.videoStartSec !== undefined && looks[normalized].videoStartSec! < v.duration
-            ? looks[normalized].videoStartSec!
-            : (normalized / looks.length) * v.duration;
-        v.currentTime = Math.min(Math.max(0, targetSec), Math.max(0, v.duration - 0.25));
-        if (!isPaused && v.paused) {
-          v.play().catch(() => {});
-        }
-      }
-    },
-    [looks, safeIdx, showVideo, videoReady, isPaused],
-  );
 
   // Bulletproof continuous loop watchdog + zero-re-render chapter progress HUD sync
   useEffect(() => {
@@ -475,27 +440,9 @@ export const HeroRunwayExperience: React.FC = () => {
     setTilt({ rx: 0, ry: 0, tx: 0, ty: 0 });
   };
 
-  const brandTagline =
-    typeof brandCms?.editorialTagline === 'string' && brandCms.editorialTagline.trim()
-      ? brandCms.editorialTagline.trim()
-      : '';
-  const topbarLeft = cms.topbarLeft?.trim() || brandTagline || 'AUTUMN / WINTER 2026';
-  const topbarRight = cms.topbarRight?.trim() || 'NEW DELHI · ATELIER EDITION';
-  const eyebrow = cms.eyebrow?.trim() || 'ARCHITECTURAL TAILORING';
   const headline = cms.headline?.trim() || 'DEYNOLD DANNY';
-  const tagline =
-    cms.description?.trim() ||
-    cms.tagline?.trim() ||
-    'Full-Canvas Virgin Wool, Mongolian Cashmere & Hand-Stitched Leather';
-  const primaryCtaLabel = currentLook.ctaLabel || cms.ctaLabel?.trim() || 'Explore Look';
-  const primaryCtaUrl = currentLook.ctaUrl || cms.ctaUrl?.trim() || '/categories/overcoats';
-  const secondaryCtaLabel = cms.secondaryCtaLabel?.trim() || 'View Collection';
-  const secondaryCtaUrl =
-    cms.secondaryCtaUrl?.trim() && cms.secondaryCtaUrl.trim() !== '/categories'
-      ? cms.secondaryCtaUrl.trim()
-      : '/collections';
   const overlayOpacity =
-    typeof cms.overlayOpacity === 'number' ? Math.max(0, Math.min(65, cms.overlayOpacity)) / 100 : 0.1;
+    typeof cms.overlayOpacity === 'number' ? Math.max(0, Math.min(65, cms.overlayOpacity)) / 100 : 0;
   const overlayColor = cms.overlayColor || '#000000';
 
   return (
@@ -506,8 +453,11 @@ export const HeroRunwayExperience: React.FC = () => {
       className="dd-runway-stage"
       role="region"
       aria-roledescription="carousel"
-      aria-label="DEYNOLD DANNY Autumn Winter 2026 Menswear Atelier Showcase"
+      aria-label="DEYNOLD DANNY Runway Showcase"
     >
+      {/* Visually hidden heading for accessibility & SEO only — zero visible text on hero */}
+      <h1 className="sr-only">{headline}</h1>
+
       {/* 3D Camera Parallax Cinema Stage */}
       <div
         className="dd-runway-3d-plane"
@@ -605,174 +555,21 @@ export const HeroRunwayExperience: React.FC = () => {
           </>
         )}
 
-        {/* Sculpted Architectural Scrim */}
-        <div className="dd-runway-scrim" aria-hidden="true" />
-        <div
-          className="dd-hero-scrim"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            backgroundColor: overlayColor,
-            opacity: overlayOpacity,
-            pointerEvents: 'none',
-            zIndex: 4,
-          }}
-          aria-hidden="true"
-        />
-      </div>
-
-      {/* Top Whisper Editorial Metadata Strip */}
-      <div className="dd-hero-topbar">
-        <span>{topbarLeft}</span>
-        <span className="dd-hero-topbar-rule" aria-hidden="true" />
-        <div className="dd-hero-topbar-right">
-          <span className="dd-hero-topbar-city">{topbarRight}</span>
-          <button
-            type="button"
-            onClick={() => goToLook(looks.length - 1)}
-            className="dd-hero-seal-trigger"
-            aria-label="Jump to 3D Leather and Gold Thread Atelier Crest film chapter"
-          >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-              <circle cx="12" cy="5" r="3" />
-              <line x1="12" y1="8" x2="12" y2="21" />
-              <path d="M5 12H2a10 10 0 0 0 20 0h-3" />
-            </svg>
-            <span>ATELIER SEAL</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Left Asymmetric Editorial Anchor */}
-      <div className="dd-runway-overlay">
-        <div className="dd-runway-eyebrow-row">
-          <span className="dd-runway-gold-rule" aria-hidden="true" />
-          <span className="hero-headline-sub">{eyebrow}</span>
-        </div>
-
-        <h1 className="hero-headline">
-          <span className="hero-headline-main">{headline}</span>
-        </h1>
-
-        <p className="hero-tagline">{tagline}</p>
-
-        {/* Quiet Hairline-Indexed Look Caption */}
-        <div className="dd-runway-look-editorial" key={`meta-${safeIdx}`}>
-          <div className="dd-runway-look-kicker">
-            <span className="dd-runway-look-code">
-              {String(safeIdx + 1).padStart(2, '0')} / {String(looks.length).padStart(2, '0')} · {currentLook.code}
-            </span>
-          </div>
-          <p className="dd-runway-look-title">{currentLook.title}</p>
-          <p className="dd-runway-look-sub">{currentLook.subtitle}</p>
-        </div>
-
-        {/* Quiet Luxury Dual CTAs */}
-        <div className="dd-runway-cta-row">
-          <a href={primaryCtaUrl} className="dd-runway-cta-primary">
-            <span>{primaryCtaLabel}</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14m-6-6l6 6-6 6" />
-            </svg>
-          </a>
-          <a href={secondaryCtaUrl} className="dd-runway-cta-secondary">
-            {secondaryCtaLabel}
-          </a>
-        </div>
-      </div>
-
-      {/* Bottom-Right Minimal Cinema Chapter Scrubber */}
-      <div className="dd-runway-controls">
-        {looks.length > 1 && (
-          <div className="dd-runway-steps" role="tablist" aria-label="Select runway chapter">
-            {looks.map((look, idx) => {
-              const active = idx === safeIdx;
-              return (
-                <button
-                  key={`${look.code}-${idx}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => goToLook(idx)}
-                  className={`dd-runway-step-btn ${active ? 'is-active' : ''}`}
-                >
-                  <span className="dd-runway-step-num">{String(idx + 1).padStart(2, '0')}</span>
-                  <span className="dd-runway-step-track">
-                    {showVideo && videoReady ? (
-                      <span
-                        ref={(el) => {
-                          progressFillRefs.current[idx] = el;
-                        }}
-                        className="dd-runway-step-fill"
-                        style={{ transform: 'scaleX(0)', transition: 'transform 0.1s linear' }}
-                      />
-                    ) : (
-                      <span
-                        key={active ? `prog-${idx}-${cycleKey}` : `prog-idle-${idx}`}
-                        className={`dd-runway-step-fill ${
-                          active && !isPaused && !reducedMotion ? 'is-animating' : ''
-                        } ${active && (isPaused || reducedMotion) ? 'is-static-full' : ''}`}
-                        style={{ animationDuration: `${LOOK_DURATION_MS}ms` }}
-                      />
-                    )}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {overlayOpacity > 0 && (
+          <div
+            className="dd-hero-scrim"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              backgroundColor: overlayColor,
+              opacity: overlayOpacity,
+              pointerEvents: 'none',
+              zIndex: 4,
+            }}
+            aria-hidden="true"
+          />
         )}
-
-        <div className="dd-runway-action-btns">
-          {looks.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => goToLook(safeIdx - 1)}
-                aria-label="Previous runway chapter"
-                className="dd-runway-icon-btn"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                onClick={() => goToLook(safeIdx + 1)}
-                aria-label="Next runway chapter"
-                className="dd-runway-icon-btn"
-              >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setIsPaused((p) => !p)}
-            aria-label={isPaused ? 'Play runway cinema' : 'Pause runway cinema'}
-            aria-pressed={isPaused}
-            className="dd-runway-icon-btn"
-          >
-            {isPaused ? (
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="6 4 20 12 6 20 6 4" />
-              </svg>
-            ) : (
-              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor">
-                <rect x="6" y="4" width="3.5" height="16" />
-                <rect x="14.5" y="4" width="3.5" height="16" />
-              </svg>
-            )}
-          </button>
-        </div>
       </div>
-
-      {/* Bottom-Center Golden Silk Thread Scroll Cue */}
-      <a href="#thread-of-mastery" className="dd-runway-scroll-cue" aria-label="Scroll to Best Sellers">
-        <span>SCROLL</span>
-        <span className="dd-runway-scroll-line" aria-hidden="true" />
-      </a>
     </div>
   );
 };

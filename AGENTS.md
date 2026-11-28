@@ -6519,3 +6519,17 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-28 — Remove All Visible Text Overlays from Homepage Hero Section**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed every visible text element and UI overlay from `src/features/home/components/HeroRunwayExperience.tsx` per explicit user request (`dd-hero-topbar`, `dd-runway-overlay`, eyebrow, headline, tagline, look caption, primary/secondary CTA buttons, `ATELIER SEAL` button, `dd-runway-controls` chapter numbers/buttons, `dd-runway-scroll-cue`, and heavy left dark scrim), preserving only the pure full-bleed continuous-loop runway cinema video, crisp editorial poster/fallback slides, atmospheric canvas/light sweep, and an accessible visually-hidden `<h1 className="sr-only">` for SEO/screen-readers. Updated `tests/frontend-unit.test.mjs` to enforce zero visible hero text overlays, built all 540 Astro pages + Admin SPA, and deployed Cloudflare Worker Version `cb02a205-2338-4376-98c2-87d3507e3449`.
+  - **Files Modified:** `src/features/home/components/HeroRunwayExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including zero-text hero overlay assertions).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
+    - `npm --prefix backend run deploy`: PASS (Version ID `cb02a205-2338-4376-98c2-87d3507e3449`, 2 updated assets).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
