@@ -82,6 +82,8 @@ export function sanitizeFontFamily(val: unknown): string | null {
 // ─── 1. BRAND IDENTITY & DESIGN TOKENS ───────────────────────────────────────
 function applyBrand(brand: Record<string, unknown> | undefined) {
   if (!brand || typeof brand !== 'object') return;
+  (window as unknown as { __ddBrandCms?: Record<string, unknown> }).__ddBrandCms = brand;
+  window.dispatchEvent(new CustomEvent('dd:brand-cms-update', { detail: brand }));
   const root = document.documentElement;
   const colors = (brand.colors && typeof brand.colors === 'object' ? brand.colors : {}) as Record<string, unknown>;
 
@@ -827,9 +829,13 @@ function applyHomepageSections(
     window.dispatchEvent(new CustomEvent('dd:carousel-cms-update', { detail: carouselMap }));
   }
 
-  // C. Big Editorial Grid — Curated Collections (live-synced from Admin -> Collections; falls back to categories only if no collections exist)
+  // C. Big Editorial Grid — Curated Collections (live-synced from Admin -> Collections; honors custom Visual Studio items only when explicitly configured with non-legacy links)
   const catGrid = Array.isArray(sections) ? sections.find((s) => (s.sectionType ?? s.section_type) === 'category_grid') : null;
   const customItems = catGrid ? ((catGrid.props ?? catGrid.config_json ?? {}).items as any[]) : null;
+  const hasLegacyCategoryOnlyItems =
+    Array.isArray(customItems) &&
+    customItems.length > 0 &&
+    customItems.every((it) => typeof it?.href === 'string' && it.href.startsWith('/categories/'));
 
   const items: Array<{
     title?: string;
@@ -840,7 +846,7 @@ function applyHomepageSections(
     mobileImage?: string;
     focalX?: number;
     focalY?: number;
-  }> = Array.isArray(customItems) && customItems.length > 0
+  }> = Array.isArray(customItems) && customItems.length > 0 && !hasLegacyCategoryOnlyItems
       ? customItems
       : Array.isArray(liveCollections) && liveCollections.length > 0
         ? liveCollections.slice(0, 6).map((col) => ({

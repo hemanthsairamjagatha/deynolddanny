@@ -291,7 +291,8 @@ deynold-danny-ecommerce/
 │   │   ├── 0020_announcement_bar_and_hero_upgrade.sql
 │   │   ├── 0021_hero_full_length_and_emblem_only.sql
 │   │   ├── 0022_homepage_ctas_collections_and_catalog_fill.sql
-│   │   └── 0023_collections_big_grid_and_international_ia.sql
+│   │   ├── 0023_collections_big_grid_and_international_ia.sql
+│   │   └── 0024_sync_homepage_collections_grid_and_hero.sql
 │   ├── src/
 │   │   ├── config/{constants.ts, env.ts, policy.ts}
 │   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
@@ -5547,6 +5548,24 @@ task.
     - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
     - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
     - `npm --prefix backend run deploy`: PASS (Version ID `334b1ad3-a1d9-447d-958d-5f4f997ed6f5`, 315 static assets uploaded).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-28 — Main Page Live Reflection Fix: Dynamic Hero Topbar Brand/CMS Sync & D1 Big Collections Grid Sync (Migration 0024)**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed both root causes preventing Brand Identity, Hero Topbar, and Collections edits from reflecting live on the main page (`media_1795861505807_e6cb935f.png`). Dispatched `dd:brand-cms-update` (and set `window.__ddBrandCms`) inside `applyBrand()` in `src/lib/storefront/live-cms.ts`. Removed hardcoded `AUTUMN / WINTER 2026` and `NEW DELHI · ATELIER EDITION` strings from `src/features/home/components/HeroRunwayExperience.tsx`, wiring the hero topbar strip dynamically to `cms.topbarLeft` → `brand.editorialTagline` → default and `cms.topbarRight` → default, and added **Topbar Season Label** (`topbarLeft`) and **Topbar Edition / City Label** (`topbarRight`) inputs to `HeroBannerEditor` in `admin/src/modules/studio/PageEditor.tsx`. Created and applied D1 migration `backend/migrations/0024_sync_homepage_collections_grid_and_hero.sql` clearing legacy `/categories/*` items from `sec_home_categories` and updating `sec_home_hero` `secondaryCtaUrl` to `/collections`, plus guarded `live-cms.ts` (`hasLegacyCategoryOnlyItems`) so legacy category items never overwrite the live 6 Curated Collections Big Grid on the homepage. Flushed live KV `storefront:published:v1`, bumped `catalog:version`, verified all 50 automated tests (`26` frontend + `24` backend), built 540 Astro pages + Admin SPA, deployed Cloudflare Worker Version `a0c933c0-ca49-4688-abe0-0836b2b072a1`, and verified live `/api/storefront/published`.
+  - **Files Added:** `backend/migrations/0024_sync_homepage_collections_grid_and_hero.sql`.
+  - **Files Modified:** `src/lib/storefront/live-cms.ts`, `src/features/home/components/HeroRunwayExperience.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added `backend/migrations/0024_sync_homepage_collections_grid_and_hero.sql`. No other architecture or directory-structure changes.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including `dd:brand-cms-update`, dynamic `{topbarLeft}`, and `hasLegacyCategoryOnlyItems` checks).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
+    - `npm --prefix backend test`: PASS (`24 / 24`).
+    - `npx wrangler d1 migrations apply deynold-danny-db --remote --env production`: PASS (`0024_sync_homepage_collections_grid_and_hero.sql` applied cleanly).
+    - `npm --prefix backend run deploy`: PASS (Version ID `a0c933c0-ca49-4688-abe0-0836b2b072a1`, 341 static assets uploaded).
+    - Live `/api/storefront/published` verification: PASS (`sec_home_categories.items.length === 0`, `sec_home_hero.secondaryCtaUrl === "/collections"`, `brand.editorialTagline` live, 6 curated collections live).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

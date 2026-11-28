@@ -233,6 +233,18 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Input
+          label="Topbar Season Label"
+          value={String(config.topbarLeft ?? '')}
+          onChange={(e) => set('topbarLeft', e.target.value)}
+          placeholder="AUTUMN / WINTER 2026 (defaults to Brand Editorial Tagline)"
+        />
+        <Input
+          label="Topbar Edition / City Label"
+          value={String(config.topbarRight ?? '')}
+          onChange={(e) => set('topbarRight', e.target.value)}
+          placeholder="NEW DELHI · ATELIER EDITION"
+        />
         <Input label="Eyebrow Text" value={String(config.eyebrow ?? '')} onChange={(e) => set('eyebrow', e.target.value)} placeholder="AUTUMN / WINTER 2026 · MENSWEAR RUNWAY" />
         <Input label="Main Hero Headline" value={String(config.headline ?? '')} onChange={(e) => set('headline', e.target.value)} placeholder="DEYNOLD DANNY" />
         <div className="sm:col-span-2">

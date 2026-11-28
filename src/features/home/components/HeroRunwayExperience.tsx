@@ -16,6 +16,8 @@ export interface RunwayLook {
 }
 
 export interface HeroCmsPayload {
+  topbarLeft?: string;
+  topbarRight?: string;
   eyebrow?: string;
   headline?: string;
   description?: string;
@@ -118,6 +120,7 @@ function resolveHeroVideoUrl(rawUrl: unknown, fallback: string): string {
 
 export const HeroRunwayExperience: React.FC = () => {
   const [cms, setCms] = useState<HeroCmsPayload>({ videoUrl: DEFAULT_VIDEO_URL });
+  const [brandCms, setBrandCms] = useState<Record<string, unknown> | null>(null);
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
   const [isPaused, setIsPaused] = useState(false);
@@ -184,6 +187,7 @@ export const HeroRunwayExperience: React.FC = () => {
     const brandHandler = (e: Event) => {
       const b = (e as CustomEvent<Record<string, unknown>>).detail;
       if (b && typeof b === 'object') {
+        setBrandCms(b);
         setCms((prev) => ({
           ...prev,
           headline:
@@ -471,6 +475,12 @@ export const HeroRunwayExperience: React.FC = () => {
     setTilt({ rx: 0, ry: 0, tx: 0, ty: 0 });
   };
 
+  const brandTagline =
+    typeof brandCms?.editorialTagline === 'string' && brandCms.editorialTagline.trim()
+      ? brandCms.editorialTagline.trim()
+      : '';
+  const topbarLeft = cms.topbarLeft?.trim() || brandTagline || 'AUTUMN / WINTER 2026';
+  const topbarRight = cms.topbarRight?.trim() || 'NEW DELHI · ATELIER EDITION';
   const eyebrow = cms.eyebrow?.trim() || 'ARCHITECTURAL TAILORING';
   const headline = cms.headline?.trim() || 'DEYNOLD DANNY';
   const tagline =
@@ -613,10 +623,10 @@ export const HeroRunwayExperience: React.FC = () => {
 
       {/* Top Whisper Editorial Metadata Strip */}
       <div className="dd-hero-topbar">
-        <span>AUTUMN / WINTER 2026</span>
+        <span>{topbarLeft}</span>
         <span className="dd-hero-topbar-rule" aria-hidden="true" />
         <div className="dd-hero-topbar-right">
-          <span className="dd-hero-topbar-city">NEW DELHI · ATELIER EDITION</span>
+          <span className="dd-hero-topbar-city">{topbarRight}</span>
           <button
             type="button"
             onClick={() => goToLook(looks.length - 1)}

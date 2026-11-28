@@ -998,6 +998,10 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   assert.ok(baseLayout.includes('media="print"') && baseLayout.includes("onload=\"this.media='all'\""), 'Google Fonts must load non-blocking');
   assert.equal(heroTsx.includes('setVideoTimeSec'), false, 'HeroRunwayExperience must not trigger 60fps setVideoTimeSec React re-renders');
   assert.ok(heroTsx.includes("fetchPriority={idx === 0 ? 'high' : 'low'}"), 'Hero slides must prioritize slide 0 high and hidden slides low');
+  assert.ok(heroTsx.includes('<span>{topbarLeft}</span>') && heroTsx.includes('brandCms?.editorialTagline'), 'Hero topbar must dynamically reflect live CMS topbarLeft and Brand editorialTagline');
+  const liveCmsTs = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
+  assert.ok(liveCmsTs.includes("new CustomEvent('dd:brand-cms-update'"), 'live-cms must dispatch dd:brand-cms-update when brand hydrates');
+  assert.ok(liveCmsTs.includes('hasLegacyCategoryOnlyItems'), 'live-cms must prevent legacy /categories/* custom items from overwriting live Collections Big Grid');
   assert.ok(globalCss.includes('content-visibility: auto;') && globalCss.includes('contain-intrinsic-size:'), 'Below-the-fold sections must use content-visibility: auto paired with contain-intrinsic-size');
   assert.ok(vercelCfg.headers.some((h) => h.source === '/_astro/:path*'), 'vercel.json must configure immutable caching for /_astro assets');
   assert.ok(vercelCfg.headers.some((h) => h.source === '/admin/assets/:path*'), 'vercel.json must configure immutable caching for /admin/assets');
