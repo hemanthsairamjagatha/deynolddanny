@@ -413,6 +413,11 @@ export const LiveCategoryListing: React.FC<Props> = ({
 
   const isBestSellersView = sectionParam === 'best-sellers' || sectionParam === 'bestsellers' || sectionParam === 'mastery';
   const isNewArrivalsView = sectionParam === 'new-arrivals' || sectionParam === 'new_arrivals' || sectionParam === 'style_space';
+  const listingSectionContext: 'bestsellers' | 'new-arrivals' | 'general' = isBestSellersView
+    ? 'bestsellers'
+    : isNewArrivalsView
+      ? 'new-arrivals'
+      : 'general';
 
   const sortedProducts = [...filteredProducts].sort((a, b) => {
     if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
@@ -899,7 +904,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
                   <div className="grid grid-cols-2 gap-4 sm:gap-6">
                     {sec.products.map((product) => (
                       <div key={product.id} className="flex justify-center w-full">
-                        <ProductCard product={product} isModelView={isModelView} />
+                        <ProductCard product={product} isModelView={isModelView} sectionContext={listingSectionContext} />
                       </div>
                     ))}
                   </div>
@@ -935,7 +940,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
                   <div className="grid grid-cols-2 gap-4 sm:gap-6">
                     {sec.products.map((product) => (
                       <div key={product.id} className="flex justify-center w-full">
-                        <ProductCard product={product} isModelView={isModelView} />
+                        <ProductCard product={product} isModelView={isModelView} sectionContext={listingSectionContext} />
                       </div>
                     ))}
                   </div>
@@ -951,7 +956,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
               >
                 {sec.products.map((product) => (
                   <div key={product.id} className="flex justify-center w-full">
-                    <ProductCard product={product} isModelView={isModelView} />
+                    <ProductCard product={product} isModelView={isModelView} sectionContext={listingSectionContext} />
                   </div>
                 ))}
               </div>

@@ -5,16 +5,27 @@ import { addToCart, openCart } from '../../cart/store/cart.store';
 import { WishlistButton } from '../../wishlist/components/WishlistButton';
 import { $fxSnapshot, $selectedCountry, formatInrAmount, getActiveMarket } from '../../../lib/currency/currency.store';
 
+export type ProductCardSectionContext = 'bestsellers' | 'new-arrivals' | 'general';
+
 interface ProductCardProps {
   product: ProductCardData;
   isModelView?: boolean;
   preferredColorName?: string;
+  sectionContext?: ProductCardSectionContext;
+}
+
+function parseDisplayPriceNum(raw?: string | null): number | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const cleaned = raw.replace(/[^0-9.]/g, '');
+  const n = Number.parseFloat(cleaned);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   isModelView = true,
   preferredColorName,
+  sectionContext = 'general',
 }) => {
   const selectedCountry = useStore($selectedCountry);
   const fx = useStore($fxSnapshot);
@@ -102,8 +113,74 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       : (product.availableStock ?? (product.inStock !== false ? 10 : 0));
 
   const isLowStock = !isColorOutOfStock && !isProductOutOfStock && totalAvailableStock > 0 && totalAvailableStock <= 5;
-  const visibleBadge =
-    product.badge && !/^best[\s-]*seller$/i.test(product.badge.trim()) ? product.badge : null;
+
+  // Context-aware pill tags matching reference style:
+  // - White pill: "New arrival" / "Best seller" / custom editorial tag
+  //   (suppressed inside its own matching section, e.g. no "Best seller" inside Best Sellers, no "New arrival" inside New Arrivals)
+  // - Black bold pill: "XX% off" whenever product/color/variant has an active compare-at discount
+  const sectionGroupLower = (
+    product.sectionGroup ||
+    (product as unknown as { section_group?: string }).section_group ||
+    ''
+  ).toLowerCase();
+  const rawBadge = (product.badge || '').trim();
+  const rawTag = (product.tag || '').trim();
+
+  const isBestSellerBadge = /^best[\s-]*sellers?$/i.test(rawBadge);
+  const isNewArrivalBadge = /^new(\s+(arrivals?|in))?$/i.test(rawBadge);
+  const isSoldOutBadge = /^sold[\s-]*out$/i.test(rawBadge);
+  const badgeOffMatch = rawBadge.match(/^(\d{1,2})\s*%\s*off$/i);
+
+  const isBestSellerProduct =
+    sectionGroupLower === 'mastery' ||
+    sectionGroupLower === 'best_sellers' ||
+    sectionGroupLower === 'bestsellers' ||
+    isBestSellerBadge ||
+    /^best[\s-]*sellers?$/i.test(rawTag);
+
+  const isNewArrivalProduct =
+    sectionGroupLower === 'style_space' ||
+    sectionGroupLower === 'new-arrival' ||
+    sectionGroupLower === 'new_arrival' ||
+    sectionGroupLower === 'new-arrivals' ||
+    isNewArrivalBadge ||
+    /^new(\s+(arrivals?|in))?$/i.test(rawTag);
+
+  const compareNum =
+    (typeof activeSizeVariant?.comparePaise === 'number' && activeSizeVariant.comparePaise > 0
+      ? activeSizeVariant.comparePaise / 100
+      : null) ??
+    parseDisplayPriceNum(activeSizeVariant?.comparePrice) ??
+    (typeof activeColor?.comparePaise === 'number' && activeColor.comparePaise > 0
+      ? activeColor.comparePaise / 100
+      : null) ??
+    parseDisplayPriceNum(activeColor?.comparePrice) ??
+    (typeof product.comparePaise === 'number' && product.comparePaise > 0
+      ? product.comparePaise / 100
+      : null) ??
+    parseDisplayPriceNum(product.comparePrice);
+
+  let discountPercent: number | null = null;
+  if (compareNum && effectivePriceNum > 0 && compareNum > effectivePriceNum) {
+    const computed = Math.round(((compareNum - effectivePriceNum) / compareNum) * 100);
+    if (computed >= 1 && computed < 100) {
+      discountPercent = computed;
+    }
+  } else if (badgeOffMatch) {
+    const parsedOff = Number.parseInt(badgeOffMatch[1], 10);
+    if (parsedOff >= 1 && parsedOff < 100) {
+      discountPercent = parsedOff;
+    }
+  }
+
+  let statusPillLabel: string | null = null;
+  if (isNewArrivalProduct && sectionContext !== 'new-arrivals') {
+    statusPillLabel = 'New arrival';
+  } else if (isBestSellerProduct && sectionContext !== 'bestsellers') {
+    statusPillLabel = 'Best seller';
+  } else if (rawBadge && !isBestSellerBadge && !isNewArrivalBadge && !isSoldOutBadge && !badgeOffMatch) {
+    statusPillLabel = rawBadge;
+  }
 
   // Dynamic Image shift for the selected colour swatch (supports 1 image, 2 front/back model views, or full galleries)
   const colorPrimaryImg =
@@ -185,17 +262,33 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       data-selected-color={activeColor?.name || ''}
     >
       <div className="mastery-image-box mastery-card-media">
-        {isColorOutOfStock || isProductOutOfStock ? (
-          <span className="mastery-badge bg-neutral-900 text-white font-mono text-[9px] uppercase tracking-widest px-2 py-0.5">
-            Sold Out
-          </span>
-        ) : isLowStock ? (
-          <span className="mastery-badge bg-amber-700 text-white font-mono text-[9px] uppercase tracking-widest px-2 py-0.5">
-            {totalAvailableStock === 1 ? 'Last 1 Left' : `Only ${totalAvailableStock} Left`}
-          </span>
-        ) : visibleBadge ? (
-          <span className="mastery-badge">{visibleBadge}</span>
-        ) : null}
+        {(isColorOutOfStock || isProductOutOfStock || isLowStock || statusPillLabel || discountPercent !== null) && (
+          <div className="absolute top-2.5 left-2.5 z-[3] flex flex-col items-start gap-1.5 pointer-events-none select-none">
+            {isColorOutOfStock || isProductOutOfStock ? (
+              <span className="inline-flex items-center rounded-full bg-black text-white px-3 py-1 text-[11px] font-bold leading-none tracking-[0.01em] font-montserrat">
+                Sold out
+              </span>
+            ) : (
+              <>
+                {statusPillLabel && (
+                  <span className="inline-flex items-center rounded-full bg-white/95 text-neutral-600 px-3 py-1 text-[11px] font-normal leading-none tracking-[0.01em] shadow-[0_1px_2px_rgba(0,0,0,0.06)] font-montserrat">
+                    {statusPillLabel}
+                  </span>
+                )}
+                {discountPercent !== null && (
+                  <span className="inline-flex items-center rounded-full bg-black text-white px-3 py-1 text-[11px] font-bold leading-none tracking-[0.01em] font-montserrat">
+                    {discountPercent}% off
+                  </span>
+                )}
+                {isLowStock && (
+                  <span className="inline-flex items-center rounded-full bg-amber-700 text-white px-3 py-1 text-[11px] font-semibold leading-none tracking-[0.01em] font-montserrat">
+                    {totalAvailableStock === 1 ? 'Last 1 left' : `Only ${totalAvailableStock} left`}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         {/* Wishlist Heart Button in Top-Right Corner */}
         <div className="absolute top-2.5 right-2.5 z-10">

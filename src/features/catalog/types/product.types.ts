@@ -49,6 +49,7 @@ export interface ProductCardData {
   title: string;
   price: string;
   priceNum: number;
+  comparePaise?: number | null;
   comparePrice?: string | null;
   defaultImg: string;
   hoverImg: string;

@@ -365,6 +365,17 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   // Category-filtered products are displayed in the carousel
   const displayedProducts = categoryFilteredProducts;
 
+  const carouselSectionContext: 'bestsellers' | 'new-arrivals' | 'general' =
+    id === 'thread-of-mastery' ||
+    ['mastery', 'best_sellers', 'bestsellers'].includes((effectiveSectionGroup || '').toLowerCase()) ||
+    /best[\s-]*seller/i.test(effectiveTitle)
+      ? 'bestsellers'
+      : id === 'new-arrival' ||
+          ['style_space', 'new-arrival', 'new_arrival', 'new-arrivals'].includes((effectiveSectionGroup || '').toLowerCase()) ||
+          /new[\s-]*arrival/i.test(effectiveTitle)
+        ? 'new-arrivals'
+        : 'general';
+
   // Dynamic View All destination when category is selected
   const activeViewAllLink = useMemo(() => {
     if (activeCategory && activeCategory !== 'all') {
@@ -538,6 +549,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
                 key={`${prod.id}-${activeCategory}`}
                 product={prod}
                 isModelView={isModelView}
+                sectionContext={carouselSectionContext}
               />
             ))}
           </div>

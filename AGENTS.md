@@ -6638,3 +6638,18 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** `git push origin main` requires interactive GitHub Credential Manager sign-in to publish queued commits to Vercel (`https://www.deynolddanny.co.in/`).
+
+
+- **2026-11-28 — Context-Aware Product Card Pill Tags (`New arrival`, `Best seller`, `XX% off`)**:
+  - **Status:** COMPLETE
+  - **Summary:** Implemented the clean stacked rounded-full pill tags on `src/features/catalog/components/ProductCard.tsx` matching `media_1795878519170_e232ded6.png`: white pill (`bg-white/95 text-neutral-600 rounded-full`) for `New arrival` / `Best seller` / custom badges, pure black bold pill (`bg-black text-white rounded-full font-bold`) for dynamically computed discount percentages (`XX% off` from `comparePaise` / `comparePrice` across product, color, and variant tiers, or explicit `% off` badge) and `Sold out`, plus amber pill for low stock. Added `sectionContext?: 'bestsellers' | 'new-arrivals' | 'general'` prop to `ProductCard` and wired it across `src/features/catalog/components/ProductCarousel.tsx`, `src/features/catalog/components/LiveCategoryListing.tsx`, and `src/features/catalog/components/LiveCollectionExperience.tsx` so `Best seller` never displays inside Best Sellers sections/collections and `New arrival` never displays inside New Arrivals sections/collections (while `XX% off` still shows wherever discounted). Added optional `comparePaise` to `ProductCardData` in `src/features/catalog/types/product.types.ts`, updated regression tests in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `46bddecb-4c51-40c8-b303-0112600e3a27`.
+  - **Files Modified:** `src/features/catalog/types/product.types.ts`, `src/features/catalog/components/ProductCard.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/catalog/components/LiveCategoryListing.tsx`, `src/features/catalog/components/LiveCollectionExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
+    - `npm --prefix backend run deploy`: PASS (Version ID `46bddecb-4c51-40c8-b303-0112600e3a27`, `306` updated assets).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** `git push origin main` requires interactive GitHub sign-in to publish queued local commits to Vercel (`https://www.deynolddanny.co.in/`).

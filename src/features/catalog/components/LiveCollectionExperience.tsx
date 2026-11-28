@@ -1016,7 +1016,16 @@ export const LiveCollectionExperience: React.FC<Props> = ({
         </div>
       ) : (
         <div className="catalog-editorial-grid">
-          {gridSections.map((sec) => {
+          {(() => {
+            const slugLower = (detail.slug || '').toLowerCase();
+            const titleLower = (detail.title || '').toLowerCase();
+            const collectionSectionContext: 'bestsellers' | 'new-arrivals' | 'general' =
+              slugLower === 'best-sellers' || slugLower === 'bestsellers' || /best[\s-]*seller/i.test(titleLower)
+                ? 'bestsellers'
+                : slugLower === 'new-arrivals' || slugLower === 'new-arrival' || /new[\s-]*arrival/i.test(titleLower)
+                  ? 'new-arrivals'
+                  : 'general';
+            return gridSections.map((sec) => {
             if (sec.type === 'mosaic-right') {
               return (
                 <div
@@ -1026,7 +1035,7 @@ export const LiveCollectionExperience: React.FC<Props> = ({
                   <div className="grid grid-cols-2 gap-4 sm:gap-6">
                     {sec.products.map((product) => (
                       <div key={product.id} className="flex justify-center w-full">
-                        <ProductCard product={product} isModelView={isModelView} />
+                        <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
                       </div>
                     ))}
                   </div>
@@ -1061,7 +1070,7 @@ export const LiveCollectionExperience: React.FC<Props> = ({
                   <div className="grid grid-cols-2 gap-4 sm:gap-6">
                     {sec.products.map((product) => (
                       <div key={product.id} className="flex justify-center w-full">
-                        <ProductCard product={product} isModelView={isModelView} />
+                        <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
                       </div>
                     ))}
                   </div>
@@ -1076,12 +1085,13 @@ export const LiveCollectionExperience: React.FC<Props> = ({
               >
                 {sec.products.map((product) => (
                   <div key={product.id} className="flex justify-center w-full">
-                    <ProductCard product={product} isModelView={isModelView} />
+                    <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
                   </div>
                 ))}
               </div>
             );
-          })}
+          });
+          })()}
         </div>
       )}
 

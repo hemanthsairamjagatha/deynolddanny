@@ -985,10 +985,17 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
     productCardTsx.includes('w-10 h-10 p-1'),
     'Wishlist heart SVG must render at exact 32x32 without being squeezed by button padding',
   );
+  const carouselTsx = fs.readFileSync('src/features/catalog/components/ProductCarousel.tsx', 'utf8');
   assert.ok(
-    productCardTsx.includes('/^best[\\s-]*seller$/i') &&
-    productCardTsx.includes('{visibleBadge}'),
-    'ProductCard must never render BESTSELLER / BEST SELLER as a watermark badge on cards',
+    productCardTsx.includes("sectionContext !== 'bestsellers'") &&
+    productCardTsx.includes("sectionContext !== 'new-arrivals'") &&
+    productCardTsx.includes("statusPillLabel = 'New arrival'") &&
+    productCardTsx.includes("statusPillLabel = 'Best seller'") &&
+    productCardTsx.includes('{discountPercent}% off') &&
+    carouselTsx.includes('sectionContext={carouselSectionContext}') &&
+    catListingTsx.includes('sectionContext={listingSectionContext}') &&
+    collectionExpTsx.includes('sectionContext={collectionSectionContext}'),
+    'ProductCard must render pill tags (New arrival, Best seller, XX% off) while suppressing redundant section tags inside Best Sellers and New Arrivals sections',
   );
   assert.ok(categoryCatalogTs.includes('link: `/products/${params.id}`'), 'All 217 curated products must link via clean Product ID');
   assert.ok(productsTs.includes('id: "dd-brx-01"') && productsTs.includes('link: "/products/dd-brx-01"'), 'Bordeaux reference product must use clean Product ID dd-brx-01');
