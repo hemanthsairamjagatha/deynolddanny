@@ -6534,16 +6534,17 @@ deynold-danny-ecommerce/
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-28 — Fix Style Layering Active Slide & Product Cards Visibility on Desktop SSR/Hydration**:
+
+- **2026-11-28 — Live WYSIWYG Homepage Section Reordering, Show/Hide Visibility & Editorial Duo Rendering from Admin Visual Studio**:
   - **Status:** COMPLETE
-  - **Summary:** Fixed the desktop slide-alignment bug where `StyleLayering` centered a faded inactive slide (`opacity-0` product cards) instead of the active look and its 3 shoppable product cards (`media_1795861748222_6474f0bd.jpg`). Changed `isDesktop` SSR initial state from `false` to `true` in `src/features/home/components/StyleLayering.tsx` so desktop renders the exact centered transform (`calc(50% - 330px - slideIndex * 674px)`) on first paint, reinforced desktop `@media (min-width: 640px)` `.style-layering-section .swiper-wrapper` with `!important` in `src/styles/luxury-custom.css` (matching mobile line 2512), and removed `#latest-news` from `content-visibility: auto` in `src/styles/global.css` so Astro's `client:visible` hydration for `StyleLayering` always triggers cleanly on scroll. Added a regression assertion in `tests/frontend-unit.test.mjs`, verified all 26 frontend tests + `astro check` + 540-page build, and deployed Cloudflare Worker Version `df2d48d8-fb76-4571-b112-dbb2a6a8b906`.
-  - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/{luxury-custom.css,global.css}`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Wired live Homepage section ordering and show/hide visibility from Admin → Visual Studio → Homepage Flagship (`sortOrder` from `/api/storefront/published` & draft preview) directly into the Main Page layout (`media_1795864111103_214fbff4.png`). Wrapped the Best Sellers and New Arrivals `<ProductCarousel>` islands in direct `<div data-home-section="mastery">` and `<div data-home-section="new-collection">` flex children inside `<main id="main-content" class="flex flex-col">` in `src/pages/index.astro`. Updated `applyHomepageSections()` in `src/lib/storefront/live-cms.ts` to sort all published/draft homepage sections by `sortOrder`, apply exact CSS flex `order` (`style.order = String(orderNum)`) to every section (`hero_banner`, `category_grid`, `product_carousel`, `style_layering`, `editorial_duo`, `announcement`, `newsletter_cta`) without detaching or unmounting any React islands, hide any built-in section toggled off or deleted in Visual Studio, and cleanly render `editorial_duo` in a 2-column responsive grid at its exact `order` when visible. Added regression assertions in `tests/frontend-unit.test.mjs`, verified all 26 frontend tests + `astro check` + 540-page build, and deployed Cloudflare Worker Version `ffb596e8-ea25-4894-b550-9e480dc1303d`.
+  - **Files Modified:** `src/pages/index.astro`, `src/lib/storefront/live-cms.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including StyleLayering desktop centered transform check).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including live Visual Studio section ordering check).
     - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
     - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `df2d48d8-fb76-4571-b112-dbb2a6a8b906`, 301 updated assets).
+    - `npm --prefix backend run deploy`: PASS (Version ID `ffb596e8-ea25-4894-b550-9e480dc1303d`, 305 updated assets).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

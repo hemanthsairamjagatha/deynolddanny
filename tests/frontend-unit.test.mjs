@@ -1009,6 +1009,12 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   const liveCmsTs = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
   assert.ok(liveCmsTs.includes("new CustomEvent('dd:brand-cms-update'"), 'live-cms must dispatch dd:brand-cms-update when brand hydrates');
   assert.ok(liveCmsTs.includes('hasLegacyCategoryOnlyItems'), 'live-cms must prevent legacy /categories/* custom items from overwriting live Collections Big Grid');
+  assert.ok(
+    liveCmsTs.includes("mainContent.style.flexDirection = 'column'") &&
+    liveCmsTs.includes('orderedSections.forEach') &&
+    liveCmsTs.includes('style.order = String(orderNum)'),
+    'live-cms must dynamically reorder homepage sections on main page to match Visual Studio drag-and-drop sortOrder',
+  );
   assert.ok(globalCss.includes('content-visibility: auto;') && globalCss.includes('contain-intrinsic-size:'), 'Below-the-fold sections must use content-visibility: auto paired with contain-intrinsic-size');
   assert.ok(vercelCfg.headers.some((h) => h.source === '/_astro/:path*'), 'vercel.json must configure immutable caching for /_astro assets');
   assert.ok(vercelCfg.headers.some((h) => h.source === '/admin/assets/:path*'), 'vercel.json must configure immutable caching for /admin/assets');

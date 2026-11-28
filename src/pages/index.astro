@@ -85,36 +85,40 @@ const webSiteJsonLd = {
   <Header />
 
   <!-- Main Content Body -->
-  <main id="main-content">
+  <main id="main-content" class="flex flex-col">
     <!-- Hero Banner with Search Strip and Campaign Overlay -->
     <HeroBanner />
 
     <!-- 1. Best Sellers Carousel (Referenced Design) -->
-    <ProductCarousel
-      client:visible
-      id="thread-of-mastery"
-      title="Best Sellers"
-      ctaLabel="SHOP ALL"
-      viewAllLink="/collections/best-sellers"
-      products={masteryProducts}
-      sectionClass="mastery-section"
-      sectionGroup="mastery"
-    />
+    <div data-home-section="mastery">
+      <ProductCarousel
+        client:visible
+        id="thread-of-mastery"
+        title="Best Sellers"
+        ctaLabel="SHOP ALL"
+        viewAllLink="/collections/best-sellers"
+        products={masteryProducts}
+        sectionClass="mastery-section"
+        sectionGroup="mastery"
+      />
+    </div>
 
     <!-- 2. 6 Curated Collections Big Editorial Grid (3x2 Grid) -->
     <CategoryGrid />
 
     <!-- 3. New Arrivals Carousel (Referenced Design) -->
-    <ProductCarousel
-      client:visible
-      id="new-arrival"
-      title="NEW ARRIVALS"
-      ctaLabel="SHOP ALL"
-      viewAllLink="/collections/new-arrivals"
-      products={styleSpaceProducts}
-      sectionClass="mastery-section"
-      sectionGroup="style_space"
-    />
+    <div data-home-section="new-collection">
+      <ProductCarousel
+        client:visible
+        id="new-arrival"
+        title="NEW ARRIVALS"
+        ctaLabel="SHOP ALL"
+        viewAllLink="/collections/new-arrivals"
+        products={styleSpaceProducts}
+        sectionClass="mastery-section"
+        sectionGroup="style_space"
+      />
+    </div>
 
     <!-- 4. Style Layering Editorial Lookbook Section (Referenced Design) -->
     <div id="latest-news">

@@ -7,10 +7,12 @@
 interface CmsSectionPayload {
   id?: string;
   sectionKey?: string;
+  section_key?: string;
   sectionType?: string;
   section_type?: string;
   title?: string;
   sortOrder?: number;
+  sort_order?: number;
   props?: Record<string, unknown>;
   config_json?: Record<string, unknown>;
 }
@@ -917,78 +919,229 @@ function applyHomepageSections(
     }
   }
 
-  // D. Additional Custom Sections (e.g., extra campaign hero or promo strip)
+  // D. Live Section Ordering, Show/Hide Visibility & Dynamic Custom Sections (100% WYSIWYG parity with Admin Visual Studio)
   const mainContent = document.getElementById('main-content');
   if (mainContent) {
+    mainContent.style.display = 'flex';
+    mainContent.style.flexDirection = 'column';
     mainContent.querySelectorAll('.dd-dynamic-cms-section, #editorial-duo, #bottom-categories').forEach((el) => el.remove());
 
-    // Any extra promotional announcement strips added inside Homepage
-    const promoStrips = sections.filter((s) => (s.sectionType ?? s.section_type) === 'announcement');
-    for (const ps of promoStrips) {
-      const props = ps.props ?? ps.config_json ?? {};
-      if (typeof props.text !== 'string' || !props.text.trim()) continue;
-      const div = document.createElement('div');
-      div.className = 'dd-dynamic-cms-section';
-      div.style.cssText =
-        'width: 100%; padding: 18px 24px; text-align: center; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;';
-      div.style.backgroundColor = sanitizeCssColor(props.bgColor) ?? '#111111';
-      div.style.color = sanitizeCssColor(props.textColor) ?? '#ffffff';
-      const linkUrl = safeUrl(props.linkUrl);
-      if (linkUrl) {
-        const a = document.createElement('a');
-        a.href = linkUrl;
-        a.textContent = props.text.trim();
-        a.style.cssText = 'color: inherit; text-decoration: none;';
-        div.appendChild(a);
-      } else {
-        div.textContent = props.text.trim();
-      }
-      mainContent.appendChild(div);
-    }
+    const orderedSections = [...sections]
+      .map((s, idx) => ({ s, idx }))
+      .sort((a, b) => {
+        const ao = Number(a.s.sortOrder ?? a.s.sort_order ?? a.idx + 1);
+        const bo = Number(b.s.sortOrder ?? b.s.sort_order ?? b.idx + 1);
+        return ao !== bo ? ao - bo : a.idx - b.idx;
+      })
+      .map((x) => x.s);
 
-    // E. Style Layering Lookbook live CMS hydration + Show/Hide control
-    const styleSec = sections.find((s) => (s.sectionType ?? s.section_type) === 'style_layering');
+    const heroWrap = document.getElementById('hero');
+    const catWrap = document.getElementById('categories');
+    const masteryWrap =
+      mainContent.querySelector<HTMLElement>('[data-home-section="mastery"]') ||
+      document.getElementById('thread-of-mastery');
+    const newArrivalWrap =
+      mainContent.querySelector<HTMLElement>('[data-home-section="new-collection"]') ||
+      document.getElementById('new-arrival');
     const styleWrap = document.getElementById('latest-news');
-    if (styleSec) {
-      if (styleWrap) styleWrap.style.display = '';
-      const props = { ...(styleSec.props ?? styleSec.config_json ?? {}) };
-      if (typeof props.ctaLabel !== 'string' || !props.ctaLabel.trim()) {
-        props.ctaLabel = 'SHOP ALL';
-      }
-      if (typeof props.ctaUrl !== 'string' || !props.ctaUrl.trim() || props.ctaUrl.trim() === '/categories') {
-        props.ctaUrl = '/collections';
-      }
-      (window as unknown as { __ddStyleLayeringCms?: Record<string, unknown> }).__ddStyleLayeringCms = props;
-      window.dispatchEvent(new CustomEvent('dd:style-layering-cms-update', { detail: props }));
-    } else if (styleWrap && sections.length > 0) {
-      styleWrap.style.display = 'none';
-    }
 
-    // F. Newsletter CTA Strip if added in Studio
-    const newsletterStrips = sections.filter((s) => (s.sectionType ?? s.section_type) === 'newsletter_cta');
-    for (const ns of newsletterStrips) {
-      const props = ns.props ?? ns.config_json ?? {};
-      const headline = typeof props.headline === 'string' ? props.headline.trim() : '';
-      if (!headline) continue;
-      const strip = document.createElement('section');
-      strip.className = 'dd-dynamic-cms-section';
-      strip.style.cssText = 'max-width: 1200px; margin: 48px auto; padding: 48px 24px; text-align: center; border-top: 1px solid #ebebeb; border-bottom: 1px solid #ebebeb;';
-      const h3 = document.createElement('h3');
-      h3.textContent = headline;
-      h3.style.cssText = 'font-size: 24px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 10px; color: #111;';
-      strip.appendChild(h3);
-      if (typeof props.subtext === 'string' && props.subtext.trim()) {
-        const p = document.createElement('p');
-        p.textContent = props.subtext.trim();
-        p.style.cssText = 'font-size: 13px; color: #525252; max-width: 520px; margin: 0 auto 18px;';
-        strip.appendChild(p);
+    const shownBuiltIns = new Set<HTMLElement>();
+    let carouselSeen = 0;
+
+    orderedSections.forEach((sec, orderedIdx) => {
+      const orderNum = orderedIdx + 1;
+      const type = sec.sectionType ?? sec.section_type ?? '';
+      const key = String(sec.sectionKey ?? sec.section_key ?? '').toLowerCase();
+      const props = (sec.props ?? sec.config_json ?? {}) as Record<string, unknown>;
+
+      if (type === 'hero_banner' && heroWrap) {
+        heroWrap.style.display = '';
+        heroWrap.style.order = String(orderNum);
+        shownBuiltIns.add(heroWrap);
+        return;
       }
-      const cta = document.createElement('a');
-      cta.href = '#footer';
-      cta.textContent = typeof props.buttonText === 'string' && props.buttonText.trim() ? props.buttonText.trim() : 'Subscribe';
-      cta.style.cssText = 'display: inline-block; padding: 12px 28px; background: #111; color: #fff; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none;';
-      strip.appendChild(cta);
-      mainContent.appendChild(strip);
+
+      if (type === 'category_grid' && catWrap) {
+        catWrap.style.display = '';
+        catWrap.style.order = String(orderNum);
+        shownBuiltIns.add(catWrap);
+        return;
+      }
+
+      if (type === 'product_carousel') {
+        const isMastery =
+          key === 'mastery' ||
+          props.sectionId === 'mastery' ||
+          props.sectionGroup === 'mastery' ||
+          (carouselSeen === 0 && key !== 'new-collection' && props.sectionId !== 'new-collection' && props.sectionGroup !== 'style_space');
+        carouselSeen++;
+        const targetWrap = isMastery ? masteryWrap : newArrivalWrap;
+        if (targetWrap) {
+          targetWrap.style.display = '';
+          targetWrap.style.order = String(orderNum);
+          shownBuiltIns.add(targetWrap);
+        }
+        return;
+      }
+
+      if (type === 'style_layering') {
+        if (styleWrap) {
+          styleWrap.style.display = '';
+          styleWrap.style.order = String(orderNum);
+          shownBuiltIns.add(styleWrap);
+        }
+        const styleProps = { ...props };
+        if (typeof styleProps.ctaLabel !== 'string' || !styleProps.ctaLabel.trim()) {
+          styleProps.ctaLabel = 'SHOP ALL';
+        }
+        if (typeof styleProps.ctaUrl !== 'string' || !styleProps.ctaUrl.trim() || styleProps.ctaUrl.trim() === '/categories') {
+          styleProps.ctaUrl = '/collections';
+        }
+        (window as unknown as { __ddStyleLayeringCms?: Record<string, unknown> }).__ddStyleLayeringCms = styleProps;
+        window.dispatchEvent(new CustomEvent('dd:style-layering-cms-update', { detail: styleProps }));
+        return;
+      }
+
+      if (type === 'editorial_duo') {
+        const duoItems = Array.isArray(props.items)
+          ? (props.items as Array<{
+              eyebrow?: string;
+              title?: string;
+              description?: string;
+              ctaLabel?: string;
+              href?: string;
+              desktopImage?: string;
+              mobileImage?: string;
+              focalX?: number;
+              focalY?: number;
+            }>).filter((it) => it && typeof it.title === 'string' && it.title.trim())
+          : [];
+        if (duoItems.length === 0) return;
+
+        const isMobile = window.matchMedia('(max-width: 640px)').matches;
+        const duoSec = document.createElement('section');
+        duoSec.id = 'editorial-duo';
+        duoSec.className = 'dd-dynamic-cms-section editorial-categories-section editorial-bottom-duo';
+        duoSec.style.order = String(orderNum);
+        duoSec.setAttribute('aria-label', typeof props.heading === 'string' && props.heading.trim() ? props.heading.trim() : 'Editorial Features');
+
+        const container = document.createElement('div');
+        container.className = 'editorial-categories-container';
+
+        const grid = document.createElement('div');
+        grid.className = 'editorial-categories-grid';
+        grid.style.gridTemplateColumns = isMobile
+          ? '1fr'
+          : `repeat(${Math.min(2, duoItems.length)}, minmax(0, 1fr))`;
+
+        for (const item of duoItems) {
+          const a = document.createElement('a');
+          a.href = safeUrl(item.href) ?? '/collections';
+          a.className = 'editorial-category-card';
+          a.setAttribute('aria-label', item.title!.trim());
+
+          const wrap = document.createElement('div');
+          wrap.className = 'category-image-wrap';
+
+          const img = document.createElement('img');
+          img.src = safeUrl(isMobile ? item.mobileImage || item.desktopImage : item.desktopImage) ?? '/images/category-scarpe.jpg';
+          img.alt = item.description?.trim() || item.title!.trim();
+          img.className = 'category-bg-img';
+          img.loading = 'lazy';
+          img.width = 762;
+          img.height = 762;
+          if (typeof item.focalX === 'number' && Number.isFinite(item.focalX) && typeof item.focalY === 'number' && Number.isFinite(item.focalY)) {
+            const fx = Math.max(0, Math.min(100, item.focalX));
+            const fy = Math.max(0, Math.min(100, item.focalY));
+            img.style.objectPosition = `${fx}% ${fy}%`;
+          }
+          wrap.appendChild(img);
+
+          const grad = document.createElement('div');
+          grad.className = 'category-gradient-overlay';
+          grad.setAttribute('aria-hidden', 'true');
+          wrap.appendChild(grad);
+          a.appendChild(wrap);
+
+          const overlay = document.createElement('div');
+          overlay.className = 'category-content-overlay image-text image-text-left';
+          if (typeof item.eyebrow === 'string' && item.eyebrow.trim()) {
+            const eb = document.createElement('span');
+            eb.className = 'block text-[10px] uppercase tracking-[0.22em] text-white/80 mb-1';
+            eb.textContent = item.eyebrow.trim();
+            overlay.appendChild(eb);
+          }
+          const h2 = document.createElement('h2');
+          h2.className = 'category-headline image-text-title';
+          h2.textContent = item.title!.trim();
+          overlay.appendChild(h2);
+          a.appendChild(overlay);
+
+          grid.appendChild(a);
+        }
+
+        container.appendChild(grid);
+        duoSec.appendChild(container);
+        mainContent.appendChild(duoSec);
+        return;
+      }
+
+      if (type === 'announcement') {
+        if (typeof props.text !== 'string' || !props.text.trim()) return;
+        const div = document.createElement('div');
+        div.className = 'dd-dynamic-cms-section';
+        div.style.cssText =
+          'width: 100%; padding: 18px 24px; text-align: center; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;';
+        div.style.order = String(orderNum);
+        div.style.backgroundColor = sanitizeCssColor(props.bgColor) ?? '#111111';
+        div.style.color = sanitizeCssColor(props.textColor) ?? '#ffffff';
+        const linkUrl = safeUrl(props.linkUrl);
+        if (linkUrl) {
+          const a = document.createElement('a');
+          a.href = linkUrl;
+          a.textContent = props.text.trim();
+          a.style.cssText = 'color: inherit; text-decoration: none;';
+          div.appendChild(a);
+        } else {
+          div.textContent = props.text.trim();
+        }
+        mainContent.appendChild(div);
+        return;
+      }
+
+      if (type === 'newsletter_cta') {
+        const headline = typeof props.headline === 'string' ? props.headline.trim() : '';
+        if (!headline) return;
+        const strip = document.createElement('section');
+        strip.className = 'dd-dynamic-cms-section';
+        strip.style.cssText = 'max-width: 1200px; margin: 48px auto; padding: 48px 24px; text-align: center; border-top: 1px solid #ebebeb; border-bottom: 1px solid #ebebeb;';
+        strip.style.order = String(orderNum);
+        const h3 = document.createElement('h3');
+        h3.textContent = headline;
+        h3.style.cssText = 'font-size: 24px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 10px; color: #111;';
+        strip.appendChild(h3);
+        if (typeof props.subtext === 'string' && props.subtext.trim()) {
+          const p = document.createElement('p');
+          p.textContent = props.subtext.trim();
+          p.style.cssText = 'font-size: 13px; color: #525252; max-width: 520px; margin: 0 auto 18px;';
+          strip.appendChild(p);
+        }
+        const cta = document.createElement('a');
+        cta.href = '#footer';
+        cta.textContent = typeof props.buttonText === 'string' && props.buttonText.trim() ? props.buttonText.trim() : 'Subscribe';
+        cta.style.cssText = 'display: inline-block; padding: 12px 28px; background: #111; color: #fff; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; text-decoration: none;';
+        strip.appendChild(cta);
+        mainContent.appendChild(strip);
+      }
+    });
+
+    // Hide any built-in homepage section that the Admin explicitly hid or deleted in Visual Studio
+    if (orderedSections.length > 0) {
+      for (const builtIn of [heroWrap, catWrap, masteryWrap, newArrivalWrap, styleWrap]) {
+        if (builtIn && !shownBuiltIns.has(builtIn)) {
+          builtIn.style.display = 'none';
+        }
+      }
     }
   }
 }
