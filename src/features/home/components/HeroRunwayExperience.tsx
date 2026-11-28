@@ -129,6 +129,23 @@ export const HeroRunwayExperience: React.FC = () => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const heroInViewRef = useRef<boolean>(true);
   const cmsReadyRef = useRef<boolean>(false);
+  const lastPayloadSigRef = useRef<string>('');
+
+  const clearInstantPaint = useCallback(() => {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById('dd-hero-instant-paint');
+    if (!el || el.classList.contains('is-cleared')) return;
+    el.classList.add('is-cleared');
+    window.setTimeout(() => {
+      el.remove();
+    }, 280);
+  }, []);
+
+  useEffect(() => {
+    if (!cmsReady) return;
+    const t = window.setTimeout(clearInstantPaint, 380);
+    return () => window.clearTimeout(t);
+  }, [cmsReady, clearInstantPaint]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -156,6 +173,24 @@ export const HeroRunwayExperience: React.FC = () => {
     };
 
     const applyPayload = (detail: HeroCmsPayload) => {
+      const sig = JSON.stringify({
+        heroMode: detail.heroMode,
+        heroVideos: detail.heroVideos,
+        videoUrl: detail.videoUrl,
+        runwayLooks: detail.runwayLooks,
+        desktopImage: detail.desktopImage,
+        slideDurationSec: detail.slideDurationSec,
+        focalX: detail.focalX,
+        focalY: detail.focalY,
+        overlayOpacity: detail.overlayOpacity,
+        overlayColor: detail.overlayColor,
+        headline: detail.headline,
+      });
+      if (cmsReadyRef.current && sig === lastPayloadSigRef.current) {
+        return;
+      }
+      lastPayloadSigRef.current = sig;
+
       const wasReady = cmsReadyRef.current;
       cmsReadyRef.current = true;
       setCms((prev) => {
@@ -573,6 +608,7 @@ export const HeroRunwayExperience: React.FC = () => {
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   decoding={idx === 0 ? 'sync' : 'async'}
                   fetchPriority={idx === 0 ? 'high' : 'low'}
+                  onLoad={idx === 0 ? clearInstantPaint : undefined}
                 />
               </div>
             );
@@ -616,10 +652,12 @@ export const HeroRunwayExperience: React.FC = () => {
             preload="metadata"
             onLoadedData={() => {
               setVideoReady(true);
+              clearInstantPaint();
               ensureVideoPlaying();
             }}
             onCanPlay={() => {
               setVideoReady(true);
+              clearInstantPaint();
               ensureVideoPlaying();
             }}
             onEnded={() => {

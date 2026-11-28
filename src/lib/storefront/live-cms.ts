@@ -801,6 +801,31 @@ function applyHomepageSections(
         : undefined,
     };
 
+    // Persist compact public hero media config (zero tokens/PII) so page refreshes paint immediately at 0ms
+    try {
+      const isPreview = window.location.search.indexOf('dd_preview=') !== -1;
+      if (!isPreview) {
+        window.localStorage.setItem(
+          'dd_published_hero_v1',
+          JSON.stringify({
+            heroMode: sanitizedHero.heroMode,
+            heroVideos: sanitizedHero.heroVideos,
+            videoUrl: sanitizedHero.videoUrl,
+            runwayLooks: sanitizedHero.runwayLooks,
+            desktopImage: sanitizedHero.desktopImage,
+            slideDurationSec: sanitizedHero.slideDurationSec,
+            focalX: sanitizedHero.focalX,
+            focalY: sanitizedHero.focalY,
+            overlayOpacity: sanitizedHero.overlayOpacity,
+            overlayColor: sanitizedHero.overlayColor,
+            headline: sanitizedHero.headline,
+          }),
+        );
+      }
+    } catch {
+      // Ignore storage quota or private-mode restrictions
+    }
+
     // Hydrate React HeroRunwayExperience cleanly via window cache + CustomEvent
     (window as unknown as { __ddHeroCms?: Record<string, unknown> }).__ddHeroCms = sanitizedHero;
     window.dispatchEvent(new CustomEvent('dd:hero-cms-update', { detail: sanitizedHero }));
@@ -1295,9 +1320,21 @@ export async function hydrateLiveStorefront(): Promise<void> {
       return;
     }
 
-    const res = await fetch('/api/storefront/published', { credentials: 'omit' });
-    if (res.ok) {
-      const json = (await res.json()) as { success?: boolean; data?: PublishedBundle };
+    const winWithPreload = window as unknown as {
+      __ddPublishedPromise?: Promise<{ success?: boolean; data?: PublishedBundle } | null>;
+    };
+    let json: { success?: boolean; data?: PublishedBundle } | null = null;
+    if (winWithPreload.__ddPublishedPromise) {
+      json = await winWithPreload.__ddPublishedPromise;
+      delete winWithPreload.__ddPublishedPromise;
+    }
+    if (!json) {
+      const res = await fetch('/api/storefront/published', { credentials: 'omit' });
+      if (res.ok) {
+        json = (await res.json()) as { success?: boolean; data?: PublishedBundle };
+      }
+    }
+    if (json) {
       if (json.success && json.data) {
         (window as unknown as { __ddPublishedBundle?: PublishedBundle }).__ddPublishedBundle = json.data;
         window.dispatchEvent(new CustomEvent('dd:storefront-bundle-ready', { detail: json.data }));

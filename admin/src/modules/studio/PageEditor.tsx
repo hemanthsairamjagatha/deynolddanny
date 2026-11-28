@@ -1619,6 +1619,11 @@ export default function PageEditor() {
     if (!pageId) return;
     setPublishing(true);
     await cms.pages.publish(pageId);
+    try {
+      window.localStorage.removeItem('dd_published_hero_v1');
+    } catch {
+      // Ignore storage restrictions
+    }
     setNotice('Published live to the storefront and edge cache refreshed!');
     load();
     setPublishing(false);

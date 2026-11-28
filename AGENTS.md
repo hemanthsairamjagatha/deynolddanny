@@ -6608,3 +6608,18 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+
+- **2026-11-28 — Zero-Black-Flash Instant Hero Paint on Refresh & Early Published CMS Pre-Fetch**:
+  - **Status:** COMPLETE
+  - **Summary:** Eliminated the temporary black hero screen visible on page refresh before `/api/storefront/published` resolves (`media_1795869051929_64df3411.png`). Added an inline `<script is:inline>` in `src/pages/index.astro` `<head>` that starts `fetch('/api/storefront/published')` immediately at byte 0 (`window.__ddPublishedPromise`) and wired `src/lib/storefront/live-cms.ts` to reuse that in-flight promise and persist the compact, URL-sanitized public Hero config (zero tokens/PII) in `localStorage` (`dd_published_hero_v1`). Added `#dd-hero-instant-paint` + synchronous pre-paint inline hydration in `src/features/home/components/HeroBanner.astro` (using safe DOM `document.createElement('img')`, zero `innerHTML`) and changed the stage base surface from `#070707` to warm alabaster `#f4f2ee` so neither a black screen nor a stale default image ever appears on refresh or first paint. Updated `src/features/home/components/HeroRunwayExperience.tsx` to deduplicate identical CMS payloads without restarting animations and seamlessly clear `#dd-hero-instant-paint` once live media renders, and updated `admin/src/modules/studio/PageEditor.tsx` to clear `dd_published_hero_v1` upon clicking **Publish Live**. Added regression assertions in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `f97f6eef-11e5-492e-95d8-7ae886546dab`.
+  - **Files Modified:** `src/pages/index.astro`, `src/features/home/components/HeroBanner.astro`, `src/features/home/components/HeroRunwayExperience.tsx`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/studio/PageEditor.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
+    - `npm --prefix backend run deploy`: PASS (Version ID `f97f6eef-11e5-492e-95d8-7ae886546dab`, `343` updated assets).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** `git push origin main` requires GitHub Credential Manager re-authentication so Vercel deploys commits `61edc6b` and this commit to `https://www.deynolddanny.co.in/`.

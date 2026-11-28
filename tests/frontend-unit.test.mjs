@@ -1014,17 +1014,22 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   assert.equal(heroTsx.includes('dd-runway-controls'), false, 'Hero must render zero visible chapter control text');
   assert.equal(heroTsx.includes('dd-runway-scroll-cue'), false, 'Hero must render zero visible scroll cue text');
   const pageEditorTsx = fs.readFileSync('admin/src/modules/studio/PageEditor.tsx', 'utf8');
+  const heroBannerAstro = fs.readFileSync('src/features/home/components/HeroBanner.astro', 'utf8');
   assert.ok(
     heroTsx.includes("effectiveMode === 'images'") &&
     heroTsx.includes("effectiveMode === 'videos'") &&
     heroTsx.includes('data-hero-mode={effectiveMode}') &&
     heroTsx.includes('if (!cmsReady) return [];') &&
     heroTsx.includes('dd:hero-cms-fallback') &&
+    heroBannerAstro.includes('dd-hero-instant-paint') &&
+    heroBannerAstro.includes('dd_published_hero_v1') &&
+    !heroBannerAstro.includes('background-color: #070707') &&
+    indexAstro.includes('__ddPublishedPromise') &&
     !indexAstro.includes('/images/hero-runway-look-01.jpg') &&
     pageEditorTsx.includes("value: 'videos'") &&
     pageEditorTsx.includes("value: 'images'") &&
     pageEditorTsx.includes("value: 'hybrid'"),
-    'Hero must support Videos, Images, and Hybrid display modes without flashing stale default media before CMS hydration',
+    'Hero must support Videos, Images, and Hybrid display modes with 0ms instant-paint on refresh and zero black/default flash',
   );
   const liveCmsTs = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
   assert.ok(liveCmsTs.includes("new CustomEvent('dd:brand-cms-update'"), 'live-cms must dispatch dd:brand-cms-update when brand hydrates');

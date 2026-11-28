@@ -81,6 +81,16 @@ const webSiteJsonLd = {
     crossorigin="anonymous"
     fetchpriority="high"
   />
+  <script slot="head" is:inline>
+    (function () {
+      try {
+        if (window.location.search.indexOf('dd_preview=') !== -1) return;
+        window.__ddPublishedPromise = fetch('/api/storefront/published', { credentials: 'omit' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .catch(function () { return null; });
+      } catch {}
+    })();
+  </script>
 
   <!-- Header with Two Tiers, Mobile Drawer & Cart Trigger -->
   <Header />
