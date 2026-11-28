@@ -985,6 +985,11 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
     productCardTsx.includes('w-10 h-10 p-1'),
     'Wishlist heart SVG must render at exact 32x32 without being squeezed by button padding',
   );
+  assert.ok(
+    productCardTsx.includes('/^best[\\s-]*seller$/i') &&
+    productCardTsx.includes('{visibleBadge}'),
+    'ProductCard must never render BESTSELLER / BEST SELLER as a watermark badge on cards',
+  );
   assert.ok(categoryCatalogTs.includes('link: `/products/${params.id}`'), 'All 217 curated products must link via clean Product ID');
   assert.ok(productsTs.includes('id: "dd-brx-01"') && productsTs.includes('link: "/products/dd-brx-01"'), 'Bordeaux reference product must use clean Product ID dd-brx-01');
   assert.equal(styleLayeringTsx.includes('/products/tailored-virgin-wool-suit'), false, 'StyleLayering must use clean Product IDs instead of long slugs');

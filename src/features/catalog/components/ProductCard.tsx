@@ -102,6 +102,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       : (product.availableStock ?? (product.inStock !== false ? 10 : 0));
 
   const isLowStock = !isColorOutOfStock && !isProductOutOfStock && totalAvailableStock > 0 && totalAvailableStock <= 5;
+  const visibleBadge =
+    product.badge && !/^best[\s-]*seller$/i.test(product.badge.trim()) ? product.badge : null;
 
   // Dynamic Image shift for the selected colour swatch (supports 1 image, 2 front/back model views, or full galleries)
   const colorPrimaryImg =
@@ -191,8 +193,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <span className="mastery-badge bg-amber-700 text-white font-mono text-[9px] uppercase tracking-widest px-2 py-0.5">
             {totalAvailableStock === 1 ? 'Last 1 Left' : `Only ${totalAvailableStock} Left`}
           </span>
-        ) : product.badge ? (
-          <span className="mastery-badge">{product.badge}</span>
+        ) : visibleBadge ? (
+          <span className="mastery-badge">{visibleBadge}</span>
         ) : null}
 
         {/* Wishlist Heart Button in Top-Right Corner */}
