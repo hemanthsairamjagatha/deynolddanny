@@ -5520,3 +5520,19 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None (pushed to `origin/main` for Vercel deployment right after doc sync).
+
+- **2026-11-28 — Restore Exact Editorial Mosaic Grid, Split Arch-Card Header & Original Homepage Big Grid UI on Collections**:
+  - **Status:** COMPLETE
+  - **Summary:** Aligned `LiveCollectionExperience.tsx` (`mode="detail"`) pixel-for-pixel to the signature `LiveCategoryListing.tsx` visual layout shown in the user's reference screenshot (`media_1795859868263_3b6b71d4.jpg`): split white header (`subcategory-header-section`, `HOME > COLLECTIONS > TITLE >` breadcrumb, bold `titolo-collezione` heading, product count, `<` `>` carousel arrows, arched visual thumbnail filter cards with leading `See all`), sticky `category-sticky-bar` (`PRODUCTS` count, MuiSwitch `MODEL VIEW` toggle, `SORT BY` dropdown, `FILTERS` slide-over drawer), alternating `catalog-editorial-grid` (`mosaic-right` 2×2 + 2-row editorial hero, `row-4`, `mosaic-left` 2-row editorial hero + 2×2, `row-4`), and full slide-over Filter Drawer. Restored the exact original visual markup of the Homepage 3×2 Big Grid in `CategoryGrid.astro` and `src/lib/storefront/live-cms.ts` (removed the extra `"Curated Worlds / Collections / VIEW ALL"` header bar and card eyebrow spans while preserving the 6 Curated Collection links to `/collections/<slug>`). Added `tag` and `category` fields to `GET /api/storefront/collections/:slug` in `backend/src/routes/storefront.ts` so arch/tag filters work identically on live D1 collection responses. Added frontend regression assertions in `tests/frontend-unit.test.mjs`, verified all 50 tests + Astro/TS checks + 539-page build, and deployed Cloudflare Worker Version `fc59284b-8a85-4039-8534-c3c3e26df150`.
+  - **Files Modified:** `src/features/catalog/components/LiveCollectionExperience.tsx`, `src/features/home/components/CategoryGrid.astro`, `src/lib/storefront/live-cms.ts`, `backend/src/routes/storefront.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including exact collection editorial-grid / arch-header and clean Homepage Big Grid regression assertions).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm --prefix backend test`: PASS (`24 / 24`).
+    - `npm run build`: PASS (`539` Astro pages + Admin OS SPA).
+    - `npm --prefix backend run deploy`: PASS (Version ID `fc59284b-8a85-4039-8534-c3c3e26df150`, 315 static assets uploaded).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

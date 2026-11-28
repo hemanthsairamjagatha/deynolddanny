@@ -967,11 +967,21 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   assert.ok(styleLayeringTsx.includes("'/collections'"));
   assert.ok(catListingTsx.includes("sectionParam === 'best-sellers'") && catListingTsx.includes("sectionParam === 'new-arrivals'"));
 
-  // 1b. Product cards use clean Product ID URLs & Big Grid renders Curated Collections
+  // 1b. Product cards use clean Product ID URLs & Big Grid renders Curated Collections without altering visual card layout
   const productCardTsx = fs.readFileSync('src/features/catalog/components/ProductCard.tsx', 'utf8');
   const categoryGridAstro = fs.readFileSync('src/features/home/components/CategoryGrid.astro', 'utf8');
+  const collectionExpTsx = fs.readFileSync('src/features/catalog/components/LiveCollectionExperience.tsx', 'utf8');
   assert.ok(productCardTsx.includes('`/products/${encodeURIComponent(product.id)}`'), 'ProductCard must link via clean Product ID');
   assert.ok(categoryGridAstro.includes('fetchCollections') && categoryGridAstro.includes('/collections/${col.slug}'), 'Homepage Big Grid must render Curated Collections');
+  assert.equal(categoryGridAstro.includes('Curated Worlds'), false, 'Homepage Big Grid must preserve original clean grid without added header bar');
+  assert.ok(
+    collectionExpTsx.includes('subcategory-header-section') &&
+    collectionExpTsx.includes('subcategory-arch-wrap') &&
+    collectionExpTsx.includes('category-sticky-bar') &&
+    collectionExpTsx.includes('catalog-editorial-grid') &&
+    collectionExpTsx.includes('mosaic-right'),
+    'Collection detail pages must match the exact Category Listing split arch header, sticky utility bar, and alternating editorial mosaic grid',
+  );
 
   // 2. Performance & Core Web Vitals guardrails
   assert.equal(indexAstro.includes('allCatalogProducts='), false, 'index.astro must not inline duplicate 250KB allCatalogProducts JSON');

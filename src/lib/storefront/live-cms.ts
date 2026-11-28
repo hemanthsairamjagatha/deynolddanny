@@ -901,16 +901,10 @@ function applyHomepageSections(
 
       const overlay = document.createElement('div');
       overlay.className = 'category-content-overlay image-text image-text-left';
-      if (item.eyebrow?.trim()) {
-        const eb = document.createElement('span');
-        eb.className = 'block text-[10px] uppercase tracking-[0.24em] text-white/80 mb-1';
-        eb.textContent = item.eyebrow.trim();
-        overlay.appendChild(eb);
-      }
-      const h3 = document.createElement('h3');
-      h3.className = 'category-headline image-text-title';
-      h3.textContent = item.title.trim();
-      overlay.appendChild(h3);
+      const h2 = document.createElement('h2');
+      h2.className = 'category-headline image-text-title';
+      h2.textContent = item.title.trim();
+      overlay.appendChild(h2);
       a.appendChild(overlay);
 
       gridEl.appendChild(a);

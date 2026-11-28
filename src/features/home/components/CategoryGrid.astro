@@ -66,18 +66,6 @@ const collections = fetched && fetched.length >= 6 ? fetched.slice(0, 6) : FALLB
 
 <section class="editorial-categories-section" id="categories" aria-label="Explore Curated Collections">
   <div class="editorial-categories-container">
-    <div class="flex items-end justify-between gap-4 mb-6 px-1">
-      <div>
-        <span class="block text-[10px] uppercase tracking-[0.28em] text-neutral-500 mb-1">Curated Worlds</span>
-        <h2 class="text-xl sm:text-2xl font-normal uppercase tracking-[0.14em] text-neutral-900 m-0">Collections</h2>
-      </div>
-      <a
-        href="/collections"
-        class="text-[11px] uppercase tracking-[0.22em] text-neutral-900 border-b border-neutral-900 pb-0.5 hover:opacity-70 transition-opacity"
-      >
-        VIEW ALL
-      </a>
-    </div>
     <div class="editorial-categories-grid">
       {collections.map((col) => {
         const imgSrc = col.heroImage || '/images/category-abiti.jpg';
@@ -101,12 +89,7 @@ const collections = fetched && fetched.length >= 6 ? fetched.slice(0, 6) : FALLB
               <div class="category-gradient-overlay" aria-hidden="true" />
             </div>
             <div class="category-content-overlay image-text image-text-left">
-              {col.eyebrow && (
-                <span class="block text-[10px] uppercase tracking-[0.24em] text-white/80 mb-1">
-                  {col.eyebrow}
-                </span>
-              )}
-              <h3 class="category-headline image-text-title">{col.title}</h3>
+              <h2 class="category-headline image-text-title">{col.title}</h2>
             </div>
           </a>
         );

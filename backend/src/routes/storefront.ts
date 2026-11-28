@@ -465,6 +465,8 @@ storefront.get('/collections/:slug', async (c) => {
           sku: String(p.sku_prefix ?? ''),
           title: String(p.title),
           badge: p.badge ?? null,
+          tag: p.tag ?? p.badge ?? null,
+          category: p.category_id ?? null,
           defaultImg: String(p.default_img),
           hoverImg: String(p.hover_img || p.default_img),
           link: `/products/${pid}`,
