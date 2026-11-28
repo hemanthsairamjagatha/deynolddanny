@@ -411,9 +411,13 @@ test('StyleLayering mobile responsiveness: background image and slide fit 100% s
   assert.ok(css.includes('@media (max-width: 639px)'), 'CSS must include max-width: 639px mobile media query');
   assert.ok(css.includes('transform: translateX(calc(var(--slide-index, 0) * -100%))'), 'CSS must shift by -100% per slide on mobile');
 
-  // Verify slide and img-box are 100% width on mobile
+  // Verify slide and img-box are 100% width on mobile and desktop SSR centers active slide with visible product cards
   assert.ok(tsx.includes('w-full min-w-full max-w-full sm:w-[660px]'), 'Slide must be 100% width on mobile');
   assert.ok(tsx.includes('translateX(calc(-${slideIndex} * 100%))'), 'Component must use -100% slide transform calculation on mobile');
+  assert.ok(
+    css.includes('transform: translateX(calc(50% - 330px - (var(--slide-index, 0) * 674px))) !important;'),
+    'Desktop CSS must force centered active slide transform so active product cards are always centered on first paint',
+  );
 });
 
 test('mobile responsive header and drawer navigation: follows MaxMara luxury mobile menu inspection specs', async () => {

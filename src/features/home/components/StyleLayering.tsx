@@ -408,7 +408,7 @@ export const StyleLayering: React.FC = () => {
     if (typeof window !== 'undefined') {
       return window.innerWidth >= 640;
     }
-    return false;
+    return true;
   });
 
   useEffect(() => {

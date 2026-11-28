@@ -10,10 +10,9 @@
   font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
 }
 
-/* Defer off-screen layout/paint for below-the-fold homepage sections (never applied to hero) */
+/* Defer off-screen layout/paint for below-the-fold homepage sections (never applied to hero or interactive StyleLayering) */
 #categories,
 #new-arrival,
-#latest-news,
 #footer {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 640px;

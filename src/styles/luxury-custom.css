@@ -2535,7 +2535,7 @@ label:focus-visible {
 @media (min-width: 640px) {
   .style-layering-section .swiper-wrapper {
     gap: 14px;
-    transform: translateX(calc(50% - 330px - (var(--slide-index, 0) * 674px)));
+    transform: translateX(calc(50% - 330px - (var(--slide-index, 0) * 674px))) !important;
   }
 
   .style-layering-section .swiper-slide {
