@@ -83,7 +83,7 @@ const fallbackRelated: RelatedItem[] = [];
 if (sameCategoryPool.length > 0) {
   for (let i = 0; i < Math.min(4, sameCategoryPool.length); i++) {
     const pick = sameCategoryPool[(slugHash + i * 3) % sameCategoryPool.length];
-    if (pick && !fallbackRelated.some((r) => r.link === `/products/${getProductSlug(pick)}`)) {
+    if (pick && !fallbackRelated.some((r) => r.link === `/products/${pick.id || getProductSlug(pick)}`)) {
       fallbackRelated.push(toRelatedItem(pick));
     }
   }

@@ -3,6 +3,76 @@ import { apiFetch } from '../../../lib/api/client';
 import type { ProductCardData } from '../types/product.types';
 import { ProductCard } from './ProductCard';
 import { SUBCATEGORIES_BY_CATEGORY, type SubcategoryItem } from '../data/subcategories.data';
+import { getCuratedCategoryProducts } from '../data/category-catalog';
+
+const COLLECTION_CURATED_CATEGORIES: Record<string, string[]> = {
+  'best-sellers': ['tailoring', 'knitwear', 'shirts', 'trousers', 'footwear', 'overcoats'],
+  'new-arrivals': ['overcoats', 'shirts', 'knitwear', 'accessories', 'footwear', 'tailoring'],
+  'aw26-architectural': ['tailoring', 'overcoats', 'trousers'],
+  'quiet-luxury-cashmere': ['knitwear', 'overcoats'],
+  'sartorial-shirting': ['shirts', 'trousers'],
+  'evening-atelier': ['tailoring', 'accessories', 'clothing'],
+  'modern-leisure': ['knitwear', 'shirts', 'trousers'],
+  'archival-accessories': ['footwear', 'accessories'],
+};
+
+function enrichCollectionProducts(
+  collectionSlug: string,
+  liveItems: CollectionProductItem[],
+  fallbackItems: CollectionProductItem[] = [],
+): CollectionProductItem[] {
+  const merged: CollectionProductItem[] = [];
+  const seenIds = new Set<string>();
+  const seenSlugs = new Set<string>();
+
+  const pushUnique = (item: CollectionProductItem) => {
+    const idKey = (item.id || '').trim().toLowerCase();
+    const slugKey = (item.slug || '').trim().toLowerCase();
+    if ((idKey && seenIds.has(idKey)) || (slugKey && seenSlugs.has(slugKey))) return;
+    if (idKey) seenIds.add(idKey);
+    if (slugKey) seenSlugs.add(slugKey);
+    merged.push({
+      ...item,
+      link: item.id ? `/products/${encodeURIComponent(item.id)}` : item.link,
+    });
+  };
+
+  // 1. Live authoritative D1 products always appear first
+  for (const p of liveItems) pushUnique(p);
+
+  // 2. Enrich flagship collections with their full curated catalog pieces (matching Category page abundance)
+  const cats = COLLECTION_CURATED_CATEGORIES[collectionSlug.toLowerCase()];
+  if (cats && cats.length > 0) {
+    const perCatLimit = cats.length <= 2 ? 18 : cats.length === 3 ? 12 : 8;
+    for (const cat of cats) {
+      for (const p of getCuratedCategoryProducts(cat).slice(0, perCatLimit)) {
+        pushUnique({
+          id: p.id,
+          slug: p.slug || p.id,
+          sku: p.sku,
+          title: p.title,
+          badge: p.badge ?? null,
+          tag: p.tag ?? p.badge ?? null,
+          category: p.category ?? cat,
+          defaultImg: p.defaultImg,
+          hoverImg: p.hoverImg || p.defaultImg,
+          link: `/products/${encodeURIComponent(p.id)}`,
+          price: p.price.includes('€')
+            ? `₹ ${p.priceNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+            : p.price,
+          priceNum: p.priceNum,
+          sizes: p.sizes ?? [],
+          colors: p.colors ?? [],
+          sectionGroup: p.sectionGroup ?? null,
+        });
+      }
+    }
+  } else if (merged.length === 0) {
+    for (const p of fallbackItems) pushUnique(p);
+  }
+
+  return merged;
+}
 
 interface CollectionSummary {
   id: string;
@@ -76,7 +146,14 @@ export const LiveCollectionExperience: React.FC<Props> = ({
   initialDetail = null,
 }) => {
   const [collections, setCollections] = useState<CollectionSummary[]>(initialCollections);
-  const [detail, setDetail] = useState<CollectionDetail | null>(initialDetail);
+  const [detail, setDetail] = useState<CollectionDetail | null>(() =>
+    initialDetail
+      ? {
+          ...initialDetail,
+          products: enrichCollectionProducts(initialDetail.slug, initialDetail.products ?? []),
+        }
+      : null,
+  );
   const [loading, setLoading] = useState(
     mode === 'index' ? initialCollections.length === 0 : !initialDetail,
   );
@@ -241,7 +318,11 @@ export const LiveCollectionExperience: React.FC<Props> = ({
               const liveProds = Array.isArray(res.data!.products) ? res.data!.products : [];
               return {
                 ...res.data!,
-                products: liveProds.length > 0 ? liveProds : (prev?.products ?? []),
+                products: enrichCollectionProducts(
+                  res.data!.slug || effectiveSlug,
+                  liveProds,
+                  prev?.products ?? [],
+                ),
               };
             });
             if (typeof document !== 'undefined') {

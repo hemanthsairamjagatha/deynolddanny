@@ -210,7 +210,7 @@ function createCuratedGarment(params: {
     badge: params.badge,
     sizes: defaultSizes,
     colors: colors,
-    link: `/products/${params.slug}`,
+    link: `/products/${params.id}`,
     sku: `DD-${params.slug.toUpperCase().slice(0, 10)}-${params.priceNum}`,
     description: specs.description,
     material: specs.material,

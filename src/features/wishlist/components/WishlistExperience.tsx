@@ -138,7 +138,9 @@ export const WishlistExperience: React.FC = () => {
             {/* Grid */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
               {displayItems.map((item) => {
-                const itemHref = item.link || (item.slug ? `/products/${item.slug}` : `/products/${item.id}`);
+                const itemHref = item.id
+                  ? `/products/${encodeURIComponent(item.id)}`
+                  : item.link || (item.slug ? `/products/${item.slug}` : '#');
                 const isSizePickerOpen = sizePickerOpenId === item.id;
                 const availableSizes = item.sizes || ['46', '48', '50', '52'];
 

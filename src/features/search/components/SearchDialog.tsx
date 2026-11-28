@@ -283,7 +283,9 @@ export const SearchDialog: React.FC = () => {
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6 sm:gap-8">
               {results.map((product) => {
-                const link = product.link || `/products/${product.slug || product.id}`;
+                const link = product.id
+                  ? `/products/${encodeURIComponent(product.id)}`
+                  : product.link || `/products/${product.slug}`;
                 return (
                   <a
                     key={product.id}

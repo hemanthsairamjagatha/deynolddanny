@@ -589,7 +589,7 @@ const collectionPageJsonLd = {
       "@type": "ListItem",
       "position": idx + 1,
       "name": p.title,
-      "url": `${siteOrigin}/products/${p.slug || p.id}`
+      "url": `${siteOrigin}/products/${p.id || p.slug}`
     }))
   }
 };

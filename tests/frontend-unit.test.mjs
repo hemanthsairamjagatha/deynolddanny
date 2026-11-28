@@ -271,7 +271,7 @@ test('SEO catalog integrity: 217 unique curated products have fiber-specific spe
 
   const descriptions = new Set();
   for (const item of allCurated) {
-    assert.ok(item.slug && item.link === `/products/${item.slug}`, `Invalid link for ${item.id}`);
+    assert.ok(item.id && item.link === `/products/${item.id}`, `Invalid link for ${item.id}`);
     assert.ok(item.material && item.material.length > 5, `Missing material for ${item.slug}`);
     assert.ok(Array.isArray(item.sizeAndFit) && item.sizeAndFit.length >= 2, `Missing sizeAndFit for ${item.slug}`);
     assert.ok(
@@ -971,7 +971,13 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   const productCardTsx = fs.readFileSync('src/features/catalog/components/ProductCard.tsx', 'utf8');
   const categoryGridAstro = fs.readFileSync('src/features/home/components/CategoryGrid.astro', 'utf8');
   const collectionExpTsx = fs.readFileSync('src/features/catalog/components/LiveCollectionExperience.tsx', 'utf8');
+  const categoryCatalogTs = fs.readFileSync('src/features/catalog/data/category-catalog.ts', 'utf8');
+  const productsTs = fs.readFileSync('src/features/catalog/data/products.ts', 'utf8');
   assert.ok(productCardTsx.includes('`/products/${encodeURIComponent(product.id)}`'), 'ProductCard must link via clean Product ID');
+  assert.ok(categoryCatalogTs.includes('link: `/products/${params.id}`'), 'All 217 curated products must link via clean Product ID');
+  assert.ok(productsTs.includes('id: "dd-brx-01"') && productsTs.includes('link: "/products/dd-brx-01"'), 'Bordeaux reference product must use clean Product ID dd-brx-01');
+  assert.equal(styleLayeringTsx.includes('/products/tailored-virgin-wool-suit'), false, 'StyleLayering must use clean Product IDs instead of long slugs');
+  assert.ok(collectionExpTsx.includes('enrichCollectionProducts'), 'Collection pages must enrich live D1 items with full curated collection products');
   assert.ok(categoryGridAstro.includes('fetchCollections') && categoryGridAstro.includes('/collections/${col.slug}'), 'Homepage Big Grid must render Curated Collections');
   assert.equal(categoryGridAstro.includes('Curated Worlds'), false, 'Homepage Big Grid must preserve original clean grid without added header bar');
   assert.ok(

@@ -81,6 +81,7 @@ export function normalizeProduct(
 
   return {
     ...p,
+    link: p.id ? `/products/${encodeURIComponent(p.id)}` : p.link,
     sectionGroup: p.sectionGroup || p.section_group,
     images: topImages,
     compositionAndCare: p.compositionAndCare?.length ? p.compositionAndCare : p.compositionCare,

@@ -74,61 +74,61 @@ export const cadyTrousersProduct: ProductCardData = {
   ],
   styleItWith: [
     {
-      id: "cady-crepe-tailored-vest",
+      id: "style-3",
       title: "Cady Crêpe Tailored Vest",
       price: "₹ 900.00",
       priceNum: 900,
       image: "/images/cady-vest.jpg",
-      link: "/products/cady-crepe-tailored-vest"
+      link: "/products/style-3"
     },
     {
-      id: "nappa-leather-chelsea-flat",
+      id: "style-1",
       title: "Nappa Leather Chelsea Flat",
       price: "₹ 1,170.00",
       priceNum: 1170,
       image: "/images/nappa-flat.jpg",
-      link: "/products/nappa-leather-chelsea-flat"
+      link: "/products/style-1"
     }
   ],
   relatedProducts: [
     {
-      id: "pleated-high-rise-wool-trousers",
+      id: "news-3",
       title: "Pleated High-Rise Wool Trousers",
       price: "₹ 1,260.00",
       priceNum: 1260,
       image: "/images/suggest-pants-1.jpg",
-      link: "/products/pleated-high-rise-wool-trousers"
+      link: "/products/news-3"
     },
     {
-      id: "virgin-wool-flannel-tailored-trousers",
+      id: "tr-2",
       title: "Virgin Wool Flannel Tailored Trousers",
       price: "₹ 1,290.00",
       priceNum: 1290,
       image: "/images/suggest-pants-2.jpg",
-      link: "/products/virgin-wool-flannel-tailored-trousers"
+      link: "/products/tr-2"
     },
     {
-      id: "wide-leg-cady-sartorial-pant",
+      id: "tr-3",
       title: "Wide-Leg Cady Sartorial Pant",
       price: "₹ 1,350.00",
       priceNum: 1350,
       image: "/images/suggest-pants-3.jpg",
-      link: "/products/wide-leg-cady-sartorial-pant"
+      link: "/products/tr-3"
     },
     {
-      id: "cashmere-wool-jogging-trousers",
+      id: "tr-4",
       title: "Cashmere-Wool Jogging Trousers",
       price: "₹ 1,450.00",
       priceNum: 1450,
       image: "/images/suggest-pants-4.jpg",
-      link: "/products/cashmere-wool-jogging-trousers"
+      link: "/products/tr-4"
     }
   ]
 };
 
 // Flagship Bordeaux Sheath Dress Reference Product (from Rinascimento Reference Screenshots)
 export const bordeauxSheathDressProduct: ProductCardData = {
-  id: "bordeaux-sheath-dress-with-asymmetrical-draping",
+  id: "dd-brx-01",
   slug: "bordeaux-sheath-dress-with-asymmetrical-draping",
   title: "Bordeaux sheath dress with asymmetrical draping",
   price: "₹ 1,690.00",
@@ -144,7 +144,7 @@ export const bordeauxSheathDressProduct: ProductCardData = {
     "/images/bordeaux-dress-back.jpg"
   ],
   sizes: ["IT 38", "IT 40", "IT 42", "IT 44", "IT 46"],
-  link: "/products/bordeaux-sheath-dress-with-asymmetrical-draping",
+  link: "/products/dd-brx-01",
   sku: "CFC0130327003B098",
   category: "Clothing",
   subCategory: "Short Dresses",
@@ -215,7 +215,7 @@ export const masteryProducts: ProductCardData[] = [
       "/images/mastery-men-1.jpg"
     ],
     sizes: ["44", "46", "48", "50", "52"],
-    link: "/products/artisanal-ribbed-cashmere-zip-sweater",
+    link: "/products/mastery-1",
     sku: "SWT552M108K9000000412",
     category: "Knitwear",
     gender: "Men",
@@ -258,7 +258,7 @@ export const masteryProducts: ProductCardData[] = [
       "/images/mastery-men-2.jpg"
     ],
     sizes: ["46", "48", "50", "52", "54"],
-    link: "/products/tailored-virgin-wool-overcoat-with-cashmere-scarf",
+    link: "/products/mastery-2",
     sku: "COT710F821W1900000078",
     category: "Overcoats",
     gender: "Men",
@@ -297,7 +297,7 @@ export const masteryProducts: ProductCardData[] = [
       "/images/mastery-men-3.jpg"
     ],
     sizes: ["38", "39", "40", "41", "42", "43"],
-    link: "/products/sartorial-poplin-and-twill-dress-shirts-trio",
+    link: "/products/mastery-3",
     sku: "SHR204C115G8800000104",
     category: "Shirts",
     gender: "Men",
@@ -335,7 +335,7 @@ export const masteryProducts: ProductCardData[] = [
       "/images/mastery-men-4.jpg"
     ],
     sizes: ["40", "41", "42", "43", "44", "45"],
-    link: "/products/hand-burnished-artisanal-calfskin-oxford-shoes",
+    link: "/products/mastery-4",
     sku: "SHOE881C300L220000054",
     category: "Footwear",
     gender: "Men",
@@ -374,7 +374,7 @@ export const masteryProducts: ProductCardData[] = [
       "/images/mastery-men-5.jpg"
     ],
     sizes: ["UNI"],
-    link: "/products/fringed-cashmere-artisanal-scarf",
+    link: "/products/mastery-5",
     sku: "ACC440K099C710000091",
     category: "Accessories",
     gender: "Unisex",
@@ -414,7 +414,7 @@ export const styleSpaceProducts: ProductCardData[] = [
       "/images/style-space-1.jpg"
     ],
     sizes: ["39", "40", "41", "42", "43"],
-    link: "/products/sartorial-washed-linen-button-down-shirt",
+    link: "/products/style-1",
     sku: "SHR311L400W100000019",
     category: "Shirts",
     gender: "Men",
@@ -449,7 +449,7 @@ export const styleSpaceProducts: ProductCardData[] = [
       "/images/style-space-2.jpg"
     ],
     sizes: ["46", "48", "50", "52", "54"],
-    link: "/products/stand-collar-virgin-wool-tailored-car-coat",
+    link: "/products/style-2",
     sku: "COT602W990A330000082",
     category: "Overcoats",
     gender: "Men",
@@ -483,7 +483,7 @@ export const styleSpaceProducts: ProductCardData[] = [
       "/images/style-space-3.jpg"
     ],
     sizes: ["44", "46", "48", "50", "52"],
-    link: "/products/ribbed-cashmere-crewneck-knit-sweater",
+    link: "/products/style-3",
     sku: "SWT420K100M600000021",
     category: "Knitwear",
     gender: "Men",
@@ -517,7 +517,7 @@ export const styleSpaceProducts: ProductCardData[] = [
       "/images/style-space-4.jpg"
     ],
     sizes: ["40", "41", "42", "43", "44"],
-    link: "/products/handcrafted-burnished-calfskin-ankle-boots",
+    link: "/products/style-4",
     sku: "BOT912L880E550000037",
     category: "Footwear",
     gender: "Men",
@@ -551,7 +551,7 @@ export const styleSpaceProducts: ProductCardData[] = [
       "/images/style-space-5.jpg"
     ],
     sizes: ["UNI"],
-    link: "/products/round-polarized-sunglasses-on-carrara-marble",
+    link: "/products/style-5",
     sku: "EYE109A200H120000083",
     category: "Accessories",
     gender: "Unisex",
@@ -588,7 +588,7 @@ export const newsProducts: ProductCardData[] = [
       "/images/news-men-1.jpg"
     ],
     sizes: ["46", "48", "50", "52", "54"],
-    link: "/products/suede-and-calfskin-zip-biker-jacket",
+    link: "/products/news-1",
     sku: "JKT701S400C990000015",
     category: "Overcoats",
     gender: "Men",
@@ -622,7 +622,7 @@ export const newsProducts: ProductCardData[] = [
       "/images/news-men-2.jpg"
     ],
     sizes: ["46", "48", "50", "52", "54"],
-    link: "/products/minimalist-cotton-twill-tailored-trench-coat",
+    link: "/products/news-2",
     sku: "COT555C100K440000067",
     category: "Overcoats",
     gender: "Men",
@@ -656,7 +656,7 @@ export const newsProducts: ProductCardData[] = [
       "/images/news-men-3.jpg"
     ],
     sizes: ["46", "48", "50", "52", "54"],
-    link: "/products/deconstructed-tailored-wool-silk-evening-blazer",
+    link: "/products/news-3",
     sku: "BLZ890W200S110000049",
     category: "Tailoring",
     gender: "Men",
@@ -690,7 +690,7 @@ export const newsProducts: ProductCardData[] = [
       "/images/news-men-4.jpg"
     ],
     sizes: ["UNI"],
-    link: "/products/handcrafted-tuscan-leather-travel-weekender",
+    link: "/products/news-4",
     sku: "BAG302L900T660000028",
     category: "Accessories",
     gender: "Unisex",
@@ -724,7 +724,7 @@ export const newsProducts: ProductCardData[] = [
       "/images/news-men-5.jpg"
     ],
     sizes: ["UNI"],
-    link: "/products/automatic-chronograph-timepiece-with-alligator-strap",
+    link: "/products/news-5",
     sku: "WCH999M100S770000001",
     category: "Accessories",
     gender: "Unisex",
@@ -761,7 +761,7 @@ export const nappaLeatherChelseaFlatProduct: ProductCardData = {
     "/images/nappa-flat.jpg"
   ],
   sizes: ["EU 35", "EU 36", "EU 37", "EU 38", "EU 39", "EU 40", "EU 41"],
-  link: "/products/nappa-leather-chelsea-flat",
+  link: "/products/style-1",
   sku: "DD-ST1-01",
   category: "Footwear",
   gender: "Women",
@@ -802,7 +802,7 @@ export const d1SeedExtraProducts: ProductCardData[] = [
       "/images/mastery-4-detail.jpg"
     ],
     sizes: ["XS", "S", "M", "L", "XL", "XXL"],
-    link: "/products/merino-wool-ribbed-turtleneck",
+    link: "/products/mastery-4-seed",
     sku: "DD-MS4-01",
     category: "Knitwear",
     gender: "Men",
@@ -844,7 +844,7 @@ export const d1SeedExtraProducts: ProductCardData[] = [
       "/images/style-3-detail.jpg"
     ],
     sizes: ["IT 36", "IT 38", "IT 40", "IT 42", "IT 44", "IT 46"],
-    link: "/products/cady-crepe-tailored-vest",
+    link: "/products/style-3-seed",
     sku: "DD-ST3-01",
     category: "Tailoring",
     gender: "Women",
@@ -884,7 +884,7 @@ export const d1SeedExtraProducts: ProductCardData[] = [
       "/images/style-5-detail.jpg"
     ],
     sizes: ["UNI"],
-    link: "/products/grain-leather-structured-tote",
+    link: "/products/style-5-seed",
     sku: "DD-ST5-01",
     category: "Accessories",
     gender: "Unisex",
@@ -925,7 +925,7 @@ export const d1SeedExtraProducts: ProductCardData[] = [
       "/images/news-1-detail.jpg"
     ],
     sizes: ["IT 34", "IT 36", "IT 38", "IT 40", "IT 42", "IT 44", "IT 46"],
-    link: "/products/silk-satin-bias-cut-slip-dress",
+    link: "/products/news-1-seed",
     sku: "DD-NW1-01",
     category: "Clothing",
     gender: "Women",
@@ -965,7 +965,7 @@ export const d1SeedExtraProducts: ProductCardData[] = [
       "/images/news-2-back.jpg"
     ],
     sizes: ["EU 39", "EU 40", "EU 41", "EU 42", "EU 43", "EU 44", "EU 45", "EU 46"],
-    link: "/products/hand-stitched-suede-loafer",
+    link: "/products/news-2-seed",
     sku: "DD-NW2-01",
     category: "Footwear",
     gender: "Men",

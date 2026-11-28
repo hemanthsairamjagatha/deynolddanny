@@ -239,6 +239,12 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
           if (typeof document !== 'undefined' && fresh.title) {
             document.title = `${fresh.title} | DEYNOLD DANNY`;
           }
+          if (typeof window !== 'undefined' && fresh.id) {
+            const cleanPath = `/products/${encodeURIComponent(fresh.id)}`;
+            if (window.location.pathname !== cleanPath && window.location.pathname.startsWith('/products/')) {
+              window.history.replaceState(null, '', `${cleanPath}${window.location.search}${window.location.hash}`);
+            }
+          }
           setNotFound(false);
         } else if (!initialProduct) {
           setNotFound(true);
@@ -1039,7 +1045,7 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
                   price: effectiveDisplayPrice,
                   priceNum: effectivePriceNum,
                   image: currentColor?.img || galleryImages[0] || product.defaultImg,
-                  link: product.link || `/products/${product.slug}`,
+                  link: product.id ? `/products/${encodeURIComponent(product.id)}` : (product.link || `/products/${product.slug}`),
                   category: product.category,
                   sizes: effectiveSizes,
                 }}

@@ -124,9 +124,10 @@ export async function getStaticPaths() {
   return allDefs.map((col) => {
     const products: ProductCardData[] = [];
     const seen = new Set<string>();
+    const perCatLimit = col.categories.length <= 2 ? 18 : col.categories.length === 3 ? 12 : 8;
     for (const cat of col.categories) {
-      for (const p of getCuratedCategoryProducts(cat).slice(0, 5)) {
-        const key = p.id || p.slug;
+      for (const p of getCuratedCategoryProducts(cat).slice(0, perCatLimit)) {
+        const key = (p.id || p.slug || '').toLowerCase();
         if (!key || seen.has(key)) continue;
         seen.add(key);
         products.push(p);
@@ -136,7 +137,7 @@ export async function getStaticPaths() {
       params: { slug: col.slug },
       props: {
         collection: col,
-        products: products.slice(0, 16),
+        products: products.slice(0, 36),
       },
     };
   });

@@ -201,7 +201,7 @@ implementation record accurate, not to rewrite standing rules.
 ### Current repository structure / implementation snapshot
 
 - **Verification date:** 2026-11-28
-- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [26/26], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [24/24 across `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `admin-parity-and-security.test.mjs` 6/6], `npm run build` [539 Astro pages + Admin SPA], `trufflehog` [0 verified secrets], `trivy fs` [0 secrets, 0 misconfigs, 0 HIGH/CRITICAL vulns in `backend/` and `admin/`])
+- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [26/26], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [24/24 across `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `admin-parity-and-security.test.mjs` 6/6], `npm run build` [540 Astro pages + Admin SPA], `trufflehog` [0 verified secrets], `trivy fs` [0 secrets, 0 misconfigs, 0 HIGH/CRITICAL vulns in `backend/` and `admin/`])
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with Quiet Luxury desktop announcement rotator + mobile marquee, continuous-loop live-motion runway + 3D Blender obsidian leather & braided gold-thread logo hero via `public/hero-runway-cinema.mp4`, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -5533,6 +5533,20 @@ task.
     - `npm --prefix backend test`: PASS (`24 / 24`).
     - `npm run build`: PASS (`539` Astro pages + Admin OS SPA).
     - `npm --prefix backend run deploy`: PASS (Version ID `fc59284b-8a85-4039-8534-c3c3e26df150`, 315 static assets uploaded).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-28 — Complete Product ID URL Sweep (Zero Long Slugs Anywhere) & Full 30+ Product Enrichment on All Collections**:
+  - **Status:** COMPLETE
+  - **Summary:** Eliminated every remaining long-slug `/products/<slug>` URL across the entire storefront and enriched all Collection pages with their full curated + live D1 catalog products. Assigned clean permanent Product ID `dd-brx-01` to `bordeauxSheathDressProduct` (keeping legacy `slug: "bordeaux-sheath-dress-with-asymmetrical-draping"` pre-rendered for zero 404s) and updated all 21 hardcoded `link:` entries in `src/features/catalog/data/products.ts` to `/products/<id>`. Switched all 217 curated products in `src/features/catalog/data/category-catalog.ts` (`link: /products/${params.id}`), all 18 product cards & 6 look CTAs in `src/features/home/components/StyleLayering.tsx`, `SearchDialog.tsx`, `WishlistExperience.tsx`, `wishlist.store.ts`, `catalog.api.ts` (`normalizeProduct`), `categories/[slug].astro` JSON-LD, and `products/[slug].astro` to clean permanent Product ID links. Added silent client-side URL normalization (`window.history.replaceState`) in `ProductDetailExperience.tsx` so even direct visits to legacy slug bookmarks immediately resolve and display the clean `/products/<id>` URL in the browser bar. Added `enrichCollectionProducts()` in `LiveCollectionExperience.tsx` and expanded `src/pages/collections/[slug].astro` so every flagship Collection (`best-sellers`, `new-arrivals`, `aw26-architectural`, `quiet-luxury-cashmere`, `sartorial-shirting`, `evening-atelier`, `modern-leisure`, `archival-accessories`) combines authoritative live D1 products first with full curated catalog pieces (30–40+ pieces per collection, filling multiple mosaic editorial rows). Verified `dist/index.html` contains zero long-slug product links, updated regression assertions in `tests/frontend-unit.test.mjs`, built 540 Astro pages + Admin OS SPA, and deployed Cloudflare Worker Version `334b1ad3-a1d9-447d-958d-5f4f997ed6f5`.
+  - **Files Modified:** `src/features/catalog/data/{products.ts,category-catalog.ts}`, `src/features/catalog/api/catalog.api.ts`, `src/features/catalog/components/{LiveCollectionExperience.tsx,ProductDetailExperience.tsx}`, `src/features/home/components/StyleLayering.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/wishlist/{components/WishlistExperience.tsx,store/wishlist.store.ts}`, `src/pages/{categories/[slug].astro,collections/[slug].astro,products/[slug].astro}`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including clean Product ID assertions for `dd-brx-01`, all 217 curated products, `StyleLayering`, and `enrichCollectionProducts`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
+    - `npm --prefix backend run deploy`: PASS (Version ID `334b1ad3-a1d9-447d-958d-5f4f997ed6f5`, 315 static assets uploaded).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

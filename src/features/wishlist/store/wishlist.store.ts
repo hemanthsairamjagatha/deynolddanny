@@ -54,7 +54,7 @@ export async function syncWishlistWithBackend(): Promise<void> {
           price: priceStr,
           priceNum,
           image: w.defaultImg || w.default_img || '/images/placeholder.jpg',
-          link: `/products/${w.slug}`,
+          link: `/products/${w.id || w.slug}`,
           sizes: ['46', '48', '50', '52'],
         };
       });
