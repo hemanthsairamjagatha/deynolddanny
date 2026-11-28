@@ -1064,6 +1064,29 @@ test('Admin Coupons CRUD/force-delete/duplicate/redemptions, Newsletter write RB
     assert.equal(masterySec?.props?.ctaUrl, '/collections/best-sellers');
     assert.equal(newSec?.props?.ctaUrl, '/collections/new-arrivals');
     assert.equal(styleSec?.props?.ctaUrl, '/collections');
+
+    // 14. Admin Collections Drag-and-Drop / Up-Down Priority Reorder syncs live to Storefront & Published Bundle
+    const adminColsBefore = await worker.request('/api/admin/collections', {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(adminColsBefore.status, 200);
+    const beforeItems = adminColsBefore.json.data.items;
+    assert.ok(beforeItems.length >= 2);
+    const reversedIds = [...beforeItems].reverse().map((c) => c.id);
+    const reorderRes = await worker.request('/api/admin/collections/reorder', {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ orderedCollectionIds: reversedIds }),
+    });
+    assert.equal(reorderRes.status, 200);
+    assert.equal(reorderRes.json.data.reordered, reversedIds.length);
+
+    const sfColsAfter = await worker.request('/api/storefront/collections');
+    assert.equal(sfColsAfter.status, 200);
+    assert.equal(sfColsAfter.json.data.items[0].id, reversedIds[0]);
+    const pubAfterReorder = await worker.request('/api/storefront/published');
+    assert.equal(pubAfterReorder.status, 200);
+    assert.equal(pubAfterReorder.json.data.collections[0].id, reversedIds[0]);
   } finally {
     await worker.dispose();
   }

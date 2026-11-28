@@ -9,8 +9,13 @@ import { nowIso } from '../../db/client.js';
 
 const adminCollections = new Hono<{ Bindings: Env }>();
 
+const slugTransform = z
+  .string()
+  .transform((v) => v.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, ''))
+  .pipe(z.string().min(2).max(100).regex(/^[a-z0-9-]+$/));
+
 const collectionSchema = z.object({
-  slug: z.string().min(2).max(100).regex(/^[a-z0-9-]+$/),
+  slug: slugTransform,
   title: z.string().min(1).max(140),
   eyebrow: z.string().max(80).default('Curated Capsule'),
   description: z.string().max(800).default(''),
@@ -18,9 +23,13 @@ const collectionSchema = z.object({
   mobileImage: z.string().max(500).nullable().optional(),
   focalX: z.number().int().min(0).max(100).default(50),
   focalY: z.number().int().min(0).max(100).default(50),
-  sortOrder: z.number().int().default(0),
+  sortOrder: z.number().int().optional(),
   isActive: z.union([z.literal(0), z.literal(1)]).default(1),
   seo: z.record(z.unknown()).default({}),
+});
+
+const reorderCollectionsSchema = z.object({
+  orderedCollectionIds: z.array(z.string().min(1)).min(1).max(200),
 });
 
 adminCollections.get('/', requirePermission('catalog.read', 'cms.read'), async (c) => {
@@ -101,6 +110,10 @@ adminCollections.post('/', requirePermission('catalog.write'), zValidator('json'
   const body = c.req.valid('json');
   const id = generateId('col_');
   const now = nowIso();
+  const maxRow = await c.env.DB
+    .prepare(`SELECT COALESCE(MAX(sort_order), 0) AS max_sort FROM collections`)
+    .first<{ max_sort: number }>();
+  const resolvedSortOrder = typeof body.sortOrder === 'number' ? body.sortOrder : Number(maxRow?.max_sort ?? 0) + 1;
 
   try {
     await c.env.DB
@@ -119,7 +132,7 @@ adminCollections.post('/', requirePermission('catalog.write'), zValidator('json'
         body.mobileImage ?? body.heroImage,
         body.focalX,
         body.focalY,
-        body.sortOrder,
+        resolvedSortOrder,
         body.isActive,
         JSON.stringify(body.seo),
         now,
@@ -130,9 +143,28 @@ adminCollections.post('/', requirePermission('catalog.write'), zValidator('json'
   }
 
   await invalidateStorefrontCache(c.env);
-  await auditAdminAction(c, 'CREATE_COLLECTION', 'collection', id, { slug: body.slug });
-  return c.json({ success: true, data: { id, slug: body.slug } }, 201);
+  await auditAdminAction(c, 'CREATE_COLLECTION', 'collection', id, { slug: body.slug, sortOrder: resolvedSortOrder });
+  return c.json({ success: true, data: { id, slug: body.slug, sortOrder: resolvedSortOrder } }, 201);
 });
+
+adminCollections.patch(
+  '/reorder',
+  requirePermission('catalog.write'),
+  zValidator('json', reorderCollectionsSchema),
+  async (c) => {
+    const { orderedCollectionIds } = c.req.valid('json');
+    const now = nowIso();
+    const stmts = orderedCollectionIds.map((colId, idx) =>
+      c.env.DB
+        .prepare(`UPDATE collections SET sort_order = ?1, updated_at = ?2 WHERE id = ?3`)
+        .bind(idx + 1, now, colId),
+    );
+    await c.env.DB.batch(stmts);
+    await invalidateStorefrontCache(c.env);
+    await auditAdminAction(c, 'REORDER_COLLECTIONS', 'collection', 'batch', { orderedCollectionIds });
+    return c.json({ success: true, data: { reordered: orderedCollectionIds.length } });
+  },
+);
 
 adminCollections.patch('/:id', requirePermission('catalog.write'), zValidator('json', collectionSchema.partial()), async (c) => {
   const id = c.req.param('id');

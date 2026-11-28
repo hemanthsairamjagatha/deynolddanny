@@ -314,7 +314,14 @@ storefront.get('/collections', async (c) => {
 });
 
 storefront.get('/collections/:slug', async (c) => {
-  const slug = c.req.param('slug').trim().toLowerCase();
+  let rawSlug = c.req.param('slug');
+  try {
+    rawSlug = decodeURIComponent(rawSlug);
+  } catch {
+    // keep raw param
+  }
+  const slug = rawSlug.trim().toLowerCase();
+  const hyphenSlug = slug.replace(/\s+/g, '-');
 
   // Dynamic virtual merchandising collections (International Luxury Standard)
   const virtualDefs: Record<
@@ -390,8 +397,13 @@ storefront.get('/collections/:slug', async (c) => {
     productRows = res.results ?? [];
   } else {
     const col = await c.env.DB
-      .prepare(`SELECT * FROM collections WHERE slug = ?1 AND is_active = 1 LIMIT 1`)
-      .bind(slug)
+      .prepare(
+        `SELECT * FROM collections
+         WHERE (LOWER(slug) = ?1 OR REPLACE(LOWER(slug), ' ', '-') = ?2)
+           AND is_active = 1
+         LIMIT 1`,
+      )
+      .bind(slug, hyphenSlug)
       .first<Record<string, unknown>>();
 
     if (!col) {

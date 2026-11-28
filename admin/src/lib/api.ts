@@ -271,6 +271,7 @@ export const collections = {
   get: (id: string) => get<Record<string, unknown>>(`/api/admin/collections/${id}`),
   create: (d: unknown) => post<Record<string, unknown>>('/api/admin/collections', d),
   update: (id: string, d: unknown) => patch<Record<string, unknown>>(`/api/admin/collections/${id}`, d),
+  reorder: (orderedCollectionIds: string[]) => patch<{ reordered: number }>('/api/admin/collections/reorder', { orderedCollectionIds }),
   delete: (id: string) => del<void>(`/api/admin/collections/${id}`),
   assignProducts: (id: string, productIds: string[]) => put<void>(`/api/admin/collections/${id}/products`, { productIds }),
 };

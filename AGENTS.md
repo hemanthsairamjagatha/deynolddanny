@@ -6548,3 +6548,18 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+
+- **2026-11-28 — Admin Collections Drag-and-Drop & Up/Down Priority Ordering (`PATCH /api/admin/collections/reorder`)**:
+  - **Status:** COMPLETE
+  - **Summary:** Added drag-and-drop (`@dnd-kit`) and `↑` / `↓` priority ordering with `#1–#6` Big Grid rank badges to `admin/src/modules/catalog/CollectionsPage.tsx` (`media_1795865414600_3a84ea29.jpg`). Added `PATCH /api/admin/collections/reorder` in `backend/src/routes/admin/collections.ts` (persisting `sort_order = 1..N` atomically in D1, invalidating live storefront cache, and auditing `REORDER_COLLECTIONS`), auto-appended new collections to `MAX(sort_order) + 1`, added space-to-hyphen slug normalization on create/update, and updated `GET /api/storefront/collections/:slug` in `backend/src/routes/storefront.ts` to decode URL-encoded slugs and match legacy space-separated slugs seamlessly. Wired `collections.reorder()` in `admin/src/lib/api.ts`, added Step 14 reorder integration verification in `backend/tests/admin-parity-and-security.test.mjs`, passed all backend type-checks + 24/24 backend tests + full Astro/Admin build, and deployed Cloudflare Worker Version `7daf3958-a9ee-479e-935d-647d14024082`.
+  - **Files Modified:** `backend/src/routes/admin/collections.ts`, `backend/src/routes/storefront.ts`, `backend/tests/admin-parity-and-security.test.mjs`, `admin/src/lib/api.ts`, `admin/src/modules/catalog/CollectionsPage.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
+    - `npm --prefix backend test`: PASS (`24 / 24`, including Step 14 verifying `PATCH /api/admin/collections/reorder` live cache sync to `/api/storefront/collections` and `/api/storefront/published`).
+    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA with `@dnd-kit` sortable `CollectionsPage`).
+    - `npm --prefix backend run deploy`: PASS (Version ID `7daf3958-a9ee-479e-935d-647d14024082`, 37 updated assets).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
