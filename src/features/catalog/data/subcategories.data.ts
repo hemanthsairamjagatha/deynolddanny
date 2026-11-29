@@ -6,6 +6,7 @@ export interface SubcategoryItem {
   slug: string;
   title: string;
   image: string;
+  href?: string;
   matches?: (product: ProductCardData) => boolean;
 }
 

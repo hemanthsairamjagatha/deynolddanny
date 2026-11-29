@@ -80,8 +80,11 @@ const CATEGORY_SLUG_ALIASES: Record<string, string> = {
 // ─── GET /api/categories ─────────────────────────────────────────────────────
 
 categories.get('/', async (c) => {
+  const includeHidden = c.req.query('includeHidden') === '1';
   const ver = await getCatVersion(c.env.CATALOG_KV);
-  const cacheKey = `catalog:${ver}:categories:all:v2`;
+  const cacheKey = includeHidden
+    ? `catalog:${ver}:categories:all:include_hidden:v2`
+    : `catalog:${ver}:categories:all:v2`;
   const cached = await getCatalogCache<ApiCategoryItem[]>(c.env.CATALOG_KV, cacheKey);
   if (cached) {
     return c.json({ success: true, data: { items: cached } }, 200, {
@@ -89,11 +92,11 @@ categories.get('/', async (c) => {
     });
   }
 
-  const result = await c.env.DB
-    .prepare(
-      `SELECT * FROM categories WHERE is_active = 1 ORDER BY sort_order ASC`,
-    )
-    .all<DbCategory>();
+  const sql = includeHidden
+    ? `SELECT * FROM categories ORDER BY sort_order ASC`
+    : `SELECT * FROM categories WHERE is_active = 1 ORDER BY sort_order ASC`;
+
+  const result = await c.env.DB.prepare(sql).all<DbCategory>();
 
   const items = (result.results ?? []).map(normalizeCategory);
 
@@ -113,8 +116,11 @@ categories.get('/:slug', async (c) => {
   const slug = (rawSlug || '').toLowerCase().trim();
   const canonicalSlug = CATEGORY_SLUG_ALIASES[slug] || slug;
 
+  const includeHidden = c.req.query('includeHidden') === '1';
   const ver = await getCatVersion(c.env.CATALOG_KV);
-  const cacheKey = `catalog:${ver}:category:${slug}:v2`;
+  const cacheKey = includeHidden
+    ? `catalog:${ver}:category:${slug}:include_hidden:v2`
+    : `catalog:${ver}:category:${slug}:v2`;
 
   const cached = await getCatalogCache<ApiCategoryItem>(c.env.CATALOG_KV, cacheKey);
   if (cached) {
@@ -123,8 +129,12 @@ categories.get('/:slug', async (c) => {
     });
   }
 
+  const sql = includeHidden
+    ? `SELECT * FROM categories WHERE (slug = ?1 OR slug = ?2) ORDER BY sort_order ASC LIMIT 1`
+    : `SELECT * FROM categories WHERE (slug = ?1 OR slug = ?2) AND is_active = 1 ORDER BY sort_order ASC LIMIT 1`;
+
   let category = await c.env.DB
-    .prepare(`SELECT * FROM categories WHERE (slug = ?1 OR slug = ?2) AND is_active = 1 ORDER BY sort_order ASC LIMIT 1`)
+    .prepare(sql)
     .bind(slug, canonicalSlug)
     .first<DbCategory>();
 

@@ -28,24 +28,24 @@ interface BrandDraft {
   atelierAddress: string;
   atelierHours: string;
   gstin: string;
-  cin: string;
-  copyrightText: string;
-  attributionText: string;
-  attributionUrl: string;
-  showAttribution: boolean;
-  defaultMetaTitle: string;
-  defaultMetaDescription: string;
-  colors: Record<string, string>;
-  typography: {
-    displayFont: string;
-    bodyFont: string;
-    monoFont?: string;
-  };
-  socialLinks: BrandSocialLink[];
+cin: string;
+copyrightText: string;
+attributionText: string;
+attributionUrl: string;
+showAttribution: boolean;
+defaultMetaTitle: string;
+defaultMetaDescription: string;
+colors: Record<string, string>;
+typography: {
+  displayFont: string;
+  bodyFont: string;
+  monoFont ?: string;
+};
+socialLinks: BrandSocialLink[];
 }
 
 const DEFAULT_BRAND: BrandDraft = {
-  businessName: 'DEYNOLD DANNY Atelier Pvt. Ltd.',
+  businessName: 'DEYNOLD DANNY DEYNOLD DANNY Pvt. Ltd.',
   displayName: 'DEYNOLD DANNY',
   shortMark: 'DD',
   editorialTagline: 'Autumn / Winter 2026 Architectural Tailoring',
@@ -210,7 +210,7 @@ export default function BrandPage() {
     <div>
       <PageHeader
         title="Brand Identity"
-        description="Manage logos, colour tokens, typography, atelier contact details, GST/CIN credentials, social links, footer copyright, and default SEO."
+        description="Manage logos, colour tokens, typography, DEYNOLD DANNY contact details, GST/CIN credentials, social links, footer copyright, and default SEO."
         actions={
           <div className="flex items-center gap-2.5">
             {hasUnpublished && <Badge variant="warning">Unpublished Draft</Badge>}
@@ -294,13 +294,13 @@ export default function BrandPage() {
             />
           </FieldGroup>
 
-          <FieldGroup title="Atelier Contact & Tax Credentials">
+          <FieldGroup title="DEYNOLD DANNY Contact & Tax Credentials">
             <Input label="Client Concierge Email" type="email" value={draft.conciergeEmail} onChange={(e) => setField('conciergeEmail', e.target.value)} />
             <Input label="Privacy / Grievance Email" type="email" value={draft.privacyEmail} onChange={(e) => setField('privacyEmail', e.target.value)} />
             <Input label="Concierge Telephone" type="tel" value={draft.conciergePhone} onChange={(e) => setField('conciergePhone', e.target.value)} />
-            <Input label="Atelier Hours" value={draft.atelierHours} onChange={(e) => setField('atelierHours', e.target.value)} />
-            <Input label="Atelier Name" value={draft.atelierName} onChange={(e) => setField('atelierName', e.target.value)} />
-            <Input label="Atelier Street Address" value={draft.atelierAddress} onChange={(e) => setField('atelierAddress', e.target.value)} />
+            <Input label="DEYNOLD DANNY Hours" value={draft.atelierHours} onChange={(e) => setField('atelierHours', e.target.value)} />
+            <Input label="DEYNOLD DANNY Name" value={draft.atelierName} onChange={(e) => setField('atelierName', e.target.value)} />
+            <Input label="DEYNOLD DANNY Street Address" value={draft.atelierAddress} onChange={(e) => setField('atelierAddress', e.target.value)} />
             <Input label="GSTIN (Tax Invoices)" value={draft.gstin} onChange={(e) => setField('gstin', e.target.value)} />
             <Input label="CIN (Corporate Identity)" value={draft.cin} onChange={(e) => setField('cin', e.target.value)} />
           </FieldGroup>

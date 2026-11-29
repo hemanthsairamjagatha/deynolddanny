@@ -4,7 +4,7 @@ import { fetchProducts } from '../api/catalog.api';
 import { ProductCard } from './ProductCard';
 import { apiFetch } from '../../../lib/api/client';
 import { enrichCategoryProducts } from '../data/category-catalog';
-import { getSubcategoriesForCategory } from '../data/subcategories.data';
+import { getSubcategoriesForCategory, SUBCATEGORIES_BY_CATEGORY, type SubcategoryItem } from '../data/subcategories.data';
 
 export interface CategoryListingInitialMeta {
   slug: string;
@@ -80,6 +80,8 @@ export const LiveCategoryListing: React.FC<Props> = ({
   // Subcategory carousel states
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
   const [shuffleSeed, setShuffleSeed] = useState<number>(0);
+  const [allLiveCategories, setAllLiveCategories] = useState<Array<{ slug: string; title: string; image: string }>>([]);
+  const [allLiveCollections, setAllLiveCollections] = useState<Array<{ slug: string; title: string; image: string }>>([]);
   const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
   const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
   const sortRef = useRef<HTMLDivElement>(null);
@@ -230,14 +232,46 @@ export const LiveCategoryListing: React.FC<Props> = ({
           imageUrl?: string;
           image_url?: string;
         }>;
-      }>('/api/categories', { skipAuthRefresh: true }).catch(() => null),
+      }>('/api/categories?includeHidden=1', { skipAuthRefresh: true }).catch(() => null),
       isAllCategory
         ? fetchProducts({ category: 'all' }).catch(() => null)
         : fetchProducts({ category: slug }).catch(() => null),
       isAllCategory ? Promise.resolve(null) : fetchProducts().catch(() => null),
+      apiFetch<{
+        items?: Array<{
+          id: string;
+          slug: string;
+          title: string;
+          heroImage?: string;
+        }>;
+      }>('/api/storefront/collections?includeHidden=1', { skipAuthRefresh: true }).catch(() => null),
     ])
-      .then(([catsRes, catProds, allLiveProds]) => {
+      .then(([catsRes, catProds, allLiveProds, colsRes]) => {
         if (!active) return;
+
+        if (catsRes?.success && Array.isArray(catsRes.data?.items)) {
+          setAllLiveCategories(
+            catsRes.data.items
+              .filter((c) => c.slug && c.slug.toLowerCase() !== 'all')
+              .map((c) => ({
+                slug: c.slug,
+                title: c.title || c.name || c.slug,
+                image: c.image_url || c.imageUrl || '/images/category-abiti.jpg',
+              })),
+          );
+        }
+
+        if (colsRes?.success && Array.isArray(colsRes.data?.items)) {
+          setAllLiveCollections(
+            colsRes.data.items
+              .filter((c) => c.slug)
+              .map((c) => ({
+                slug: c.slug,
+                title: c.title || c.slug,
+                image: c.heroImage || '/images/category-abiti.jpg',
+              })),
+          );
+        }
 
         let matchedCat: any;
 
@@ -412,7 +446,66 @@ export const LiveCategoryListing: React.FC<Props> = ({
     new Set(products.map((p) => p.tag).filter(Boolean) as string[]),
   );
 
-  const currentSubcategories = getSubcategoriesForCategory(category.slug);
+  const currentSubcategories: SubcategoryItem[] = useMemo(() => {
+    const base = getSubcategoriesForCategory(category.slug);
+    if (category.slug.toLowerCase() !== 'all') {
+      return base;
+    }
+
+    const seen = new Set<string>(['all', 'best-sellers', 'new-arrivals']);
+    const items: SubcategoryItem[] = [
+      base[0] || { id: 'all', slug: 'all', title: 'See all', image: '/hero-banner.jpg' },
+      {
+        id: 'best-sellers',
+        slug: 'best-sellers',
+        title: 'Best Sellers',
+        image: '/images/mastery-1-model.jpg',
+        href: '/categories/all?section=best-sellers',
+      },
+      {
+        id: 'new-arrivals',
+        slug: 'new-arrivals',
+        title: 'New Arrivals',
+        image: '/images/style-2-model.jpg',
+        href: '/categories/all?section=new-arrivals',
+      },
+    ];
+
+    for (const s of base) {
+      const key = s.slug.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push(s);
+    }
+
+    for (const cat of allLiveCategories) {
+      const key = cat.slug.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({
+        id: `cat-${cat.slug}`,
+        slug: cat.slug,
+        title: cat.title,
+        image: cat.image,
+        href: `/categories/${encodeURIComponent(cat.slug)}`,
+      });
+    }
+
+    for (const col of allLiveCollections) {
+      const key = col.slug.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({
+        id: `col-${col.slug}`,
+        slug: col.slug,
+        title: col.title,
+        image: col.image,
+        href: `/collections/${encodeURIComponent(col.slug)}`,
+      });
+    }
+
+    return items;
+  }, [category.slug, allLiveCategories, allLiveCollections]);
   const activeSubcatDef = currentSubcategories.find((s) => s.id === selectedSubcategory);
 
   const filteredProducts = products.filter((p) => {
@@ -677,6 +770,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => {
+                      if (subcat.href) {
+                        window.location.href = subcat.href;
+                        return;
+                      }
                       if (subcat.id === 'all') {
                         if (category.slug !== 'all') {
                           window.location.href = '/categories/all';

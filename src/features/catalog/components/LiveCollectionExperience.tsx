@@ -11,7 +11,7 @@ const COLLECTION_CURATED_CATEGORIES: Record<string, string[]> = {
   'aw26-architectural': ['tailoring', 'overcoats', 'trousers'],
   'quiet-luxury-cashmere': ['knitwear', 'overcoats'],
   'sartorial-shirting': ['shirts', 'trousers'],
-  'evening-atelier': ['tailoring', 'accessories', 'clothing'],
+  'evening-DEYNOLD DANNY': ['tailoring', 'accessories', 'clothing'],
   'modern-leisure': ['knitwear', 'shirts', 'trousers'],
   'archival-accessories': ['footwear', 'accessories'],
 };
@@ -135,7 +135,7 @@ const FEATURED_EDITS: CollectionSummary[] = [
     slug: 'new-arrivals',
     title: 'New Arrivals',
     eyebrow: 'Autumn / Winter 2026 Drops',
-    description: 'The latest seasonal atelier releases crafted in virgin wool, Giza cotton & selvedge denim.',
+    description: 'The latest seasonal DEYNOLD DANNY releases crafted in virgin wool, Giza cotton & selvedge denim.',
     heroImage: '/images/style-2-model.jpg',
   },
 ];
@@ -149,9 +149,9 @@ export const LiveCollectionExperience: React.FC<Props> = ({
   const [detail, setDetail] = useState<CollectionDetail | null>(() =>
     initialDetail
       ? {
-          ...initialDetail,
-          products: enrichCollectionProducts(initialDetail.slug, initialDetail.products ?? []),
-        }
+        ...initialDetail,
+        products: enrichCollectionProducts(initialDetail.slug, initialDetail.products ?? []),
+      }
       : null,
   );
   const [loading, setLoading] = useState(
@@ -174,6 +174,7 @@ export const LiveCollectionExperience: React.FC<Props> = ({
 
   // Arched subcategory / capsule filter carousel states
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
+  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
   const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
   const sortRef = useRef<HTMLDivElement>(null);
@@ -182,6 +183,21 @@ export const LiveCollectionExperience: React.FC<Props> = ({
 
   useEffect(() => {
     setSelectedSubcategory('all');
+  }, [detail?.slug]);
+
+  useEffect(() => {
+    const reshuffle = () => setShuffleSeed(Math.random() + 0.0001);
+    reshuffle();
+
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) reshuffle();
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('popstate', reshuffle);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('popstate', reshuffle);
+    };
   }, [detail?.slug]);
 
   const checkSubcategoryScroll = () => {
@@ -283,7 +299,7 @@ export const LiveCollectionExperience: React.FC<Props> = ({
   useEffect(() => {
     let active = true;
     if (mode === 'index') {
-      apiFetch<{ items?: CollectionSummary[] }>('/api/storefront/collections', { skipAuthRefresh: true })
+      apiFetch<{ items?: CollectionSummary[] }>('/api/storefront/collections?includeHidden=1', { skipAuthRefresh: true })
         .then((res) => {
           if (!active) return;
           if (res.success && res.data?.items && res.data.items.length > 0) {
@@ -308,7 +324,14 @@ export const LiveCollectionExperience: React.FC<Props> = ({
       if (effectiveSlug === 'new-arrivals') {
         setSortBy('newest');
       }
-      apiFetch<CollectionDetail>(`/api/storefront/collections/${encodeURIComponent(effectiveSlug)}`, {
+      apiFetch<{ items?: CollectionSummary[] }>('/api/storefront/collections?includeHidden=1', { skipAuthRefresh: true })
+        .then((colsRes) => {
+          if (active && colsRes.success && colsRes.data?.items) {
+            setCollections(colsRes.data.items);
+          }
+        })
+        .catch(() => {});
+      apiFetch<CollectionDetail>(`/api/storefront/collections/${encodeURIComponent(effectiveSlug)}?includeHidden=1`, {
         skipAuthRefresh: true,
       })
         .then((res) => {
@@ -368,20 +391,60 @@ export const LiveCollectionExperience: React.FC<Props> = ({
   );
 
   // Build arched visual filter cards identical to LiveCategoryListing:
-  // Leading "See all" arch (using collection hero image) + matching category arches from this collection
+  // Leading "See all" arch + all collection types (Best Sellers, New Arrivals, & all D1 collections) + matching category arches
   const currentSubcategories: SubcategoryItem[] = useMemo(() => {
     const seeAll: SubcategoryItem = {
       id: 'all',
       slug: 'all',
       title: 'See all',
       image: detail?.heroImage || '/hero-banner.jpg',
+      href: '/categories/all',
     };
+    const seen = new Set<string>(['all', 'best-sellers', 'new-arrivals']);
+    const items: SubcategoryItem[] = [
+      seeAll,
+      {
+        id: 'col-best-sellers',
+        slug: 'best-sellers',
+        title: 'Best Sellers',
+        image: '/images/mastery-1-model.jpg',
+        href: '/collections/best-sellers',
+      },
+      {
+        id: 'col-new-arrivals',
+        slug: 'new-arrivals',
+        title: 'New Arrivals',
+        image: '/images/style-2-model.jpg',
+        href: '/collections/new-arrivals',
+      },
+    ];
+
+    for (const col of collections) {
+      const key = (col.slug || '').toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      items.push({
+        id: `col-${col.slug}`,
+        slug: col.slug,
+        title: col.title,
+        image: col.heroImage || '/images/category-abiti.jpg',
+        href: `/collections/${encodeURIComponent(col.slug)}`,
+      });
+    }
+
     const baseSubcats = SUBCATEGORIES_BY_CATEGORY.all.filter((s) => s.id !== 'all');
     const matching = baseSubcats.filter(
       (sub) => sub.matches && normalizedProducts.some((p) => sub.matches!(p)),
     );
-    return matching.length > 0 ? [seeAll, ...matching] : [seeAll, ...baseSubcats.slice(0, 5)];
-  }, [detail?.heroImage, normalizedProducts]);
+    const extra = matching.length > 0 ? matching : baseSubcats.slice(0, 5);
+    for (const sub of extra) {
+      const key = sub.slug.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push(sub);
+    }
+    return items;
+  }, [detail?.heroImage, collections, normalizedProducts]);
 
   const activeSubcatDef = currentSubcategories.find((s) => s.id === selectedSubcategory);
 
@@ -412,32 +475,43 @@ export const LiveCollectionExperience: React.FC<Props> = ({
     [normalizedProducts, selectedSubcategory, activeSubcatDef, inStockOnly, selectedPriceRange, selectedSize, selectedTag],
   );
 
-  const sortedProducts = useMemo(
-    () =>
-      [...filteredProducts].sort((a, b) => {
-        if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
-        if (sortBy === 'price-desc') return b.priceNum - a.priceNum;
-        if (sortBy === 'name-asc') return a.title.localeCompare(b.title);
-        if (sortBy === 'newest') {
-          const aNew =
-            a.sectionGroup === 'style_space' ||
-            a.sectionGroup === 'news' ||
-            a.badge === 'NEW ARRIVAL' ||
-            a.badge === 'NEW IN' ||
-            a.tag === 'NEW';
-          const bNew =
-            b.sectionGroup === 'style_space' ||
-            b.sectionGroup === 'news' ||
-            b.badge === 'NEW ARRIVAL' ||
-            b.badge === 'NEW IN' ||
-            b.tag === 'NEW';
-          if (aNew && !bNew) return -1;
-          if (!aNew && bNew) return 1;
-        }
-        return 0;
-      }),
-    [filteredProducts, sortBy],
-  );
+  const sortedProducts = useMemo(() => {
+    const base = [...filteredProducts].sort((a, b) => {
+      if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
+      if (sortBy === 'price-desc') return b.priceNum - a.priceNum;
+      if (sortBy === 'name-asc') return a.title.localeCompare(b.title);
+      if (sortBy === 'newest') {
+        const aNew =
+          a.sectionGroup === 'style_space' ||
+          a.sectionGroup === 'news' ||
+          a.badge === 'NEW ARRIVAL' ||
+          a.badge === 'NEW IN' ||
+          a.tag === 'NEW';
+        const bNew =
+          b.sectionGroup === 'style_space' ||
+          b.sectionGroup === 'news' ||
+          b.badge === 'NEW ARRIVAL' ||
+          b.badge === 'NEW IN' ||
+          b.tag === 'NEW';
+        if (aNew && !bNew) return -1;
+        if (!aNew && bNew) return 1;
+      }
+      return 0;
+    });
+
+    if (sortBy === 'featured' && shuffleSeed > 0 && base.length > 1) {
+      let s = Math.floor(shuffleSeed * 2147483647) || 1;
+      const nextRand = () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+      for (let i = base.length - 1; i > 0; i--) {
+        const j = Math.floor(nextRand() * (i + 1));
+        [base[i], base[j]] = [base[j], base[i]];
+      }
+    }
+    return base;
+  }, [filteredProducts, sortBy, shuffleSeed]);
 
   const activeFilterCount =
     (selectedSubcategory !== 'all' ? 1 : 0) +
@@ -568,7 +642,7 @@ export const LiveCollectionExperience: React.FC<Props> = ({
     return (
       <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 py-24 text-center">
         <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 block mb-2">
-          Atelier Capsule
+          DEYNOLD DANNY Capsule
         </span>
         <h1 className="text-2xl sm:text-3xl font-serif uppercase tracking-wider mb-3">
           Collection Not Found
@@ -776,7 +850,13 @@ export const LiveCollectionExperience: React.FC<Props> = ({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    onClick={() => setSelectedSubcategory(subcat.id)}
+                    onClick={() => {
+                      if (subcat.href) {
+                        window.location.href = subcat.href;
+                        return;
+                      }
+                      setSelectedSubcategory(subcat.id);
+                    }}
                     className={`subcategory-card group ${isActive ? 'is-active' : ''}`}
                     aria-label={`Filter by ${subcat.title}`}
                   >
@@ -980,7 +1060,7 @@ export const LiveCollectionExperience: React.FC<Props> = ({
       {normalizedProducts.length === 0 ? (
         <div className="border border-neutral-200 p-12 text-center my-8">
           <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 block mb-2">
-            Seasonal Atelier Curation
+            Seasonal DEYNOLD DANNY Curation
           </span>
           <h2 className="text-xl font-serif text-neutral-900 mb-3">
             No garments currently listed in {detail.title}
@@ -1026,71 +1106,71 @@ export const LiveCollectionExperience: React.FC<Props> = ({
                   ? 'new-arrivals'
                   : 'general';
             return gridSections.map((sec) => {
-            if (sec.type === 'mosaic-right') {
+              if (sec.type === 'mosaic-right') {
+                return (
+                  <div
+                    key={sec.id}
+                    className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-10 lg:mb-12"
+                  >
+                    <div className="grid grid-cols-2 gap-4 sm:gap-6">
+                      {sec.products.map((product) => (
+                        <div key={product.id} className="flex justify-center w-full">
+                          <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
+                      <img
+                        src={sec.editorialImg}
+                        alt={`${detail.title} DEYNOLD DANNY Editorial`}
+                        className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
+                        loading={sec.isFirst ? 'eager' : 'lazy'}
+                      />
+                    </div>
+                  </div>
+                );
+              }
+
+              if (sec.type === 'mosaic-left') {
+                return (
+                  <div
+                    key={sec.id}
+                    className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-10 lg:mb-12"
+                  >
+                    <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
+                      <img
+                        src={sec.editorialImg}
+                        alt={`${detail.title} DEYNOLD DANNY Editorial`}
+                        className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
+                        loading="lazy"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 sm:gap-6">
+                      {sec.products.map((product) => (
+                        <div key={product.id} className="flex justify-center w-full">
+                          <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <div
                   key={sec.id}
-                  className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-10 lg:mb-12"
+                  className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-12"
                 >
-                  <div className="grid grid-cols-2 gap-4 sm:gap-6">
-                    {sec.products.map((product) => (
-                      <div key={product.id} className="flex justify-center w-full">
-                        <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
-                    <img
-                      src={sec.editorialImg}
-                      alt={`${detail.title} Atelier Editorial`}
-                      className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
-                      loading={sec.isFirst ? 'eager' : 'lazy'}
-                    />
-                  </div>
+                  {sec.products.map((product) => (
+                    <div key={product.id} className="flex justify-center w-full">
+                      <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
+                    </div>
+                  ))}
                 </div>
               );
-            }
-
-            if (sec.type === 'mosaic-left') {
-              return (
-                <div
-                  key={sec.id}
-                  className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-10 lg:mb-12"
-                >
-                  <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
-                    <img
-                      src={sec.editorialImg}
-                      alt={`${detail.title} Atelier Editorial`}
-                      className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
-                      loading="lazy"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4 sm:gap-6">
-                    {sec.products.map((product) => (
-                      <div key={product.id} className="flex justify-center w-full">
-                        <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            }
-
-            return (
-              <div
-                key={sec.id}
-                className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8 mb-10 lg:mb-12"
-              >
-                {sec.products.map((product) => (
-                  <div key={product.id} className="flex justify-center w-full">
-                    <ProductCard product={product} isModelView={isModelView} sectionContext={collectionSectionContext} />
-                  </div>
-                ))}
-              </div>
-            );
-          });
+            });
           })()}
         </div>
       )}

@@ -238,9 +238,9 @@ storefront.get('/preview', async (c) => {
       : Promise.resolve(null),
     verified.includeBrandDraft
       ? c.env.DB.prepare(`SELECT menu_key, draft_items_json FROM navigation_menus`).all<{
-          menu_key: string;
-          draft_items_json: string;
-        }>()
+        menu_key: string;
+        draft_items_json: string;
+      }>()
       : Promise.resolve(null),
   ]);
 
@@ -291,9 +291,11 @@ storefront.get('/preview', async (c) => {
 
 // ─── GET /api/storefront/collections & /:slug ────────────────────────────────
 storefront.get('/collections', async (c) => {
-  const rows = await c.env.DB
-    .prepare(`SELECT * FROM collections WHERE is_active = 1 ORDER BY sort_order ASC`)
-    .all<Record<string, unknown>>();
+  const includeHidden = c.req.query('includeHidden') === '1';
+  const sql = includeHidden
+    ? `SELECT * FROM collections ORDER BY sort_order ASC`
+    : `SELECT * FROM collections WHERE is_active = 1 ORDER BY sort_order ASC`;
+  const rows = await c.env.DB.prepare(sql).all<Record<string, unknown>>();
   return c.json({
     success: true,
     data: {
@@ -342,7 +344,7 @@ storefront.get('/collections/:slug', async (c) => {
       title: 'Best Sellers',
       eyebrow: 'Most Coveted Signatures',
       description:
-        'Our most requested atelier pieces — full-canvas virgin wool tailoring, Grade-A cashmere knitwear, Giza cotton shirting, and handcrafted calfskin footwear.',
+        'Our most requested DEYNOLD DANNY pieces — full-canvas virgin wool tailoring, Grade-A cashmere knitwear, Giza cotton shirting, and handcrafted calfskin footwear.',
       heroImage: '/images/mastery-1-model.jpg',
       sql: `SELECT p.* FROM products p
             WHERE p.is_active = 1
@@ -356,7 +358,7 @@ storefront.get('/collections/:slug', async (c) => {
       title: 'New Arrivals',
       eyebrow: 'Autumn / Winter 2026 Drops',
       description:
-        'Latest seasonal releases from the DEYNOLD DANNY atelier — selvedge denim overshirts, double-faced merino hoodies, Giza knit polos, and sculpted outerwear.',
+        'Latest seasonal releases from the DEYNOLD DANNY DEYNOLD DANNY — selvedge denim overshirts, double-faced merino hoodies, Giza knit polos, and sculpted outerwear.',
       heroImage: '/images/style-2-model.jpg',
       sql: `SELECT p.* FROM products p
             WHERE p.is_active = 1
@@ -396,13 +398,17 @@ storefront.get('/collections/:slug', async (c) => {
     const res = await c.env.DB.prepare(vd.sql).all<Record<string, unknown>>();
     productRows = res.results ?? [];
   } else {
-    const col = await c.env.DB
-      .prepare(
-        `SELECT * FROM collections
+    const includeHidden = c.req.query('includeHidden') === '1';
+    const colSql = includeHidden
+      ? `SELECT * FROM collections
+         WHERE (LOWER(slug) = ?1 OR REPLACE(LOWER(slug), ' ', '-') = ?2)
+         LIMIT 1`
+      : `SELECT * FROM collections
          WHERE (LOWER(slug) = ?1 OR REPLACE(LOWER(slug), ' ', '-') = ?2)
            AND is_active = 1
-         LIMIT 1`,
-      )
+         LIMIT 1`;
+    const col = await c.env.DB
+      .prepare(colSql)
       .bind(slug, hyphenSlug)
       .first<Record<string, unknown>>();
 
@@ -536,7 +542,7 @@ storefront.get('/redirects/resolve', async (c) => {
       .prepare(`UPDATE cms_redirects SET hits = hits + 1 WHERE id = ?1`)
       .bind(redirect.id)
       .run()
-      .catch(() => {}),
+      .catch(() => { }),
   );
 
   return c.json({
