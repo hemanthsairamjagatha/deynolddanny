@@ -298,6 +298,44 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
               </div>
             </div>
 
+            {/* ─── ORDERED GARMENTS SUMMARY ─── */}
+            {Array.isArray(orderDetails.items) && orderDetails.items.length > 0 && (
+              <div className="py-6 border-b border-neutral-100">
+                <span className="text-[11px] uppercase tracking-widest text-neutral-400 font-mono block mb-4">
+                  Ordered Piece{orderDetails.items.length > 1 ? 's' : ''}
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {orderDetails.items.map((item, idx) => (
+                    <div
+                      key={item.id || idx}
+                      className="flex items-center gap-4 p-3 rounded-xl bg-neutral-50/70 border border-neutral-200/70"
+                    >
+                      <img
+                        src={item.image || '/logo.png'}
+                        alt={item.title}
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (!target.src.endsWith('/logo.png')) target.src = '/logo.png';
+                        }}
+                        className="w-16 h-20 object-cover bg-neutral-100 rounded-lg border border-neutral-200/70 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <h4 className="text-sm font-medium text-neutral-900 truncate font-serif">{item.title}</h4>
+                        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-600 font-mono">
+                          <span>Size: {item.size}</span>
+                          <span>Colour: {item.color}</span>
+                          {item.quantity > 1 && <span>Qty: {item.quantity}</span>}
+                        </div>
+                        <div className="mt-1.5 text-sm font-mono font-medium text-neutral-900">
+                          {item.unitPriceFormatted}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* ─── VISUAL PROGRESS TIMELINE ─── */}
             <div className="pt-8">
               <h3 className="text-xs uppercase tracking-widest text-neutral-400 font-mono mb-8">

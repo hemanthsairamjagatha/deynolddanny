@@ -7244,3 +7244,20 @@ deynold-danny-ecommerce/
 - **Blockers:** None.
 
 
+
+#### 2026-11-30 — Auth UI polish & Order Tracking ordered piece preview — COMPLETE
+
+- **Summary:** Completed iterative UI refinements across auth pages and order tracking:
+  1. `src/layouts/AuthLayout.astro` — Removed header & footer so the fashion editorial background fills the full viewport; updated `public/images/auth-fashion-bg.jpg`.
+  2. `src/features/auth/components/{SignUpForm.tsx,SignInForm.tsx,ForgotPasswordForm.tsx}` — Replaced eyebrow label text with 100×88px `/logo.png`, removed `pb-8` header padding, removed passwordless notice boxes, renamed buttons (`CREATE ACCOUNT`, `LOGIN WITH OTP`), renamed signup link (`CREATE ACCOUNT`), and updated newsletter consent copy to "Deynold Danny".
+  3. `src/features/orders/components/OrderTrackingExperience.tsx` — Removed subtitle paragraph under "Track Your Commission" and added an "Ordered Piece(s)" summary strip inside the top Commission card showing product image (with `/logo.png` fallback), title, size, colour, quantity, and price above Sartorial Milestones.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+  - `npx astro check`: **PASS** (124 files, 0 errors, 0 warnings, 1 hint)
+  - `npm run build`: **PASS** (540 Astro pages + Admin SPA)
+  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+
