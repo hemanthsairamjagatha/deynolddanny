@@ -308,11 +308,6 @@ export const SignUpForm: React.FC = () => {
             />
           </div>
 
-          {/* Passwordless Notice */}
-          <div className="p-3.5 bg-[#faf8f5] border border-neutral-200/80 text-[11px] text-neutral-600 rounded-sm leading-relaxed">
-            Your private client profile uses passwordless 6-digit email verification — no password needed.
-          </div>
-
           {/* Legal Consent Checkboxes */}
           <div className="space-y-3 pt-2">
             <label className="flex items-start gap-2.5 cursor-pointer text-xs text-neutral-600 leading-relaxed select-none">
