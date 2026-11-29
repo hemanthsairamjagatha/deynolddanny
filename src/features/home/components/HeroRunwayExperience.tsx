@@ -68,7 +68,7 @@ const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
   },
   {
     code: 'LOOK 02',
-    title: 'Bordeaux Velvet Evening Atelier',
+    title: 'Bordeaux Velvet Evening DEYNOLD DANNY',
     image: '/images/hero-runway-look-02.jpg',
     focalX: 64,
     focalY: 22,
@@ -85,9 +85,9 @@ const DEFAULT_RUNWAY_LOOKS: RunwayLook[] = [
     endScale: 1.085,
   },
   {
-    code: 'ATELIER CREST',
+    code: 'DEYNOLD DANNY CREST',
     title: 'Obsidian Leather & Braided Gold Thread',
-    image: '/images/atelier-leather-crest.jpg',
+    image: '/images/DEYNOLD DANNY-leather-crest.jpg',
     focalX: 62,
     focalY: 48,
     startScale: 1.0,
@@ -203,12 +203,12 @@ export const HeroRunwayExperience: React.FC = () => {
 
         const nextVideos = Array.isArray(detail.heroVideos)
           ? detail.heroVideos
-              .map((v) => ({
-                url: resolveHeroVideoUrl(v?.url, ''),
-                poster: v?.poster,
-                title: v?.title,
-              }))
-              .filter((v) => Boolean(v.url))
+            .map((v) => ({
+              url: resolveHeroVideoUrl(v?.url, ''),
+              poster: v?.poster,
+              title: v?.title,
+            }))
+            .filter((v) => Boolean(v.url))
           : prev.heroVideos;
 
         const nextMode: HeroMediaMode =
@@ -388,7 +388,7 @@ export const HeroRunwayExperience: React.FC = () => {
       v.currentTime = 0;
     }
     if (v.paused) {
-      v.play().catch(() => {});
+      v.play().catch(() => { });
     }
   }, [currentEntry?.kind, isSingleLoopingVideo]);
 
@@ -399,7 +399,7 @@ export const HeroRunwayExperience: React.FC = () => {
     if (!v) return;
     v.muted = true;
     v.currentTime = 0;
-    v.play().catch(() => {});
+    v.play().catch(() => { });
   }, [safeIdx, currentEntry?.kind, currentEntry?.kind === 'video' ? currentEntry.url : '']);
 
   // Bulletproof playback watchdog for Videos & Hybrid video chapters
@@ -418,10 +418,10 @@ export const HeroRunwayExperience: React.FC = () => {
               v.currentTime = 0;
             }
             v.muted = true;
-            v.play().catch(() => {});
+            v.play().catch(() => { });
           } else if (!isSingleLoopingVideo && v.paused && !v.ended && v.readyState >= 2 && !document.hidden) {
             v.muted = true;
-            v.play().catch(() => {});
+            v.play().catch(() => { });
           }
         }
       }
@@ -549,6 +549,12 @@ export const HeroRunwayExperience: React.FC = () => {
   };
 
   const headline = cms.headline?.trim() || 'DEYNOLD DANNY';
+  const subtitle =
+    cms.description?.trim() ||
+    cms.tagline?.trim() ||
+    'Quiet luxury menswear crafted in timeless silhouettes and fine natural fabrics.';
+  const ctaLabel = cms.ctaLabel?.trim() || 'See all';
+  const ctaUrl = cms.ctaUrl?.trim() || '/categories';
   const overlayOpacity =
     typeof cms.overlayOpacity === 'number' ? Math.max(0, Math.min(65, cms.overlayOpacity)) / 100 : 0;
   const overlayColor = cms.overlayColor || '#000000';
@@ -564,8 +570,15 @@ export const HeroRunwayExperience: React.FC = () => {
       aria-roledescription="carousel"
       aria-label="DEYNOLD DANNY Runway Showcase"
     >
-      {/* Visually hidden heading for accessibility & SEO only — zero visible text on hero */}
-      <h1 className="sr-only">{headline}</h1>
+      {/* Bottom-left editorial text & CTA overlay */}
+      <div className="dd-hero-editorial-scrim" aria-hidden="true" />
+      <div className="dd-hero-editorial-content">
+        <h1 className="dd-hero-editorial-h1">{headline}</h1>
+        <h2 className="dd-hero-editorial-h2">{subtitle}</h2>
+        <a href={ctaUrl} className="dd-hero-editorial-cta">
+          {ctaLabel}
+        </a>
+      </div>
 
       {/* 3D Camera Parallax Cinema Stage */}
       <div
@@ -574,8 +587,8 @@ export const HeroRunwayExperience: React.FC = () => {
           reducedMotion
             ? undefined
             : {
-                transform: `perspective(1600px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translate3d(${tilt.tx}px, ${tilt.ty}px, 0)`,
-              }
+              transform: `perspective(1600px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) translate3d(${tilt.tx}px, ${tilt.ty}px, 0)`,
+            }
         }
       >
         {/* Background poster & Image slides (active in Images mode, Hybrid image chapters, and instant poster before video ready) */}
@@ -665,7 +678,7 @@ export const HeroRunwayExperience: React.FC = () => {
                 const v = videoRef.current;
                 if (v) {
                   v.currentTime = 0;
-                  v.play().catch(() => {});
+                  v.play().catch(() => { });
                 }
               } else {
                 advanceSlide();

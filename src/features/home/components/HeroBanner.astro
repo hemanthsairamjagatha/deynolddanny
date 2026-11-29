@@ -700,6 +700,70 @@ import { HeroRunwayExperience } from './HeroRunwayExperience';
     }
   }
 
+  .dd-hero-editorial-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.52) 0%,
+      rgba(0, 0, 0, 0.18) 42%,
+      rgba(0, 0, 0, 0) 75%
+    );
+  }
+
+  .dd-hero-editorial-content {
+    position: absolute;
+    left: clamp(20px, 4vw, 56px);
+    bottom: clamp(28px, 5vh, 52px);
+    z-index: 12;
+    max-width: 680px;
+    pointer-events: auto;
+  }
+
+  .dd-hero-editorial-h1 {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 40px;
+    line-height: 1.15;
+    font-weight: 400;
+    color: #ffffff;
+    margin: 0 0 10px 0;
+    letter-spacing: -0.01em;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+  }
+
+  .dd-hero-editorial-h2 {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.92);
+    margin: 0 0 20px 0;
+    max-width: 480px;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .dd-hero-editorial-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1;
+    font-weight: 500;
+    color: #171717;
+    background-color: #ffffff;
+    padding: 13px 26px;
+    border-radius: 4px;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .dd-hero-editorial-cta:hover {
+    background-color: #f3f3f3;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .dd-runway-slide.is-active .dd-runway-img,
     .dd-runway-light-sweep,

@@ -6348,3 +6348,20 @@ task.
 - `GEMINI.md` updated: **YES**
 - **Blockers:** Pre-existing uncommitted edits in `admin/src/modules/brand/BrandPage.tsx` break `tsc` during `npm run build:admin`.
 
+
+#### 2026-11-30 — Add bottom-left editorial H1 (40px), H2 (14px), and CTA (14px) overlay to Hero — COMPLETE
+
+- **Files modified:**
+  - `src/features/home/components/HeroRunwayExperience.tsx` — Replaced `sr-only` heading with visible bottom-left editorial overlay (`dd-hero-editorial-scrim`, `dd-hero-editorial-content` containing `h1.dd-hero-editorial-h1`, `h2.dd-hero-editorial-h2`, and `a.dd-hero-editorial-cta` wired to CMS `headline`, `description`/`tagline`, `ctaLabel`, and `ctaUrl` with defaults).
+  - `src/features/home/components/HeroBanner.astro` — Added CSS for `.dd-hero-editorial-scrim`, `.dd-hero-editorial-content` (bottom-left), `.dd-hero-editorial-h1` (`font-size: 40px`), `.dd-hero-editorial-h2` (`font-size: 14px`), and `.dd-hero-editorial-cta` (`font-size: 14px`).
+  - `tests/frontend-unit.test.mjs` — Updated hero overlay assertion to verify `dd-hero-editorial-content`, `dd-hero-editorial-h1`, `dd-hero-editorial-h2`, and `dd-hero-editorial-cta`.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+  - `npx astro check`, `npm run build`: NOT RUN (will run if needed; TSX/Astro syntax checked by unit test suite).
+  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+

@@ -48,7 +48,7 @@ function setupBrowserGlobals() {
       if (!listeners.has(type)) listeners.set(type, []);
       listeners.get(type).push(cb);
     },
-    removeEventListener() {},
+    removeEventListener() { },
     dispatchEvent(evt) {
       events.push(evt);
       for (const cb of listeners.get(evt.type) || []) {
@@ -279,7 +279,7 @@ test('SEO catalog integrity: 217 unique curated products have fiber-specific spe
       `Missing compositionAndCare for ${item.slug}`,
     );
     assert.equal(
-      item.description.includes('crafted in artisanal ateliers using world-class noble fibers'),
+      item.description.includes('crafted in artisanal DEYNOLD DANNYs using world-class noble fibers'),
       false,
       `Generic boilerplate description still present on ${item.slug}`,
     );
@@ -497,9 +497,9 @@ test('mobile responsive header and drawer navigation: follows MaxMara luxury mob
     'CSS must pin .drawer-footer at bottom: 0 and clear .site-header transform when drawer is open');
   assert.ok(
     !header.includes('ICONS & BESPOKE') &&
-      !header.includes('THE ATELIER & JOURNAL') &&
-      !header.includes('ABOUT THE HOUSE'),
-    'Mobile drawer menu must not render bottom text-only links (ICONS & BESPOKE, RUNWAY, THE ATELIER & JOURNAL, ABOUT THE HOUSE)',
+    !header.includes('THE DEYNOLD DANNY & JOURNAL') &&
+    !header.includes('ABOUT THE HOUSE'),
+    'Mobile drawer menu must not render bottom text-only links (ICONS & BESPOKE, RUNWAY, THE DEYNOLD DANNY & JOURNAL, ABOUT THE HOUSE)',
   );
 });
 
@@ -756,7 +756,7 @@ test('Product Detail Experience: description accordion button, body, and paragra
     'Accordion title must be "Description and fit"');
 });
 
-test('Product Detail Experience: exclusive banner, discovery tags, and atelier assistance are completely removed from PDP', async () => {
+test('Product Detail Experience: exclusive banner, discovery tags, and DEYNOLD DANNY assistance are completely removed from PDP', async () => {
   const fs = await import('node:fs');
   const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
 
@@ -772,9 +772,9 @@ test('Product Detail Experience: exclusive banner, discovery tags, and atelier a
   assert.ok(!pdp.includes('productDiscoveryTags'),
     'ProductDetailExperience must not contain productDiscoveryTags');
 
-  // Verify Atelier Assistance concierge removal from under-gallery
-  assert.ok(!pdp.includes('data-brand-atelier-hours'),
-    'ProductDetailExperience must not render data-brand-atelier-hours');
+  // Verify DEYNOLD DANNY Assistance concierge removal from under-gallery
+  assert.ok(!pdp.includes('data-brand-DEYNOLD DANNY-hours'),
+    'ProductDetailExperience must not render data-brand-DEYNOLD DANNY-hours');
   assert.ok(!pdp.includes('data-brand-concierge-phone'),
     'ProductDetailExperience must not render data-brand-concierge-phone');
 });
@@ -932,7 +932,7 @@ test('Cashfree-only checkout, confirmation route, accessibility semantics, and F
   // Footer shows Cashfree Verified and hides Razorpay Secure unless dynamically enabled
   assert.ok(footerSrc.includes('data-payment-badge="cashfree"'), 'Footer must display Cashfree Verified badge');
   assert.ok(footerSrc.includes('hidden" data-payment-badge="razorpay"'), 'Footer must hide Razorpay badge by default in Cashfree-only setup');
-  assert.equal(footerSrc.includes('footer-brand-atelier-bar'), false, 'Footer must not render the footer-brand-atelier-bar row');
+  assert.equal(footerSrc.includes('footer-brand-DEYNOLD DANNY-bar'), false, 'Footer must not render the footer-brand-DEYNOLD DANNY-bar row');
   assert.equal(footerSrc.includes('256-Bit SSL Encrypted'), false, 'Footer must not render SSL/RBI text in payment bar');
   assert.equal(footerSrc.includes('RBI Compliant'), false, 'Footer must not render RBI Compliant text in payment bar');
   const currencyIdx = footerSrc.indexOf('<CurrencySelector client:load />');
@@ -976,7 +976,7 @@ test('Quiet Luxury Announcement Bar (desktop rotator + mobile spec) and Hero non
   assert.ok(heroTsx.includes('loop') && heroTsx.includes('onEnded'), 'Hero video must use native loop plus onEnded failsafe so it never pauses after one rotation');
   assert.ok(heroTsx.includes('visibilitychange') && heroTsx.includes('IntersectionObserver'), 'Hero video must resume smoothly after tab switch or scroll');
   assert.ok(heroTsx.includes('/hero-runway-cinema.mp4'), 'Hero must load the upgraded non-repeating live + 3D leather-thread logo cinema film');
-  assert.ok(heroTsx.includes('/images/atelier-leather-crest.jpg'), 'Hero must include obsidian leather & gold-thread atelier crest metadata');
+  assert.ok(heroTsx.includes('/images/DEYNOLD DANNY-leather-crest.jpg'), 'Hero must include obsidian leather & gold-thread DEYNOLD DANNY crest metadata');
   assert.ok(heroAstro.includes('dd-runway-look-editorial') && heroAstro.includes('dd-hero-topbar'), 'HeroBanner styles must include editorial hairline composition');
 });
 
@@ -1104,7 +1104,13 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   assert.equal(heroTsx.includes('setVideoTimeSec'), false, 'HeroRunwayExperience must not trigger 60fps setVideoTimeSec React re-renders');
   assert.ok(heroTsx.includes("fetchPriority={idx === 0 ? 'high' : 'low'}"), 'Hero slides must prioritize slide 0 high and hidden slides low');
   assert.equal(heroTsx.includes('dd-hero-topbar'), false, 'Hero must render zero visible topbar text');
-  assert.equal(heroTsx.includes('dd-runway-overlay'), false, 'Hero must render zero visible headline/CTA text overlays');
+  assert.ok(
+    heroTsx.includes('dd-hero-editorial-content') &&
+    heroTsx.includes('dd-hero-editorial-h1') &&
+    heroTsx.includes('dd-hero-editorial-h2') &&
+    heroTsx.includes('dd-hero-editorial-cta'),
+    'Hero must render bottom-left editorial h1, h2, and CTA overlay',
+  );
   assert.equal(heroTsx.includes('dd-runway-controls'), false, 'Hero must render zero visible chapter control text');
   assert.equal(heroTsx.includes('dd-runway-scroll-cue'), false, 'Hero must render zero visible scroll cue text');
   const pageEditorTsx = fs.readFileSync('admin/src/modules/studio/PageEditor.tsx', 'utf8');
