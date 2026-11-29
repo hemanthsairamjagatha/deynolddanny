@@ -61,9 +61,18 @@ const {
       </div>
     </header>
 
-    {/* Main Content Area */}
-    <main id="main-content" class="flex-1 flex items-center justify-center px-4 sm:px-6 py-12 lg:py-16">
-      <slot />
+    {/* Main Content Area with Fashion Editorial Backdrop */}
+    <main id="main-content" class="relative flex-1 flex items-center justify-center px-4 sm:px-6 py-12 lg:py-16 overflow-hidden">
+      <img
+        src="/images/auth-fashion-bg.jpg"
+        alt=""
+        aria-hidden="true"
+        class="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+      />
+      <div class="absolute inset-0 bg-black/30 backdrop-blur-[1px] pointer-events-none" aria-hidden="true" />
+      <div class="relative z-10 w-full flex items-center justify-center">
+        <slot />
+      </div>
     </main>
 
     {/* Minimal Luxury Footer */}

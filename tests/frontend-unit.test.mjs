@@ -482,19 +482,25 @@ test('mobile responsive header and drawer navigation: follows MaxMara luxury mob
   assert.ok(css.includes('width: 20px !important;') && css.includes('height: 20px !important;'),
     'CSS must enforce 20px x 20px on right arrow icon');
 
-  // Verify Drawer Footer matches inspect: 3 columns (Contact us, Boutique, Wishlist) with 24x24 icons
+  // Verify Drawer Footer matches inspect: 3 columns (Contact us, Orders, Wishlist) with 24x24 icons
   assert.ok(header.includes('<MobileDrawerActions client:load />'), 'Drawer footer must include MobileDrawerActions');
   assert.ok(drawerActions.includes('href="/contact"'), 'Drawer footer must have Contact us link');
-  assert.ok(drawerActions.includes('href="/about"'), 'Drawer footer must have Boutique link');
+  assert.ok(drawerActions.includes('href="/orders/track"'), 'Drawer footer must have Orders link');
   assert.ok(drawerActions.includes('href="/wishlist"'), 'Drawer footer must have Wishlist link');
   assert.ok(drawerActions.includes('Contact us'), 'Drawer footer must display "Contact us" label');
-  assert.ok(drawerActions.includes('Boutique'), 'Drawer footer must display "Boutique" label');
+  assert.ok(drawerActions.includes('Orders') && !drawerActions.includes('Boutique'), 'Drawer footer must display "Orders" label instead of "Boutique"');
   assert.ok(drawerActions.includes('Wishlist'), 'Drawer footer must display "Wishlist" label');
   assert.ok(drawerActions.includes('data-testid="mobile-drawer-actions"'), 'Must have test ID');
   assert.ok(css.includes('width: 24px !important;') && css.includes('height: 24px !important;'),
     'CSS must enforce 24px x 24px on bottom footer icons');
   assert.ok(css.includes('.drawer-footer') && css.includes('position: sticky !important;') && css.includes('bottom: 0 !important;') && css.includes('transform: none !important;'),
     'CSS must pin .drawer-footer at bottom: 0 and clear .site-header transform when drawer is open');
+  assert.ok(
+    !header.includes('ICONS & BESPOKE') &&
+      !header.includes('THE ATELIER & JOURNAL') &&
+      !header.includes('ABOUT THE HOUSE'),
+    'Mobile drawer menu must not render bottom text-only links (ICONS & BESPOKE, RUNWAY, THE ATELIER & JOURNAL, ABOUT THE HOUSE)',
+  );
 });
 
 test('Best Sellers (#thread-of-mastery) and New Arrivals (#new-arrival) mobile responsive card sizing conforms to DevTools inspection specs', async () => {
@@ -635,9 +641,9 @@ test('Live Announcement Bar: height is 21px, font is 13px Archivo Narrow, paddin
   assert.ok(css.includes('"Archivo Narrow"'),
     'CSS must specify "Archivo Narrow" font family for .announcement-bar--item');
 
-  // Verify continuous marquee animation on mobile responsive
-  assert.ok(css.includes('animation: announcement-marquee'),
-    'CSS must include horizontal scrolling marquee animation for mobile responsive');
+  // Verify continuous marquee animation on mobile responsive (slow 48s pace)
+  assert.ok(css.includes('animation: announcement-marquee 48s linear infinite'),
+    'CSS must include slow 48s horizontal scrolling marquee animation for mobile responsive');
 
   // Verify live-cms.ts creates announcement-marquee-track and announcement-bar--item elements
   assert.ok(cms.includes('announcement-marquee-track'),
@@ -955,6 +961,11 @@ test('Quiet Luxury Announcement Bar (desktop rotator + mobile spec) and Hero non
   assert.ok(liveCmsSrc.includes('autoRotateSeconds'), 'Announcement bar must honor autoRotateSeconds from CMS');
   assert.ok(liveCmsSrc.includes('prefers-reduced-motion: reduce'), 'Announcement bar must respect prefers-reduced-motion');
   assert.ok(cssSrc.includes('#dd-live-announcement-bar a:focus-visible'), 'Dark announcement bar must define high-contrast white focus ring');
+  const authLayoutSrc = fs.readFileSync('src/layouts/AuthLayout.astro', 'utf8');
+  assert.ok(
+    authLayoutSrc.includes('/images/auth-fashion-bg.jpg') && authLayoutSrc.includes('object-cover'),
+    'AuthLayout must render the fashion editorial background image (/images/auth-fashion-bg.jpg) behind the auth card',
+  );
   assert.ok(navAdminSrc.includes('ann-rotate-seconds'), 'Admin NavigationPage must expose autoRotateSeconds input');
 
   // Header preserves pure original .brand-logo-img without dark veil clutter

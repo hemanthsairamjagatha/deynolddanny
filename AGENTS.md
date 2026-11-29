@@ -7164,3 +7164,59 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-29 — Remove Bottom Text-Only Links from Mobile Drawer Menu**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the 4 text-only links (`ICONS & BESPOKE`, `RUNWAY`, `THE ATELIER & JOURNAL`, `ABOUT THE HOUSE`) from the mobile navigation drawer list in `src/components/layout/Header.astro` (`media_1795969909222_f7f3d7cf.png`). Added regression assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/components/layout/Header.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Replace "Boutique" with "Orders" and Package SVG in Mobile Drawer Bottom Actions**:
+  - **Status:** COMPLETE
+  - **Summary:** Replaced **Boutique** (`href="/about"`, map-pin SVG) with **Orders** (`href="/orders/track"`, 24×24 package/box SVG) in `src/components/layout/MobileDrawerActions.tsx` and updated the comment in `src/components/layout/Header.astro` (`media_1795970662337_d0e2e90a.png`). Updated regression assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/components/layout/MobileDrawerActions.tsx`, `src/components/layout/Header.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Slow Down Mobile Announcement Bar Marquee Scroll Speed**:
+  - **Status:** COMPLETE
+  - **Summary:** Slowed `.announcement-marquee-track` horizontal scroll duration on mobile responsive from `22s` to `48s` (`animation: announcement-marquee 48s linear infinite !important;`) in `src/styles/luxury-custom.css` (`media_1795971239002_11ea5043.png`). Updated `tests/frontend-unit.test.mjs` to assert the `48s` animation duration.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Add Fashion Editorial Background Image Behind Auth Card**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `src/layouts/AuthLayout.astro` (`media_1795972916531_59ca8ab1.png`) to render `/images/hero-runway-1.jpg` as a full-bleed `object-cover object-center` fashion editorial backdrop behind the Sign In / Sign Up / Forgot Password card inside `<main id="main-content">`, paired with a subtle dark scrim (`bg-black/30 backdrop-blur-[1px]`) for card contrast. Added a regression assertion in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/layouts/AuthLayout.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

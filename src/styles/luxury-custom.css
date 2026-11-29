@@ -1695,7 +1695,7 @@ label:focus-visible {
     width: max-content !important;
     white-space: nowrap !important;
     will-change: transform !important;
-    animation: announcement-marquee 22s linear infinite !important;
+    animation: announcement-marquee 48s linear infinite !important;
     height: 21px !important;
     line-height: 21px !important;
   }
