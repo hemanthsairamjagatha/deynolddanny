@@ -493,6 +493,8 @@ test('mobile responsive header and drawer navigation: follows MaxMara luxury mob
   assert.ok(drawerActions.includes('data-testid="mobile-drawer-actions"'), 'Must have test ID');
   assert.ok(css.includes('width: 24px !important;') && css.includes('height: 24px !important;'),
     'CSS must enforce 24px x 24px on bottom footer icons');
+  assert.ok(css.includes('.drawer-footer') && css.includes('position: sticky !important;') && css.includes('bottom: 0 !important;') && css.includes('transform: none !important;'),
+    'CSS must pin .drawer-footer at bottom: 0 and clear .site-header transform when drawer is open');
 });
 
 test('Best Sellers (#thread-of-mastery) and New Arrivals (#new-arrival) mobile responsive card sizing conforms to DevTools inspection specs', async () => {

@@ -6177,3 +6177,31 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-29 — Fix Mobile Drawer Bottom Actions Bar (`div.drawer-footer`) to Bottom on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Set `.drawer-footer` to `position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; z-index: 1030 !important;` and `.drawer-menu-list` to `min-height: 0 !important; padding: 6px 0 80px 0 !important;` in `src/styles/luxury-custom.css` (`media_1795969035245_c401a796.png`), keeping `Contact us`, `Boutique`, and `Wishlist` unchanged. Added regression assertion in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Clear Open `.site-header` Transform Containing Block & Pin `.drawer-footer` Flush at Bottom**:
+  - **Status:** COMPLETE
+  - **Summary:** Cleared `transform` / `will-change` on `.site-header` when `#nav-toggle:checked` (`transform: none !important; will-change: auto !important;`), restored `.drawer-menu-list` to `flex: 1 1 0%; min-height: 0; padding: 6px 0 !important;`, and set `.drawer-footer` to `position: sticky !important; bottom: 0 !important; flex-shrink: 0 !important;` in `src/styles/luxury-custom.css` (`media_1795969378876_c2d280f6.png`). Updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

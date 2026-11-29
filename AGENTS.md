@@ -7136,3 +7136,31 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-29 — Fix Mobile Drawer Bottom Actions Bar (`div.drawer-footer`) to Bottom on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `src/styles/luxury-custom.css` (`media_1795969035245_c401a796.png`) so `.drawer-footer` is fixed cleanly at the bottom of the mobile drawer (`position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; z-index: 1030 !important;`) and `.drawer-menu-list` adds `min-height: 0 !important; padding: 6px 0 80px 0 !important;` so the last nav item stays scrollable above the fixed `72px` bar. All labels (`Contact us`, `Boutique`, `Wishlist`), icons, links, and `12px 16px` padding remain unchanged. Added regression assertion in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Clear Open `.site-header` Transform Containing Block & Pin `.drawer-footer` Flush at Bottom**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `src/styles/luxury-custom.css` (`media_1795969378876_c2d280f6.png`) so `.site-header:has(#nav-toggle:checked), .nav-toggle-checkbox:checked~.site-header` sets `transform: none !important; will-change: auto !important;` instead of `translateY(0)`, allowing `#side-drawer` (`position: fixed; top: 0; height: 100dvh;`) to span the true viewport without being offset by the announcement bar or clipped at the bottom. Restored `.drawer-menu-list` to `flex: 1 1 0%; min-height: 0; padding: 6px 0 !important;` and set `.drawer-footer` to `position: sticky !important; bottom: 0 !important; flex-shrink: 0 !important;` so all categories and collections remain visible and scrollable right down to the bottom actions bar. Updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
