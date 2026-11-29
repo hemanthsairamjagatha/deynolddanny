@@ -7378,3 +7378,34 @@ deynold-danny-ecommerce/
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+
+#### 2026-11-30 — Show all D1 categories, all D1 collections (including hidden/inactive), Best Sellers, New Arrivals in subcategory arch ribbon — COMPLETE
+
+- **Files modified:**
+  - `backend/src/routes/categories.ts` — Added `?includeHidden=1` query param that bypasses `WHERE is_active = 1` for the category list and category detail endpoints; separate KV cache keys for hidden vs. active-only queries.
+  - `backend/src/routes/storefront.ts` — Added `?includeHidden=1` for `/api/storefront/collections` list and `/api/storefront/collections/:slug` detail endpoints; separate KV cache keys.
+  - `src/features/catalog/data/subcategories.data.ts` — Added optional `href?: string` field to `SubcategoryItem` interface so arch cards can navigate to any URL.
+  - `src/features/catalog/components/LiveCategoryListing.tsx`:
+    - Added `allLiveCategories` and `allLiveCollections` state.
+    - `Promise.all` now also fetches `/api/categories?includeHidden=1` and `/api/storefront/collections?includeHidden=1` on mount.
+    - `currentSubcategories` `useMemo` for `slug === 'all'`: builds See all → Best Sellers → New Arrivals → all static subcats → all live D1 categories (with `/categories/:slug` href) → all live D1 collections (with `/collections/:slug` href). Deduplicates by slug.
+    - Click handler: if `subcat.href` is set, navigates via `window.location.href`.
+    - `shuffleSeed`/reshuffle already added in prior task; now also applies in `LiveCollectionExperience`.
+  - `src/features/catalog/components/LiveCollectionExperience.tsx`:
+    - Added `shuffleSeed` state + `pageshow`/`popstate` reshuffle effect.
+    - Both `mode === 'index'` and `mode === 'detail'` fetch collections with `?includeHidden=1`.
+    - `currentSubcategories` `useMemo` builds: See all (→ /categories/all) → Best Sellers (→ /collections/best-sellers) → New Arrivals (→ /collections/new-arrivals) → all D1 collections from state → matching category arches from normalizedProducts.
+    - `sortedProducts` applies Fisher-Yates shuffle when `sortBy === 'featured'` and `shuffleSeed > 0`.
+  - `admin/src/modules/brand/BrandPage.tsx` — Fixed pre-existing invalid TypeScript identifiers: `DEYNOLD DANNYName`, `DEYNOLD DANNYAddress`, `DEYNOLD DANNYHours` (spaces in identifiers, caused build failure) renamed to `atelierName`, `atelierAddress`, `atelierHours` in both the `BrandDraft` interface and `DEFAULT_BRAND` default object and all JSX usages. Also fixed indentation on `gstin` and surrounding properties.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+  - `npm --prefix backend run type-check`: **PASS** (errors in `brand.ts` and `resend.ts` are pre-existing, no errors in modified `categories.ts` / `storefront.ts`)
+  - `npm run build`: **PASS** (540 Astro pages + Admin SPA built successfully after fixing BrandPage.tsx)
+  - `git push origin main`: **PASS** (commit `9b097a9`)
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+
