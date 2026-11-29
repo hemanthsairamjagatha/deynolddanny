@@ -6450,3 +6450,23 @@ task.
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+
+#### 2026-11-30 — Highlight active arch card matching current collection/section — COMPLETE
+
+- **Files modified:**
+  - `src/features/catalog/components/LiveCollectionExperience.tsx`:
+    - `selectedSubcategory` initial state now derives from the URL path: on `/collections/best-sellers` it initialises to `'col-best-sellers'` so the Best Sellers arch is highlighted immediately on load.
+    - The `useEffect` that resets on `detail?.slug` change now sets `selectedSubcategory` to `col-${detail.slug}` instead of always `'all'`.
+  - `src/features/catalog/components/LiveCategoryListing.tsx`:
+    - `selectedSubcategory` initial state now reads `?section=` from the URL: `best-sellers`/`bestsellers`/`mastery` → `'best-sellers'`; `new-arrivals`/`new_arrivals`/`style_space` → `'new-arrivals'`; otherwise `'all'`.
+    - The `useEffect` that resets on `category?.slug` change also re-derives from `window.location.search` so the section arch stays highlighted on client-side navigation.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+  - `git push origin main`: **PASS** (commit `5c67aa3`)
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+
