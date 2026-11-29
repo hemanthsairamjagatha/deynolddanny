@@ -6501,3 +6501,24 @@ task.
 - `AGENTS.md` updated: **YES**
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
+
+
+
+#### 2026-11-30 — Deploy Backend Worker for Operations Hub & Add Frontend Fallback Resilience — COMPLETE
+
+- **Root cause:** Frontend/Admin SPA (`dist/admin`) auto-deployed on Vercel after `c74a285`, whereas the Cloudflare Worker backend (`deynold-danny-backend`, proxied via Vercel rewrites to `deynold-danny-backend.deynolddanny.workers.dev`) was still serving the 2026-11-28 deployment without `GET /api/admin/operations/hub`, producing `Endpoint GET /api/admin/operations/hub not found.` in the live Command Center. Additionally, `?tab=returns|disputes|inquiries|reviews` links from Dashboard needed alias normalization to `aftercare` / `clients`, and `OperationsPage`/`DashboardPage` hid sections when `hub.permissions` was absent.
+- **Files modified:**
+  - `admin/src/modules/operations/OperationsPage.tsx` — Added `useAuth().hasPermission` permission defaults, `normalizeTab()` alias mapping (`returns`/`disputes` -> `aftercare`, `inquiries`/`reviews` -> `clients`), and `loadFallbackHub()` falling back cleanly to existing `/api/admin/{orders,returns,disputes,inquiries,reviews,inventory/low-stock,logs}` endpoints if `/api/admin/operations/hub` is unavailable.
+  - `admin/src/modules/dashboard/DashboardPage.tsx` — Updated `/operations?tab=aftercare` and `/operations?tab=clients` links, defaulted segment permissions via `useAuth().hasPermission`, and added fallback loading when `opsApi.hub()` fails.
+  - `AGENTS.md`, `GEMINI.md` — Appended deployment & resilience log entry.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation & Deployment:**
+  - `cd "d:\Denold Danny\admin"; npx tsc --noEmit`: **PASS** (0 errors)
+  - `npm --prefix backend run type-check`: **PASS** (0 errors)
+  - `npx astro check`: **PASS** (124 files, 0 errors, 0 warnings)
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 28/28**
+  - `npm run deploy` (`npm run build` + `wrangler deploy --env production`): **PASS** (deployed `deynold-danny-backend` version `f38677d0-63bc-4e0d-be85-86576ffcf77a` with `GET /api/admin/operations/hub`)
+  - `npm --prefix backend test`: **PASS 25/25** (verified on unchanged backend prior to frontend fallback edit)
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.

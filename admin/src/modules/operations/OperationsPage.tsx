@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 import {
   AlertBanner,
   Badge,
@@ -84,10 +85,19 @@ function summarizeMeta(raw: unknown): string {
   return JSON.stringify(raw).slice(0, 120);
 }
 
+function normalizeTab(raw: string | null): string {
+  if (!raw) return 'queue';
+  if (raw === 'returns' || raw === 'disputes') return 'aftercare';
+  if (raw === 'inquiries' || raw === 'reviews') return 'clients';
+  if (['queue', 'orders', 'aftercare', 'clients', 'inventory', 'logs'].includes(raw)) return raw;
+  return 'queue';
+}
+
 export default function OperationsPage() {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') || 'queue';
+  const initialTab = normalizeTab(searchParams.get('tab'));
 
   const [tab, setTabState] = useState(initialTab);
   const [loading, setLoading] = useState(true);
@@ -121,6 +131,105 @@ export default function OperationsPage() {
     setSearchParams({ tab: next }, { replace: true });
   };
 
+  async function loadFallbackHub() {
+    const canOrd = hasPermission('orders.read') || hasPermission('orders.fulfill');
+    const canRet = hasPermission('returns.manage') || hasPermission('orders.read');
+    const canDis = hasPermission('disputes.manage') || hasPermission('orders.read');
+    const canInq = hasPermission('inquiries.manage');
+    const canRev = hasPermission('reviews.moderate');
+    const canInv = hasPermission('inventory.read');
+    const canLog = hasPermission('logs.read');
+
+    const [ordRes, retRes, disRes, inqRes, revRes, invRes, logRes] = await Promise.all([
+      canOrd ? ordersApi.list({ limit: 30 }).catch(() => null) : Promise.resolve(null),
+      canRet ? returnsApi.list('requested').catch(() => null) : Promise.resolve(null),
+      canDis ? disputesApi.list('open').catch(() => null) : Promise.resolve(null),
+      canInq ? inquiriesApi.list('new').catch(() => null) : Promise.resolve(null),
+      canRev ? reviewsApi.list('pending').catch(() => null) : Promise.resolve(null),
+      canInv ? inventoryApi.lowStock(5).catch(() => null) : Promise.resolve(null),
+      canLog ? logsApi.list('admin', 25).catch(() => null) : Promise.resolve(null),
+    ]);
+
+    const extract = (res: { success?: boolean; data?: Record<string, any> } | null, ...keys: string[]): any[] => {
+      if (!res?.success || !res.data) return [];
+      if (Array.isArray(res.data)) return res.data;
+      for (const k of keys) {
+        if (Array.isArray((res.data as Record<string, unknown>)[k])) {
+          return (res.data as Record<string, unknown>)[k] as any[];
+        }
+      }
+      return [];
+    };
+
+    const allOrders = extract(ordRes as any, 'items', 'orders');
+    const readyToShipOrders = allOrders.filter(
+      (o) => ['paid', 'partially_refunded'].includes(String(o.payment_status ?? o.paymentStatus)) &&
+             ['confirmed', 'confirmed_needs_allocation', 'processing'].includes(String(o.status)),
+    );
+    const pendingOrders = allOrders.filter((o) => ['pending', 'awaiting_capture', 'ndr_pending'].includes(String(o.status)));
+    const pendingReturns = extract(retRes as any, 'items', 'returns');
+    const openDisputes = extract(disRes as any, 'items', 'disputes');
+    const openInquiries = extract(inqRes as any, 'items', 'inquiries');
+    const pendingReviews = extract(revRes as any, 'items', 'reviews');
+    const lowStockItems = extract(invRes as any, 'items', 'variants');
+    const adminLogs = extract(logRes as any, 'items', 'logs');
+
+    setHub({
+      generatedAt: new Date().toISOString(),
+      permissions: {
+        orders: canOrd,
+        returns: canRet,
+        disputes: canDis,
+        inquiries: canInq,
+        reviews: canRev,
+        inventory: canInv,
+        logs: canLog,
+        system: hasPermission('health.read') || hasPermission('settings.write'),
+        cms: hasPermission('cms.read'),
+      },
+      counts: {
+        readyToShip: readyToShipOrders.length,
+        pendingOrders: pendingOrders.length,
+        pendingReturns: pendingReturns.length,
+        openDisputes: openDisputes.length,
+        openInquiries: openInquiries.length,
+        pendingReviews: pendingReviews.length,
+        lowStock: lowStockItems.length,
+        outOfStock: lowStockItems.filter((v) => Number(v.stock ?? 0) <= 0).length,
+        restockWaitlist: 0,
+        failedWebhooks: 0,
+        failedEmails: 0,
+        expiredHolds: 0,
+        unpublishedDrafts: 0,
+        totalActionItems:
+          readyToShipOrders.length +
+          pendingOrders.length +
+          pendingReturns.length +
+          openDisputes.length +
+          openInquiries.length +
+          pendingReviews.length +
+          lowStockItems.length,
+      },
+      queues: {
+        readyToShipOrders,
+        pendingOrders,
+        pendingReturns,
+        openDisputes,
+        openInquiries,
+        pendingReviews,
+        lowStockItems,
+        restockWaitlist: [],
+        unpublishedDrafts: [],
+      },
+      activity: {
+        adminLogs,
+        orderEvents: [],
+        webhooks: [],
+        failedEmails: [],
+      },
+    });
+  }
+
   async function loadHub(silent = false) {
     if (silent) setRefreshing(true);
     else setLoading(true);
@@ -128,9 +237,11 @@ export default function OperationsPage() {
       const res = await opsApi.hub();
       if (res.success && res.data) {
         setHub(res.data);
-      } else if (!res.success) {
-        setError(res.error?.message ?? 'Unable to load Operations Hub.');
+      } else {
+        await loadFallbackHub();
       }
+    } catch {
+      await loadFallbackHub();
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -160,7 +271,17 @@ export default function OperationsPage() {
   }, [tab, logStream]);
 
   const counts = (hub?.counts ?? {}) as Partial<OpsCounts>;
-  const perms = (hub?.permissions ?? {}) as OpsPermissions;
+  const perms: OpsPermissions = {
+    orders: Boolean(hub?.permissions?.orders ?? (hasPermission('orders.read') || hasPermission('orders.fulfill'))),
+    returns: Boolean(hub?.permissions?.returns ?? (hasPermission('returns.manage') || hasPermission('orders.read'))),
+    disputes: Boolean(hub?.permissions?.disputes ?? (hasPermission('disputes.manage') || hasPermission('orders.read'))),
+    inquiries: Boolean(hub?.permissions?.inquiries ?? hasPermission('inquiries.manage')),
+    reviews: Boolean(hub?.permissions?.reviews ?? hasPermission('reviews.moderate')),
+    inventory: Boolean(hub?.permissions?.inventory ?? hasPermission('inventory.read')),
+    logs: Boolean(hub?.permissions?.logs ?? hasPermission('logs.read')),
+    system: Boolean(hub?.permissions?.system ?? (hasPermission('health.read') || hasPermission('settings.write'))),
+    cms: Boolean(hub?.permissions?.cms ?? hasPermission('cms.read')),
+  };
   const queues = (hub?.queues ?? {}) as Record<string, any[]>;
   const activity = (hub?.activity ?? {}) as Record<string, any[]>;
 

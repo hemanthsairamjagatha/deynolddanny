@@ -13,10 +13,13 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import {
   dashboard as dashApi,
+  disputes as disputesApi,
   inquiries as inquiriesApi,
   inventory as inventoryApi,
+  logs as logsApi,
   operations as opsApi,
   orders as ordersApi,
+  returns as returnsApi,
   reviews as reviewsApi,
   system as systemApi,
 } from '../../lib/api';
@@ -107,11 +110,74 @@ export default function DashboardPage() {
     if (!silent) setHubLoading(true);
     try {
       const res = await opsApi.hub();
-      if (res.success && res.data) setHub(res.data);
+      if (res.success && res.data) {
+        setHub(res.data);
+        return;
+      }
+      // Graceful fallback using per-segment endpoints if unified hub endpoint is temporarily unavailable
+      const [ordRes, retRes, disRes, inqRes, revRes, invRes, logRes] = await Promise.all([
+        hasPermission('orders.read') ? ordersApi.list({ limit: 25 }).catch(() => null) : Promise.resolve(null),
+        hasPermission('returns.manage') ? returnsApi.list('requested').catch(() => null) : Promise.resolve(null),
+        hasPermission('disputes.manage') ? disputesApi.list('open').catch(() => null) : Promise.resolve(null),
+        hasPermission('inquiries.manage') ? inquiriesApi.list('new').catch(() => null) : Promise.resolve(null),
+        hasPermission('reviews.moderate') ? reviewsApi.list('pending').catch(() => null) : Promise.resolve(null),
+        hasPermission('inventory.read') ? inventoryApi.lowStock(5).catch(() => null) : Promise.resolve(null),
+        hasPermission('logs.read') ? logsApi.list('admin', 15).catch(() => null) : Promise.resolve(null),
+      ]);
+      const pick = (r: { success?: boolean; data?: Record<string, any> } | null, ...keys: string[]): any[] => {
+        if (!r?.success || !r.data) return [];
+        if (Array.isArray(r.data)) return r.data;
+        for (const k of keys) if (Array.isArray(r.data[k])) return r.data[k];
+        return [];
+      };
+      const allOrders = pick(ordRes as any, 'items', 'orders');
+      const readyToShipOrders = allOrders.filter(
+        (o) => ['paid', 'partially_refunded'].includes(String(o.payment_status ?? o.paymentStatus)) &&
+               ['confirmed', 'confirmed_needs_allocation', 'processing'].includes(String(o.status)),
+      );
+      const pendingOrders = allOrders.filter((o) => ['pending', 'awaiting_capture', 'ndr_pending'].includes(String(o.status)));
+      const pendingReturns = pick(retRes as any, 'items', 'returns');
+      const openDisputes = pick(disRes as any, 'items', 'disputes');
+      const openInquiries = pick(inqRes as any, 'items', 'inquiries');
+      const pendingReviews = pick(revRes as any, 'items', 'reviews');
+      const lowStockItems = pick(invRes as any, 'items', 'variants');
+      const adminLogs = pick(logRes as any, 'items', 'logs');
+      setHub({
+        counts: {
+          readyToShip: readyToShipOrders.length,
+          pendingOrders: pendingOrders.length,
+          pendingReturns: pendingReturns.length,
+          openDisputes: openDisputes.length,
+          openInquiries: openInquiries.length,
+          pendingReviews: pendingReviews.length,
+          lowStock: lowStockItems.length,
+          totalActionItems:
+            readyToShipOrders.length +
+            pendingOrders.length +
+            pendingReturns.length +
+            openDisputes.length +
+            openInquiries.length +
+            pendingReviews.length +
+            lowStockItems.length,
+        },
+        queues: {
+          readyToShipOrders,
+          pendingOrders,
+          pendingReturns,
+          openDisputes,
+          openInquiries,
+          pendingReviews,
+          lowStockItems,
+          unpublishedDrafts: [],
+        },
+        activity: { adminLogs, orderEvents: [] },
+      });
+    } catch {
+      /* ignore */
     } finally {
       setHubLoading(false);
     }
-  }, []);
+  }, [hasPermission]);
 
   useEffect(() => {
     loadMetrics();
@@ -128,7 +194,17 @@ export default function DashboardPage() {
   const lowStock = (data?.lowStock ?? []) as Array<Record<string, unknown>>;
 
   const counts = (hub?.counts ?? {}) as Record<string, number>;
-  const perms = (hub?.permissions ?? {}) as Record<string, boolean>;
+  const perms = {
+    orders: Boolean(hub?.permissions?.orders ?? (hasPermission('orders.read') || hasPermission('orders.fulfill'))),
+    returns: Boolean(hub?.permissions?.returns ?? (hasPermission('returns.manage') || hasPermission('orders.read'))),
+    disputes: Boolean(hub?.permissions?.disputes ?? (hasPermission('disputes.manage') || hasPermission('orders.read'))),
+    inquiries: Boolean(hub?.permissions?.inquiries ?? hasPermission('inquiries.manage')),
+    reviews: Boolean(hub?.permissions?.reviews ?? hasPermission('reviews.moderate')),
+    inventory: Boolean(hub?.permissions?.inventory ?? hasPermission('inventory.read')),
+    logs: Boolean(hub?.permissions?.logs ?? hasPermission('logs.read')),
+    system: Boolean(hub?.permissions?.system ?? (hasPermission('health.read') || hasPermission('settings.write'))),
+    cms: Boolean(hub?.permissions?.cms ?? hasPermission('cms.read')),
+  };
   const queues = (hub?.queues ?? {}) as Record<string, any[]>;
   const activity = (hub?.activity ?? {}) as Record<string, any[]>;
 
@@ -322,7 +398,7 @@ export default function DashboardPage() {
             )}
             {perms.returns && (
               <button
-                onClick={() => navigate('/operations?tab=returns')}
+                onClick={() => navigate('/operations?tab=aftercare')}
                 className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors"
               >
                 Returns: <strong>{counts.pendingReturns ?? 0}</strong>
@@ -330,7 +406,7 @@ export default function DashboardPage() {
             )}
             {perms.disputes && Number(counts.openDisputes ?? 0) > 0 && (
               <button
-                onClick={() => navigate('/operations?tab=disputes')}
+                onClick={() => navigate('/operations?tab=aftercare')}
                 className="px-3 py-1.5 rounded-lg bg-red-500/25 hover:bg-red-500/35 text-xs font-medium border border-red-400/30 transition-colors"
               >
                 Disputes: <strong>{counts.openDisputes}</strong>
@@ -338,7 +414,7 @@ export default function DashboardPage() {
             )}
             {perms.inquiries && (
               <button
-                onClick={() => navigate('/operations?tab=inquiries')}
+                onClick={() => navigate('/operations?tab=clients')}
                 className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors"
               >
                 Concierge: <strong>{counts.openInquiries ?? 0}</strong>
@@ -346,7 +422,7 @@ export default function DashboardPage() {
             )}
             {perms.reviews && (
               <button
-                onClick={() => navigate('/operations?tab=reviews')}
+                onClick={() => navigate('/operations?tab=clients')}
                 className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors"
               >
                 Reviews: <strong>{counts.pendingReviews ?? 0}</strong>
@@ -568,7 +644,7 @@ export default function DashboardPage() {
                               </p>
                               <p className="text-[11px] text-red-700 truncate">{String(d.reason || d.status)}</p>
                             </div>
-                            <Button size="sm" variant="outline" onClick={() => navigate('/operations?tab=disputes')}>
+                            <Button size="sm" variant="outline" onClick={() => navigate('/operations?tab=aftercare')}>
                               Resolve
                             </Button>
                           </div>
@@ -581,7 +657,7 @@ export default function DashboardPage() {
                               </p>
                               <p className="text-[11px] text-ink-500 truncate">{String(r.reason || r.customer_email || 'Customer return')}</p>
                             </div>
-                            <Button size="sm" variant="outline" onClick={() => navigate('/operations?tab=returns')}>
+                            <Button size="sm" variant="outline" onClick={() => navigate('/operations?tab=aftercare')}>
                               Review
                             </Button>
                           </div>
@@ -620,7 +696,7 @@ export default function DashboardPage() {
                               <p className="text-[11px] text-ink-500 truncate">{String(inq.message || '')}</p>
                             </div>
                             <div className="flex gap-1.5 shrink-0">
-                              <Button size="sm" variant="outline" onClick={() => navigate('/operations?tab=inquiries')}>
+                              <Button size="sm" variant="outline" onClick={() => navigate('/operations?tab=clients')}>
                                 Reply
                               </Button>
                               {String(inq.status) === 'new' && (
