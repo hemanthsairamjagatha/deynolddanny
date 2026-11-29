@@ -166,7 +166,7 @@ export const SignInForm: React.FC = () => {
   return (
     <div className="w-full max-w-md bg-white border border-neutral-200/80 shadow-sm p-8 sm:p-10 rounded-sm">
       {/* Editorial Header */}
-      <div className="text-center pb-8 border-b border-neutral-100">
+      <div className="text-center border-b border-neutral-100">
         <a href="/" aria-label="DEYNOLD DANNY Home" className="inline-block mb-4">
           <img
             src="/logo.png"
@@ -333,3 +333,4 @@ export const SignInForm: React.FC = () => {
     </div>
   );
 };
+
