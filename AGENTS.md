@@ -7122,3 +7122,17 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-29 — Stick Mobile Drawer Footer Bar to Bottom and Replace "Boutique" with "Orders"**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed bottom clipping of the mobile navigation drawer footer (`media_1795967695609_aefebb55.png`) and replaced the middle action **Boutique** (`href="/about"`) with **Orders** (`href="/orders/track"`, package icon) in `src/components/layout/MobileDrawerActions.tsx` and `src/components/layout/Header.astro`. Updated `src/styles/luxury-custom.css` so `.side-drawer` spans `top: 0; bottom: 0; height: auto; max-height: 100dvh;`, `.drawer-menu-list` uses `flex: 1 1 0%; min-height: 0;`, and `.drawer-footer` uses `position: sticky; bottom: 0; z-index: 10; padding-bottom: env(safe-area-inset-bottom, 0px);` so the 3-column bar (`Contact us`, `Orders`, `Wishlist`) sticks cleanly at the bottom without clipping. Updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/components/layout/MobileDrawerActions.tsx`, `src/components/layout/Header.astro`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

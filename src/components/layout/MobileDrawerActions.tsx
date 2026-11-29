@@ -72,12 +72,12 @@ export const MobileDrawerActions: React.FC = () => {
         <span className="drawer-action-label">Contact us</span>
       </a>
 
-      {/* 2. Boutique Action (Map Pin Icon 24x24 + Label) */}
+      {/* 2. Orders Action (Package Icon 24x24 + Label) */}
       <a
-        href="/about"
+        href="/orders/track"
         onClick={handleLinkClick}
         className="drawer-action-link"
-        aria-label="Boutique"
+        aria-label="Orders"
       >
         <span className="drawer-action-icon-wrap">
           <svg
@@ -91,11 +91,12 @@ export const MobileDrawerActions: React.FC = () => {
             strokeLinejoin="round"
             aria-hidden="true"
           >
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-            <circle cx="12" cy="10" r="3" />
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line x1="12" y1="22.08" x2="12" y2="12" />
           </svg>
         </span>
-        <span className="drawer-action-label">Boutique</span>
+        <span className="drawer-action-label">Orders</span>
       </a>
 
       {/* 3. Wishlist Action (Heart Icon 24x24 + Live Badge + Label) */}

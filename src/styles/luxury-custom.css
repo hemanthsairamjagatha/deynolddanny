@@ -1755,16 +1755,17 @@ label:focus-visible {
      - Nav Image: img.--menu-image-mobile__image-container (60 x 80px)
      - Nav Title: 14px uppercase, color #000000, margin-left 20px
      - Nav Arrow: 20 x 20px right arrow chevron
-     - Bottom Footer Bar: 3 columns (Contact us, Boutique, Wishlist) with 24 x 24px icons
+     - Bottom Footer Bar: 3 columns (Contact us, Orders, Wishlist) with 24 x 24px icons
      ========================================================================== */
   .side-drawer {
     position: fixed !important;
     top: 0 !important;
+    bottom: 0 !important;
     left: 0 !important;
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100vh !important;
-    height: 100dvh !important;
+    height: auto !important;
+    max-height: 100dvh !important;
     box-sizing: border-box !important;
     background-color: #FFFFFF !important;
     z-index: 1020 !important;
@@ -1901,7 +1902,8 @@ label:focus-visible {
   }
 
   .drawer-menu-list {
-    flex: 1 !important;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
     padding: 6px 0 !important;
@@ -1993,9 +1995,12 @@ label:focus-visible {
     stroke: #000000 !important;
   }
 
-  /* Matches inspect: bottom icons 24 x 24 */
+  /* Matches inspect: bottom icons 24 x 24 (sticky bottom bar) */
   .drawer-footer {
-    padding: 0 !important;
+    position: sticky !important;
+    bottom: 0 !important;
+    z-index: 10 !important;
+    padding: 0 0 env(safe-area-inset-bottom, 0px) 0 !important;
     margin: 0 !important;
     border-top: 1px solid #E5E5E5 !important;
     background-color: #FFFFFF !important;
