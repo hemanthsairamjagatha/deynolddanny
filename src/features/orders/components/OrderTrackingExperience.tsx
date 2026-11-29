@@ -255,7 +255,7 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-neutral-100">
               <div>
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-[11px] uppercase tracking-widest text-neutral-400 font-mono">Commission</span>
+                  <span className="text-[11px] uppercase tracking-widest text-neutral-400 font-mono">Status</span>
                   <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono uppercase font-medium bg-neutral-900 text-white">
                     {orderDetails.status}
                   </span>

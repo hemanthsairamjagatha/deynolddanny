@@ -6302,3 +6302,18 @@ task.
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+#### 2026-11-30 — Replace "Commission" label with "Status" on order tracking card — COMPLETE
+
+- **Files modified:**
+  - `src/features/orders/components/OrderTrackingExperience.tsx` — Replaced `Commission` eyebrow label above the order number/status badge with `Status`.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+  - `npx astro check`, `npm run build`: NOT RUN (single text label change in TSX; full check/build ran on previous commit `f006dcf`).
+  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+
