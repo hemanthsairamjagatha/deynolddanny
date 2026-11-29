@@ -339,7 +339,7 @@ export const SignUpForm: React.FC = () => {
                 className="mt-0.5 w-4 h-4 rounded-sm border-neutral-300 text-neutral-900 focus:ring-neutral-900 accent-neutral-900 flex-shrink-0"
               />
               <span>
-                Receive discreet atelier correspondence, private exhibition invitations, and new collection previews.
+                Receive discreet Deynold Danny correspondence, private exhibition invitations, and new collection previews.
               </span>
             </label>
           </div>
