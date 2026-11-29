@@ -7350,3 +7350,16 @@ deynold-danny-ecommerce/
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+#### 2026-11-30 — Remove "DEYNOLD DANNY Directory" and subtitle paragraph from All Categories page — COMPLETE
+
+- **Files modified:**
+  - `src/pages/categories/index.astro` — Removed the `DEYNOLD DANNY Directory` eyebrow span and the subtitle paragraph above/below `All Categories`.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+
