@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Spinner, Tabs, SearchBar, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { orders as ordersApi } from '../../lib/api';
+import { humanizeStatus } from '../../lib/formatAudit';
 
 interface AdminOrderRow {
   id: string;
@@ -98,8 +99,8 @@ export default function OrdersListPage() {
         </span>
       ),
     },
-    { key: 'status', header: 'Fulfilment', render: (r) => <Badge variant={statusVariant(r.status)}>{r.status}</Badge> },
-    { key: 'paymentStatus', header: 'Payment', render: (r) => <Badge variant={statusVariant(r.paymentStatus)}>{r.paymentStatus}</Badge> },
+    { key: 'status', header: 'Fulfilment', render: (r) => <Badge variant={statusVariant(r.status)}>{humanizeStatus(r.status)}</Badge> },
+    { key: 'paymentStatus', header: 'Payment', render: (r) => <Badge variant={statusVariant(r.paymentStatus)}>{humanizeStatus(r.paymentStatus)}</Badge> },
     {
       key: 'total',
       header: 'Total',
@@ -125,9 +126,14 @@ export default function OrdersListPage() {
         title="Orders"
         description={`${total} orders total`}
         actions={
-          <Button variant="outline" onClick={() => navigate('/payments')}>
-            Payments Command Center →
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => navigate('/shipping')}>
+              Shipping &amp; Pickup →
+            </Button>
+            <Button variant="outline" onClick={() => navigate('/payments')}>
+              Payments Desk →
+            </Button>
+          </div>
         }
       />
       <div className="flex flex-col sm:flex-row gap-3">

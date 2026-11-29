@@ -148,10 +148,31 @@ export function InfoTooltip({ text, content }: { text?: string; content?: string
   const [show, setShow] = useState(false);
   const body = text ?? content ?? '';
   return (
-    <span className="relative inline-flex items-center" onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
-      <span className="w-4 h-4 rounded-full bg-ink-200 text-ink-500 text-xs flex items-center justify-center cursor-help select-none font-semibold leading-none">i</span>
+    <span
+      className="relative inline-flex items-center"
+      onMouseEnter={() => setShow(true)}
+      onMouseLeave={() => setShow(false)}
+    >
+      <button
+        type="button"
+        tabIndex={0}
+        aria-label={body || 'More info'}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setShow((prev) => !prev);
+        }}
+        onFocus={() => setShow(true)}
+        onBlur={() => setShow(false)}
+        className="w-4 h-4 rounded-full bg-ink-200 hover:bg-ink-300 text-ink-600 text-[10px] flex items-center justify-center cursor-help select-none font-semibold leading-none focus:outline-none focus:ring-2 focus:ring-gold-400"
+      >
+        i
+      </button>
       {show && body && (
-        <span className="absolute z-50 bottom-6 left-1/2 -translate-x-1/2 w-64 bg-ink-900 text-white text-xs rounded-xl px-3 py-2.5 shadow-2xl pointer-events-none leading-relaxed">
+        <span
+          role="tooltip"
+          className="absolute z-50 bottom-6 left-1/2 -translate-x-1/2 w-64 bg-ink-900 text-white text-xs font-normal rounded-xl px-3 py-2.5 shadow-2xl pointer-events-none leading-relaxed text-left"
+        >
           {body}
           <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-ink-900" />
         </span>

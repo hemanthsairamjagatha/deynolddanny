@@ -1233,7 +1233,7 @@ deynold-danny-ecommerce/
 │   │   ├── components/{MediaPickerModal.tsx, ui/index.tsx}
 │   │   ├── contexts/AuthContext.tsx     # Memory-only JWT + HttpOnly refresh cookie + OTP/TOTP MFA + RBAC permission guard
 │   │   ├── layouts/AdminLayout.tsx      # 7-group operational navigation shell + mobile drawer
-│   │   ├── lib/{api.ts, mediaUpload.ts, types.ts} # Typed admin API client, local media optimizer/uploader & domain contracts
+│   │   ├── lib/{api.ts, formatAudit.ts, mediaUpload.ts, types.ts} # Typed admin API client, plain-English audit/status formatters, local media optimizer/uploader & domain contracts
 │   │   ├── modules/
 │   │   │   ├── analytics/AnalyticsPage.tsx
 │   │   │   ├── auth/SignInPage.tsx
@@ -7478,6 +7478,36 @@ deynold-danny-ecommerce/
   - `node --test tests/frontend-unit.test.mjs`: **PASS 28/28**
   - `npm run deploy` (`npm run build` + `wrangler deploy --env production`): **PASS** (deployed `deynold-danny-backend` version `f38677d0-63bc-4e0d-be85-86576ffcf77a` with `GET /api/admin/operations/hub`)
   - `npm --prefix backend test`: **PASS 25/25** (verified on unchanged backend prior to frontend fallback edit)
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+
+
+
+#### 2026-11-30 — Commerce OS Clarity Overhaul: Plain-English Workflows, Live Operations Drawer, Guided Shiprocket Pickup & Inline Waitlist Restock — COMPLETE
+
+- **Files added:**
+  - `admin/src/lib/formatAudit.ts` — Shared `humanizeStatus()`, `describeAdminAction()`, `fmtRelativeTime()`, and `fmtFullIst()` helpers translating raw snake_case statuses and uppercase admin audit codes into clear plain-English labels and categories (`orders`, `catalog`, `storefront`, `system`, `security`).
+- **Files modified:**
+  - `backend/src/routes/admin/operations.ts` — Added `shippingDefaults` (from `getShippingAutomationConfig`) to `GET /api/admin/operations/hub` so parcel defaults pre-fill Shiprocket dispatch modals cleanly.
+  - `admin/src/components/ui/index.tsx` — Made `InfoTooltip` interactive via click/tap and keyboard focus/blur (`tabIndex={0}`, `button`, `role="tooltip"`).
+  - `admin/src/layouts/AdminLayout.tsx` — Unified sidebar naming (`Command Center` -> `Live Operations`), turned top-bar status pill into an Escape-closable right-side slide-over **Live Operations & Activity Drawer** (6-pillar Store Action Checklist + plain-English Recent Admin Activity) usable without discarding unsaved form edits.
+  - `admin/src/modules/operations/OperationsPage.tsx` — Added plain-English header maintenance labels (`Free Unpaid Cart Stock`, `Refresh Live Storefront`, `Refresh Now`), 3-step **How Order Shipping Works** guide banner, guided **Ship via Shiprocket / Manual Courier** modal with parcel defaults and explicit `pickupScheduled === false` deferred-pickup `AlertBanner`, `Mark "Packing"` tooltip, `Verify Payment Status`, `1. Add +10 Stock` -> `Send Back-in-Stock Email` waitlist controls, `humanizeStatus()` badges, and category-filtered plain-English Admin Logged Activity.
+  - `admin/src/modules/dashboard/DashboardPage.tsx` — Replaced cluttered dark pill block with clean **Signed-In Admin & Store Pulse Bar**, rendered 6-pillar **All Store Operations Healthy ✓** checklist alongside **Recent Admin Activity** when queues are clear, updated labels (`Live Operations`, `Mark "Packing"`, `Ship via Shiprocket`, `Verify Payment Status`, `humanizeStatus`), and added guided Shiprocket confirmation `Modal`.
+  - `admin/src/modules/orders/OrderDetailPage.tsx` — Updated step labels (`2. Mark "Packing" (Optional)`, `3a. Ship via Shiprocket (Auto Pickup)`, `3b. Manual Courier / AWB`, `Verify Payment Status`), `humanizeStatus()` badges, and explicit `pickupScheduled === false` warning banner.
+  - `admin/src/modules/shipping/ShippingPage.tsx` — Cleaned `Boutique / Hand Delivery` preset label, added explicit `pickupScheduled === false` warning banner, and formatted stage badges with `humanizeStatus()`.
+  - `admin/src/modules/inventory/InventoryPage.tsx` — Added inline `1. Add +10 Stock` quick restock button next to `Send Back-in-Stock Email` when available stock is `0`.
+  - `admin/src/modules/orders/OrdersListPage.tsx` — Applied `humanizeStatus()` to order/payment badges and added `Shipping & Pickup →` header button.
+  - `backend/tests/admin-parity-and-security.test.mjs`, `tests/frontend-unit.test.mjs` — Added assertions for `shippingDefaults`, `Live Operations` drawer, `formatAudit.ts`, guided Shiprocket pickup modal, `pickupScheduled === false` warning handling, and clear waitlist action.
+  - `AGENTS.md`, `GEMINI.md` — Updated snapshot tree (`admin/src/lib/formatAudit.ts`) and appended log entry.
+- **Structural change summary:** Added shared plain-English status/audit formatting module `admin/src/lib/formatAudit.ts` and exposed `shippingDefaults` in `GET /api/admin/operations/hub`.
+- **Validation & Deployment:**
+  - `cd "d:\Denold Danny\admin"; npx tsc --noEmit`: **PASS** (0 errors)
+  - `npm --prefix backend run type-check`: **PASS** (0 errors)
+  - `npx astro check`: **PASS** (124 files, 0 errors, 0 warnings)
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 28/28**
+  - `npm --prefix backend test`: **PASS 25/25** (`db-and-worker.test.mjs`, `payment-security.test.mjs`, `admin-parity-and-security.test.mjs`)
+  - `npm run deploy` (`npm run build` + `wrangler deploy --env production`): **PASS** (deployed `deynold-danny-backend` version `491fa2b2-6499-44e4-b067-9b0da246b7e8`)
 - `AGENTS.md` updated: **YES**
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.

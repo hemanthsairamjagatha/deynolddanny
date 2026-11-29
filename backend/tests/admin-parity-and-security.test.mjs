@@ -1118,6 +1118,7 @@ test('Operations Command Hub & Multi-Stream Audit Logs: RBAC fail-closed and ret
     assert.equal(hubRes.status, 200);
     assert.equal(hubRes.json.success, true);
     assert.ok(typeof hubRes.json.data.counts.totalActionItems === 'number');
+    assert.equal(typeof hubRes.json.data.shippingDefaults.defaultParcelLengthCm, 'number');
     assert.equal(hubRes.json.data.permissions.orders, true);
     assert.ok(Array.isArray(hubRes.json.data.queues.readyToShipOrders));
     assert.ok(Array.isArray(hubRes.json.data.queues.lowStockItems));

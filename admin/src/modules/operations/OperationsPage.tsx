@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
+  InfoTooltip,
   Input,
   Modal,
   PageHeader,
@@ -17,6 +18,7 @@ import {
   Textarea,
   statusVariant,
 } from '../../components/ui';
+import { describeAdminAction, fmtFullIst, fmtRelativeTime, humanizeStatus, type AuditCategory } from '../../lib/formatAudit';
 import {
   disputes as disputesApi,
   inquiries as inquiriesApi,
@@ -104,17 +106,29 @@ export default function OperationsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [warning, setWarning] = useState('');
   const [error, setError] = useState('');
 
   const [hub, setHub] = useState<Record<string, any> | null>(null);
 
   // Full Log Stream Explorer state
   const [logStream, setLogStream] = useState<'admin' | 'orders' | 'webhooks' | 'inventory'>('admin');
+  const [logCategory, setLogCategory] = useState<'all' | AuditCategory>('all');
   const [streamItems, setStreamItems] = useState<Record<string, unknown>[]>([]);
   const [streamLoading, setStreamLoading] = useState(false);
   const [logSearch, setLogSearch] = useState('');
 
   // Inline Action Modals (no page switching required!)
+  const [shipTarget, setShipTarget] = useState<{
+    order: Record<string, any>;
+    mode: 'shiprocket' | 'manual';
+    lengthCm: string;
+    breadthCm: string;
+    heightCm: string;
+    weightKg: string;
+    courierPartner: string;
+    trackingNumber: string;
+  } | null>(null);
   const [replyTarget, setReplyTarget] = useState<Record<string, any> | null>(null);
   const [replyText, setReplyText] = useState('');
   const [returnTarget, setReturnTarget] = useState<{ item: Record<string, any>; action: 'approve' | 'reject' | 'complete' } | null>(null);
@@ -298,41 +312,97 @@ export default function OperationsPage() {
 
   const filteredStreamItems = useMemo(() => {
     const q = logSearch.trim().toLowerCase();
-    if (!q) return streamItems;
-    return streamItems.filter((item) => JSON.stringify(item).toLowerCase().includes(q));
-  }, [streamItems, logSearch]);
+    return streamItems.filter((item) => {
+      if (logStream === 'admin' && logCategory !== 'all') {
+        const desc = describeAdminAction(item);
+        if (desc.category !== logCategory) return false;
+      }
+      if (!q) return true;
+      return JSON.stringify(item).toLowerCase().includes(q);
+    });
+  }, [streamItems, logSearch, logStream, logCategory]);
 
   // ─── Direct Inline Action Handlers ──────────────────────────────────────────
 
   async function handleOrderMoveProcessing(order: Record<string, any>) {
     setBusyKey(`proc:${order.id}`);
     setError('');
+    setWarning('');
     setNotice('');
     try {
-      const res = await ordersApi.updateStatus(order.id, 'processing', 'Started processing in Operations Command Center');
+      const res = await ordersApi.updateStatus(order.id, 'processing', 'Marked Packing in Progress in Live Operations');
       if (!res.success) {
-        setError(res.error?.message ?? 'Failed to update order status.');
+        setError(res.error?.message ?? 'Failed to mark order as Packing.');
         return;
       }
-      setNotice(`Order #${order.order_number} moved to Processing.`);
+      setNotice(`Order #${order.order_number} marked as Packing in Progress.`);
       await loadHub(true);
     } finally {
       setBusyKey(null);
     }
   }
 
-  async function handleOrderBookShiprocket(order: Record<string, any>) {
+  function openShipModal(order: Record<string, any>) {
+    const defaults = (hub?.shippingDefaults ?? {}) as Record<string, unknown>;
+    setError('');
+    setWarning('');
+    setShipTarget({
+      order,
+      mode: 'shiprocket',
+      lengthCm: String(defaults.defaultParcelLengthCm ?? 30),
+      breadthCm: String(defaults.defaultParcelBreadthCm ?? 25),
+      heightCm: String(defaults.defaultParcelHeightCm ?? 5),
+      weightKg: String(defaults.defaultParcelWeightKg ?? 0.5),
+      courierPartner: 'BlueDart',
+      trackingNumber: '',
+    });
+  }
+
+  async function submitShipOrder() {
+    if (!shipTarget) return;
+    const { order, mode, lengthCm, breadthCm, heightCm, weightKg, courierPartner, trackingNumber } = shipTarget;
     setBusyKey(`ship:${order.id}`);
     setError('');
+    setWarning('');
     setNotice('');
     try {
-      const res = await ordersApi.ship(order.id);
-      if (!res.success) {
-        setError(res.error?.message ?? 'Shiprocket booking failed. Check Shipping / Order detail.');
-        return;
+      if (mode === 'shiprocket') {
+        const res = await ordersApi.ship(order.id, {
+          lengthCm: Math.max(1, Number(lengthCm) || 30),
+          breadthCm: Math.max(1, Number(breadthCm) || 25),
+          heightCm: Math.max(1, Number(heightCm) || 5),
+          weightKg: Math.max(0.1, Number(weightKg) || 0.5),
+        });
+        if (!res.success) {
+          setError(res.error?.message ?? 'Shiprocket booking failed. You can switch to Manual Courier below or check Shipping Center.');
+          return;
+        }
+        const d = (res.data ?? {}) as Record<string, any>;
+        const awb = d.shiprocketAwb ?? d.trackingNumber ?? 'Assigned';
+        const courier = d.courierPartner ?? 'Shiprocket';
+        setShipTarget(null);
+        if (d.pickupScheduled === false) {
+          setWarning(
+            `Order #${order.order_number} booked via ${courier} (AWB: ${awb}), but courier pickup needs manual confirmation in Shiprocket${d.pickupWarning ? `: ${d.pickupWarning}` : '.'}`,
+          );
+        } else {
+          setNotice(
+            `Order #${order.order_number} booked via ${courier} (AWB: ${awb}). Courier pickup scheduled and tracking emailed to customer.`,
+          );
+        }
+      } else {
+        if (!courierPartner.trim() || !trackingNumber.trim()) {
+          setError('Please enter both Courier Partner and Tracking / AWB Number.');
+          return;
+        }
+        const res = await ordersApi.updateTracking(order.id, courierPartner.trim(), trackingNumber.trim());
+        if (!res.success) {
+          setError(res.error?.message ?? 'Manual dispatch failed.');
+          return;
+        }
+        setShipTarget(null);
+        setNotice(`Order #${order.order_number} marked Shipped via ${courierPartner.trim()} (${trackingNumber.trim()}) and customer notified.`);
       }
-      const awb = (res.data as Record<string, any> | undefined)?.shiprocketAwb ?? 'Assigned';
-      setNotice(`Order #${order.order_number} booked on Shiprocket (AWB: ${awb}).`);
       await loadHub(true);
     } finally {
       setBusyKey(null);
@@ -342,18 +412,19 @@ export default function OperationsPage() {
   async function handleOrderReconcile(order: Record<string, any>) {
     setBusyKey(`rec:${order.id}`);
     setError('');
+    setWarning('');
     setNotice('');
     try {
       const res = await ordersApi.reconcile(order.id);
       if (!res.success) {
-        setError(res.error?.message ?? 'Gateway reconciliation failed.');
+        setError(res.error?.message ?? 'Payment verification check failed.');
         return;
       }
       const d = (res.data ?? {}) as Record<string, any>;
       setNotice(
         d.reconciled
-          ? `Order #${order.order_number} verified as PAID with gateway and stock committed.`
-          : `Order #${order.order_number}: ${d.gatewayStatus ?? d.reason ?? 'Still unpaid on gateway.'}`,
+          ? `Order #${order.order_number} confirmed PAID with gateway and stock committed.`
+          : `Order #${order.order_number}: ${d.gatewayStatus ?? d.reason ?? 'Still unpaid on payment gateway.'}`,
       );
       await loadHub(true);
     } finally {
@@ -465,6 +536,7 @@ export default function OperationsPage() {
   async function handleQuickRestock(item: Record<string, any>, delta = 10) {
     setBusyKey(`stk:${item.variant_id}`);
     setError('');
+    setWarning('');
     setNotice('');
     try {
       const res = await inventoryApi.adjust(item.variant_id, delta, 'restock');
@@ -472,7 +544,7 @@ export default function OperationsPage() {
         setError(res.error?.message ?? 'Failed to restock variant.');
         return;
       }
-      setNotice(`Added +${delta} units to ${item.sku} (${item.product_name}).`);
+      setNotice(`Added +${delta} units to ${item.sku} (${item.product_name || item.product_title || 'variant'}).`);
       await loadHub(true);
     } finally {
       setBusyKey(null);
@@ -572,28 +644,41 @@ export default function OperationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Command Center & Admin Activity"
-        description="Every pending order, return, dispute, customer message, review, low-stock alert, unpublished draft, and admin audit log in one place — manage directly without hunting."
+        title="Live Operations & Admin Activity"
+        description="Manage orders, Shiprocket pickup scheduling, returns, disputes, customer messages, stock alerts, unpublished drafts, and plain-English admin logs from one place."
         actions={
           <div className="flex flex-wrap gap-2">
             {perms.system && (
               <>
-                <Button size="sm" variant="outline" loading={busyKey === 'sys:reap'} onClick={handleReapHolds}>
-                  Release Expired Holds
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={busyKey === 'sys:reap'}
+                  onClick={handleReapHolds}
+                  tooltip="Frees stock reserved by abandoned checkouts older than the reservation timeout."
+                >
+                  Free Unpaid Cart Stock
                 </Button>
-                <Button size="sm" variant="outline" loading={busyKey === 'sys:flush'} onClick={handleFlushCache}>
-                  Flush Edge Cache
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={busyKey === 'sys:flush'}
+                  onClick={handleFlushCache}
+                  tooltip="Refreshes Cloudflare edge cache so recent catalog or visual edits reflect immediately on the storefront."
+                >
+                  Refresh Live Storefront
                 </Button>
               </>
             )}
             <Button size="sm" loading={refreshing} onClick={() => loadHub(true)}>
-              Refresh Live Queue
+              Refresh Now
             </Button>
           </div>
         }
       />
 
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="warning" message={warning} onDismiss={() => setWarning('')} />
       <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
 
       {/* Segment Pulse Strip — Clear Counts Across Every Operations Pillar */}
@@ -681,14 +766,25 @@ export default function OperationsPage() {
               />
             </Card>
           ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className="space-y-4">
+              {perms.orders && (
+                <div className="rounded-xl border border-ink-200 bg-white px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs text-ink-600">
+                  <div className="font-semibold text-ink-900">How Order Shipping Works:</div>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+                    <span><strong>1. Paid ✓</strong> Verified automatically</span>
+                    <span><strong>2. Mark &ldquo;Packing&rdquo;</strong> <em>(Optional internal tag — does not message customer)</em></span>
+                    <span><strong>3. Ship via Shiprocket</strong> Creates shipment, AWB, courier pickup &amp; emails customer</span>
+                  </div>
+                </div>
+              )}
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
               {/* Ready to Ship Orders */}
               {perms.orders && (
                 <Card padding={false}>
                   <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-semibold text-ink-900">Ready to Ship &amp; Confirmed Orders ({readyToShipOrders.length})</h2>
-                      <p className="text-xs text-ink-500">Paid orders ready for workshop preparation or Shiprocket dispatch.</p>
+                      <p className="text-xs text-ink-500">Optionally mark Packing for your team, or book Shiprocket pickup directly.</p>
                     </div>
                     <Button size="sm" variant="ghost" onClick={() => navigate('/orders')}>
                       All Orders →
@@ -709,7 +805,7 @@ export default function OperationsPage() {
                               >
                                 #{o.order_number}
                               </button>
-                              <Badge variant={statusVariant(o.status)}>{o.status}</Badge>
+                              <Badge variant={statusVariant(o.status)}>{humanizeStatus(o.status)}</Badge>
                             </div>
                             <p className="text-xs text-ink-500 truncate mt-0.5">
                               {o.shipping_name || 'Client'} · {o.shipping_city || '—'} · {o.totalFormatted || fmtInr(o.total_paise)}
@@ -721,18 +817,20 @@ export default function OperationsPage() {
                                 size="sm"
                                 variant="outline"
                                 loading={busyKey === `proc:${o.id}`}
+                                tooltip="Optional internal tag letting staff know this parcel is currently being packed. Does not contact Shiprocket or email the customer."
                                 onClick={() => handleOrderMoveProcessing(o)}
                               >
-                                Processing
+                                Mark &ldquo;Packing&rdquo;
                               </Button>
                             )}
                             <Button
                               size="sm"
                               variant="primary"
                               loading={busyKey === `ship:${o.id}`}
-                              onClick={() => handleOrderBookShiprocket(o)}
+                              tooltip="Verify parcel dimensions and auto-create Shiprocket order, AWB, courier pickup, and customer email."
+                              onClick={() => openShipModal(o)}
                             >
-                              Book Shiprocket
+                              Ship via Shiprocket
                             </Button>
                             <Button size="sm" variant="ghost" onClick={() => navigate(`/orders/${o.id}`)}>
                               Manage
@@ -1003,6 +1101,7 @@ export default function OperationsPage() {
                   )}
                 </Card>
               )}
+              </div>
             </div>
           )}
 
@@ -1011,8 +1110,8 @@ export default function OperationsPage() {
             <Card padding={false} className="lg:col-span-2">
               <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-ink-900">Recent Admin Activity (Logged Actions)</h2>
-                  <p className="text-xs text-ink-500">Live audit stream of edits, approvals, order dispatches, and system actions by staff.</p>
+                  <h2 className="text-sm font-semibold text-ink-900">Recent Admin Activity (Plain-English Audit Trail)</h2>
+                  <p className="text-xs text-ink-500">Every staff edit, payment check, order shipment, and stock change logged in real time.</p>
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => setTab('logs')}>
                   Full Activity Log →
@@ -1022,23 +1121,26 @@ export default function OperationsPage() {
                 <p className="p-6 text-xs text-ink-400 text-center">No logged admin actions yet (or insufficient log permissions).</p>
               ) : (
                 <div className="divide-y divide-ink-100 max-h-80 overflow-y-auto">
-                  {(activity.adminLogs ?? []).slice(0, 10).map((log) => (
-                    <div key={log.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-ink-900">{log.admin_name || log.admin_email || 'Admin'}</span>
-                          <code className="px-1.5 py-0.5 rounded bg-ink-100 text-ink-800 text-[11px]">{log.action}</code>
-                          <span className="text-ink-500">
-                            {log.entity_type} {log.entity_id ? `· ${String(log.entity_id).slice(0, 14)}` : ''}
-                          </span>
+                  {(activity.adminLogs ?? []).slice(0, 10).map((log) => {
+                    const desc = describeAdminAction(log);
+                    return (
+                      <div key={log.id} className="px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="info">{desc.badge}</Badge>
+                            <span className="font-semibold text-ink-900">{desc.title}</span>
+                          </div>
+                          <p className="text-[11px] text-ink-500 mt-0.5">
+                            By {log.admin_name || log.admin_email || 'Admin'}
+                            {log.metadata ? ` · ${summarizeMeta(log.metadata)}` : ''}
+                          </p>
                         </div>
-                        {log.metadata && (
-                          <p className="text-[11px] text-ink-400 truncate mt-0.5 max-w-xl">{summarizeMeta(log.metadata)}</p>
-                        )}
+                        <span className="text-[11px] text-ink-400 whitespace-nowrap" title={fmtFullIst(log.created_at)}>
+                          {fmtRelativeTime(log.created_at)}
+                        </span>
                       </div>
-                      <span className="text-[11px] text-ink-400 whitespace-nowrap">{fmtDateTime(log.created_at)}</span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </Card>
@@ -1088,12 +1190,25 @@ export default function OperationsPage() {
 
       {/* TAB 2: ORDERS & PAYMENTS */}
       {tab === 'orders' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="space-y-4">
+          <div className="rounded-xl border border-ink-200 bg-white px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2 text-xs text-ink-600">
+            <div className="font-semibold text-ink-900 flex items-center gap-1.5">
+              <span>Order Shipping Steps</span>
+              <InfoTooltip content="Step 2 (Mark Packing) is purely internal for your warehouse team and optional. Step 3 (Ship via Shiprocket) talks directly to Shiprocket to assign an AWB, request courier pickup, and notify the customer." />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <span><strong>1. Payment Paid ✓</strong></span>
+              <span><strong>2. Mark &ldquo;Packing&rdquo;</strong> <em>(Optional internal status)</em></span>
+              <span><strong>3. Ship via Shiprocket</strong> <em>(Auto order + AWB + courier pickup)</em></span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card padding={false}>
             <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-ink-900">Paid &amp; Ready to Fulfil ({readyToShipOrders.length})</h2>
-                <p className="text-xs text-ink-500">Dispatch with Shiprocket or move into workshop preparation.</p>
+                <p className="text-xs text-ink-500">Mark Packing for staff visibility, or ship immediately via Shiprocket or Manual Courier.</p>
               </div>
               <Button size="sm" variant="outline" onClick={() => navigate('/shipping')}>
                 Shipping Center →
@@ -1110,20 +1225,31 @@ export default function OperationsPage() {
                         <button onClick={() => navigate(`/orders/${o.id}`)} className="font-mono font-semibold text-sm text-ink-900 hover:underline">
                           #{o.order_number}
                         </button>
-                        <Badge variant={statusVariant(o.status)}>{o.status}</Badge>
+                        <Badge variant={statusVariant(o.status)}>{humanizeStatus(o.status)}</Badge>
                       </div>
                       <p className="text-xs text-ink-500 mt-0.5">
                         {o.shipping_name} · {o.shipping_city} ({o.shipping_pincode}) · {fmtInr(o.total_paise)}
                       </p>
                     </div>
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-wrap gap-1.5">
                       {o.status === 'confirmed' && (
-                        <Button size="sm" variant="outline" loading={busyKey === `proc:${o.id}`} onClick={() => handleOrderMoveProcessing(o)}>
-                          Start Processing
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          loading={busyKey === `proc:${o.id}`}
+                          tooltip="Optional internal team status while boxing the order. Does not contact Shiprocket or email customer."
+                          onClick={() => handleOrderMoveProcessing(o)}
+                        >
+                          Mark &ldquo;Packing&rdquo;
                         </Button>
                       )}
-                      <Button size="sm" loading={busyKey === `ship:${o.id}`} onClick={() => handleOrderBookShiprocket(o)}>
-                        Book Shiprocket
+                      <Button
+                        size="sm"
+                        loading={busyKey === `ship:${o.id}`}
+                        tooltip="Review parcel size, assign Shiprocket AWB & request courier pickup (or enter Manual Courier)."
+                        onClick={() => openShipModal(o)}
+                      >
+                        Ship via Shiprocket
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => navigate(`/orders/${o.id}`)}>
                         Manage
@@ -1138,8 +1264,8 @@ export default function OperationsPage() {
           <Card padding={false}>
             <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
               <div>
-                <h2 className="text-sm font-semibold text-ink-900">Pending Payment / Capture / NDR ({pendingOrders.length})</h2>
-                <p className="text-xs text-ink-500">Check live payment status with Cashfree or handle delivery exceptions.</p>
+                <h2 className="text-sm font-semibold text-ink-900">Awaiting Payment &amp; Delivery Alerts ({pendingOrders.length})</h2>
+                <p className="text-xs text-ink-500">Verify unpaid orders with Cashfree/Razorpay or inspect NDR delivery retries.</p>
               </div>
               <Button size="sm" variant="outline" onClick={() => navigate('/payments')}>
                 Payments Desk →
@@ -1156,16 +1282,22 @@ export default function OperationsPage() {
                         <button onClick={() => navigate(`/orders/${o.id}`)} className="font-mono font-semibold text-sm text-ink-900 hover:underline">
                           #{o.order_number}
                         </button>
-                        <Badge variant={statusVariant(o.status)}>{o.status}</Badge>
-                        <Badge variant={statusVariant(o.payment_status)}>{o.payment_status}</Badge>
+                        <Badge variant={statusVariant(o.status)}>{humanizeStatus(o.status)}</Badge>
+                        <Badge variant={statusVariant(o.payment_status)}>{humanizeStatus(o.payment_status)}</Badge>
                       </div>
                       <p className="text-xs text-ink-500 mt-0.5">
                         {o.shipping_name || o.customer_email || 'Client'} · {fmtInr(o.total_paise)} · {fmtDateTime(o.created_at)}
                       </p>
                     </div>
                     <div className="flex gap-1.5">
-                      <Button size="sm" variant="outline" loading={busyKey === `rec:${o.id}`} onClick={() => handleOrderReconcile(o)}>
-                        Reconcile
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={busyKey === `rec:${o.id}`}
+                        tooltip="Check Cashfree directly to confirm whether the customer completed payment."
+                        onClick={() => handleOrderReconcile(o)}
+                      >
+                        Verify Payment Status
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => navigate(`/orders/${o.id}`)}>
                         Inspect
@@ -1176,6 +1308,7 @@ export default function OperationsPage() {
               </div>
             )}
           </Card>
+          </div>
         </div>
       )}
 
@@ -1406,18 +1539,33 @@ export default function OperationsPage() {
                         <p className="text-[11px] text-ink-500 font-mono">
                           {w.sku} · {w.color_name} / {w.size}
                         </p>
+                        {avail <= 0 && (
+                          <p className="text-[11px] text-amber-700 mt-0.5">
+                            Add stock first before sending back-in-stock emails.
+                          </p>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="gold">{w.subscriber_count} waiting</Badge>
                         <Badge variant={avail > 0 ? 'success' : 'danger'}>{avail} in stock</Badge>
+                        {avail <= 0 && (
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            loading={busyKey === `stk:${w.variant_id}`}
+                            onClick={() => handleQuickRestock(w, 10)}
+                          >
+                            1. Add +10 Stock
+                          </Button>
+                        )}
                         <Button
                           size="sm"
-                          variant="outline"
+                          variant={avail > 0 ? 'primary' : 'outline'}
                           disabled={avail <= 0}
                           loading={busyKey === `wl:${w.variant_id}`}
                           onClick={() => handleNotifyWaitlist(w)}
                         >
-                          Notify Waitlist
+                          {avail > 0 ? `Send Back-in-Stock Email (${w.subscriber_count})` : 'Notify Email Locked'}
                         </Button>
                       </div>
                     </div>
@@ -1452,25 +1600,54 @@ export default function OperationsPage() {
           )}
 
           <Card padding={false}>
-            <div className="p-4 border-b border-ink-100 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5">
-                {[
-                  { id: 'admin', label: 'Admin Logged Actions' },
-                  { id: 'orders', label: 'Order Audit Logs' },
-                  { id: 'webhooks', label: 'Gateway Webhooks' },
-                  { id: 'inventory', label: 'Stock Movements' },
-                ].map((s) => (
-                  <Button
-                    key={s.id}
-                    size="sm"
-                    variant={logStream === s.id ? 'primary' : 'outline'}
-                    onClick={() => setLogStream(s.id as typeof logStream)}
-                  >
-                    {s.label}
-                  </Button>
-                ))}
+            <div className="p-4 border-b border-ink-100 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'admin', label: 'Admin Logged Actions' },
+                    { id: 'orders', label: 'Order Timeline Logs' },
+                    { id: 'webhooks', label: 'Payment Webhooks' },
+                    { id: 'inventory', label: 'Stock Movements' },
+                  ].map((s) => (
+                    <Button
+                      key={s.id}
+                      size="sm"
+                      variant={logStream === s.id ? 'primary' : 'outline'}
+                      onClick={() => setLogStream(s.id as typeof logStream)}
+                    >
+                      {s.label}
+                    </Button>
+                  ))}
+                </div>
+                <SearchBar value={logSearch} onChange={setLogSearch} placeholder="Filter by admin email, action, order, SKU…" className="w-72" />
               </div>
-              <SearchBar value={logSearch} onChange={setLogSearch} placeholder="Filter by admin email, action, order, SKU…" className="w-72" />
+
+              {logStream === 'admin' && (
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-[11px] font-semibold text-ink-400 uppercase tracking-wider mr-1">Filter Category:</span>
+                  {[
+                    { id: 'all' as const, label: 'All Activity' },
+                    { id: 'orders' as const, label: 'Orders & Shipping' },
+                    { id: 'catalog' as const, label: 'Products & Stock' },
+                    { id: 'storefront' as const, label: 'Storefront & CMS' },
+                    { id: 'security' as const, label: 'Security & Staff' },
+                    { id: 'system' as const, label: 'System & Cache' },
+                  ].map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setLogCategory(cat.id)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-medium border transition-colors ${
+                        logCategory === cat.id
+                          ? 'bg-ink-900 text-white border-ink-900'
+                          : 'bg-ink-50 text-ink-600 border-ink-200 hover:bg-ink-100'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {streamLoading ? (
@@ -1484,16 +1661,21 @@ export default function OperationsPage() {
                 {filteredStreamItems.map((row, idx) => (
                   <div key={String(row.id ?? idx)} className="px-5 py-3 text-xs flex flex-wrap items-start justify-between gap-3 hover:bg-ink-50/40">
                     <div className="min-w-0 flex-1 space-y-0.5">
-                      {logStream === 'admin' && (
-                        <>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold text-ink-900">{String(row.admin_name || row.admin_email || row.admin_id || 'Admin')}</span>
-                            <code className="px-1.5 py-0.5 rounded bg-ink-100 text-ink-900">{String(row.action ?? '')}</code>
-                            <span className="text-ink-600">{String(row.entity_type ?? '')}{row.entity_id ? ` · ${String(row.entity_id)}` : ''}</span>
-                          </div>
-                          {Boolean(row.metadata) && <p className="text-[11px] text-ink-500 break-all">{summarizeMeta(row.metadata)}</p>}
-                        </>
-                      )}
+                      {logStream === 'admin' && (() => {
+                        const desc = describeAdminAction(row);
+                        return (
+                          <>
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <Badge variant="info">{desc.badge}</Badge>
+                              <span className="font-semibold text-ink-900">{desc.title}</span>
+                            </div>
+                            <p className="text-[11px] text-ink-500 break-all">
+                              By {String(row.admin_name || row.admin_email || row.admin_id || 'Admin')}
+                              {Boolean(row.metadata) ? ` · ${summarizeMeta(row.metadata)}` : ''}
+                            </p>
+                          </>
+                        );
+                      })()}
                       {logStream === 'orders' && (
                         <>
                           <div className="flex items-center gap-2 flex-wrap">
@@ -1504,7 +1686,7 @@ export default function OperationsPage() {
                             >
                               #{String(row.order_number || row.order_id)}
                             </button>
-                            <Badge variant="info">{String(row.action ?? '')}</Badge>
+                            <Badge variant="info">{humanizeStatus(row.action)}</Badge>
                             {Boolean(row.performed_by) && <span className="text-ink-500">by {String(row.performed_by)}</span>}
                           </div>
                           {Boolean(row.detail) && <p className="text-ink-600">{String(row.detail)}</p>}
@@ -1515,7 +1697,7 @@ export default function OperationsPage() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <Badge variant="gold">{String(row.gateway ?? '').toUpperCase()}</Badge>
                             <code className="text-ink-900 font-semibold">{String(row.event_type ?? '')}</code>
-                            <Badge variant={statusVariant(String(row.status ?? ''))}>{String(row.status ?? '')}</Badge>
+                            <Badge variant={statusVariant(String(row.status ?? ''))}>{humanizeStatus(row.status)}</Badge>
                           </div>
                           <p className="text-[11px] text-ink-500 font-mono">
                             Event: {String(row.event_id ?? '—')}{row.order_id ? ` · Order ID: ${String(row.order_id)}` : ''}
@@ -1532,14 +1714,14 @@ export default function OperationsPage() {
                               {Number(row.qty_delta ?? row.delta ?? 0) >= 0 ? '+' : ''}
                               {String(row.qty_delta ?? row.delta ?? 0)}
                             </Badge>
-                            <span className="text-ink-500">{String(row.movement_type ?? '')}</span>
+                            <span className="text-ink-500">{humanizeStatus(row.movement_type)}</span>
                           </div>
                           {Boolean(row.notes) && <p className="text-ink-500">{String(row.notes)}</p>}
                         </>
                       )}
                     </div>
-                    <span className="text-[11px] text-ink-400 shrink-0">
-                      {fmtDateTime(row.created_at ?? row.received_at)}
+                    <span className="text-[11px] text-ink-400 shrink-0" title={fmtFullIst(row.created_at ?? row.received_at)}>
+                      {fmtRelativeTime(row.created_at ?? row.received_at)}
                     </span>
                   </div>
                 ))}
@@ -1550,6 +1732,120 @@ export default function OperationsPage() {
       )}
 
       {/* INLINE MODALS */}
+      <Modal
+        open={Boolean(shipTarget)}
+        onClose={() => setShipTarget(null)}
+        title={`Dispatch Order #${shipTarget?.order.order_number ?? ''}`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setShipTarget(null)}>Cancel</Button>
+            <Button
+              loading={Boolean(shipTarget && busyKey === `ship:${shipTarget.order.id}`)}
+              onClick={submitShipOrder}
+            >
+              {shipTarget?.mode === 'shiprocket' ? 'Confirm & Schedule Courier Pickup' : 'Mark Shipped & Notify Customer'}
+            </Button>
+          </>
+        }
+      >
+        {shipTarget && (
+          <div className="space-y-4">
+            <div className="p-3 rounded-lg bg-ink-50 border border-ink-200 text-xs space-y-1">
+              <p className="font-semibold text-ink-900">
+                {shipTarget.order.shipping_name || 'Customer'} — {shipTarget.order.shipping_city || '—'} ({shipTarget.order.shipping_pincode || '—'})
+              </p>
+              <p className="text-ink-500">Order Total: {shipTarget.order.totalFormatted || fmtInr(shipTarget.order.total_paise)}</p>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShipTarget((s) => (s ? { ...s, mode: 'shiprocket' } : null))}
+                className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                  shipTarget.mode === 'shiprocket'
+                    ? 'bg-ink-900 text-white border-ink-900'
+                    : 'bg-white text-ink-700 border-ink-200 hover:bg-ink-50'
+                }`}
+              >
+                Shiprocket Auto-Pickup
+              </button>
+              <button
+                type="button"
+                onClick={() => setShipTarget((s) => (s ? { ...s, mode: 'manual' } : null))}
+                className={`flex-1 py-2 px-3 rounded-lg text-xs font-semibold border transition-colors ${
+                  shipTarget.mode === 'manual'
+                    ? 'bg-ink-900 text-white border-ink-900'
+                    : 'bg-white text-ink-700 border-ink-200 hover:bg-ink-50'
+                }`}
+              >
+                Manual Courier / AWB
+              </button>
+            </div>
+
+            {shipTarget.mode === 'shiprocket' ? (
+              <>
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs text-emerald-950 space-y-1">
+                  <p className="font-semibold">What happens when you confirm:</p>
+                  <ul className="list-disc pl-4 space-y-0.5 text-emerald-900">
+                    <li>Creates the prepaid order inside your Shiprocket dashboard</li>
+                    <li>Assigns a courier partner &amp; AWB tracking code</li>
+                    <li>Automatically schedules a courier pickup at your primary Shiprocket pickup address</li>
+                    <li>Emails the tracking number directly to the customer</li>
+                  </ul>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <Input
+                    label="Length (cm)"
+                    type="number"
+                    value={shipTarget.lengthCm}
+                    onChange={(e) => setShipTarget((s) => (s ? { ...s, lengthCm: e.target.value } : null))}
+                  />
+                  <Input
+                    label="Breadth (cm)"
+                    type="number"
+                    value={shipTarget.breadthCm}
+                    onChange={(e) => setShipTarget((s) => (s ? { ...s, breadthCm: e.target.value } : null))}
+                  />
+                  <Input
+                    label="Height (cm)"
+                    type="number"
+                    value={shipTarget.heightCm}
+                    onChange={(e) => setShipTarget((s) => (s ? { ...s, heightCm: e.target.value } : null))}
+                  />
+                  <Input
+                    label="Weight (kg)"
+                    type="number"
+                    step="0.1"
+                    value={shipTarget.weightKg}
+                    onChange={(e) => setShipTarget((s) => (s ? { ...s, weightKg: e.target.value } : null))}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-ink-600">
+                  Use this if you shipped via BlueDart, Delhivery, DTDC, or local boutique hand-delivery outside Shiprocket.
+                </p>
+                <Input
+                  label="Courier Partner"
+                  value={shipTarget.courierPartner}
+                  onChange={(e) => setShipTarget((s) => (s ? { ...s, courierPartner: e.target.value } : null))}
+                  placeholder="e.g. BlueDart"
+                />
+                <Input
+                  label="AWB / Tracking Reference"
+                  value={shipTarget.trackingNumber}
+                  onChange={(e) => setShipTarget((s) => (s ? { ...s, trackingNumber: e.target.value } : null))}
+                  placeholder="e.g. BD9482019384IN"
+                />
+              </div>
+            )}
+
+            {error && <p className="text-xs text-red-600">{error}</p>}
+          </div>
+        )}
+      </Modal>
+
       <Modal
         open={Boolean(replyTarget)}
         onClose={() => setReplyTarget(null)}

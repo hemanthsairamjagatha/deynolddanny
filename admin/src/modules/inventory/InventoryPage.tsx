@@ -240,15 +240,40 @@ export default function InventoryPage() {
       render: (r) => {
         const avail = r.stock - r.reserved_stock;
         return (
-          <div className="flex justify-end">
+          <div className="flex flex-wrap justify-end gap-2">
+            {avail <= 0 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={adjSaving}
+                onClick={async () => {
+                  setAdjSaving(true);
+                  setError('');
+                  setNotice('');
+                  try {
+                    const res = await inventory.adjust(r.variant_id, 10, 'restock');
+                    if (!res.success) {
+                      setError(res.error?.message ?? 'Quick restock failed.');
+                      return;
+                    }
+                    setNotice(`Added +10 units to ${r.sku}. You can now email waiting customers.`);
+                    loadAll(threshold, movementVariantFilter);
+                  } finally {
+                    setAdjSaving(false);
+                  }
+                }}
+              >
+                1. Add +10 Stock
+              </Button>
+            )}
             <Button
               size="sm"
-              variant="outline"
+              variant={avail > 0 ? 'primary' : 'outline'}
               disabled={avail <= 0}
               loading={notifyingVariant === r.variant_id}
               onClick={() => handleNotifyWaitlist(r.variant_id, r.sku)}
             >
-              {avail > 0 ? 'Notify Waitlist' : 'Restock First'}
+              {avail > 0 ? `Send Back-in-Stock Email (${r.subscriber_count})` : 'Notify Email Locked'}
             </Button>
           </div>
         );

@@ -5,12 +5,15 @@ import {
   Badge,
   Button,
   Card,
+  Input,
   KpiCard,
+  Modal,
   PageHeader,
   Skeleton,
   statusVariant,
 } from '../../components/ui';
 import { useAuth } from '../../contexts/AuthContext';
+import { describeAdminAction, fmtFullIst, fmtRelativeTime, humanizeStatus } from '../../lib/formatAudit';
 import {
   dashboard as dashApi,
   disputes as disputesApi,
@@ -94,7 +97,15 @@ export default function DashboardPage() {
   const [activityFeed, setActivityFeed] = useState<'admin' | 'orders'>('admin');
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [warning, setWarning] = useState('');
   const [error, setError] = useState('');
+  const [shipTarget, setShipTarget] = useState<{
+    order: Record<string, any>;
+    lengthCm: string;
+    breadthCm: string;
+    heightCm: string;
+    weightKg: string;
+  } | null>(null);
 
   const loadMetrics = useCallback(async () => {
     setLoading(true);
@@ -238,12 +249,62 @@ export default function DashboardPage() {
     }
   }
 
+  function openShipModal(order: Record<string, any>) {
+    const defaults = (hub?.shippingDefaults ?? {}) as Record<string, unknown>;
+    setError('');
+    setWarning('');
+    setShipTarget({
+      order,
+      lengthCm: String(defaults.defaultParcelLengthCm ?? 30),
+      breadthCm: String(defaults.defaultParcelBreadthCm ?? 25),
+      heightCm: String(defaults.defaultParcelHeightCm ?? 5),
+      weightKg: String(defaults.defaultParcelWeightKg ?? 0.5),
+    });
+  }
+
+  async function submitShipModal() {
+    if (!shipTarget) return;
+    const { order, lengthCm, breadthCm, heightCm, weightKg } = shipTarget;
+    setBusyKey(`ship:${order.id}`);
+    setError('');
+    setWarning('');
+    setNotice('');
+    try {
+      const res = await ordersApi.ship(String(order.id), {
+        lengthCm: Math.max(1, Number(lengthCm) || 30),
+        breadthCm: Math.max(1, Number(breadthCm) || 25),
+        heightCm: Math.max(1, Number(heightCm) || 5),
+        weightKg: Math.max(0.1, Number(weightKg) || 0.5),
+      });
+      if (!res.success) {
+        setError(res.error?.message ?? 'Shiprocket booking failed.');
+        return;
+      }
+      const d = (res.data ?? {}) as Record<string, any>;
+      const awb = d.shiprocketAwb ?? d.trackingNumber ?? 'Assigned';
+      const courier = d.courierPartner ?? 'Shiprocket';
+      setShipTarget(null);
+      if (d.pickupScheduled === false) {
+        setWarning(
+          `Order #${order.order_number} booked via ${courier} (AWB: ${awb}), but courier pickup needs confirmation in Shiprocket${d.pickupWarning ? `: ${d.pickupWarning}` : '.'}`,
+        );
+      } else {
+        setNotice(
+          `Order #${order.order_number} booked via ${courier} (AWB: ${awb}). Courier pickup scheduled and tracking emailed to customer.`,
+        );
+      }
+      await Promise.all([loadHub(true), loadMetrics()]);
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
   const segments = useMemo(
     () =>
       [
         {
-          title: 'Command Center',
-          desc: 'Unified action queue & live audit stream',
+          title: 'Live Operations',
+          desc: 'Unified action queue & plain-English audit log',
           path: '/operations',
           show: true,
           badge: totalActionItems > 0 ? `${totalActionItems} open` : 'Clear',
@@ -357,85 +418,50 @@ export default function DashboardPage() {
               Refresh Live
             </Button>
             <Button size="sm" onClick={() => navigate('/operations')}>
-              Full Command Center →
+              Open Live Operations →
             </Button>
           </div>
         }
       />
 
       {notice && <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />}
+      {warning && <AlertBanner variant="warning" message={warning} onDismiss={() => setWarning('')} />}
       {error && <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />}
 
-      {/* Live Signed-In Status & Attention Strip (No Notification Hunting Needed) */}
-      <Card className="p-4 sm:p-5 bg-gradient-to-r from-ink-950 via-ink-900 to-ink-800 text-white border-ink-800">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Clean Signed-In Admin & Store Pulse Bar */}
+      <Card className="p-4 sm:p-5 bg-ink-950 text-white border-ink-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                Admin Session Logged
+                Signed in as {user?.name || user?.email}
               </span>
-              <span className="text-xs text-ink-300 truncate">
-                {user?.email} · Role: <strong className="text-white uppercase">{user?.role?.replace(/_/g, ' ')}</strong>
+              <span className="text-xs text-ink-300 uppercase tracking-wider">
+                {user?.role?.replace(/_/g, ' ')}
               </span>
             </div>
             <p className="text-sm text-ink-200 mt-1.5">
               {totalActionItems > 0
-                ? `${totalActionItems} live operational item${totalActionItems === 1 ? '' : 's'} need attention across your store.`
-                : 'All live operational queues are clear right now.'}
-              {Number(counts.unpublishedDrafts ?? 0) > 0 ? ` · ${counts.unpublishedDrafts} unpublished draft change(s) ready.` : ''}
+                ? `${totalActionItems} live item${totalActionItems === 1 ? '' : 's'} need attention across your store — manage them directly below.`
+                : 'All store queues are clear ✓ Your recent admin activity log is visible below without clicking notifications.'}
+              {Number(counts.unpublishedDrafts ?? 0) > 0 ? ` · ${counts.unpublishedDrafts} unpublished draft(s).` : ''}
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {perms.orders && (
-              <button
-                onClick={() => navigate('/operations?tab=orders')}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors"
-              >
-                To Ship: <strong>{counts.readyToShip ?? 0}</strong>
-              </button>
-            )}
-            {perms.returns && (
-              <button
-                onClick={() => navigate('/operations?tab=aftercare')}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors"
-              >
-                Returns: <strong>{counts.pendingReturns ?? 0}</strong>
-              </button>
-            )}
-            {perms.disputes && Number(counts.openDisputes ?? 0) > 0 && (
-              <button
-                onClick={() => navigate('/operations?tab=aftercare')}
-                className="px-3 py-1.5 rounded-lg bg-red-500/25 hover:bg-red-500/35 text-xs font-medium border border-red-400/30 transition-colors"
-              >
-                Disputes: <strong>{counts.openDisputes}</strong>
-              </button>
-            )}
-            {perms.inquiries && (
-              <button
-                onClick={() => navigate('/operations?tab=clients')}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors"
-              >
-                Concierge: <strong>{counts.openInquiries ?? 0}</strong>
-              </button>
-            )}
-            {perms.reviews && (
-              <button
-                onClick={() => navigate('/operations?tab=clients')}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors"
-              >
-                Reviews: <strong>{counts.pendingReviews ?? 0}</strong>
-              </button>
-            )}
-            {perms.inventory && (
-              <button
-                onClick={() => navigate('/operations?tab=inventory')}
-                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition-colors"
-              >
-                Low Stock: <strong>{counts.lowStock ?? 0}</strong>
-              </button>
-            )}
+          <div className="flex items-center gap-2 shrink-0">
+            <span
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                totalActionItems > 0
+                  ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                  : 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30'
+              }`}
+            >
+              {totalActionItems > 0 ? `${totalActionItems} Action Items Ready` : 'All Queues Clear ✓'}
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => navigate('/operations')}>
+              Live Operations →
+            </Button>
           </div>
         </div>
       </Card>
@@ -520,6 +546,74 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : workspaceTab === 'actions' ? (
+            totalActionItems === 0 && unpublishedDrafts.length === 0 ? (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className="text-sm font-semibold text-emerald-950">All Store Operations Healthy ✓</h3>
+                      <p className="text-xs text-emerald-800">Every live storefront &amp; fulfilment queue is currently up to date.</p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={() => navigate('/operations')}>
+                      Live Operations →
+                    </Button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    {[
+                      { label: 'Orders Ready to Ship', to: '/operations?tab=orders' },
+                      { label: 'Payments & NDR Checks', to: '/operations?tab=orders' },
+                      { label: 'Returns & Disputes', to: '/operations?tab=aftercare' },
+                      { label: 'Concierge & Reviews', to: '/operations?tab=clients' },
+                      { label: 'Stock & Waitlist', to: '/operations?tab=inventory' },
+                      { label: 'Storefront Drafts', to: '/studio' },
+                    ].map((pillar) => (
+                      <button
+                        key={pillar.label}
+                        type="button"
+                        onClick={() => navigate(pillar.to)}
+                        className="px-3 py-2 rounded-lg bg-white border border-emerald-200/80 flex items-center justify-between text-left hover:border-emerald-400 transition-colors"
+                      >
+                        <span className="font-medium text-ink-800">{pillar.label}</span>
+                        <span className="text-[11px] font-semibold text-emerald-700">✓ Clear</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-ink-200 overflow-hidden">
+                  <div className="px-4 py-2.5 bg-ink-50 border-b border-ink-100 flex items-center justify-between">
+                    <span className="text-xs font-semibold text-ink-900 uppercase tracking-wider">
+                      Recent Admin Activity ({adminLogs.length})
+                    </span>
+                    <button onClick={() => navigate('/operations?tab=logs')} className="text-xs text-gold-700 font-medium">
+                      Full Log →
+                    </button>
+                  </div>
+                  {adminLogs.length === 0 ? (
+                    <p className="p-4 text-xs text-ink-500">No admin actions recorded yet.</p>
+                  ) : (
+                    <div className="divide-y divide-ink-100">
+                      {adminLogs.slice(0, 5).map((log, idx) => {
+                        const desc = describeAdminAction(log);
+                        return (
+                          <div key={String(log.id ?? idx)} className="px-4 py-2.5 flex items-center justify-between gap-2 bg-white text-xs">
+                            <div className="min-w-0">
+                              <p className="font-medium text-ink-900 truncate">{desc.title}</p>
+                              <p className="text-[11px] text-ink-500 truncate">
+                                By {String(log.admin_name || log.admin_email || 'Admin')}
+                              </p>
+                            </div>
+                            <span className="text-[11px] text-ink-400 shrink-0" title={fmtFullIst(log.created_at)}>
+                              {fmtRelativeTime(log.created_at)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
               {/* Column 1: Orders + Returns/Disputes */}
               <div className="space-y-4">
@@ -547,7 +641,7 @@ export default function DashboardPage() {
                                 >
                                   #{String(o.order_number)}
                                 </button>
-                                <Badge variant={statusVariant(String(o.status))}>{String(o.status)}</Badge>
+                                <Badge variant={statusVariant(String(o.status))}>{humanizeStatus(o.status)}</Badge>
                               </div>
                               <p className="text-xs text-ink-500 truncate">
                                 {String(o.shipping_name || o.customer_email || 'Guest')} · {String(o.shipping_city || '—')} ·{' '}
@@ -555,34 +649,29 @@ export default function DashboardPage() {
                               </p>
                             </div>
                             <div className="flex items-center gap-1.5 shrink-0">
-                              {String(o.status) !== 'processing' && (
+                              {String(o.status) === 'confirmed' && (
                                 <Button
                                   size="sm"
                                   variant="outline"
                                   loading={busyKey === `proc:${o.id}`}
+                                  tooltip="Optional internal status while packing the parcel. Does not contact Shiprocket."
                                   onClick={() =>
                                     runQuickAction(
                                       `proc:${o.id}`,
-                                      () => ordersApi.updateStatus(String(o.id), 'processing', 'Started processing on Dashboard'),
-                                      `Order #${o.order_number} marked Processing.`,
+                                      () => ordersApi.updateStatus(String(o.id), 'processing', 'Marked Packing in Progress on Dashboard'),
+                                      `Order #${o.order_number} marked Packing in Progress.`,
                                     )
                                   }
                                 >
-                                  Start Packing
+                                  Mark &ldquo;Packing&rdquo;
                                 </Button>
                               )}
                               <Button
                                 size="sm"
                                 loading={busyKey === `ship:${o.id}`}
-                                onClick={() =>
-                                  runQuickAction(
-                                    `ship:${o.id}`,
-                                    () => ordersApi.ship(String(o.id)),
-                                    `Booked Shiprocket shipment for #${o.order_number}.`,
-                                  )
-                                }
+                                onClick={() => openShipModal(o)}
                               >
-                                Book Shiprocket
+                                Ship via Shiprocket
                               </Button>
                             </div>
                           </div>
@@ -595,7 +684,7 @@ export default function DashboardPage() {
                                   #{String(o.order_number)}
                                 </button>
                                 <span className="ml-2 text-xs text-ink-500">
-                                  {String(o.status)} · {String(o.totalFormatted || fmt(Number(o.total_paise ?? 0)))}
+                                  {humanizeStatus(o.status)} · {String(o.totalFormatted || fmt(Number(o.total_paise ?? 0)))}
                                 </span>
                               </div>
                               <Button
@@ -606,11 +695,11 @@ export default function DashboardPage() {
                                   runQuickAction(
                                     `rec:${o.id}`,
                                     () => ordersApi.reconcile(String(o.id)),
-                                    `Reconciled payment for #${o.order_number}.`,
+                                    `Verified payment status for #${o.order_number}.`,
                                   )
                                 }
                               >
-                                Verify Gateway
+                                Verify Payment Status
                               </Button>
                             </div>
                           ))}
@@ -822,6 +911,7 @@ export default function DashboardPage() {
                 )}
               </div>
             </div>
+            )
           ) : workspaceTab === 'activity' ? (
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -860,26 +950,28 @@ export default function DashboardPage() {
                   <p className="text-xs text-ink-500 py-6 text-center">No admin audit logs recorded yet.</p>
                 ) : (
                   <div className="divide-y divide-ink-100 rounded-xl border border-ink-200 overflow-hidden">
-                    {adminLogs.slice(0, 10).map((log) => (
-                      <div key={String(log.id)} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-white">
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Badge variant="info">{String(log.action)}</Badge>
-                            <span className="text-xs font-medium text-ink-900">
-                              {String(log.entity_type || 'system')}
-                              {log.entity_id ? ` · ${String(log.entity_id).slice(0, 14)}` : ''}
-                            </span>
-                            <span className="text-xs text-ink-500">
-                              by {String(log.admin_name || log.admin_email || log.admin_id || 'Admin')}
-                            </span>
+                    {adminLogs.slice(0, 10).map((log) => {
+                      const desc = describeAdminAction(log);
+                      return (
+                        <div key={String(log.id)} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 bg-white">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Badge variant="info">{desc.badge}</Badge>
+                              <span className="text-xs font-semibold text-ink-900">{desc.title}</span>
+                              <span className="text-xs text-ink-500">
+                                by {String(log.admin_name || log.admin_email || log.admin_id || 'Admin')}
+                              </span>
+                            </div>
+                            {Boolean(log.metadata) && (
+                              <p className="text-[11px] text-ink-500 truncate mt-0.5">{summarizeMeta(log.metadata)}</p>
+                            )}
                           </div>
-                          {Boolean(log.metadata) && (
-                            <p className="text-[11px] text-ink-500 truncate mt-0.5">{summarizeMeta(log.metadata)}</p>
-                          )}
+                          <span className="text-[11px] text-ink-400 shrink-0" title={fmtFullIst(log.created_at)}>
+                            {fmtRelativeTime(log.created_at)}
+                          </span>
                         </div>
-                        <span className="text-[11px] text-ink-400 shrink-0">{fmtDateTime(log.created_at)}</span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )
               ) : orderEvents.length === 0 ? (
@@ -896,12 +988,14 @@ export default function DashboardPage() {
                           >
                             #{String(ev.order_number || String(ev.order_id).slice(0, 8))}
                           </button>
-                          <Badge variant="default">{String(ev.action)}</Badge>
+                          <Badge variant="default">{humanizeStatus(ev.action)}</Badge>
                           {Boolean(ev.performed_by) && <span className="text-xs text-ink-500">by {String(ev.performed_by)}</span>}
                         </div>
                         {Boolean(ev.detail) && <p className="text-[11px] text-ink-600 truncate mt-0.5">{String(ev.detail)}</p>}
                       </div>
-                      <span className="text-[11px] text-ink-400 shrink-0">{fmtDateTime(ev.created_at)}</span>
+                      <span className="text-[11px] text-ink-400 shrink-0" title={fmtFullIst(ev.created_at)}>
+                        {fmtRelativeTime(ev.created_at)}
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -945,7 +1039,7 @@ export default function DashboardPage() {
           <h2 className="text-sm font-semibold text-ink-900 mb-4">Fast Launch</h2>
           <div className="space-y-1.5">
             {[
-              { label: 'Command Center & Logs', path: '/operations', color: 'text-ink-900' },
+              { label: 'Live Operations & Logs', path: '/operations', color: 'text-ink-900' },
               { label: 'Orders & Shiprocket', path: '/orders', color: 'text-blue-600' },
               { label: 'Payments & Refunds', path: '/payments', color: 'text-emerald-600' },
               { label: 'Inventory & Restock', path: '/inventory', color: 'text-amber-600' },
@@ -1005,7 +1099,7 @@ export default function DashboardPage() {
                     <p className="text-xs text-ink-400">{(o.customer_email as string) ?? 'Guest'}</p>
                   </div>
                   <div className="text-right">
-                    <Badge variant={statusVariant(o.status as string)}>{o.status as string}</Badge>
+                    <Badge variant={statusVariant(o.status as string)}>{humanizeStatus(o.status)}</Badge>
                     <p className="text-xs text-ink-500 mt-1">{fmt((o.total_paise as number) ?? 0)}</p>
                   </div>
                 </div>
@@ -1080,6 +1174,74 @@ export default function DashboardPage() {
           </Card>
         )}
       </div>
+
+      {/* Guided Shiprocket Pickup Confirmation Modal */}
+      <Modal
+        open={Boolean(shipTarget)}
+        onClose={() => setShipTarget(null)}
+        title={`Ship Order #${shipTarget?.order.order_number ?? ''} via Shiprocket`}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setShipTarget(null)}>Cancel</Button>
+            <Button
+              loading={Boolean(shipTarget && busyKey === `ship:${shipTarget.order.id}`)}
+              onClick={submitShipModal}
+            >
+              Confirm &amp; Schedule Courier Pickup
+            </Button>
+          </>
+        }
+      >
+        {shipTarget && (
+          <div className="space-y-4">
+            <div className="p-3 rounded-lg bg-ink-50 border border-ink-200 text-xs space-y-1">
+              <p className="font-semibold text-ink-900">
+                {String(shipTarget.order.shipping_name || 'Customer')} — {String(shipTarget.order.shipping_city || '—')}
+              </p>
+              <p className="text-ink-500">
+                Order Total: {String(shipTarget.order.totalFormatted || fmt(Number(shipTarget.order.total_paise ?? 0)))}
+              </p>
+            </div>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 text-xs text-emerald-950 space-y-1">
+              <p className="font-semibold">What happens automatically:</p>
+              <ul className="list-disc pl-4 space-y-0.5 text-emerald-900">
+                <li>Creates the order inside your Shiprocket dashboard</li>
+                <li>Assigns a courier partner &amp; AWB tracking code</li>
+                <li>Schedules courier pickup at your primary Shiprocket pickup address</li>
+                <li>Emails tracking directly to the customer</li>
+              </ul>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <Input
+                label="Length (cm)"
+                type="number"
+                value={shipTarget.lengthCm}
+                onChange={(e) => setShipTarget((s) => (s ? { ...s, lengthCm: e.target.value } : null))}
+              />
+              <Input
+                label="Breadth (cm)"
+                type="number"
+                value={shipTarget.breadthCm}
+                onChange={(e) => setShipTarget((s) => (s ? { ...s, breadthCm: e.target.value } : null))}
+              />
+              <Input
+                label="Height (cm)"
+                type="number"
+                value={shipTarget.heightCm}
+                onChange={(e) => setShipTarget((s) => (s ? { ...s, heightCm: e.target.value } : null))}
+              />
+              <Input
+                label="Weight (kg)"
+                type="number"
+                step="0.1"
+                value={shipTarget.weightKg}
+                onChange={(e) => setShipTarget((s) => (s ? { ...s, weightKg: e.target.value } : null))}
+              />
+            </div>
+            {error && <p className="text-xs text-red-600">{error}</p>}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

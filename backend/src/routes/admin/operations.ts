@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type { Env } from '../../types/bindings.js';
 import { hasAdminPermission, requirePermission } from '../../middleware/adminAuth.js';
 import { formatPaiseToDisplay } from '../../services/money.js';
+import { getShippingAutomationConfig } from '../../services/orderFulfillment.js';
 import { safeJsonParse } from '../../services/storefrontCache.js';
 
 const adminOperations = new Hono<{ Bindings: Env }>();
@@ -83,6 +84,7 @@ adminOperations.get('/hub', requirePermission('dashboard.read'), async (c) => {
     cmsPagesRows,
     brandDraftRow,
     navMenusRows,
+    shippingDefaults,
   ] = await Promise.all([
     canOrders
       ? safeAll(
@@ -308,6 +310,7 @@ adminOperations.get('/hub', requirePermission('dashboard.read'), async (c) => {
           `SELECT id, menu_key, title, draft_items_json, published_items_json FROM navigation_menus`,
         )
       : Promise.resolve([]),
+    getShippingAutomationConfig(db),
   ]);
 
   const unpublishedDrafts: Array<{ kind: string; title: string; href: string; detail: string }> = [];
@@ -380,6 +383,7 @@ adminOperations.get('/hub', requirePermission('dashboard.read'), async (c) => {
         unpublishedDrafts: unpublishedDrafts.length,
         totalActionItems,
       },
+      shippingDefaults,
       queues: {
         readyToShipOrders: readyToShipOrders.map((o) => ({
           ...o,

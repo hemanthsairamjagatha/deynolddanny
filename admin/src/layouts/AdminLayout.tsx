@@ -1,7 +1,8 @@
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { operations as opsApi } from '../lib/api';
+import { describeAdminAction, fmtRelativeTime } from '../lib/formatAudit';
 
 interface NavItem { label: string; path: string; permissions?: string[]; icon: React.ReactNode; }
 interface NavGroup { group: string; items: NavItem[]; }
@@ -15,7 +16,7 @@ const NAV: NavGroup[] = [
     group: 'Overview',
     items: [
       { label: 'Dashboard', path: '/dashboard', permissions: ['dashboard.read'], icon: <NavIcon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg></NavIcon> },
-      { label: 'Command Center', path: '/operations', permissions: ['dashboard.read'], icon: <NavIcon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg></NavIcon> },
+      { label: 'Live Operations', path: '/operations', permissions: ['dashboard.read'], icon: <NavIcon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg></NavIcon> },
     ],
   },
   {
@@ -80,24 +81,42 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [actionCount, setActionCount] = useState<number>(0);
+  const [opsDrawerOpen, setOpsDrawerOpen] = useState(false);
+  const [hubSummary, setHubSummary] = useState<{
+    counts: Record<string, number>;
+    adminLogs: Record<string, unknown>[];
+  } | null>(null);
 
-  useEffect(() => {
+  const actionCount = Number(hubSummary?.counts?.totalActionItems ?? 0);
+
+  const refreshHubSummary = useCallback(() => {
     if (!user || !hasPermission('dashboard.read')) return;
-    let active = true;
     opsApi
       .hub()
       .then((res) => {
-        if (active && res.success && res.data?.counts) {
-          const c = Number((res.data.counts as Record<string, unknown>).totalActionItems ?? 0);
-          setActionCount(Number.isFinite(c) ? c : 0);
+        if (res.success && res.data) {
+          const d = res.data as Record<string, any>;
+          setHubSummary({
+            counts: (d.counts ?? {}) as Record<string, number>,
+            adminLogs: Array.isArray(d.activity?.adminLogs) ? (d.activity.adminLogs as Record<string, unknown>[]) : [],
+          });
         }
       })
       .catch(() => { /* ignore */ });
-    return () => {
-      active = false;
+  }, [user]);
+
+  useEffect(() => {
+    refreshHubSummary();
+  }, [refreshHubSummary, location.pathname]);
+
+  useEffect(() => {
+    if (!opsDrawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpsDrawerOpen(false);
     };
-  }, [user, location.pathname]);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [opsDrawerOpen]);
 
   const visibleNav = useMemo(
     () =>
@@ -262,11 +281,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
           <div className="flex-1" />
 
-          {/* Direct Command Hub Access (Visible on all viewports, no notification bell needed) */}
+          {/* Direct Live Operations Drawer & Quick Activity Check (Never discards unsaved form edits) */}
           {hasPermission('dashboard.read') && (
-            <Link
-              to="/operations"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+            <button
+              type="button"
+              onClick={() => {
+                setOpsDrawerOpen(true);
+                refreshHubSummary();
+              }}
+              aria-label="Open Live Operations & Activity Drawer"
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
                 location.pathname.startsWith('/operations')
                   ? 'bg-ink-900 text-white border-ink-900'
                   : actionCount > 0
@@ -275,13 +299,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               }`}
             >
               <span className={`w-2 h-2 rounded-full ${actionCount > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
-              <span>Command Hub</span>
-              {actionCount > 0 && (
-                <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-600 text-white leading-none">
-                  {actionCount}
-                </span>
-              )}
-            </Link>
+              <span>{actionCount > 0 ? `${actionCount} Pending` : 'All Clear'}</span>
+            </button>
           )}
 
           {/* Quick Operational Shortcuts */}
@@ -348,6 +367,126 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </main>
       </div>
+
+      {/* Live Operations & Admin Activity Quick Slide-Over Drawer */}
+      {opsDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-[1px]" onClick={() => setOpsDrawerOpen(false)} />
+          <aside
+            aria-label="Live Operations and Activity Drawer"
+            className="relative w-full max-w-md bg-white h-full shadow-2xl border-l border-ink-200 flex flex-col"
+          >
+            <div className="px-5 py-4 border-b border-ink-100 flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-semibold text-ink-900">Live Operations &amp; Activity</h2>
+                <p className="text-xs text-ink-500">Quick overview without leaving your current page.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpsDrawerOpen(false)}
+                aria-label="Close drawer"
+                className="p-1.5 rounded-lg text-ink-400 hover:text-ink-800 hover:bg-ink-100"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-6">
+              {/* Store Action Checklist */}
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400 mb-2.5">
+                  Store Action Checklist
+                </p>
+                <div className="divide-y divide-ink-100 rounded-xl border border-ink-200 overflow-hidden">
+                  {[
+                    { label: 'Orders Ready to Ship', count: Number(hubSummary?.counts?.readyToShip ?? 0), to: '/operations?tab=orders' },
+                    { label: 'Pending Payment / NDR', count: Number(hubSummary?.counts?.pendingOrders ?? 0), to: '/operations?tab=orders' },
+                    {
+                      label: 'Returns & Disputes',
+                      count: Number(hubSummary?.counts?.pendingReturns ?? 0) + Number(hubSummary?.counts?.openDisputes ?? 0),
+                      to: '/operations?tab=aftercare',
+                    },
+                    {
+                      label: 'Concierge & Reviews',
+                      count: Number(hubSummary?.counts?.openInquiries ?? 0) + Number(hubSummary?.counts?.pendingReviews ?? 0),
+                      to: '/operations?tab=clients',
+                    },
+                    { label: 'Low Stock & Waitlist', count: Number(hubSummary?.counts?.lowStock ?? 0), to: '/operations?tab=inventory' },
+                    { label: 'Unpublished Drafts', count: Number(hubSummary?.counts?.unpublishedDrafts ?? 0), to: '/operations?tab=queue' },
+                  ].map((row) => (
+                    <button
+                      key={row.label}
+                      type="button"
+                      onClick={() => {
+                        setOpsDrawerOpen(false);
+                        navigate(row.to);
+                      }}
+                      className="w-full px-4 py-2.5 flex items-center justify-between text-left hover:bg-ink-50 transition-colors"
+                    >
+                      <span className="text-xs font-medium text-ink-800">{row.label}</span>
+                      {row.count > 0 ? (
+                        <span className="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                          {row.count}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-medium text-emerald-700">✓ Clear</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Recent Plain-English Admin Activity */}
+              <div>
+                <div className="flex items-center justify-between mb-2.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">
+                    Recent Admin Activity
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpsDrawerOpen(false);
+                      navigate('/operations?tab=logs');
+                    }}
+                    className="text-xs text-gold-700 hover:text-gold-900 font-medium"
+                  >
+                    Full Log →
+                  </button>
+                </div>
+                {!hubSummary || hubSummary.adminLogs.length === 0 ? (
+                  <p className="text-xs text-ink-400 py-6 text-center border border-dashed border-ink-200 rounded-xl">
+                    No recent admin actions logged yet.
+                  </p>
+                ) : (
+                  <div className="divide-y divide-ink-100 rounded-xl border border-ink-200 overflow-hidden">
+                    {hubSummary.adminLogs.slice(0, 6).map((log, idx) => {
+                      const desc = describeAdminAction(log);
+                      return (
+                        <div key={String(log.id ?? idx)} className="px-3.5 py-2.5 text-xs bg-white">
+                          <p className="font-medium text-ink-900 leading-snug">{desc.title}</p>
+                          <p className="text-[11px] text-ink-500 mt-0.5">
+                            {String(log.admin_name || log.admin_email || 'Admin')} · {fmtRelativeTime(log.created_at)}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-ink-100 bg-ink-50">
+              <Link
+                to="/operations"
+                onClick={() => setOpsDrawerOpen(false)}
+                className="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-lg bg-ink-900 text-white text-xs font-semibold hover:bg-ink-800 transition-colors"
+              >
+                Open Live Operations Workspace →
+              </Link>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

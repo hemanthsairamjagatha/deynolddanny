@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { PageHeader, Card, Button, Badge, statusVariant, Modal, Select, Input, Textarea, Spinner, InfoTooltip } from '../../components/ui';
+import { AlertBanner, PageHeader, Card, Button, Badge, statusVariant, Modal, Select, Input, Textarea, Spinner, InfoTooltip } from '../../components/ui';
 import { orders as ordersApi, payments as paymentsApi } from '../../lib/api';
+import { humanizeStatus } from '../../lib/formatAudit';
 
 type ModalType = 'status' | 'tracking' | 'cancel' | 'refund' | 'mark_paid' | 'adjust' | null;
 
@@ -13,6 +14,7 @@ export default function OrderDetailPage() {
   const [modal, setModal] = useState<ModalType>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
+  const [warning, setWarning] = useState('');
   const [error, setError] = useState('');
 
   const [statusForm, setStatusForm] = useState({ status: '', reason: '' });
@@ -70,12 +72,21 @@ export default function OrderDetailPage() {
     if (!id) return;
     setSaving(true);
     setError('');
+    setWarning('');
+    setNotice('');
     try {
       const res = await ordersApi.ship(id);
       if (!res.success) { setError(res.error?.message ?? 'Shiprocket booking failed.'); return; }
-      setNotice(
-        `Shiprocket shipment booked! AWB: ${(res.data as any)?.shiprocketAwb ?? (res.data as any)?.trackingNumber ?? 'Assigned'}`,
-      );
+      const d = (res.data ?? {}) as Record<string, any>;
+      const awb = d.shiprocketAwb ?? d.trackingNumber ?? 'Assigned';
+      const courier = d.courierPartner ?? 'Shiprocket';
+      if (d.pickupScheduled === false) {
+        setWarning(
+          `Booked via ${courier} (AWB: ${awb}), but courier pickup needs confirmation in Shiprocket${d.pickupWarning ? `: ${d.pickupWarning}` : '.'}`,
+        );
+      } else {
+        setNotice(`Booked via ${courier} (AWB: ${awb}). Courier pickup scheduled and tracking emailed to customer.`);
+      }
       await load();
     } finally { setSaving(false); }
   }
@@ -206,16 +217,16 @@ export default function OrderDetailPage() {
           />
         </div>
         <div className="flex gap-2 flex-wrap lg:justify-end items-center">
-          <Badge variant={statusVariant(order.status)} size="md">{order.status}</Badge>
-          <Badge variant={statusVariant(order.paymentStatus)} size="md">Payment: {order.paymentStatus}</Badge>
+          <Badge variant={statusVariant(order.status)} size="md">{humanizeStatus(order.status)}</Badge>
+          <Badge variant={statusVariant(order.paymentStatus)} size="md">Payment: {humanizeStatus(order.paymentStatus)}</Badge>
           {!isPaid && (
             <>
-              <Button size="sm" variant="outline" loading={saving} onClick={handleReconcile}>Reconcile Payment</Button>
+              <Button size="sm" variant="outline" loading={saving} onClick={handleReconcile}>Verify Payment Status</Button>
               <Button size="sm" onClick={() => { setMarkPaidForm({ paymentMethod: 'upi_manual', referenceNumber: '', reason: '' }); setModal('mark_paid'); }}>Mark Paid</Button>
               <Button size="sm" variant="secondary" onClick={() => { setAdjustForm({ adjustmentRupees: String((order.adminAdjustmentPaise ?? 0) / 100), shippingRupees: '', discountRupees: '', reason: '' }); setModal('adjust'); }}>Adjust Total</Button>
             </>
           )}
-          {canShip && <Button size="sm" loading={saving} onClick={handleBookShiprocket}>Book Shiprocket</Button>}
+          {canShip && <Button size="sm" loading={saving} onClick={handleBookShiprocket}>Ship via Shiprocket</Button>}
           {['shipped', 'ndr_pending'].includes(order.status) && (
             <Button size="sm" variant="outline" loading={saving} onClick={handleCancelShipment}>Cancel Shipment</Button>
           )}
@@ -230,8 +241,9 @@ export default function OrderDetailPage() {
         </div>
       </div>
 
-      {notice && <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-xl">{notice}</div>}
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">{error}</div>}
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="warning" message={warning} onDismiss={() => setWarning('')} />
+      <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
 
       {/* Quick Fulfilment & Live Tracking Controls Bar */}
       <Card>
@@ -241,7 +253,7 @@ export default function OrderDetailPage() {
               Order Fulfilment &amp; Live Tracking Controls
             </p>
             <p className="text-xs text-ink-600 mt-0.5">
-              Advance this order through verified fulfilment stages or record a real courier AWB — updates reflect immediately on the customer tracking page.
+              Mark &ldquo;Packing&rdquo; (optional internal tag) or ship directly via Shiprocket (creates order, AWB &amp; courier pickup) or manual courier.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -261,23 +273,35 @@ export default function OrderDetailPage() {
               </Button>
             )}
             {isPaid && order.status === 'confirmed' && (
-              <Button size="sm" variant="secondary" loading={saving} onClick={() => handleQuickStep('processing')}>
-                2. Start Order Processing
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={saving}
+                tooltip="Optional internal status while boxing the order. Does not contact Shiprocket or email customer."
+                onClick={() => handleQuickStep('processing')}
+              >
+                2. Mark &ldquo;Packing&rdquo; (Optional)
               </Button>
             )}
             {canShip && (
-              <Button
-                size="sm"
-                onClick={() => {
-                  setTrackingForm({
-                    courierPartner: order.courierPartner ?? '',
-                    trackingNumber: order.trackingNumber ?? order.shiprocketAwb ?? '',
-                  });
-                  setModal('tracking');
-                }}
-              >
-                3. Enter Courier &amp; AWB
-              </Button>
+              <>
+                <Button size="sm" loading={saving} onClick={handleBookShiprocket}>
+                  3a. Ship via Shiprocket (Auto Pickup)
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setTrackingForm({
+                      courierPartner: order.courierPartner ?? '',
+                      trackingNumber: order.trackingNumber ?? order.shiprocketAwb ?? '',
+                    });
+                    setModal('tracking');
+                  }}
+                >
+                  3b. Manual Courier / AWB
+                </Button>
+              </>
             )}
             {order.status === 'shipped' && (
               <Button size="sm" loading={saving} onClick={() => handleQuickStep('delivered')}>

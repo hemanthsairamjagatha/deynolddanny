@@ -20,6 +20,7 @@ import {
 } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { shipping as shippingApi, orders as ordersApi } from '../../lib/api';
+import { humanizeStatus } from '../../lib/formatAudit';
 
 interface PickupAddress {
   pickupLocation: string;
@@ -83,7 +84,7 @@ const COURIER_PRESETS = [
   { value: 'DHL Express', label: 'DHL Express (International)' },
   { value: 'FedEx', label: 'FedEx Priority' },
   { value: 'Xpressbees', label: 'Xpressbees' },
-  { value: 'DEYNOLD DANNY Hand Delivery', label: 'Self / DEYNOLD DANNY Hand Delivery' },
+  { value: 'DEYNOLD DANNY Hand Delivery', label: 'Boutique / Hand Delivery' },
   { value: '__custom__', label: 'Other Courier…' },
 ];
 
@@ -95,6 +96,7 @@ export default function ShippingPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [savingAuto, setSavingAuto] = useState(false);
   const [notice, setNotice] = useState('');
+  const [warning, setWarning] = useState('');
   const [error, setError] = useState('');
 
   // Automation settings form
@@ -188,6 +190,7 @@ export default function ShippingPage() {
     const { row, lengthCm, breadthCm, heightCm, weightKg } = bookModal;
     setBusyId(row.id);
     setError('');
+    setWarning('');
     setNotice('');
     try {
       const res = await ordersApi.ship(row.id, {
@@ -200,10 +203,19 @@ export default function ShippingPage() {
         setError(res.error?.message ?? 'Shiprocket booking failed.');
         return;
       }
-      const awb = (res.data as Record<string, unknown> | undefined)?.shiprocketAwb ??
-        (res.data as Record<string, unknown> | undefined)?.trackingNumber ?? 'Assigned';
+      const d = (res.data ?? {}) as Record<string, unknown>;
+      const awb = d.shiprocketAwb ?? d.trackingNumber ?? 'Assigned';
+      const courier = String(d.courierPartner ?? 'Shiprocket');
       setBookModal(null);
-      setNotice(`Booked Shiprocket for #${row.order_number}! AWB: ${String(awb)} — customer notified.`);
+      if (d.pickupScheduled === false) {
+        setWarning(
+          `Booked #${row.order_number} via ${courier} (AWB: ${String(awb)}), but courier pickup needs confirmation in Shiprocket${d.pickupWarning ? `: ${String(d.pickupWarning)}` : '.'}`,
+        );
+      } else {
+        setNotice(
+          `Booked Shiprocket for #${row.order_number} via ${courier} (AWB: ${String(awb)}). Courier pickup scheduled and tracking emailed to customer.`,
+        );
+      }
       await loadAll(stage);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Shiprocket booking failed.');
@@ -349,7 +361,7 @@ export default function ShippingPage() {
     {
       key: 'status',
       header: 'Stage',
-      render: (r) => <Badge variant={statusVariant(r.status)}>{r.status.replace('_', ' ')}</Badge>,
+      render: (r) => <Badge variant={statusVariant(r.status)}>{humanizeStatus(r.status)}</Badge>,
     },
     {
       key: 'actions',
@@ -438,6 +450,7 @@ export default function ShippingPage() {
       />
 
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="warning" message={warning} onDismiss={() => setWarning('')} />
       <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
 
       {status && (
