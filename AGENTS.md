@@ -7324,3 +7324,16 @@ deynold-danny-ecommerce/
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+#### 2026-11-30 — Set hero editorial overlay width to 870px — COMPLETE
+
+- **Files modified:**
+  - `src/features/home/components/HeroBanner.astro` — Updated `.dd-hero-editorial-content` width to `min(870px, calc(100% - 40px))` (`max-width: 870px`) so `h1.dd-hero-editorial-h1` spans 870px on desktop while staying responsive on mobile.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+
