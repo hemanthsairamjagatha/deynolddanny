@@ -61,9 +61,13 @@ export default function SignInPage() {
     <div className="min-h-screen bg-gradient-to-br from-ink-50 to-ink-100 flex flex-col items-center justify-center p-4">
       <div className="w-full max-w-sm">
         <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-ink-900 rounded-2xl mb-5 shadow-lg">
-            <span className="text-gold-400 font-display font-bold text-2xl">D</span>
-          </div>
+          <img
+            src="/logo.png"
+            alt="DEYNOLD DANNY"
+            width={100}
+            height={88}
+            className="w-[100px] h-[88px] object-contain mx-auto mb-4"
+          />
           <h1 className="text-3xl font-display font-semibold text-ink-900 tracking-tight">Commerce OS</h1>
           <p className="text-sm text-ink-500 mt-1.5">Deynold Danny Administration</p>
         </div>

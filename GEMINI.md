@@ -6333,3 +6333,18 @@ task.
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+#### 2026-11-30 — Place Deynold Danny logo in Admin Sign-In and Sidebar — COMPLETE
+
+- **Files modified:**
+  - `admin/src/modules/auth/SignInPage.tsx` — Replaced the `D` badge box above "Commerce OS" with `<img src="/logo.png" alt="DEYNOLD DANNY" width={100} height={88} />`.
+  - `admin/src/layouts/AdminLayout.tsx` — Replaced the `D` badge box in the admin sidebar header with `<img src="/logo.png" alt="DEYNOLD DANNY" width={36} height={32} />`.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `npm run build:admin`: **FAIL** due to pre-existing uncommitted working-tree errors in `admin/src/modules/brand/BrandPage.tsx` (0 errors in `SignInPage.tsx` and `AdminLayout.tsx`).
+  - `node --test tests/frontend-unit.test.mjs`: NOT RUN (admin SPA only).
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** Pre-existing uncommitted edits in `admin/src/modules/brand/BrandPage.tsx` break `tsc` during `npm run build:admin`.
+

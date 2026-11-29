@@ -123,9 +123,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       {/* Logo */}
       <div className="px-5 py-5 border-b border-ink-100">
         <Link to="/dashboard" onClick={() => setSidebarOpen(false)} className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-ink-900 rounded-lg flex items-center justify-center">
-            <span className="text-gold-400 font-display font-bold text-sm">D</span>
-          </div>
+          <img
+            src="/logo.png"
+            alt="DEYNOLD DANNY"
+            width={36}
+            height={32}
+            className="w-9 h-8 object-contain shrink-0"
+          />
           <div>
             <p className="text-sm font-display font-semibold text-ink-900 leading-none">Deynold Danny</p>
             <p className="text-xs text-ink-400 mt-0.5">Commerce OS</p>
