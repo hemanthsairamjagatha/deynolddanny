@@ -1195,8 +1195,8 @@ The required completion report in Section 20 must state that both instruction fi
 
 ### Current repository structure / implementation snapshot
 
-- **Verification date:** 2026-11-29
-- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [27/27], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [24/24 across `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `admin-parity-and-security.test.mjs` 6/6], `npm run build` [540 Astro pages + Admin SPA], `trufflehog` [0 verified secrets], `trivy fs` [0 secrets, 0 misconfigs, 0 HIGH/CRITICAL vulns in `backend/` and `admin/`])
+- **Verification date:** 2026-11-30
+- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [28/28], `npx astro check` [124 files, 0 errors], `cd admin && npx tsc --noEmit` [0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [25/25 across `admin-parity-and-security.test.mjs` 7/7 + `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9], `npm run build` [540 Astro pages + Admin SPA]; `trufflehog` & `trivy fs` NOT RUN in this task)
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with Quiet Luxury desktop announcement rotator + mobile marquee, continuous-loop live-motion runway + 3D Blender obsidian leather & braided gold-thread logo hero via `public/hero-runway-cinema.mp4`, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -1217,7 +1217,7 @@ The required completion report in Section 20 must state that both instruction fi
   - `/about` -> `src/pages/about.astro` (The House of Deynold Danny editorial page, live-editable via Commerce OS CMS `page_about`)
   - `/legal/{privacy-policy,shipping-returns,terms,cookie-policy}` -> `src/pages/legal/*.astro` (World-class Indian DPDP Act 2023 / Consumer Protection Rules 2020 / GDPR / CCPA policies, live-editable via Commerce OS Visual Content Studio)
   - `/orders/track` (alias `/track`) -> `src/pages/orders/track.astro` (`noindex`, PII-verified milestone & Shiprocket tracking)
-  - `/admin` & `/admin/*` -> Dedicated Commerce OS SPA (`admin/`, compiled into `dist/admin` during `npm run build` and served directly by Cloudflare Workers Static Assets with `X-Robots-Tag: noindex, nofollow`, `public/_headers`, and `Disallow: /admin/` in `robots.txt`; includes `/admin/payments`, `/admin/shipping`, `/admin/marketing/newsletter`, `/admin/system/health`)
+  - `/admin` & `/admin/*` -> Dedicated Commerce OS SPA (`admin/`, compiled into `dist/admin` during `npm run build` and served directly by Cloudflare Workers Static Assets with `X-Robots-Tag: noindex, nofollow`, `public/_headers`, and `Disallow: /admin/` in `robots.txt`; includes `/admin/dashboard`, `/admin/operations`, `/admin/payments`, `/admin/shipping`, `/admin/marketing/newsletter`, `/admin/system/health`; `/admin/seo` redirects to `/admin/dashboard`)
   - `/404` & `/500` -> `src/pages/404.astro`, `src/pages/500.astro` (`noindex`, branded error pages)
   - `/robots.txt` & `/sitemap.xml` -> `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`
 
@@ -1248,6 +1248,7 @@ deynold-danny-ecommerce/
 │   │   │   ├── media/MediaLibraryPage.tsx
 │   │   │   ├── messaging/TemplatesPage.tsx
 │   │   │   ├── navigation/NavigationPage.tsx
+│   │   │   ├── operations/OperationsPage.tsx
 │   │   │   ├── orders/{OrderDetailPage.tsx, OrdersListPage.tsx}
 │   │   │   ├── payments/PaymentsPage.tsx
 │   │   │   ├── promotions/CouponsPage.tsx
@@ -1295,7 +1296,7 @@ deynold-danny-ecommerce/
 │   │   ├── middleware/{adminAuth.ts, auth.ts, cors.ts, errorHandler.ts, rateLimit.ts, securityHeaders.ts}
 │   │   ├── queues/emailConsumer.ts
 │   │   ├── routes/
-│   │   │   ├── admin/{analyticsAdmin.ts, brand.ts, categories.ts, cms.ts, collections.ts, coupons.ts, customers.ts, dashboard.ts, disputes.ts, index.ts, inquiries.ts, inventory.ts, logs.ts, media.ts, navigation.ts, newsletterAdmin.ts, orders.ts, payments.ts, products.ts, returns.ts, reviews.ts, security.ts, seo.ts, settings.ts, shippingAdmin.ts, sizeGuides.ts, systemAdmin.ts, templates.ts, uploads.ts}
+│   │   │   ├── admin/{analyticsAdmin.ts, brand.ts, categories.ts, cms.ts, collections.ts, coupons.ts, customers.ts, dashboard.ts, disputes.ts, index.ts, inquiries.ts, inventory.ts, logs.ts, media.ts, navigation.ts, newsletterAdmin.ts, operations.ts, orders.ts, payments.ts, products.ts, returns.ts, reviews.ts, security.ts, seo.ts, settings.ts, shippingAdmin.ts, sizeGuides.ts, systemAdmin.ts, templates.ts, uploads.ts}
 │   │   │   └── {analytics.ts, auth.ts, cart.ts, categories.ts, checkout.ts, contact.ts, coupons.ts, media.ts, newsletter.ts, orders.ts, payments.ts, products.ts, reviews.ts, search.ts, shipping.ts, storefront.ts, users.ts, webhooks.ts, wishlist.ts}
 │   │   ├── services/{cache.ts, cashfree.ts, crypto.ts, fxRates.ts, jwt.ts, mfa.ts, money.ts, orderFulfillment.ts, orderLifecycle.ts, r2Storage.ts, razorpay.ts, resend.ts, shiprocket.ts, stockEngine.cron.ts, stockEngine.ts, storefrontCache.ts}
 │   │   └── types/{api.ts, bindings.d.ts, models.ts}
@@ -7429,3 +7430,33 @@ deynold-danny-ecommerce/
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+
+
+#### 2026-11-30 — Admin Command Center, Direct Dashboard Management, SEO Removal & Image Overflow Fix — COMPLETE
+
+- **Files added:**
+  - `backend/src/routes/admin/operations.ts` — Unified RBAC-filtered `GET /api/admin/operations/hub` endpoint aggregating actionable queues (`readyToShipOrders`, `pendingOrders`, `pendingReturns`, `openDisputes`, `openInquiries`, `pendingReviews`, `lowStockItems`, `restockWaitlist`, `unpublishedDrafts`), live badge counts (`totalActionItems`), and recent multi-stream audit activity (`adminLogs`, `orderEvents`, `webhooks`, `failedEmails`).
+  - `admin/src/modules/operations/OperationsPage.tsx` — Dedicated Commerce OS Command Center (`/admin/operations`) providing zero-click live management across Orders, Returns, Disputes, Concierge Inquiries, Reviews, Inventory & Waitlist, Unpublished Drafts, System Health, and a searchable 4-stream Log Explorer (`admin`, `orders`, `webhooks`, `inventory`).
+- **Files modified:**
+  - `backend/src/routes/admin/index.ts`, `backend/src/routes/admin/logs.ts` — Mounted `/api/admin/operations` and enriched `orders`, `inventory`, and `admin` audit log queries with JOINed order numbers, SKUs, and admin identities.
+  - `backend/src/routes/admin/brand.ts`, `backend/src/services/resend.ts` — Repaired invalid spaces in `atelierName`/`atelierAddress`/`atelierHours` property identifiers introduced by prior global text replacement so the Worker TypeScript build & bundle compile cleanly.
+  - `admin/src/lib/api.ts`, `admin/src/App.tsx`, `admin/src/layouts/AdminLayout.tsx` — Added `operations.hub()` & `logs.list()`, added `/admin/operations` route & live `Command Hub` top-bar + sidebar count badge, removed `SEO` from Admin sidebar Insights, and redirected `/admin/seo` to `/dashboard`.
+  - `admin/src/components/MediaPickerModal.tsx`, `admin/src/components/ui/index.tsx`, `admin/src/modules/catalog/ProductEditor.tsx` — Removed `sm:flex-nowrap` from `ImageUrlField`, added `compact` layout and strict `overflow-hidden` / `min-w-0` wrapping so `Remove` / `Library` never overlap card boundaries in `Colour Shift Photo` swatch cards; updated `PageHeader`/`Tabs` overflow wrapping.
+  - `admin/src/modules/dashboard/DashboardPage.tsx` — Added live `Admin Session Logged` bar with instant queue counts, inline `Direct Action Desk` (Orders pack/Shiprocket, Returns/Disputes, Concierge, Review approve/reject, +10 Stock restock, Expired holds release), inline `Admin Activity Log` (`Admin Staff Audit` / `Order & Payment Audit`), `All Segments` directory, and empty-state `BarChart` rendering.
+  - `admin/src/modules/inventory/InventoryPage.tsx`, `admin/src/modules/returns/ReturnsPage.tsx`, `admin/src/modules/disputes/DisputesPage.tsx`, `admin/src/modules/reviews/ReviewsPage.tsx`, `admin/src/modules/catalog/CategoriesPage.tsx`, `admin/src/modules/catalog/SizeGuidesPage.tsx`, `admin/src/modules/orders/OrderDetailPage.tsx`, `admin/src/modules/marketing/NewsletterPage.tsx`, `admin/src/modules/brand/BrandPage.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `admin/src/modules/media/MediaLibraryPage.tsx` — Fixed `InventoryPage` aggregated waitlist schema (`subscriber_count`, `stock`, `reserved_stock`) and inline modal errors; added clickable Order/Product links in Returns, Disputes, and Reviews; replaced native `confirm()` with `ConfirmModal` in CategoriesPage; removed confusing SEO labels and leftover corrupted brand-name phrases.
+  - `src/components/layout/AdminStorefrontBar.tsx`, `src/features/account/components/AccountExperience.tsx` — Added direct `Command Hub` / `Command Center` (`/admin/operations`) shortcuts for signed-in admins.
+  - `backend/tests/admin-parity-and-security.test.mjs`, `backend/tests/db-and-worker.test.mjs`, `tests/frontend-unit.test.mjs` — Fixed corrupted uppercase-space slug literals in backend tests; added Miniflare test for `/api/admin/operations/hub` + `/api/admin/logs` and unit regression test for Commerce OS upgrades.
+  - `AGENTS.md`, `GEMINI.md` — Updated snapshot and appended log entry.
+- **Structural change summary:** Added `backend/src/routes/admin/operations.ts` and `admin/src/modules/operations/OperationsPage.tsx`, mounted `/api/admin/operations/hub`, and routed `/admin/operations` while redirecting `/admin/seo` to `/dashboard`.
+- **Validation:**
+  - `cd "d:\Denold Danny\admin"; npx tsc --noEmit`: **PASS** (0 errors)
+  - `npm --prefix backend run type-check`: **PASS** (0 errors)
+  - `npx astro check`: **PASS** (124 files, 0 errors, 0 warnings)
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 28/28**
+  - `npm --prefix backend test`: **PASS 25/25** (`db-and-worker.test.mjs`, `payment-security.test.mjs`, `admin-parity-and-security.test.mjs`)
+  - `npm run build`: **PASS** (540 Astro pages + Commerce OS Admin SPA built into `dist/admin`)
+  - Security scanners (`trufflehog`, `trivy fs`): **NOT RUN** in this task.
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.

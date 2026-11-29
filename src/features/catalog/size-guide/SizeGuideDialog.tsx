@@ -57,7 +57,7 @@ export const SizeGuideDialog: React.FC<SizeGuideDialogProps> = ({
           setLiveGuide(matched);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [isOpen, category, productTitle]);
 
   useEffect(() => {
@@ -88,26 +88,26 @@ export const SizeGuideDialog: React.FC<SizeGuideDialogProps> = ({
   const conversionData = isMensTailoring
     ? isTrousers
       ? [
-          { it: 'IT 46', intl: 'S', us: '30', uk: '30', fr: '40', col1Cm: '76 - 80', col1In: '29.9 - 31.5', col2Cm: '94 - 97', col2In: '37.0 - 38.2', col3Cm: '82', col3In: '32.3' },
-          { it: 'IT 48', intl: 'M', us: '32', uk: '32', fr: '42', col1Cm: '81 - 85', col1In: '31.9 - 33.5', col2Cm: '98 - 101', col2In: '38.6 - 39.8', col3Cm: '83', col3In: '32.7' },
-          { it: 'IT 50', intl: 'L', us: '34', uk: '34', fr: '44', col1Cm: '86 - 90', col1In: '33.9 - 35.4', col2Cm: '102 - 105', col2In: '40.2 - 41.3', col3Cm: '84', col3In: '33.1' },
-          { it: 'IT 52', intl: 'XL', us: '36', uk: '36', fr: '46', col1Cm: '91 - 95', col1In: '35.8 - 37.4', col2Cm: '106 - 109', col2In: '41.7 - 42.9', col3Cm: '84', col3In: '33.1' },
-          { it: 'IT 54', intl: 'XXL', us: '38', uk: '38', fr: '48', col1Cm: '96 - 100', col1In: '37.8 - 39.4', col2Cm: '110 - 113', col2In: '43.3 - 44.5', col3Cm: '85', col3In: '33.5' },
-        ]
+        { it: 'IT 46', intl: 'S', us: '30', uk: '30', fr: '40', col1Cm: '76 - 80', col1In: '29.9 - 31.5', col2Cm: '94 - 97', col2In: '37.0 - 38.2', col3Cm: '82', col3In: '32.3' },
+        { it: 'IT 48', intl: 'M', us: '32', uk: '32', fr: '42', col1Cm: '81 - 85', col1In: '31.9 - 33.5', col2Cm: '98 - 101', col2In: '38.6 - 39.8', col3Cm: '83', col3In: '32.7' },
+        { it: 'IT 50', intl: 'L', us: '34', uk: '34', fr: '44', col1Cm: '86 - 90', col1In: '33.9 - 35.4', col2Cm: '102 - 105', col2In: '40.2 - 41.3', col3Cm: '84', col3In: '33.1' },
+        { it: 'IT 52', intl: 'XL', us: '36', uk: '36', fr: '46', col1Cm: '91 - 95', col1In: '35.8 - 37.4', col2Cm: '106 - 109', col2In: '41.7 - 42.9', col3Cm: '84', col3In: '33.1' },
+        { it: 'IT 54', intl: 'XXL', us: '38', uk: '38', fr: '48', col1Cm: '96 - 100', col1In: '37.8 - 39.4', col2Cm: '110 - 113', col2In: '43.3 - 44.5', col3Cm: '85', col3In: '33.5' },
+      ]
       : [
-          { it: 'IT 46', intl: 'S', us: '36', uk: '36', fr: '46', col1Cm: '92 - 95', col1In: '36.2 - 37.4', col2Cm: '78 - 82', col2In: '30.7 - 32.3', col3Cm: '44', col3In: '17.3' },
-          { it: 'IT 48', intl: 'M', us: '38', uk: '38', fr: '48', col1Cm: '96 - 99', col1In: '37.8 - 39.0', col2Cm: '83 - 87', col2In: '32.7 - 34.3', col3Cm: '45.5', col3In: '17.9' },
-          { it: 'IT 50', intl: 'L', us: '40', uk: '40', fr: '50', col1Cm: '100 - 103', col1In: '39.4 - 40.6', col2Cm: '88 - 92', col2In: '34.6 - 36.2', col3Cm: '47', col3In: '18.5' },
-          { it: 'IT 52', intl: 'XL', us: '42', uk: '42', fr: '52', col1Cm: '104 - 107', col1In: '40.9 - 42.1', col2Cm: '93 - 97', col2In: '36.6 - 38.2', col3Cm: '48.5', col3In: '19.1' },
-          { it: 'IT 54', intl: 'XXL', us: '44', uk: '44', fr: '54', col1Cm: '108 - 112', col1In: '42.5 - 44.1', col2Cm: '98 - 102', col2In: '38.6 - 40.2', col3Cm: '50', col3In: '19.7' },
-        ]
+        { it: 'IT 46', intl: 'S', us: '36', uk: '36', fr: '46', col1Cm: '92 - 95', col1In: '36.2 - 37.4', col2Cm: '78 - 82', col2In: '30.7 - 32.3', col3Cm: '44', col3In: '17.3' },
+        { it: 'IT 48', intl: 'M', us: '38', uk: '38', fr: '48', col1Cm: '96 - 99', col1In: '37.8 - 39.0', col2Cm: '83 - 87', col2In: '32.7 - 34.3', col3Cm: '45.5', col3In: '17.9' },
+        { it: 'IT 50', intl: 'L', us: '40', uk: '40', fr: '50', col1Cm: '100 - 103', col1In: '39.4 - 40.6', col2Cm: '88 - 92', col2In: '34.6 - 36.2', col3Cm: '47', col3In: '18.5' },
+        { it: 'IT 52', intl: 'XL', us: '42', uk: '42', fr: '52', col1Cm: '104 - 107', col1In: '40.9 - 42.1', col2Cm: '93 - 97', col2In: '36.6 - 38.2', col3Cm: '48.5', col3In: '19.1' },
+        { it: 'IT 54', intl: 'XXL', us: '44', uk: '44', fr: '54', col1Cm: '108 - 112', col1In: '42.5 - 44.1', col2Cm: '98 - 102', col2In: '38.6 - 40.2', col3Cm: '50', col3In: '19.7' },
+      ]
     : [
-        { it: 'IT 38', intl: 'XS', us: '2', uk: '6', fr: '34', col1Cm: '62 - 65', col1In: '24.4 - 25.6', col2Cm: '88 - 91', col2In: '34.6 - 35.8', col3Cm: '84', col3In: '33.1' },
-        { it: 'IT 40', intl: 'S', us: '4', uk: '8', fr: '36', col1Cm: '66 - 69', col1In: '26.0 - 27.2', col2Cm: '92 - 95', col2In: '36.2 - 37.4', col3Cm: '84', col3In: '33.1' },
-        { it: 'IT 42', intl: 'M', us: '6', uk: '10', fr: '38', col1Cm: '70 - 73', col1In: '27.6 - 28.7', col2Cm: '96 - 99', col2In: '37.8 - 39.0', col3Cm: '85', col3In: '33.5' },
-        { it: 'IT 44', intl: 'L', us: '8', uk: '12', fr: '40', col1Cm: '74 - 78', col1In: '29.1 - 30.7', col2Cm: '100 - 104', col2In: '39.4 - 40.9', col3Cm: '85', col3In: '33.5' },
-        { it: 'IT 46', intl: 'XL', us: '10', uk: '14', fr: '42', col1Cm: '79 - 83', col1In: '31.1 - 32.7', col2Cm: '105 - 109', col2In: '41.3 - 42.9', col3Cm: '86', col3In: '33.9' },
-      ];
+      { it: 'IT 38', intl: 'XS', us: '2', uk: '6', fr: '34', col1Cm: '62 - 65', col1In: '24.4 - 25.6', col2Cm: '88 - 91', col2In: '34.6 - 35.8', col3Cm: '84', col3In: '33.1' },
+      { it: 'IT 40', intl: 'S', us: '4', uk: '8', fr: '36', col1Cm: '66 - 69', col1In: '26.0 - 27.2', col2Cm: '92 - 95', col2In: '36.2 - 37.4', col3Cm: '84', col3In: '33.1' },
+      { it: 'IT 42', intl: 'M', us: '6', uk: '10', fr: '38', col1Cm: '70 - 73', col1In: '27.6 - 28.7', col2Cm: '96 - 99', col2In: '37.8 - 39.0', col3Cm: '85', col3In: '33.5' },
+      { it: 'IT 44', intl: 'L', us: '8', uk: '12', fr: '40', col1Cm: '74 - 78', col1In: '29.1 - 30.7', col2Cm: '100 - 104', col2In: '39.4 - 40.9', col3Cm: '85', col3In: '33.5' },
+      { it: 'IT 46', intl: 'XL', us: '10', uk: '14', fr: '42', col1Cm: '79 - 83', col1In: '31.1 - 32.7', col2Cm: '105 - 109', col2In: '41.3 - 42.9', col3Cm: '86', col3In: '33.9' },
+    ];
 
   const col1Header = isMensTailoring && !isTrousers ? 'Chest' : 'Waist';
   const col2Header = isMensTailoring && !isTrousers ? 'Waist' : 'Hip';
@@ -155,22 +155,20 @@ export const SizeGuideDialog: React.FC<SizeGuideDialogProps> = ({
             <button
               type="button"
               onClick={() => setUnit('cm')}
-              className={`px-3 py-1 rounded-full transition-colors ${
-                unit === 'cm'
+              className={`px-3 py-1 rounded-full transition-colors ${unit === 'cm'
                   ? 'bg-neutral-900 text-white shadow-sm'
                   : 'text-neutral-600 hover:text-black'
-              }`}
+                }`}
             >
               CM
             </button>
             <button
               type="button"
               onClick={() => setUnit('in')}
-              className={`px-3 py-1 rounded-full transition-colors ${
-                unit === 'in'
+              className={`px-3 py-1 rounded-full transition-colors ${unit === 'in'
                   ? 'bg-neutral-900 text-white shadow-sm'
                   : 'text-neutral-600 hover:text-black'
-              }`}
+                }`}
             >
               INCH
             </button>
@@ -187,11 +185,10 @@ export const SizeGuideDialog: React.FC<SizeGuideDialogProps> = ({
                   key={g.id || g.slug}
                   type="button"
                   onClick={() => setLiveGuide(g)}
-                  className={`text-[11px] px-3.5 py-1.5 rounded-full transition-all tracking-wider uppercase font-mono ${
-                    isActive
+                  className={`text-[11px] px-3.5 py-1.5 rounded-full transition-all tracking-wider uppercase font-mono ${isActive
                       ? 'bg-neutral-900 text-white font-medium shadow-sm'
                       : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
-                  }`}
+                    }`}
                 >
                   {g.title}
                 </button>
@@ -200,7 +197,7 @@ export const SizeGuideDialog: React.FC<SizeGuideDialogProps> = ({
           </div>
         )}
 
-        {/* Conversion & Measurement Table (Live Admin Size Guide when configured, else Atelier Default) */}
+        {/* Conversion & Measurement Table (Live Admin Size Guide when configured, else DEYNOLD DANNY Default) */}
         {liveGuide && liveGuide.tables && liveGuide.tables.length > 0 ? (
           <div className="mt-6 space-y-6">
             {liveGuide.tables.map((tbl, tIdx) => (
@@ -243,54 +240,54 @@ export const SizeGuideDialog: React.FC<SizeGuideDialogProps> = ({
             )}
           </div>
         ) : (
-        <>
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-neutral-200 text-neutral-500 uppercase tracking-wider text-[11px] font-mono">
-                <th className="py-3 px-2 font-medium">IT</th>
-                <th className="py-3 px-2 font-medium">INTL</th>
-                <th className="py-3 px-2 font-medium">US</th>
-                <th className="py-3 px-2 font-medium">UK</th>
-                <th className="py-3 px-2 font-medium">FR</th>
-                <th className="py-3 px-2 font-medium">{col1Header} ({unit})</th>
-                <th className="py-3 px-2 font-medium">{col2Header} ({unit})</th>
-                <th className="py-3 px-2 font-medium">{col3Header} ({unit})</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100 font-mono text-neutral-800">
-              {conversionData.map((row, idx) => (
-                <tr key={idx} className="hover:bg-neutral-50/70 transition-colors">
-                  <td className="py-3 px-2 font-semibold text-neutral-950">{row.it}</td>
-                  <td className="py-3 px-2 text-neutral-600">{row.intl}</td>
-                  <td className="py-3 px-2 text-neutral-600">{row.us}</td>
-                  <td className="py-3 px-2 text-neutral-600">{row.uk}</td>
-                  <td className="py-3 px-2 text-neutral-600">{row.fr}</td>
-                  <td className="py-3 px-2">{unit === 'cm' ? row.col1Cm : row.col1In}</td>
-                  <td className="py-3 px-2">{unit === 'cm' ? row.col2Cm : row.col2In}</td>
-                  <td className="py-3 px-2">{unit === 'cm' ? row.col3Cm : row.col3In}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+          <>
+            <div className="mt-6 overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="border-b border-neutral-200 text-neutral-500 uppercase tracking-wider text-[11px] font-mono">
+                    <th className="py-3 px-2 font-medium">IT</th>
+                    <th className="py-3 px-2 font-medium">INTL</th>
+                    <th className="py-3 px-2 font-medium">US</th>
+                    <th className="py-3 px-2 font-medium">UK</th>
+                    <th className="py-3 px-2 font-medium">FR</th>
+                    <th className="py-3 px-2 font-medium">{col1Header} ({unit})</th>
+                    <th className="py-3 px-2 font-medium">{col2Header} ({unit})</th>
+                    <th className="py-3 px-2 font-medium">{col3Header} ({unit})</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100 font-mono text-neutral-800">
+                  {conversionData.map((row, idx) => (
+                    <tr key={idx} className="hover:bg-neutral-50/70 transition-colors">
+                      <td className="py-3 px-2 font-semibold text-neutral-950">{row.it}</td>
+                      <td className="py-3 px-2 text-neutral-600">{row.intl}</td>
+                      <td className="py-3 px-2 text-neutral-600">{row.us}</td>
+                      <td className="py-3 px-2 text-neutral-600">{row.uk}</td>
+                      <td className="py-3 px-2 text-neutral-600">{row.fr}</td>
+                      <td className="py-3 px-2">{unit === 'cm' ? row.col1Cm : row.col1In}</td>
+                      <td className="py-3 px-2">{unit === 'cm' ? row.col2Cm : row.col2In}</td>
+                      <td className="py-3 px-2">{unit === 'cm' ? row.col3Cm : row.col3In}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-        {/* How to Measure Note */}
-        <div className="mt-8 pt-6 border-t border-neutral-100 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-neutral-600">
-          <div>
-            <span className="font-semibold text-neutral-900 block mb-1">1. Waist</span>
-            Measure around the narrowest part of your natural waistline, keeping the tape comfortably loose.
-          </div>
-          <div>
-            <span className="font-semibold text-neutral-900 block mb-1">2. Hips</span>
-            Measure around the fullest part of your hips and bottom, keeping tape parallel to the floor.
-          </div>
-          <div>
-            <span className="font-semibold text-neutral-900 block mb-1">3. Inseam</span>
-            Measure from the highest point of the inner leg along the seam down to the hemline.
-          </div>
-        </div>
-        </>
+            {/* How to Measure Note */}
+            <div className="mt-8 pt-6 border-t border-neutral-100 grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-neutral-600">
+              <div>
+                <span className="font-semibold text-neutral-900 block mb-1">1. Waist</span>
+                Measure around the narrowest part of your natural waistline, keeping the tape comfortably loose.
+              </div>
+              <div>
+                <span className="font-semibold text-neutral-900 block mb-1">2. Hips</span>
+                Measure around the fullest part of your hips and bottom, keeping tape parallel to the floor.
+              </div>
+              <div>
+                <span className="font-semibold text-neutral-900 block mb-1">3. Inseam</span>
+                Measure from the highest point of the inner leg along the seam down to the hemline.
+              </div>
+            </div>
+          </>
         )}
       </div>
     </div>

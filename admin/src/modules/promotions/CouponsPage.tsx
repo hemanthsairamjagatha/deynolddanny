@@ -526,7 +526,7 @@ export default function CouponsPage() {
             tooltip="Unique code customers enter at checkout. Automatically normalised to UPPERCASE."
             value={form.code}
             onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))}
-            placeholder="ATELIER15"
+            placeholder="DEYNOLD DANNY15"
           />
           <div className="grid grid-cols-2 gap-4">
             <Select

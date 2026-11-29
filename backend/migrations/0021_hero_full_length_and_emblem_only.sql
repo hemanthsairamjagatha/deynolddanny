@@ -36,7 +36,7 @@ SET
       },
       {
         "code": "LOOK 02",
-        "title": "Bordeaux Velvet Evening Atelier",
+        "title": "Bordeaux Velvet Evening DEYNOLD DANNY",
         "subtitle": "Sculpted Burgundy Silk-Peak Lapel · Black Ribbed Cashmere",
         "image": "/images/hero-runway-look-02.jpg",
         "ctaLabel": "Shop Tailoring",
@@ -61,10 +61,10 @@ SET
         "videoStartSec": 5.07
       },
       {
-        "code": "ATELIER CREST",
+        "code": "DEYNOLD DANNY CREST",
         "title": "Obsidian Leather & Braided Gold Thread",
         "subtitle": "Hand-Embossed Tuscan Calfskin · The Iconic Anchor Monogram",
-        "image": "/images/atelier-leather-crest.jpg",
+        "image": "/images/DEYNOLD DANNY-leather-crest.jpg",
         "ctaLabel": "Discover The House",
         "ctaUrl": "/about",
         "focalX": 62,
@@ -106,7 +106,7 @@ SET
       },
       {
         "code": "LOOK 02",
-        "title": "Bordeaux Velvet Evening Atelier",
+        "title": "Bordeaux Velvet Evening DEYNOLD DANNY",
         "subtitle": "Sculpted Burgundy Silk-Peak Lapel · Black Ribbed Cashmere",
         "image": "/images/hero-runway-look-02.jpg",
         "ctaLabel": "Shop Tailoring",
@@ -131,10 +131,10 @@ SET
         "videoStartSec": 5.07
       },
       {
-        "code": "ATELIER CREST",
+        "code": "DEYNOLD DANNY CREST",
         "title": "Obsidian Leather & Braided Gold Thread",
         "subtitle": "Hand-Embossed Tuscan Calfskin · The Iconic Anchor Monogram",
-        "image": "/images/atelier-leather-crest.jpg",
+        "image": "/images/DEYNOLD DANNY-leather-crest.jpg",
         "ctaLabel": "Discover The House",
         "ctaUrl": "/about",
         "focalX": 62,

@@ -405,7 +405,7 @@ test('Refunds, over-refund protection, dispute freeze & Shiprocket logistics web
 
     const admin = await authenticateUser(worker, 'admin@deynolddanny.test', {
       role: 'admin',
-      fullName: 'Atelier Admin',
+      fullName: 'DEYNOLD DANNY Admin',
     });
 
     // Place a test order and mark it paid via Razorpay webhook

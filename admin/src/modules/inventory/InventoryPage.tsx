@@ -26,15 +26,14 @@ interface Movement {
 }
 
 interface RestockSub {
-  id: string;
+  variant_id: string;
   product_title: string;
   sku: string;
   size: string;
   color_name: string;
-  variant_id: string;
-  email: string;
-  status: string;
-  created_at: string;
+  subscriber_count: number;
+  stock: number;
+  reserved_stock: number;
 }
 
 export default function InventoryPage() {
@@ -93,15 +92,14 @@ export default function InventoryPage() {
       });
 
       const mapRestock = (r: Record<string, unknown>): RestockSub => ({
-        id: String(r.id ?? ''),
+        variant_id: String(r.variant_id ?? ''),
         product_title: String(r.product_title ?? '—'),
         sku: String(r.sku ?? ''),
         size: String(r.size ?? ''),
         color_name: String(r.color_name ?? ''),
-        variant_id: String(r.variant_id ?? ''),
-        email: String(r.email ?? ''),
-        status: String(r.status ?? 'active'),
-        created_at: String(r.created_at ?? ''),
+        subscriber_count: Number(r.subscriber_count ?? 0),
+        stock: Number(r.stock ?? 0),
+        reserved_stock: Number(r.reserved_stock ?? 0),
       });
 
       setMatrix(toArr(mRes.data, 'inventory').map(mapStock));
@@ -219,23 +217,42 @@ export default function InventoryPage() {
   const restockCols: Column<RestockSub>[] = [
     { key: 'product_title', header: 'Product', render: (r) => <span className="font-medium text-ink-900">{r.product_title}</span> },
     { key: 'sku', header: 'Variant', render: (r) => <span className="text-xs text-ink-600">{r.sku} · {r.color_name || '—'} / {r.size || '—'}</span> },
-    { key: 'email', header: 'Customer Email', render: (r) => <span className="text-ink-800">{r.email}</span> },
-    { key: 'status', header: 'Status', render: (r) => <Badge variant={r.status === 'active' ? 'warning' : 'success'}>{r.status}</Badge> },
+    {
+      key: 'subscriber_count',
+      header: 'Waitlist Signups',
+      render: (r) => (
+        <span className="font-semibold text-ink-900">
+          {r.subscriber_count} subscriber{r.subscriber_count === 1 ? '' : 's'}
+        </span>
+      ),
+    },
+    {
+      key: 'stock',
+      header: 'Available Stock',
+      render: (r) => {
+        const avail = r.stock - r.reserved_stock;
+        return <Badge variant={avail > 0 ? 'success' : 'danger'}>{avail} net ({r.stock} phys)</Badge>;
+      },
+    },
     {
       key: 'actions',
       header: '',
-      render: (r) => (
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="outline"
-            loading={notifyingVariant === r.variant_id}
-            onClick={() => handleNotifyWaitlist(r.variant_id, r.sku)}
-          >
-            Mark Notified
-          </Button>
-        </div>
-      ),
+      render: (r) => {
+        const avail = r.stock - r.reserved_stock;
+        return (
+          <div className="flex justify-end">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={avail <= 0}
+              loading={notifyingVariant === r.variant_id}
+              onClick={() => handleNotifyWaitlist(r.variant_id, r.sku)}
+            >
+              {avail > 0 ? 'Notify Waitlist' : 'Restock First'}
+            </Button>
+          </div>
+        );
+      },
     },
   ];
 
@@ -334,6 +351,7 @@ export default function InventoryPage() {
               <option value="correction">Stock correction</option>
             </Select>
           </div>
+          {error && <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-md px-3 py-2">{error}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button variant="ghost" onClick={() => setAdjustTarget(null)}>Cancel</Button>
             <Button loading={adjSaving} onClick={handleAdjust} disabled={!adjForm.delta}>Apply Adjustment</Button>

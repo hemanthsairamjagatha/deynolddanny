@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, ConfirmModal, AlertBanner, Textarea, Spinner, Tabs, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { reviews as reviewsApi } from '../../lib/api';
@@ -26,6 +27,7 @@ const REVIEW_TABS = [
 ];
 
 export default function ReviewsPage() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState('pending');
   const [list, setList] = useState<ReviewRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -95,7 +97,7 @@ export default function ReviewsPage() {
       const res = await reviewsApi.reply(replyTarget.id, replyText);
       if (!res.success) { setError(res.error?.message ?? 'Failed to publish reply.'); return; }
       setReplyTarget(null);
-      setNotice('Official atelier reply published.');
+      setNotice('Official DEYNOLD DANNY reply published.');
       load();
     } finally {
       setSaving(false);
@@ -112,11 +114,20 @@ export default function ReviewsPage() {
     {
       key: 'product', header: 'Product & Review', render: r => (
         <div className="max-w-xs">
-          <p className="font-medium text-ink-900 truncate">{r.product_name ?? r.product_id ?? '—'}</p>
+          {r.product_id ? (
+            <button
+              onClick={() => navigate(`/catalog/products/${r.product_id}`)}
+              className="font-medium text-ink-900 hover:underline text-left truncate block max-w-full"
+            >
+              {r.product_name ?? r.product_id}
+            </button>
+          ) : (
+            <p className="font-medium text-ink-900 truncate">{r.product_name ?? '—'}</p>
+          )}
           {r.title && <p className="text-xs font-medium text-ink-700 mt-0.5 truncate">{r.title}</p>}
           {r.body && <p className="text-xs text-ink-500 line-clamp-2 mt-0.5">{r.body}</p>}
           {r.admin_reply && (
-            <p className="text-xs text-gold-700 mt-1 italic">Atelier reply: {r.admin_reply}</p>
+            <p className="text-xs text-gold-700 mt-1 italic">House reply: {r.admin_reply}</p>
           )}
         </div>
       ),
@@ -160,7 +171,7 @@ export default function ReviewsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Customer Reviews"
-        description="Moderate verified product reviews, highlight editorial testimonials, and publish official atelier responses."
+        description="Moderate verified product reviews, highlight editorial testimonials, and publish official house responses."
       />
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
       <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />
@@ -178,7 +189,7 @@ export default function ReviewsPage() {
       <Modal
         open={!!replyTarget}
         onClose={() => setReplyTarget(null)}
-        title="Publish Atelier Reply"
+        title="Publish Official Reply"
         footer={
           <>
             <Button variant="ghost" onClick={() => setReplyTarget(null)}>Cancel</Button>

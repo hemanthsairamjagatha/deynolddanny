@@ -125,6 +125,16 @@ export const dashboard = {
   get: (days = 30) => get<Record<string, unknown>>(`/api/admin/dashboard?days=${days}`),
 };
 
+// ─── Operations & Activity Hub ────────────────────────────────────────────────
+export const operations = {
+  hub: () => get<Record<string, unknown>>('/api/admin/operations/hub'),
+};
+
+export const logs = {
+  list: (type: 'admin' | 'orders' | 'webhooks' | 'inventory' = 'admin', limit = 50) =>
+    get<{ type: string; items: Record<string, unknown>[] }>(`/api/admin/logs${qs({ type, limit })}`),
+};
+
 // ─── Brand ────────────────────────────────────────────────────────────────────
 export const brand = {
   get: () => get<Record<string, unknown>>('/api/admin/brand'),

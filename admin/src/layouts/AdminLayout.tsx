@@ -1,6 +1,7 @@
 import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
+import { operations as opsApi } from '../lib/api';
 
 interface NavItem { label: string; path: string; permissions?: string[]; icon: React.ReactNode; }
 interface NavGroup { group: string; items: NavItem[]; }
@@ -14,6 +15,7 @@ const NAV: NavGroup[] = [
     group: 'Overview',
     items: [
       { label: 'Dashboard', path: '/dashboard', permissions: ['dashboard.read'], icon: <NavIcon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg></NavIcon> },
+      { label: 'Command Center', path: '/operations', permissions: ['dashboard.read'], icon: <NavIcon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" /></svg></NavIcon> },
     ],
   },
   {
@@ -61,7 +63,6 @@ const NAV: NavGroup[] = [
     items: [
       { label: 'Analytics', path: '/analytics', permissions: ['analytics.read'], icon: <NavIcon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg></NavIcon> },
       { label: 'Messaging', path: '/messaging/templates', permissions: ['templates.write', 'logs.read'], icon: <NavIcon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg></NavIcon> },
-      { label: 'SEO', path: '/seo', permissions: ['seo.write', 'cms.read'], icon: <NavIcon><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg></NavIcon> },
     ],
   },
   {
@@ -79,6 +80,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [actionCount, setActionCount] = useState<number>(0);
+
+  useEffect(() => {
+    if (!user || !hasPermission('dashboard.read')) return;
+    let active = true;
+    opsApi
+      .hub()
+      .then((res) => {
+        if (active && res.success && res.data?.counts) {
+          const c = Number((res.data.counts as Record<string, unknown>).totalActionItems ?? 0);
+          setActionCount(Number.isFinite(c) ? c : 0);
+        }
+      })
+      .catch(() => { /* ignore */ });
+    return () => {
+      active = false;
+    };
+  }, [user, location.pathname]);
 
   const visibleNav = useMemo(
     () =>
@@ -157,7 +176,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   }
                 >
                   {item.icon}
-                  {item.label}
+                  <span className="flex-1 truncate">{item.label}</span>
+                  {item.path === '/operations' && actionCount > 0 && (
+                    <span className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full bg-amber-500 text-white leading-none">
+                      {actionCount > 99 ? '99+' : actionCount}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>
@@ -237,6 +261,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </nav>
 
           <div className="flex-1" />
+
+          {/* Direct Command Hub Access (Visible on all viewports, no notification bell needed) */}
+          {hasPermission('dashboard.read') && (
+            <Link
+              to="/operations"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
+                location.pathname.startsWith('/operations')
+                  ? 'bg-ink-900 text-white border-ink-900'
+                  : actionCount > 0
+                    ? 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'
+                    : 'bg-ink-50 text-ink-700 border-ink-200 hover:bg-ink-100'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${actionCount > 0 ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500'}`} />
+              <span>Command Hub</span>
+              {actionCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-amber-600 text-white leading-none">
+                  {actionCount}
+                </span>
+              )}
+            </Link>
+          )}
 
           {/* Quick Operational Shortcuts */}
           <div className="hidden md:flex items-center gap-1.5">

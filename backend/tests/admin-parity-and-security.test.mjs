@@ -26,7 +26,7 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
       method: 'POST',
       headers: authHeaders,
       body: JSON.stringify({
-        slug: 'atelier-bad-discount',
+        slug: 'deynold-danny-bad-discount',
         sku_prefix: 'DD-BAD',
         title: 'Invalid Discount Coat',
         price_paise: 1500000,
@@ -42,9 +42,9 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
       method: 'POST',
       headers: authHeaders,
       body: JSON.stringify({
-        slug: 'atelier-cashmere-trench',
+        slug: 'deynold-danny-cashmere-trench',
         sku_prefix: 'DD-TRENCH',
-        title: 'Atelier Cashmere Trench',
+        title: 'DEYNOLD DANNY Cashmere Trench',
         tag: null,
         badge: null,
         price_paise: 2400000,
@@ -133,7 +133,7 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
       .all();
     assert.ok(imgAfterRename.results.some((r) => r.color_name === 'Vicuna'), 'Gallery image color_name must sync on rename');
 
-    const pdpLive = await worker.request('/api/products/atelier-cashmere-trench');
+    const pdpLive = await worker.request('/api/products/deynold-danny-cashmere-trench');
     assert.equal(pdpLive.status, 200);
     assert.ok(
       pdpLive.json.data.variants.some((v) => v.colorName === 'Vicuna' && v.pricePaise === 2650000),
@@ -171,7 +171,7 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
     assert.equal(delSize.status, 200);
     assert.equal(delSize.json.data.deletedCount, 1);
 
-    const availAfter = await worker.request('/api/products/atelier-cashmere-trench/availability');
+    const availAfter = await worker.request('/api/products/deynold-danny-cashmere-trench/availability');
     assert.equal(availAfter.status, 200);
     assert.equal(availAfter.json.data.variants.length, 1);
     assert.equal(availAfter.json.data.variants[0].size, 'M');
@@ -571,7 +571,7 @@ test('Security audit regressions: review oracle guard, MFA re-setup lock, idempo
       .prepare(
         `INSERT INTO order_items (
            id, order_id, variant_id, product_id, title_snapshot, sku_snapshot, size_snapshot, color_snapshot, image_snapshot, unit_price_paise, quantity, total_paise
-         ) VALUES (?1, ?2, ?3, ?4, 'Atelier Garment', ?5, 'M', 'Obsidian', '/images/mastery-1-model.jpg', 150000, 1, 150000)`,
+         ) VALUES (?1, ?2, ?3, ?4, 'DEYNOLD DANNY Garment', ?5, 'M', 'Obsidian', '/images/mastery-1-model.jpg', 150000, 1, 150000)`,
       )
       .bind(
         `oi_sec_${crypto.randomUUID().slice(0, 8)}`,
@@ -1087,6 +1087,48 @@ test('Admin Coupons CRUD/force-delete/duplicate/redemptions, Newsletter write RB
     const pubAfterReorder = await worker.request('/api/storefront/published');
     assert.equal(pubAfterReorder.status, 200);
     assert.equal(pubAfterReorder.json.data.collections[0].id, reversedIds[0]);
+  } finally {
+    await worker.dispose();
+  }
+});
+
+test('Operations Command Hub & Multi-Stream Audit Logs: RBAC fail-closed and returns queues, counts, and activity', async () => {
+  const worker = await createTestWorker({
+    ENVIRONMENT: 'development',
+    ADMIN_EMAILS: 'ops-director@deynolddanny.test',
+  });
+  try {
+    const anonRes = await worker.request('/api/admin/operations/hub');
+    assert.equal(anonRes.status, 401);
+
+    const customer = await authenticateUser(worker, 'regular-shopper@deynolddanny.test', {
+      fullName: 'Regular Shopper',
+    });
+    const custRes = await worker.request('/api/admin/operations/hub', {
+      headers: { Authorization: `Bearer ${customer.accessToken}` },
+    });
+    assert.equal(custRes.status, 403);
+
+    const admin = await authenticateUser(worker, 'ops-director@deynolddanny.test', {
+      fullName: 'Operations Director',
+    });
+    const hubRes = await worker.request('/api/admin/operations/hub', {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(hubRes.status, 200);
+    assert.equal(hubRes.json.success, true);
+    assert.ok(typeof hubRes.json.data.counts.totalActionItems === 'number');
+    assert.equal(hubRes.json.data.permissions.orders, true);
+    assert.ok(Array.isArray(hubRes.json.data.queues.readyToShipOrders));
+    assert.ok(Array.isArray(hubRes.json.data.queues.lowStockItems));
+    assert.ok(Array.isArray(hubRes.json.data.activity.adminLogs));
+
+    const logsRes = await worker.request('/api/admin/logs?type=admin&limit=20', {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(logsRes.status, 200);
+    assert.equal(logsRes.json.success, true);
+    assert.ok(Array.isArray(logsRes.json.data.items));
   } finally {
     await worker.dispose();
   }

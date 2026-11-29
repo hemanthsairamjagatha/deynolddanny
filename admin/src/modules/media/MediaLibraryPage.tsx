@@ -426,10 +426,10 @@ export default function MediaLibraryPage() {
 
               <div className="space-y-4">
                 <Input
-                  label="Alt Text (SEO & Accessibility)"
+                  label="Image Description (Alt Text)"
                   value={altText}
                   onChange={(e) => setAltText(e.target.value)}
-                  tooltip="Descriptive text for search engines and screen readers."
+                  tooltip="Descriptive caption used for accessibility and screen readers."
                 />
 
                 <div>

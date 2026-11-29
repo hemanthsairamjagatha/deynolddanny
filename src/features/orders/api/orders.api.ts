@@ -1,7 +1,7 @@
 import { apiFetch } from '../../../lib/api/client';
 
 export interface TrackingMilestone {
-  key: 'ORDER_PLACED' | 'ATELIER_INSPECTION' | 'DISPATCHED' | 'IN_TRANSIT' | 'DELIVERED';
+  key: 'ORDER_PLACED' | 'DEYNOLD DANNY_INSPECTION' | 'DISPATCHED' | 'IN_TRANSIT' | 'DELIVERED';
   title: string;
   description: string;
   status: 'completed' | 'current' | 'upcoming';

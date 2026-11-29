@@ -105,8 +105,8 @@ export const LiveSizeGuideExperience: React.FC = () => {
                 type="button"
                 onClick={() => setActiveGuideId(key)}
                 className={`text-xs px-4 py-2 rounded-full font-mono uppercase tracking-wider transition-all ${isActive
-                    ? 'bg-neutral-900 text-white font-medium shadow-sm'
-                    : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
+                  ? 'bg-neutral-900 text-white font-medium shadow-sm'
+                  : 'bg-neutral-100 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-200'
                   }`}
               >
                 {g.title}
@@ -121,8 +121,8 @@ export const LiveSizeGuideExperience: React.FC = () => {
             type="button"
             onClick={() => setUnit('cm')}
             className={`px-3.5 py-1.5 rounded-full transition-colors ${unit === 'cm'
-                ? 'bg-neutral-900 text-white shadow-sm'
-                : 'text-neutral-600 hover:text-black'
+              ? 'bg-neutral-900 text-white shadow-sm'
+              : 'text-neutral-600 hover:text-black'
               }`}
           >
             CM
@@ -131,8 +131,8 @@ export const LiveSizeGuideExperience: React.FC = () => {
             type="button"
             onClick={() => setUnit('in')}
             className={`px-3.5 py-1.5 rounded-full transition-colors ${unit === 'in'
-                ? 'bg-neutral-900 text-white shadow-sm'
-                : 'text-neutral-600 hover:text-black'
+              ? 'bg-neutral-900 text-white shadow-sm'
+              : 'text-neutral-600 hover:text-black'
               }`}
           >
             INCH
@@ -145,7 +145,7 @@ export const LiveSizeGuideExperience: React.FC = () => {
         <div className="space-y-8 animate-in fade-in duration-300">
           <div>
             <span className="text-[10px] uppercase font-mono tracking-widest text-neutral-400 block mb-1">
-              {activeGuide.categorySlug ? `Category: ${activeGuide.categorySlug.toUpperCase()}` : 'Atelier Matrix'}
+              {activeGuide.categorySlug ? `Category: ${activeGuide.categorySlug.toUpperCase()}` : 'DEYNOLD DANNY Matrix'}
             </span>
             <h2 className="text-2xl font-light text-neutral-950 tracking-tight">
               {activeGuide.title}
@@ -207,7 +207,7 @@ export const LiveSizeGuideExperience: React.FC = () => {
           {Array.isArray(activeGuide.notes) && activeGuide.notes.length > 0 && (
             <div className="p-6 bg-neutral-50 border border-neutral-200 space-y-2">
               <h4 className="text-xs font-mono uppercase tracking-wider text-neutral-900 font-medium mb-2">
-                Atelier Notes &amp; Fit Recommendations
+                DEYNOLD DANNY Notes &amp; Fit Recommendations
               </h4>
               {activeGuide.notes.map((note, nIdx) => (
                 <p key={nIdx} className="text-xs text-neutral-600 leading-relaxed">

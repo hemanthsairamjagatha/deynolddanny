@@ -110,7 +110,7 @@ export const CheckoutConfirmationExperience: React.FC = () => {
         if (code === 'PAYMENT_EXPIRED' || code === 'PAYMENT_NOT_CONFIRMED' || code === 'PAYMENT_MISMATCH') {
           setErrorReason(
             verifyRes.error?.message ||
-              'Payment could not be confirmed by your bank or UPI provider.',
+            'Payment could not be confirmed by your bank or UPI provider.',
           );
           setViewState('failed');
           setManualChecking(false);
@@ -156,7 +156,7 @@ export const CheckoutConfirmationExperience: React.FC = () => {
           ) {
             setErrorReason(
               d.failureMessage ||
-                'Payment was cancelled, declined by your bank, or expired before confirmation.',
+              'Payment was cancelled, declined by your bank, or expired before confirmation.',
             );
             setViewState('failed');
             setManualChecking(false);
@@ -217,7 +217,7 @@ export const CheckoutConfirmationExperience: React.FC = () => {
           Confirming your transaction with Cashfree
         </h1>
         <p className="text-sm text-neutral-600 leading-relaxed">
-          Please keep this page open while we verify your payment authorization with your bank and lock in your atelier reservation.
+          Please keep this page open while we verify your payment authorization with your bank and lock in your DEYNOLD DANNY reservation.
         </p>
         <div className="max-w-xs mx-auto pt-2">
           <progress

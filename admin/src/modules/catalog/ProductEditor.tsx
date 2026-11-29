@@ -1101,7 +1101,7 @@ export default function ProductEditor() {
                 {gallery.length > 0 && (
                   <div className="flex gap-2 overflow-x-auto pb-1">
                     {gallery.map((g, idx) => (
-                      <div key={`${g.url}-${idx}`} className="relative w-14 h-18 rounded-lg overflow-hidden border border-ink-200 bg-white flex-shrink-0">
+                      <div key={`${g.url}-${idx}`} className="relative w-14 h-16 rounded-lg overflow-hidden border border-ink-200 bg-white flex-shrink-0">
                         <img src={g.url} alt="" className="w-14 h-16 object-cover" />
                         <button
                           type="button"
@@ -1241,7 +1241,7 @@ export default function ProductEditor() {
                     const currentLabel = col.pricePaise != null ? `₹ ${fmt(col.pricePaise)}` : 'Inherits base';
                     const activeHex = bulkColorHexes[col.name] ?? col.hex;
                     return (
-                      <div key={col.name} className="border border-ink-200 rounded-xl p-3.5 bg-ink-50/40 space-y-2.5">
+                      <div key={col.name} className="border border-ink-200 rounded-xl p-3.5 bg-ink-50/40 space-y-2.5 min-w-0 overflow-hidden">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <input
@@ -1311,6 +1311,9 @@ export default function ProductEditor() {
                           <ImageUrlField
                             label={`Colour Shift Photo (${col.name})`}
                             value={colorImg}
+                            compact
+                            folder="products"
+                            nameHint={form.slug || form.title ? `${form.slug || form.title}-${col.name}` : col.name}
                             onChange={(url) => assignColorShiftImage(col.name, url)}
                             placeholder="Upload or pick photo for this colour"
                           />

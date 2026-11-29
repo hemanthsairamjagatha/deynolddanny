@@ -708,7 +708,7 @@ The email reflects Italian quiet luxury. No generic bootstrap styling.
   <div class="container">
     <div class="logo">
       <h2 style="letter-spacing: 0.2em; font-weight: 600; font-size: 16px; margin: 0;">DEYNOLD DANNY</h2>
-      <p style="font-size: 9px; letter-spacing: 0.15em; color: #777; margin: 4px 0 0 0;">MILANO • ATELIER</p>
+      <p style="font-size: 9px; letter-spacing: 0.15em; color: #777; margin: 4px 0 0 0;">MILANO • DEYNOLD DANNY</p>
     </div>
     <div class="title">Verification Code</div>
     <p class="text">Please enter the security verification code below to access your client account and sartorial wardrobe.</p>
@@ -1220,7 +1220,7 @@ The Admin Panel is a standalone, ultra-clean React + Vite SPA deployed on Cloudf
 | **Single-Use Coupon Abuse** | Attacker applies same promo code in two concurrent checkout requests | Atomic coupon usage check and increment within the D1 checkout transaction: `UPDATE coupons SET used_count = used_count + 1 WHERE code = ? AND used_count < usage_limit;` |
 | **Rate Limit / KV Write Exhaustion** | 10,000 users blow through Cloudflare KV's 1,000 writes/day | OTP rate limiting is tracked in D1 (100,000 writes/day free limit). Public catalog reads are cached at Cloudflare's CDN edge (`s-maxage=300`). |
 | **Floating Point Rounding Errors** | Rounding decimals creates 1-paisa discrepancies in GST/tax | All internal monetary values are stored and calculated as **integer paise**. Converted to float rupees only at the final Cashfree boundary. |
-| **Invalid Indian Addresses** | Courier cannot deliver; packages returned to atelier | Strict Zod validation on Indian pincode (`/^[1-9][0-9]{5}$/`) and 10-digit mobile number (`/^[6-9]\d{9}$/`). |
+| **Invalid Indian Addresses** | Courier cannot deliver; packages returned to DEYNOLD DANNY | Strict Zod validation on Indian pincode (`/^[1-9][0-9]{5}$/`) and 10-digit mobile number (`/^[6-9]\d{9}$/`). |
 
 ---
 

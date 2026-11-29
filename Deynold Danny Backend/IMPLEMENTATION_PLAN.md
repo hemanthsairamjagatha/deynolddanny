@@ -153,7 +153,7 @@ This section specifies how the existing files in `d:\Denold Danny` connect to th
 * **Current State:** Form has `action="#newsletter-signup"` and `onsubmit="event.preventDefault();"`.
 * **Target State:**
   - Add client-side submit handler that sends `POST /api/newsletter/subscribe` with email input.
-  - Show subtle inline luxury message: *"You have been added to the atelier register."*
+  - Show subtle inline luxury message: *"You have been added to the DEYNOLD DANNY register."*
 
 ---
 

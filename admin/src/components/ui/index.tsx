@@ -232,12 +232,12 @@ export function Select({ label, hint, error, tooltip, options, children, classNa
 // ─── PageHeader ───────────────────────────────────────────────────────────────
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
   return (
-    <div className="flex items-start justify-between mb-8">
-      <div>
+    <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
+      <div className="min-w-0">
         <h1 className="text-2xl font-display font-semibold text-ink-900 tracking-tight">{title}</h1>
         {description && <p className="mt-1.5 text-sm text-ink-500 max-w-2xl leading-relaxed">{description}</p>}
       </div>
-      {actions && <div className="flex items-center gap-3 ml-6 flex-shrink-0">{actions}</div>}
+      {actions && <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">{actions}</div>}
     </div>
   );
 }
@@ -325,7 +325,7 @@ export function Tabs({ tabs, active, onChange }: {
   onChange: (id: string) => void;
 }) {
   return (
-    <div className="flex gap-1 p-1 bg-ink-100 rounded-xl mb-6 w-fit">
+    <div className="flex gap-1 p-1 bg-ink-100 rounded-xl mb-6 w-fit max-w-full overflow-x-auto">
       {tabs.map(tab => (
         <button
           key={tab.id}

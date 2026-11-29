@@ -67,7 +67,7 @@ function buildSartorialEditorialSpecs(params: {
   let compositionAndCare: string[] = [];
 
   if (cat === 'knitwear') {
-    description = `${params.title} spun from ${material.toLowerCase()} in the DEYNOLD DANNY atelier. Engineered with linked seam construction, balanced rib recovery, and breathable thermal softness for effortless layering across seasons. Handcrafted in India.`;
+    description = `${params.title} spun from ${material.toLowerCase()} in the DEYNOLD DANNY DEYNOLD DANNY. Engineered with linked seam construction, balanced rib recovery, and breathable thermal softness for effortless layering across seasons. Handcrafted in India.`;
     sizeAndFit = [
       'Model is 187 cm / 6\'1" and wears size IT 48.',
       'Tailored sartorial knit silhouette with natural shoulder ease.',
@@ -80,7 +80,7 @@ function buildSartorialEditorialSpecs(params: {
       'Dry flat away from direct heat; never hang wet knitwear.'
     ];
   } else if (cat === 'shirts') {
-    description = `${params.title} tailored from ${material.toLowerCase()} with single-needle 22-stitches-per-inch seam work, articulated gussets, and genuine Australian mother-of-pearl buttons. Cut in our New Delhi atelier for crisp poise under tailoring or standalone wear.`;
+    description = `${params.title} tailored from ${material.toLowerCase()} with single-needle 22-stitches-per-inch seam work, articulated gussets, and genuine Australian mother-of-pearl buttons. Cut in our New Delhi DEYNOLD DANNY for crisp poise under tailoring or standalone wear.`;
     sizeAndFit = [
       'Model is 186 cm / 6\'1" and wears size IT 48 / Collar 40.',
       'Contemporary tailored fit with tapered waist and high armhole mobility.',
@@ -96,7 +96,7 @@ function buildSartorialEditorialSpecs(params: {
     sizeAndFit = [
       'Model is 187 cm / 6\'1" and wears size IT 48.',
       'Architectural mid-to-high rise with clean drape through the knee and hem.',
-      'Interior seam allowance supports complimentary atelier waist and hem alterations.'
+      'Interior seam allowance supports complimentary DEYNOLD DANNY waist and hem alterations.'
     ];
     compositionAndCare = [
       `Outer cloth: ${material}.`,
@@ -104,7 +104,7 @@ function buildSartorialEditorialSpecs(params: {
       'Specialist dry clean only; press with a damp cloth at moderate heat.'
     ];
   } else if (cat === 'overcoats') {
-    description = `${params.title} sculpted from ${material.toLowerCase()} using architectural shoulder canvas, hand-felled seams, and engraved buffalo horn closures. Conceived in the DEYNOLD DANNY New Delhi atelier to layer smoothly over bespoke suiting or fine gauge knitwear.`;
+    description = `${params.title} sculpted from ${material.toLowerCase()} using architectural shoulder canvas, hand-felled seams, and engraved buffalo horn closures. Conceived in the DEYNOLD DANNY New Delhi DEYNOLD DANNY to layer smoothly over bespoke suiting or fine gauge knitwear.`;
     sizeAndFit = [
       'Model is 188 cm / 6\'2" and wears size IT 50.',
       'Italian drop-7 overcoat proportion engineered to accommodate a blazer or heavy knit underneath.',
@@ -140,14 +140,14 @@ function buildSartorialEditorialSpecs(params: {
       'Insert cedar shoe trees immediately after wear; condition with neutral beeswax cream.'
     ];
   } else {
-    description = `${params.title} crafted from ${material.toLowerCase()} with hand-burnished edges and signature DEYNOLD DANNY atelier detailing. Designed in New Delhi as an enduring wardrobe signature and presented in archival keepsake packaging.`;
+    description = `${params.title} crafted from ${material.toLowerCase()} with hand-burnished edges and signature DEYNOLD DANNY DEYNOLD DANNY detailing. Designed in New Delhi as an enduring wardrobe signature and presented in archival keepsake packaging.`;
     sizeAndFit = [
       'Proportionally scaled for versatile everyday and formal styling.',
       `Available sizing: ${params.sizes.join(', ')}.`
     ];
     compositionAndCare = [
       `Material: ${material}.`,
-      'Hand-finished in India under multi-point atelier quality control.',
+      'Hand-finished in India under multi-point DEYNOLD DANNY quality control.',
       'Store in the provided breathable cotton dust bag away from direct moisture and heat.'
     ];
   }
@@ -187,7 +187,7 @@ function createCuratedGarment(params: {
     { name: 'Oatmeal', hex: '#E3DAC9', img: params.defaultImg, hoverImg: params.hoverImg, swatchImg: params.defaultImg },
     { name: 'Charcoal', hex: '#2C2C2C', img: params.hoverImg, hoverImg: params.defaultImg, swatchImg: params.hoverImg },
   ];
-  const effectiveTag = params.tag || 'ATELIER';
+  const effectiveTag = params.tag || 'DEYNOLD DANNY';
   const specs = buildSartorialEditorialSpecs({
     title: params.title,
     category: params.category,
@@ -1471,8 +1471,8 @@ const OVERCOATS_ITEMS: ProductCardData[] = [
   }),
   createCuratedGarment({
     id: 'oc-29',
-    slug: 'pure-vicuna-blend-atelier-coat',
-    title: 'Pure Vicuña Blend Atelier Coat',
+    slug: 'pure-vicuna-blend-DEYNOLD DANNY-coat',
+    title: 'Pure Vicuña Blend DEYNOLD DANNY Coat',
     priceNum: 1990,
     category: 'Overcoats',
     tag: 'VICUNA BLEND',

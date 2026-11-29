@@ -170,7 +170,7 @@ export default function OrderDetailPage() {
       const res = await ordersApi.updateStatus(
         id,
         nextStatus,
-        nextStatus === 'processing' ? 'Moved to atelier inspection & tailoring' : 'Delivered to customer destination',
+        nextStatus === 'processing' ? 'Moved to DEYNOLD DANNY inspection & tailoring' : 'Delivered to customer destination',
       );
       if (!res.success) {
         setError(res.error?.message ?? 'Status update failed.');
@@ -262,7 +262,7 @@ export default function OrderDetailPage() {
             )}
             {isPaid && order.status === 'confirmed' && (
               <Button size="sm" variant="secondary" loading={saving} onClick={() => handleQuickStep('processing')}>
-                2. Start Atelier Processing
+                2. Start Order Processing
               </Button>
             )}
             {canShip && (
@@ -481,7 +481,7 @@ export default function OrderDetailPage() {
               { value: 'upi_manual', label: 'Direct UPI (UTR Verified)' },
               { value: 'bank_transfer', label: 'Bank Wire (NEFT/RTGS/IMPS)' },
               { value: 'cod_collected', label: 'Cash on Delivery Collected' },
-              { value: 'atelier_pos', label: 'In-Boutique / Atelier POS' },
+              { value: 'DEYNOLD DANNY_pos', label: 'In-Boutique / Flagship POS' },
               { value: 'razorpay_manual', label: 'Razorpay Manual Link' },
               { value: 'cashfree_manual', label: 'Cashfree Manual Link' },
             ]}

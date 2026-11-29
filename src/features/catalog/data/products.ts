@@ -850,7 +850,7 @@ export const d1SeedExtraProducts: ProductCardData[] = [
     gender: "Women",
     material: "72% Viscose, 28% Polyester (Cady Crêpe)",
     description:
-      "Cut from structured cady crêpe in a sculpted double-breasted silhouette, this tailored waistcoat bridges formal atelier tailoring and effortless day dressing. Handcrafted in India.",
+      "Cut from structured cady crêpe in a sculpted double-breasted silhouette, this tailored waistcoat bridges formal DEYNOLD DANNY tailoring and effortless day dressing. Handcrafted in India.",
     colors: [
       { name: "Butter", hex: "#F9F5EC", img: "/images/style-3-model.jpg" },
       { name: "Taupe Melange", hex: "#8A7E72", img: "/images/style-space-3.jpg" }

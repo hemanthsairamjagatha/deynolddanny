@@ -96,8 +96,8 @@ frontend/
 │   │   │
 │   │   ├── wishlist.astro                 ← Dedicated wishlist page
 │   │   ├── search.astro                   ← Search results page
-│   │   ├── about-us.astro                 ← Brand heritage, atelier & craftsmanship story
-│   │   ├── contact-us.astro               ← Client care, concierge & atelier contact
+│   │   ├── about-us.astro                 ← Brand heritage, DEYNOLD DANNY & craftsmanship story
+│   │   ├── contact-us.astro               ← Client care, concierge & DEYNOLD DANNY contact
 │   │   ├── privacy-policy.astro           ← GDPR & Indian DPDP compliant privacy policy
 │   │   ├── terms-and-conditions.astro     ← Luxury e-commerce terms of sale
 │   │   ├── shipping-delivery.astro        ← Domestic & international logistics policy
@@ -228,7 +228,7 @@ backend/
 admin/
 ├── public/
 │   ├── favicon.ico
-│   └── admin-logo.png                     ← DEYNOLD DANNY Atelier Admin Logo
+│   └── admin-logo.png                     ← DEYNOLD DANNY DEYNOLD DANNY Admin Logo
 │
 ├── src/
 │   ├── main.tsx                           ← React DOM mount point & QueryClientProvider

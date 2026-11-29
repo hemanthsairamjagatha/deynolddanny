@@ -93,7 +93,7 @@ export default function NewsletterPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Newsletter & Atelier Audience"
+        title="Newsletter & Audience"
         description="Manage editorial newsletter opt-ins, unsubscribe compliance, and export subscriber lists."
         actions={
           <Button variant="outline" onClick={exportCsv} disabled={items.length === 0}>

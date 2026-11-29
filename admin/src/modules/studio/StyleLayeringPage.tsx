@@ -148,7 +148,7 @@ export default function StyleLayeringPage() {
       focalY: 22,
       pieces: catalog.slice(0, 3).map((p) => ({
         title: p.title,
-        subtitle: 'DEYNOLD DANNY Atelier',
+        subtitle: 'DEYNOLD DANNY DEYNOLD DANNY',
         image: p.default_img,
         href: `/products/${p.slug}`,
         price: formatInrPaise(p.price_paise),
@@ -206,29 +206,29 @@ export default function StyleLayeringPage() {
     const picked = productId ? catalog.find((c) => c.id === productId) : catalog[0];
     const nextPiece: StylePiece = picked
       ? {
-          title: picked.title,
-          subtitle: 'DEYNOLD DANNY Atelier',
-          image: picked.default_img,
-          href: `/products/${picked.slug}`,
-          price: formatInrPaise(picked.price_paise),
-          originalPrice:
-            picked.compare_paise && picked.compare_paise > picked.price_paise
-              ? formatInrPaise(picked.compare_paise)
-              : '',
-          discount:
-            picked.compare_paise && picked.compare_paise > picked.price_paise
-              ? `${Math.round(((picked.compare_paise - picked.price_paise) / picked.compare_paise) * 100)}%`
-              : '',
-        }
+        title: picked.title,
+        subtitle: 'DEYNOLD DANNY DEYNOLD DANNY',
+        image: picked.default_img,
+        href: `/products/${picked.slug}`,
+        price: formatInrPaise(picked.price_paise),
+        originalPrice:
+          picked.compare_paise && picked.compare_paise > picked.price_paise
+            ? formatInrPaise(picked.compare_paise)
+            : '',
+        discount:
+          picked.compare_paise && picked.compare_paise > picked.price_paise
+            ? `${Math.round(((picked.compare_paise - picked.price_paise) / picked.compare_paise) * 100)}%`
+            : '',
+      }
       : {
-          title: 'Tailored Garment',
-          subtitle: '100% Virgin Wool',
-          image: '/images/mastery-1-product.jpg',
-          href: '/products/tailored-virgin-wool-suit',
-          price: '₹ 2,700.00',
-          originalPrice: '',
-          discount: '',
-        };
+        title: 'Tailored Garment',
+        subtitle: '100% Virgin Wool',
+        image: '/images/mastery-1-product.jpg',
+        href: '/products/tailored-virgin-wool-suit',
+        price: '₹ 2,700.00',
+        originalPrice: '',
+        discount: '',
+      };
 
     setConfig((prev) => ({
       ...prev,
@@ -427,11 +427,10 @@ export default function StyleLayeringPage() {
                 key={tab.key || idx}
                 type="button"
                 onClick={() => setActiveTabIdx(idx)}
-                className={`text-xs uppercase tracking-[0.08em] whitespace-nowrap pb-1 transition-colors ${
-                  idx === activeTabIdx
+                className={`text-xs uppercase tracking-[0.08em] whitespace-nowrap pb-1 transition-colors ${idx === activeTabIdx
                     ? 'text-ink-900 font-bold border-b-2 border-ink-900'
                     : 'text-ink-400 hover:text-ink-700 font-medium'
-                }`}
+                  }`}
               >
                 {tab.label || `LOOK ${idx + 1}`}
               </button>
@@ -598,11 +597,10 @@ export default function StyleLayeringPage() {
               <div
                 key={tab.key || idx}
                 onClick={() => setActiveTabIdx(idx)}
-                className={`p-2.5 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${
-                  idx === activeTabIdx
+                className={`p-2.5 rounded-xl border cursor-pointer transition-all flex items-center gap-3 ${idx === activeTabIdx
                     ? 'border-ink-900 bg-ink-900 text-white'
                     : 'border-ink-200 bg-white hover:border-ink-400 text-ink-900'
-                }`}
+                  }`}
               >
                 <img
                   src={tab.backdropImage || '/images/mastery-1-model.jpg'}
@@ -671,7 +669,7 @@ export default function StyleLayeringPage() {
                   label="Tab & Slide Overlay Title"
                   value={currentTab.label ?? ''}
                   onChange={(e) => updateTab(activeTabIdx, { label: e.target.value })}
-                  placeholder="ATELIER DEYNOLD"
+                  placeholder="DEYNOLD DANNY DEYNOLD"
                 />
                 <Input
                   label="Look Subtitle (Optional)"

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, AlertBanner, Select, Textarea, Input, Spinner, Tabs, InfoTooltip, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { disputes as disputesApi } from '../../lib/api';
@@ -11,6 +12,7 @@ const DISPUTE_TABS = [
 ];
 
 export default function DisputesPage() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState('all');
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,9 +76,12 @@ export default function DisputesPage() {
       key: 'order_id',
       header: 'Order',
       render: r => (
-        <span className="font-mono text-xs text-ink-600 bg-ink-100 px-1.5 py-0.5 rounded">
-          {r.order_display_id ? `#${r.order_display_id}` : r.order_id?.slice(-6).toUpperCase() || '—'}
-        </span>
+        <button
+          onClick={() => navigate(`/orders/${r.order_id}`)}
+          className="font-mono text-xs text-ink-800 bg-ink-100 hover:bg-ink-200 px-2 py-0.5 rounded underline-offset-2 hover:underline transition-colors"
+        >
+          {r.order_display_id || r.order_number ? `#${r.order_display_id || r.order_number}` : r.order_id?.slice(-6).toUpperCase() || '—'}
+        </button>
       ),
     },
     {

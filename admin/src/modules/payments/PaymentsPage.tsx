@@ -878,7 +878,7 @@ export default function PaymentsPage() {
               { value: 'upi_manual', label: 'Direct UPI Transfer (Verified UTR)' },
               { value: 'bank_transfer', label: 'NEFT / RTGS / IMPS Bank Wire' },
               { value: 'cod_collected', label: 'Cash on Delivery Collected' },
-              { value: 'atelier_pos', label: 'In-Boutique / Atelier Card POS' },
+              { value: 'DEYNOLD DANNY_pos', label: 'In-Boutique / DEYNOLD DANNY Card POS' },
               { value: 'razorpay_manual', label: 'Razorpay Payment Link / Dashboard Capture' },
               { value: 'cashfree_manual', label: 'Cashfree Payment Link / Dashboard Capture' },
             ]}

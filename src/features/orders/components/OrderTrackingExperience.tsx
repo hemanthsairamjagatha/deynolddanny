@@ -59,7 +59,7 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
               setMyRecentOrders(res.data.items);
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
     }
   }, [initialOrderNumber]);
@@ -351,13 +351,12 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
                     <div key={step.key || idx} className="relative">
                       {/* Node Indicator */}
                       <div
-                        className={`absolute -left-[31px] sm:-left-[39px] top-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-all ${
-                          isCompleted
+                        className={`absolute -left-[31px] sm:-left-[39px] top-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-all ${isCompleted
                             ? 'bg-neutral-900 text-white shadow-sm ring-4 ring-white'
                             : isCurrent
-                            ? 'bg-white text-neutral-900 border-2 border-neutral-900 ring-4 ring-neutral-100 animate-pulse'
-                            : 'bg-white border-2 border-neutral-300 text-neutral-300'
-                        }`}
+                              ? 'bg-white text-neutral-900 border-2 border-neutral-900 ring-4 ring-neutral-100 animate-pulse'
+                              : 'bg-white border-2 border-neutral-300 text-neutral-300'
+                          }`}
                       >
                         {isCompleted ? (
                           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -374,9 +373,8 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
                       <div>
                         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-1">
                           <h4
-                            className={`text-sm sm:text-base font-medium ${
-                              isCompleted || isCurrent ? 'text-neutral-900 font-serif' : 'text-neutral-400'
-                            }`}
+                            className={`text-sm sm:text-base font-medium ${isCompleted || isCurrent ? 'text-neutral-900 font-serif' : 'text-neutral-400'
+                              }`}
                           >
                             {step.title}
                           </h4>
@@ -392,9 +390,8 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
                           )}
                         </div>
                         <p
-                          className={`text-xs sm:text-sm font-light leading-relaxed max-w-2xl ${
-                            isCompleted || isCurrent ? 'text-neutral-600' : 'text-neutral-400'
-                          }`}
+                          className={`text-xs sm:text-sm font-light leading-relaxed max-w-2xl ${isCompleted || isCurrent ? 'text-neutral-600' : 'text-neutral-400'
+                            }`}
                         >
                           {step.description}
                         </p>
@@ -405,11 +402,11 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
               </div>
             </div>
 
-            {/* Live Shipment & Atelier Activity Log */}
+            {/* Live Shipment & DEYNOLD DANNY Activity Log */}
             {Array.isArray(orderDetails.liveActivities) && orderDetails.liveActivities.length > 0 && (
               <div className="mt-8 pt-8 border-t border-neutral-100">
                 <h3 className="text-xs uppercase tracking-widest text-neutral-400 font-mono mb-4">
-                  Live Shipment &amp; Atelier Activity Log
+                  Live Shipment &amp; DEYNOLD DANNY Activity Log
                 </h3>
                 <div className="space-y-3">
                   {orderDetails.liveActivities.map((act, i) => (
@@ -530,7 +527,7 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
                 </div>
                 {orderDetails.discountPaise > 0 && (
                   <div className="flex justify-between text-emerald-700">
-                    <span>Atelier Privilege Discount:</span>
+                    <span>DEYNOLD DANNY Privilege Discount:</span>
                     <span className="font-mono">- {orderDetails.discountFormatted}</span>
                   </div>
                 )}

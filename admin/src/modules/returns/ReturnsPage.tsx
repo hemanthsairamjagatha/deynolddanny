@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Modal, AlertBanner, Textarea, Spinner, Tabs, InfoTooltip, EmptyState } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { returns as returnsApi } from '../../lib/api';
@@ -12,6 +13,7 @@ const RETURN_TABS = [
 ];
 
 export default function ReturnsPage() {
+  const navigate = useNavigate();
   const [tab, setTab] = useState('all');
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,9 +76,12 @@ export default function ReturnsPage() {
       key: 'order_id',
       header: 'Order',
       render: r => (
-        <span className="font-mono text-xs text-ink-600 bg-ink-100 px-1.5 py-0.5 rounded">
-          {r.order_display_id ? `#${r.order_display_id}` : r.order_id?.slice(-6).toUpperCase() || '—'}
-        </span>
+        <button
+          onClick={() => navigate(`/orders/${r.order_id}`)}
+          className="font-mono text-xs text-ink-800 bg-ink-100 hover:bg-ink-200 px-2 py-0.5 rounded underline-offset-2 hover:underline transition-colors"
+        >
+          {r.order_display_id || r.order_number ? `#${r.order_display_id || r.order_number}` : r.order_id?.slice(-6).toUpperCase() || '—'}
+        </button>
       ),
     },
     {
@@ -147,15 +152,15 @@ export default function ReturnsPage() {
         onClose={() => setSelected(null)}
         title={
           action === 'approve' ? 'Approve Return Request' :
-          action === 'reject' ? 'Reject Return Request' :
-          'Complete Return & Restock'
+            action === 'reject' ? 'Reject Return Request' :
+              'Complete Return & Restock'
         }
       >
         <div className="space-y-4">
           <p className="text-sm text-ink-600">
             {action === 'approve' && 'Approving will send reverse pickup instructions and return shipping details to the customer.'}
             {action === 'reject' && 'Rejecting will decline this return request and inform the customer via email.'}
-            {action === 'complete' && 'Marking as completed confirms the returned item was inspected and delivered back to the atelier.'}
+            {action === 'complete' && 'Marking as completed confirms the returned item was inspected and received back into inventory.'}
           </p>
 
           {action === 'complete' && (

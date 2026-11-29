@@ -191,7 +191,7 @@ adminPayments.get('/health', requirePermission('orders.read', 'settings.read'), 
     try {
       const origin = new URL(c.req.url).origin;
       if (!origin.includes('.workers.dev')) return origin;
-    } catch {}
+    } catch { }
     return env.BACKEND_URL || env.FRONTEND_URL || 'https://www.deynolddanny.co.in';
   })();
   const webhookUrl = `${reqOrigin.replace(/\/+$/, '')}/api/payments/webhook`;
@@ -489,13 +489,13 @@ adminPayments.post('/test-gateway', requirePermission('settings.write', 'orders.
 });
 
 // ─── POST /api/admin/payments/orders/:orderId/mark-paid ──────────────────────
-// Audited manual payment capture / settlement (offline UPI, Bank Wire, Atelier POS, COD collected)
+// Audited manual payment capture / settlement (offline UPI, Bank Wire, DEYNOLD DANNY POS, COD collected)
 const markPaidSchema = z.object({
   paymentMethod: z.enum([
     'upi_manual',
     'bank_transfer',
     'cod_collected',
-    'atelier_pos',
+    'DEYNOLD DANNY_pos',
     'razorpay_manual',
     'cashfree_manual',
   ]),

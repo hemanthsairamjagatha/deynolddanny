@@ -478,7 +478,14 @@ export const AccountExperience: React.FC = () => {
             </a>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mt-4 text-xs font-mono">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 text-xs font-mono">
+            <a
+              href="/admin/operations"
+              className="p-3 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 rounded-xl transition-all hover:border-amber-400 flex flex-col justify-between"
+            >
+              <span className="text-amber-300 text-[10px] uppercase">Live Operations</span>
+              <span className="text-white font-semibold mt-1">Command Center</span>
+            </a>
             <a
               href="/admin/studio"
               className="p-3 bg-neutral-900/90 hover:bg-neutral-800 border border-neutral-800 rounded-xl transition-all hover:border-amber-500/50 flex flex-col justify-between"

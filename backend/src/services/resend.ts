@@ -124,7 +124,7 @@ body{margin:0;padding:0;background-color:#faf9f6;font-family:-apple-system,Blink
 <div class="container">
   <div class="logo">
     <h2 style="letter-spacing:0.2em;font-weight:600;font-size:16px;margin:0;">DEYNOLD DANNY</h2>
-    <p style="font-size:9px;letter-spacing:0.15em;color:#777;margin:4px 0 0 0;">ATELIER &bull; CLIENT CARE</p>
+    <p style="font-size:9px;letter-spacing:0.15em;color:#777;margin:4px 0 0 0;">DEYNOLD DANNY &bull; CLIENT CARE</p>
   </div>
   <div class="title">Verification Code</div>
   <p class="text">Please enter the security verification code below to access your client account.</p>
@@ -194,7 +194,7 @@ th:nth-child(2){text-align:center;}
 <div class="container">
   <div class="logo">
     <h2 style="letter-spacing:0.2em;font-weight:600;font-size:16px;margin:0;">DEYNOLD DANNY</h2>
-    <p style="font-size:9px;letter-spacing:0.15em;color:#777;margin:4px 0 0 0;">ATELIER</p>
+    <p style="font-size:9px;letter-spacing:0.15em;color:#777;margin:4px 0 0 0;">DEYNOLD DANNY</p>
   </div>
   <div class="title">Order Confirmed</div>
   <div class="subtitle">Order ${escapeHtml(orderNumber)}</div>
@@ -414,7 +414,7 @@ export async function renderDbEmailTemplate(
   let brand: Record<string, any> = {};
   try {
     if (brandRow?.published_json) brand = JSON.parse(brandRow.published_json);
-  } catch {}
+  } catch { }
 
   const mergedVars: Record<string, string | number | undefined | null> = {
     brandName: brand.displayName || brand.name || 'DEYNOLD DANNY',
@@ -424,10 +424,10 @@ export async function renderDbEmailTemplate(
     ...variables,
   };
 
-  return {
-    subject: interpolateTemplate(row.subject_template, mergedVars, false),
-    html: interpolateTemplate(row.html_template, mergedVars, true),
-  };
+return {
+  subject: interpolateTemplate(row.subject_template, mergedVars, false),
+  html: interpolateTemplate(row.html_template, mergedVars, true),
+};
 }
 
 export async function sendConfiguredEmail(

@@ -379,7 +379,7 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-24 text-center bg-white text-black">
         <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 mb-3">
-          Atelier Archive
+          DEYNOLD DANNY Archive
         </span>
         <h1 className="text-2xl sm:text-3xl font-serif uppercase tracking-wider mb-3">
           Garment Not Found
@@ -547,74 +547,74 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
       {/* Bounded Sticky Grid: Full-width Gallery + Editorial + Sticky Card */}
       {/* ============================================================ */}
       <div className="relative w-full lg:grid lg:grid-cols-[minmax(0,1fr)_582px]">
-      {/* ============================================================ */}
-      {/* 1. Horizontal Gallery (3-up full-width editorial strip)      */}
-      {/* ============================================================ */}
-      <div className="relative w-full overflow-hidden bg-[#faf8f5] lg:col-start-1 lg:col-end-3 lg:row-start-1">
-        <div className="hidden lg:flex absolute top-4 right-4 z-20 items-center gap-2">
+        {/* ============================================================ */}
+        {/* 1. Horizontal Gallery (3-up full-width editorial strip)      */}
+        {/* ============================================================ */}
+        <div className="relative w-full overflow-hidden bg-[#faf8f5] lg:col-start-1 lg:col-end-3 lg:row-start-1">
+          <div className="hidden lg:flex absolute top-4 right-4 z-20 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsPaused(!isPaused)}
+              aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'}
+              className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-neutral-800 flex items-center justify-center shadow-md backdrop-blur-sm transition-all focus:outline-none"
+            >
+              {isPaused ? (
+                <svg className="w-3.5 h-3.5 fill-current ml-0.5" viewBox="0 0 24 24">
+                  <polygon points="5 3 19 12 5 21 5 3" />
+                </svg>
+              ) : (
+                <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
+                  <rect x="6" y="4" width="4" height="16" />
+                  <rect x="14" y="4" width="4" height="16" />
+                </svg>
+              )}
+            </button>
+          </div>
+
           <button
             type="button"
-            onClick={() => setIsPaused(!isPaused)}
-            aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'}
-            className="w-8 h-8 rounded-full bg-white/90 hover:bg-white text-neutral-800 flex items-center justify-center shadow-md backdrop-blur-sm transition-all focus:outline-none"
+            onClick={() => handleScrollGallery('left')}
+            aria-label="Scroll gallery left"
+            className="hidden xl:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/80 hover:bg-white text-neutral-800 items-center justify-center shadow-md backdrop-blur-sm transition-all"
           >
-            {isPaused ? (
-              <svg className="w-3.5 h-3.5 fill-current ml-0.5" viewBox="0 0 24 24">
-                <polygon points="5 3 19 12 5 21 5 3" />
-              </svg>
-            ) : (
-              <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                <rect x="6" y="4" width="4" height="16" />
-                <rect x="14" y="4" width="4" height="16" />
-              </svg>
-            )}
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M15 19l-7-7 7-7" />
+            </svg>
           </button>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => handleScrollGallery('left')}
-          aria-label="Scroll gallery left"
-          className="hidden xl:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/80 hover:bg-white text-neutral-800 items-center justify-center shadow-md backdrop-blur-sm transition-all"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
+          <button
+            type="button"
+            onClick={() => handleScrollGallery('right')}
+            aria-label="Scroll gallery right"
+            className="hidden xl:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/80 hover:bg-white text-neutral-800 items-center justify-center shadow-md backdrop-blur-sm transition-all"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => handleScrollGallery('right')}
-          aria-label="Scroll gallery right"
-          className="hidden xl:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white/80 hover:bg-white text-neutral-800 items-center justify-center shadow-md backdrop-blur-sm transition-all"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
+          <div
+            ref={galleryScrollRef}
+            className="w-full flex flex-row overflow-x-auto scrollbar-none snap-x snap-mandatory"
+            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          >
+            {galleryImages.map((img, idx) => (
+              <div
+                key={`${img}-${idx}`}
+                onClick={() => handleOpenLightbox(idx)}
+                className="flex-shrink-0 snap-start relative overflow-hidden bg-[#faf8f5] border-r border-neutral-200/70 last:border-r-0 cursor-zoom-in group w-full lg:w-1/3 aspect-[3/4]"
+              >
+                <img
+                  src={img}
+                  alt={`${product.title} - view ${idx + 1}`}
+                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                />
+              </div>
+            ))}
+          </div>
 
-        <div
-          ref={galleryScrollRef}
-          className="w-full flex flex-row overflow-x-auto scrollbar-none snap-x snap-mandatory"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-        >
-          {galleryImages.map((img, idx) => (
-            <div
-              key={`${img}-${idx}`}
-              onClick={() => handleOpenLightbox(idx)}
-              className="flex-shrink-0 snap-start relative overflow-hidden bg-[#faf8f5] border-r border-neutral-200/70 last:border-r-0 cursor-zoom-in group w-full lg:w-1/3 aspect-[3/4]"
-            >
-              <img
-                src={img}
-                alt={`${product.title} - view ${idx + 1}`}
-                className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
-                loading={idx === 0 ? 'eager' : 'lazy'}
-              />
-            </div>
-          ))}
-        </div>
-
-      </div>{/* END: gallery overflow wrapper */}
+        </div>{/* END: gallery overflow wrapper */}
 
         {/* ============================================================ */}
         {/* 2. Sticky Product Info Card Container (col-xl-5 col-info-product) */}
@@ -635,457 +635,457 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
               boxSizing: 'border-box',
             }}
           >
-          {/* Row 1: Product Title & Wishlist Heart */}
-          <div
-            className="flex items-start justify-between gap-3"
-            style={{ width: '486px', maxWidth: '100%' }}
-          >
-            <h1
-              className="m-0 p-0 text-[16px] leading-[23.2px] text-black uppercase font-medium tracking-normal"
-              style={{ width: '364.39px', maxWidth: 'calc(100% - 48px)' }}
-            >
-              <span style={{ display: 'inline-block', width: '100%' }}>{product.title}</span>
-            </h1>
-
-            <div className="flex items-center justify-end flex-shrink-0">
-              <WishlistButton
-                className="pdp-wishlist-btn w-[35px] h-[35px] min-w-[35px] min-h-[35px] p-0 inline-flex items-center justify-center shrink-0"
-                iconClassName="pdp-wishlist-icon w-[35px] h-[35px] shrink-0"
-                item={{
-                  id: product.id,
-                  slug: product.slug,
-                  title: product.title,
-                  price: effectiveDisplayPrice,
-                  priceNum: effectivePriceNum,
-                  image: currentColor?.img || galleryImages[0] || product.defaultImg,
-                  link: product.id ? `/products/${encodeURIComponent(product.id)}` : (product.link || `/products/${product.slug}`),
-                  category: product.category,
-                  sizes: effectiveSizes,
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Row 2: SKU & Origin Badge */}
-          <div
-            className="flex items-center justify-between gap-4 mt-1"
-            style={{ width: '486px', maxWidth: '100%' }}
-          >
+            {/* Row 1: Product Title & Wishlist Heart */}
             <div
-              className="product-sku mt-1 uppercase tracking-wider"
-              style={{
-                width: '381.16px',
-                maxWidth: showOriginBadge ? 'calc(100% - 110px)' : '100%',
-                minHeight: '10.5px',
-                fontSize: '10px',
-                lineHeight: '10.5px',
-                color: '#000000',
-                margin: '4px 0px 0px',
-              }}
+              className="flex items-start justify-between gap-3"
+              style={{ width: '486px', maxWidth: '100%' }}
             >
-              SKU {effectiveSku}
+              <h1
+                className="m-0 p-0 text-[16px] leading-[23.2px] text-black uppercase font-medium tracking-normal"
+                style={{ width: '364.39px', maxWidth: 'calc(100% - 48px)' }}
+              >
+                <span style={{ display: 'inline-block', width: '100%' }}>{product.title}</span>
+              </h1>
+
+              <div className="flex items-center justify-end flex-shrink-0">
+                <WishlistButton
+                  className="pdp-wishlist-btn w-[35px] h-[35px] min-w-[35px] min-h-[35px] p-0 inline-flex items-center justify-center shrink-0"
+                  iconClassName="pdp-wishlist-icon w-[35px] h-[35px] shrink-0"
+                  item={{
+                    id: product.id,
+                    slug: product.slug,
+                    title: product.title,
+                    price: effectiveDisplayPrice,
+                    priceNum: effectivePriceNum,
+                    image: currentColor?.img || galleryImages[0] || product.defaultImg,
+                    link: product.id ? `/products/${encodeURIComponent(product.id)}` : (product.link || `/products/${product.slug}`),
+                    category: product.category,
+                    sizes: effectiveSizes,
+                  }}
+                />
+              </div>
             </div>
 
-            {showOriginBadge && (
+            {/* Row 2: SKU & Origin Badge */}
+            <div
+              className="flex items-center justify-between gap-4 mt-1"
+              style={{ width: '486px', maxWidth: '100%' }}
+            >
               <div
-                data-brand-origin-badge
-                className="p-1 uppercase text-black font-medium tracking-wider flex items-center justify-center whitespace-nowrap flex-shrink-0"
+                className="product-sku mt-1 uppercase tracking-wider"
                 style={{
-                  minWidth: '101.15px',
-                  height: '22.24px',
-                  fontSize: '11px',
-                  padding: '4px 6px',
-                  margin: '-3px 0px 0px -3px',
-                  border: '1px solid #000000',
+                  width: '381.16px',
+                  maxWidth: showOriginBadge ? 'calc(100% - 110px)' : '100%',
+                  minHeight: '10.5px',
+                  fontSize: '10px',
+                  lineHeight: '10.5px',
+                  color: '#000000',
+                  margin: '4px 0px 0px',
+                }}
+              >
+                SKU {effectiveSku}
+              </div>
+
+              {showOriginBadge && (
+                <div
+                  data-brand-origin-badge
+                  className="p-1 uppercase text-black font-medium tracking-wider flex items-center justify-center whitespace-nowrap flex-shrink-0"
+                  style={{
+                    minWidth: '101.15px',
+                    height: '22.24px',
+                    fontSize: '11px',
+                    padding: '4px 6px',
+                    margin: '-3px 0px 0px -3px',
+                    border: '1px solid #000000',
+                    color: '#000000',
+                  }}
+                >
+                  {originBadgeText}
+                </div>
+              )}
+            </div>
+
+            {/* Row 3b: Left-aligned Pricing / Status Badge */}
+            <div className="mt-2.5 flex items-center justify-start" style={{ width: '486px', maxWidth: '100%' }}>
+              {isSoldOut ? (
+                <span className="bg-[#e5e5e5] text-neutral-700 text-[10px] font-semibold px-2.5 py-0.5 uppercase tracking-wider rounded-[2px] flex-shrink-0">
+                  SOLD OUT
+                </span>
+              ) : (
+                <span className="flex items-baseline gap-1.5 flex-shrink-0">
+                  {colorHasMultipleSizePrices && !selectedSize && (
+                    <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-medium">From</span>
+                  )}
+                  {effectiveComparePrice && (
+                    <span className="text-[11px] line-through text-neutral-400">
+                      {formatInrDisplayString(effectiveComparePrice, selectedCountry, fx)}
+                    </span>
+                  )}
+                  <span className="text-black font-semibold text-[15px]">
+                    {formatInrDisplayString(effectiveDisplayPrice, selectedCountry, fx)}
+                  </span>
+                </span>
+              )}
+            </div>
+
+            {/* Row 4: Color Label */}
+            <div className="mt-3.5" style={{ width: '486px', maxWidth: '100%' }}>
+              <span
+                className="text-black"
+                style={{
+                  display: 'inline-block',
+                  minWidth: '110.59px',
+                  height: '19.2px',
+                  fontSize: '14px',
+                  lineHeight: '19.2px',
                   color: '#000000',
                 }}
               >
-                {originBadgeText}
+                Color <strong className="font-bold">{currentColor.name}</strong>
+              </span>
+            </div>
+
+            {/* Row 5: Color Swatches */}
+            <div
+              className="color-group mt-2 flex items-center flex-wrap gap-y-2"
+              role="radiogroup"
+              aria-label="Available colors"
+              style={{
+                width: '486px',
+                maxWidth: '100%',
+                minHeight: '45.8px',
+                fontSize: '14px',
+                color: '#000000',
+                margin: '10px 0px 0px',
+              }}
+            >
+              {colors.map((c, idx) => {
+                const isSelected = safeColorIdx === idx;
+                return (
+                  <button
+                    key={`${c.name}-${idx}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    aria-label={`Select color ${c.name}`}
+                    onClick={() => setSelectedColorIndex(idx)}
+                    className="text-decoration-none color-badge-link inline-flex items-center p-0 border-0 bg-transparent text-[14px] text-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black flex-shrink-0"
+                    style={{
+                      margin: idx === colors.length - 1 ? '0px' : '0px 17px 0px 0px',
+                    }}
+                  >
+                    <span
+                      className={`variant-color d-inline-block block rounded-none transition-colors ${isSelected
+                        ? 'border border-black shadow-[inset_0_-2px_0_#000000]'
+                        : 'border border-neutral-300 hover:border-black'
+                        }`}
+                      style={{
+                        width: '40px',
+                        height: '40px',
+                        backgroundColor: c.hex,
+                      }}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Row 6: Size Selection & Add to Bag */}
+            {!isSoldOut && effectiveSizes.length > 0 && (
+              <div className="mt-4 space-y-2.5" style={{ width: '486px', maxWidth: '100%' }}>
+                <div className="flex items-center justify-between text-[11px] uppercase tracking-wider">
+                  <span className="font-medium text-neutral-700">Size: {selectedSize || 'Select'}</span>
+                  <div className="flex items-center gap-3">
+                    {enableFitFinder && (
+                      <button
+                        type="button"
+                        onClick={() => setIsFitFinderOpen(true)}
+                        className="text-neutral-500 hover:text-black underline transition-colors"
+                      >
+                        Find your size
+                      </button>
+                    )}
+                    {showSizeGuide && (
+                      <button
+                        type="button"
+                        onClick={() => setIsSizeGuideOpen(true)}
+                        className="text-neutral-500 hover:text-black underline transition-colors"
+                      >
+                        Size guide
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {effectiveSizes.map((s) => {
+                    const isChosen = selectedSize === s;
+                    const sizeVar = getSizeVariant(s);
+                    const outOfStock = sizeVar ? sizeVar.inStock === false : false;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={outOfStock}
+                        title={
+                          outOfStock
+                            ? `${s} — Sold out`
+                            : sizeVar?.price
+                              ? `${s} — ${formatInrDisplayString(sizeVar.price, selectedCountry, fx)}`
+                              : s
+                        }
+                        onClick={() => {
+                          setSelectedSize(s);
+                          setSizeError(false);
+                        }}
+                        className={`min-h-[32px] px-3 py-1 rounded-[3px] text-xs font-medium border transition-all flex flex-col items-center justify-center leading-tight ${outOfStock
+                          ? 'border-neutral-200 text-neutral-300 line-through cursor-not-allowed bg-neutral-50'
+                          : isChosen
+                            ? 'bg-neutral-900 text-white border-neutral-900'
+                            : 'border-neutral-300 text-neutral-800 hover:border-black'
+                          }`}
+                      >
+                        <span>{s}</span>
+                        {hasVariantPricing && sizeVar?.price && !outOfStock && (
+                          <span
+                            className={`text-[9px] font-normal ${isChosen ? 'text-neutral-200' : 'text-neutral-500'}`}
+                          >
+                            {formatInrDisplayString(sizeVar.price, selectedCountry, fx)}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {sizeError && <p className="text-[11px] text-red-500">Please choose an available size</p>}
+
+                {selectedSize && (() => {
+                  const v = getSizeVariant(selectedSize);
+                  const qty = typeof v?.stock === 'number' ? v.stock : typeof (v as any)?.availableStock === 'number' ? (v as any).availableStock : undefined;
+                  if (typeof qty === 'number' && qty > 0 && qty <= 5) {
+                    return (
+                      <p className="text-[11px] text-amber-700 font-medium tracking-wide flex items-center gap-1.5 mt-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-600 inline-block animate-pulse" />
+                        Only {qty} left in stock — order soon
+                      </p>
+                    );
+                  }
+                  return null;
+                })()}
+
+                <div
+                  className="bg-white ProductDetailDescription__product-detail-description__cart-block mt-3"
+                  style={{
+                    margin: '0px -16px',
+                    padding: '16px',
+                    width: 'calc(100% + 32px)',
+                    backgroundColor: '#FFFFFF',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={handleAddToBag}
+                    disabled={isAdding}
+                    className="w-full rounded-full text-white transition-colors duration-200 flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-neutral-900 hover:bg-black"
+                    style={{
+                      padding: '13px 24px 9px 24px',
+                      height: '45.6px',
+                      backgroundColor: '#424242',
+                    }}
+                  >
+                    {isAdding ? (
+                      <span className="inline-flex items-center gap-2 text-[14px] font-semibold tracking-wider uppercase text-white leading-[22px]">
+                        <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          />
+                        </svg>
+                        <span>ADDING...</span>
+                      </span>
+                    ) : (
+                      <span className="Button__btn__content btn__content text-[14px] font-semibold tracking-wider uppercase text-white leading-[22px]">
+                        ADD TO BAG
+                      </span>
+                    )}
+                  </button>
+                </div>
               </div>
             )}
-          </div>
 
-          {/* Row 3b: Left-aligned Pricing / Status Badge */}
-          <div className="mt-2.5 flex items-center justify-start" style={{ width: '486px', maxWidth: '100%' }}>
-            {isSoldOut ? (
-              <span className="bg-[#e5e5e5] text-neutral-700 text-[10px] font-semibold px-2.5 py-0.5 uppercase tracking-wider rounded-[2px] flex-shrink-0">
-                SOLD OUT
-              </span>
-            ) : (
-              <span className="flex items-baseline gap-1.5 flex-shrink-0">
-                {colorHasMultipleSizePrices && !selectedSize && (
-                  <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-medium">From</span>
-                )}
-                {effectiveComparePrice && (
-                  <span className="text-[11px] line-through text-neutral-400">
-                    {formatInrDisplayString(effectiveComparePrice, selectedCountry, fx)}
-                  </span>
-                )}
-                <span className="text-black font-semibold text-[15px]">
-                  {formatInrDisplayString(effectiveDisplayPrice, selectedCountry, fx)}
-                </span>
-              </span>
-            )}
-          </div>
-
-          {/* Row 4: Color Label */}
-          <div className="mt-3.5" style={{ width: '486px', maxWidth: '100%' }}>
-            <span
-              className="text-black"
+            {/* Row 7: Divider */}
+            <div
+              className="w100 border-bottom bordermb-none border-b border-neutral-200"
               style={{
-                display: 'inline-block',
-                minWidth: '110.59px',
-                height: '19.2px',
+                width: '486px',
+                maxWidth: '100%',
+                height: '0.8px',
+                margin: '0px',
+              }}
+            />
+
+            {/* Row 8: Share */}
+            <div
+              className="product-info-wishlist d-flex flex items-center justify-between gap-4"
+              style={{
+                width: '486px',
+                maxWidth: '100%',
+                height: '56px',
+                padding: '16px 0px',
                 fontSize: '14px',
-                lineHeight: '19.2px',
                 color: '#000000',
               }}
             >
-              Color <strong className="font-bold">{currentColor.name}</strong>
-            </span>
-          </div>
-
-          {/* Row 5: Color Swatches */}
-          <div
-            className="color-group mt-2 flex items-center flex-wrap gap-y-2"
-            role="radiogroup"
-            aria-label="Available colors"
-            style={{
-              width: '486px',
-              maxWidth: '100%',
-              minHeight: '45.8px',
-              fontSize: '14px',
-              color: '#000000',
-              margin: '10px 0px 0px',
-            }}
-          >
-            {colors.map((c, idx) => {
-              const isSelected = safeColorIdx === idx;
-              return (
-                <button
-                  key={`${c.name}-${idx}`}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  aria-label={`Select color ${c.name}`}
-                  onClick={() => setSelectedColorIndex(idx)}
-                  className="text-decoration-none color-badge-link inline-flex items-center p-0 border-0 bg-transparent text-[14px] text-black focus:outline-none focus-visible:ring-1 focus-visible:ring-black flex-shrink-0"
-                  style={{
-                    margin: idx === colors.length - 1 ? '0px' : '0px 17px 0px 0px',
-                  }}
+              <button
+                type="button"
+                onClick={handleShare}
+                className="inline-flex items-center gap-2.5 text-[14px] text-black hover:opacity-80 transition-opacity focus:outline-none"
+              >
+                <svg
+                  className="share-product-svg text-black flex-shrink-0"
+                  width="14.4"
+                  height="19.82"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  style={{ width: '14.4px', height: '19.82px' }}
+                  aria-hidden="true"
                 >
-                  <span
-                    className={`variant-color d-inline-block block rounded-none transition-colors ${isSelected
-                      ? 'border border-black shadow-[inset_0_-2px_0_#000000]'
-                      : 'border border-neutral-300 hover:border-black'
-                      }`}
-                    style={{
-                      width: '40px',
-                      height: '40px',
-                      backgroundColor: c.hex,
-                    }}
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 15V3m0 0l-4 4m4-4l4 4"
                   />
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Row 6: Size Selection & Add to Bag */}
-          {!isSoldOut && effectiveSizes.length > 0 && (
-            <div className="mt-4 space-y-2.5" style={{ width: '486px', maxWidth: '100%' }}>
-              <div className="flex items-center justify-between text-[11px] uppercase tracking-wider">
-                <span className="font-medium text-neutral-700">Size: {selectedSize || 'Select'}</span>
-                <div className="flex items-center gap-3">
-                  {enableFitFinder && (
-                    <button
-                      type="button"
-                      onClick={() => setIsFitFinderOpen(true)}
-                      className="text-neutral-500 hover:text-black underline transition-colors"
-                    >
-                      Find your size
-                    </button>
-                  )}
-                  {showSizeGuide && (
-                    <button
-                      type="button"
-                      onClick={() => setIsSizeGuideOpen(true)}
-                      className="text-neutral-500 hover:text-black underline transition-colors"
-                    >
-                      Size guide
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {effectiveSizes.map((s) => {
-                  const isChosen = selectedSize === s;
-                  const sizeVar = getSizeVariant(s);
-                  const outOfStock = sizeVar ? sizeVar.inStock === false : false;
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      disabled={outOfStock}
-                      title={
-                        outOfStock
-                          ? `${s} — Sold out`
-                          : sizeVar?.price
-                            ? `${s} — ${formatInrDisplayString(sizeVar.price, selectedCountry, fx)}`
-                            : s
-                      }
-                      onClick={() => {
-                        setSelectedSize(s);
-                        setSizeError(false);
-                      }}
-                      className={`min-h-[32px] px-3 py-1 rounded-[3px] text-xs font-medium border transition-all flex flex-col items-center justify-center leading-tight ${outOfStock
-                        ? 'border-neutral-200 text-neutral-300 line-through cursor-not-allowed bg-neutral-50'
-                        : isChosen
-                          ? 'bg-neutral-900 text-white border-neutral-900'
-                          : 'border-neutral-300 text-neutral-800 hover:border-black'
-                        }`}
-                    >
-                      <span>{s}</span>
-                      {hasVariantPricing && sizeVar?.price && !outOfStock && (
-                        <span
-                          className={`text-[9px] font-normal ${isChosen ? 'text-neutral-200' : 'text-neutral-500'}`}
-                        >
-                          {formatInrDisplayString(sizeVar.price, selectedCountry, fx)}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {sizeError && <p className="text-[11px] text-red-500">Please choose an available size</p>}
-
-              {selectedSize && (() => {
-                const v = getSizeVariant(selectedSize);
-                const qty = typeof v?.stock === 'number' ? v.stock : typeof (v as any)?.availableStock === 'number' ? (v as any).availableStock : undefined;
-                if (typeof qty === 'number' && qty > 0 && qty <= 5) {
-                  return (
-                    <p className="text-[11px] text-amber-700 font-medium tracking-wide flex items-center gap-1.5 mt-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-600 inline-block animate-pulse" />
-                      Only {qty} left in stock — order soon
-                    </p>
-                  );
-                }
-                return null;
-              })()}
-
-              <div
-                className="bg-white ProductDetailDescription__product-detail-description__cart-block mt-3"
-                style={{
-                  margin: '0px -16px',
-                  padding: '16px',
-                  width: 'calc(100% + 32px)',
-                  backgroundColor: '#FFFFFF',
-                }}
-              >
-                <button
-                  type="button"
-                  onClick={handleAddToBag}
-                  disabled={isAdding}
-                  className="w-full rounded-full text-white transition-colors duration-200 flex items-center justify-center focus:outline-none focus:ring-1 focus:ring-neutral-900 hover:bg-black"
-                  style={{
-                    padding: '13px 24px 9px 24px',
-                    height: '45.6px',
-                    backgroundColor: '#424242',
-                  }}
-                >
-                  {isAdding ? (
-                    <span className="inline-flex items-center gap-2 text-[14px] font-semibold tracking-wider uppercase text-white leading-[22px]">
-                      <svg className="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
-                      <span>ADDING...</span>
-                    </span>
-                  ) : (
-                    <span className="Button__btn__content btn__content text-[14px] font-semibold tracking-wider uppercase text-white leading-[22px]">
-                      ADD TO BAG
-                    </span>
-                  )}
-                </button>
-              </div>
+                </svg>
+                <span>{copied ? 'Link copied to clipboard!' : 'Share this product'}</span>
+              </button>
             </div>
-          )}
-
-          {/* Row 7: Divider */}
-          <div
-            className="w100 border-bottom bordermb-none border-b border-neutral-200"
-            style={{
-              width: '486px',
-              maxWidth: '100%',
-              height: '0.8px',
-              margin: '0px',
-            }}
-          />
-
-          {/* Row 8: Share */}
-          <div
-            className="product-info-wishlist d-flex flex items-center justify-between gap-4"
-            style={{
-              width: '486px',
-              maxWidth: '100%',
-              height: '56px',
-              padding: '16px 0px',
-              fontSize: '14px',
-              color: '#000000',
-            }}
-          >
-            <button
-              type="button"
-              onClick={handleShare}
-              className="inline-flex items-center gap-2.5 text-[14px] text-black hover:opacity-80 transition-opacity focus:outline-none"
-            >
-              <svg
-                className="share-product-svg text-black flex-shrink-0"
-                width="14.4"
-                height="19.82"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                style={{ width: '14.4px', height: '19.82px' }}
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 15V3m0 0l-4 4m4-4l4 4"
-                />
-              </svg>
-              <span>{copied ? 'Link copied to clipboard!' : 'Share this product'}</span>
-            </button>
           </div>
         </div>
-      </div>
 
-      {/* ============================================================ */}
-      {/* 2. Under-Gallery Editorial Mosaic & Details Accordion Section */}
-      {/* ============================================================ */}
-      <section
-        aria-label="Product editorial lookbook and specifications"
-        className="w-full m-0 px-4 pt-6 pb-14 lg:pt-8 lg:pb-20 bg-white text-black lg:col-start-1 lg:col-end-3 lg:row-start-2"
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] min-[1380px]:grid-cols-[946.8px_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
-          {/* Left Column: Shipping Notice + 2:1 Editorial Image Mosaic */}
-          <div className="min-w-0 w-full">
-            <div className="mb-5 space-y-1 text-[13px] leading-[1.6] text-black">
-              {shippingNoticeText ? (
-                <p className="font-semibold">{shippingNoticeText}</p>
-              ) : (
-                <p>
-                  <strong className="font-semibold">Complimentary express shipping</strong> on orders above{' '}
-                  {effectiveDisplayPrice.includes('€')
-                    ? '€200'
-                    : `₹${freeShippingThreshold.toLocaleString('en-IN')}`}
-                  .
+        {/* ============================================================ */}
+        {/* 2. Under-Gallery Editorial Mosaic & Details Accordion Section */}
+        {/* ============================================================ */}
+        <section
+          aria-label="Product editorial lookbook and specifications"
+          className="w-full m-0 px-4 pt-6 pb-14 lg:pt-8 lg:pb-20 bg-white text-black lg:col-start-1 lg:col-end-3 lg:row-start-2"
+        >
+          <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] min-[1380px]:grid-cols-[946.8px_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
+            {/* Left Column: Shipping Notice + 2:1 Editorial Image Mosaic */}
+            <div className="min-w-0 w-full">
+              <div className="mb-5 space-y-1 text-[13px] leading-[1.6] text-black">
+                {shippingNoticeText ? (
+                  <p className="font-semibold">{shippingNoticeText}</p>
+                ) : (
+                  <p>
+                    <strong className="font-semibold">Complimentary express shipping</strong> on orders above{' '}
+                    {effectiveDisplayPrice.includes('€')
+                      ? '€200'
+                      : `₹${freeShippingThreshold.toLocaleString('en-IN')}`}
+                    .
+                  </p>
+                )}
+                <p className="font-semibold">
+                  {returnNoticeText || `Complimentary ${returnWindowDays}-day return window`}
                 </p>
+              </div>
+
+              {galleryImages.length > 0 && (
+                <div className="hidden lg:grid sm:grid-cols-[2fr_1fr] gap-0 bg-[#f1f1f1]">
+                  {[
+                    {
+                      src: galleryImages[primaryMosaicIdx],
+                      lightboxIndex: primaryMosaicIdx,
+                      alt: `${product.title} - editorial view`,
+                      label: `Zoom editorial image of ${product.title}`,
+                      layoutClass: 'sm:row-span-2 aspect-[3/4] sm:h-full',
+                      width: 631,
+                      height: 842,
+                    },
+                    {
+                      src: galleryImages[topRightMosaicIdx],
+                      lightboxIndex: topRightMosaicIdx,
+                      alt: `${product.title} - detail view`,
+                      label: `Zoom detail view of ${product.title}`,
+                      layoutClass: 'aspect-[3/4]',
+                      width: 316,
+                      height: 421,
+                    },
+                    {
+                      src: galleryImages[bottomRightMosaicIdx],
+                      lightboxIndex: bottomRightMosaicIdx,
+                      alt: `${product.title} - studio view`,
+                      label: `Zoom studio view of ${product.title}`,
+                      layoutClass: 'aspect-[3/4]',
+                      width: 316,
+                      height: 421,
+                    },
+                  ].map((tile, idx) => (
+                    <button
+                      key={`${tile.src}-${idx}`}
+                      type="button"
+                      onClick={() => handleOpenLightbox(tile.lightboxIndex)}
+                      aria-label={tile.label}
+                      className={`${tile.layoutClass} block leading-none w-full overflow-hidden bg-[#f1f1f1] p-0 border-0 cursor-pointer group focus:outline-none focus-visible:ring-1 focus-visible:ring-black`}
+                    >
+                      <img
+                        src={tile.src}
+                        alt={tile.alt}
+                        width={tile.width}
+                        height={tile.height}
+                        className="gallery-image-zoom cursor-pointer block w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
+                        loading="lazy"
+                      />
+                    </button>
+                  ))}
+                </div>
               )}
-              <p className="font-semibold">
-                {returnNoticeText || `Complimentary ${returnWindowDays}-day return window`}
-              </p>
             </div>
 
-            {galleryImages.length > 0 && (
-              <div className="hidden lg:grid sm:grid-cols-[2fr_1fr] gap-0 bg-[#f1f1f1]">
-                {[
-                  {
-                    src: galleryImages[primaryMosaicIdx],
-                    lightboxIndex: primaryMosaicIdx,
-                    alt: `${product.title} - editorial view`,
-                    label: `Zoom editorial image of ${product.title}`,
-                    layoutClass: 'sm:row-span-2 aspect-[3/4] sm:h-full',
-                    width: 631,
-                    height: 842,
-                  },
-                  {
-                    src: galleryImages[topRightMosaicIdx],
-                    lightboxIndex: topRightMosaicIdx,
-                    alt: `${product.title} - detail view`,
-                    label: `Zoom detail view of ${product.title}`,
-                    layoutClass: 'aspect-[3/4]',
-                    width: 316,
-                    height: 421,
-                  },
-                  {
-                    src: galleryImages[bottomRightMosaicIdx],
-                    lightboxIndex: bottomRightMosaicIdx,
-                    alt: `${product.title} - studio view`,
-                    label: `Zoom studio view of ${product.title}`,
-                    layoutClass: 'aspect-[3/4]',
-                    width: 316,
-                    height: 421,
-                  },
-                ].map((tile, idx) => (
-                  <button
-                    key={`${tile.src}-${idx}`}
-                    type="button"
-                    onClick={() => handleOpenLightbox(tile.lightboxIndex)}
-                    aria-label={tile.label}
-                    className={`${tile.layoutClass} block leading-none w-full overflow-hidden bg-[#f1f1f1] p-0 border-0 cursor-pointer group focus:outline-none focus-visible:ring-1 focus-visible:ring-black`}
-                  >
-                    <img
-                      src={tile.src}
-                      alt={tile.alt}
-                      width={tile.width}
-                      height={tile.height}
-                      className="gallery-image-zoom cursor-pointer block w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
-                      loading="lazy"
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Right Column: Description details & Composition Accordions */}
-          <div className="min-w-0 w-full">
-            <DetailAccordion
-              id="pdp-description-details-panel"
-              title="Description and fit"
-              isOpen={isDescriptionOpen}
-              onToggle={() => setIsDescriptionOpen((prev) => !prev)}
-            >
-              <AccordionParagraph
-                lines={[
-                  product.description ||
+            {/* Right Column: Description details & Composition Accordions */}
+            <div className="min-w-0 w-full">
+              <DetailAccordion
+                id="pdp-description-details-panel"
+                title="Description and fit"
+                isOpen={isDescriptionOpen}
+                onToggle={() => setIsDescriptionOpen((prev) => !prev)}
+              >
+                <AccordionParagraph
+                  lines={[
+                    product.description ||
                     'Tailored garment designed for effortless elegance and refined movement. Made in India through sustainable artisanal processes.',
-                  ...(showOriginBadge && originBadgeText ? [`- ${originBadgeText}`] : []),
-                  ...(product.sizeAndFit && product.sizeAndFit.length > 0
-                    ? product.sizeAndFit.map((item, idx) => (idx === 0 ? `* ${item}` : item))
-                    : []),
-                ]}
-              />
-            </DetailAccordion>
+                    ...(showOriginBadge && originBadgeText ? [`- ${originBadgeText}`] : []),
+                    ...(product.sizeAndFit && product.sizeAndFit.length > 0
+                      ? product.sizeAndFit.map((item, idx) => (idx === 0 ? `* ${item}` : item))
+                      : []),
+                  ]}
+                />
+              </DetailAccordion>
 
-            <DetailAccordion
-              id="pdp-composition-panel"
-              title="Composition and care"
-              isOpen={isCompositionOpen}
-              onToggle={() => setIsCompositionOpen((prev) => !prev)}
-            >
-              <AccordionParagraph
-                lines={
-                  product.compositionAndCare && product.compositionAndCare.length > 0
-                    ? product.compositionAndCare
-                    : [
+              <DetailAccordion
+                id="pdp-composition-panel"
+                title="Composition and care"
+                isOpen={isCompositionOpen}
+                onToggle={() => setIsCompositionOpen((prev) => !prev)}
+              >
+                <AccordionParagraph
+                  lines={
+                    product.compositionAndCare && product.compositionAndCare.length > 0
+                      ? product.compositionAndCare
+                      : [
                         [product.material, product.careGuide].filter(Boolean).join(' · ') ||
-                          'Carefully crafted in India. Specialist dry clean recommended.',
+                        'Carefully crafted in India. Specialist dry clean recommended.',
                       ]
-                }
-              />
-            </DetailAccordion>
+                  }
+                />
+              </DetailAccordion>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
       </div>{/* END: Bounded Sticky Grid */}
 
       {/* ============================================================ */}

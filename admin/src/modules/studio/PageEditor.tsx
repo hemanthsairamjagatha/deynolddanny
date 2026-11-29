@@ -298,18 +298,16 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
                 role="radio"
                 aria-checked={active}
                 onClick={() => setHeroMode(opt.value)}
-                className={`text-left p-3.5 rounded-xl border transition-all ${
-                  active
-                    ? 'border-ink-900 bg-ink-900 text-white shadow-sm'
-                    : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'
-                }`}
+                className={`text-left p-3.5 rounded-xl border transition-all ${active
+                  ? 'border-ink-900 bg-ink-900 text-white shadow-sm'
+                  : 'border-ink-200 bg-white text-ink-800 hover:border-ink-400'
+                  }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-sm font-semibold">{opt.label}</span>
                   <span
-                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
-                      active ? 'border-gold-400 bg-gold-400' : 'border-ink-300'
-                    }`}
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${active ? 'border-gold-400 bg-gold-400' : 'border-ink-300'
+                      }`}
                   >
                     {active && <span className="w-1.5 h-1.5 rounded-full bg-ink-900" />}
                   </span>
@@ -494,7 +492,7 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
           </div>
         </div>
         <Input
-          label="SEO / Screen-Reader Title (hidden visually)"
+          label="Accessible Heading / Screen-Reader Title (hidden visually)"
           value={String(config.headline ?? '')}
           onChange={(e) => set('headline', e.target.value)}
           placeholder="DEYNOLD DANNY"
@@ -575,7 +573,7 @@ function EditorialDuoEditor({ config, onChange }: { config: Record<string, unkno
           onClick={() =>
             updateItems([
               ...items,
-              { eyebrow: 'ATELIER CRAFT', title: 'New Editorial Feature', description: '', ctaLabel: 'Explore Now', href: '/categories', desktopImage: '/images/category-scarpe.jpg' },
+              { eyebrow: 'DEYNOLD DANNY CRAFT', title: 'New Editorial Feature', description: '', ctaLabel: 'Explore Now', href: '/categories', desktopImage: '/images/category-scarpe.jpg' },
             ])
           }
         >
@@ -795,7 +793,7 @@ function ProductCarouselEditor({
 
   const sectionGroup =
     String(config.sectionGroup || config.sectionId || 'mastery') === 'new-collection' ||
-    String(config.sectionGroup || config.sectionId || '') === 'new-arrival'
+      String(config.sectionGroup || config.sectionId || '') === 'new-arrival'
       ? 'style_space'
       : String(config.sectionGroup || 'mastery');
 
@@ -1034,22 +1032,20 @@ function ProductCarouselEditor({
             <button
               type="button"
               onClick={() => setGroupFilter('section')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                groupFilter === 'section'
-                  ? 'bg-ink-900 text-white border-ink-900'
-                  : 'bg-white text-ink-700 border-ink-200'
-              }`}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${groupFilter === 'section'
+                ? 'bg-ink-900 text-white border-ink-900'
+                : 'bg-white text-ink-700 border-ink-200'
+                }`}
             >
               In This Section
             </button>
             <button
               type="button"
               onClick={() => setGroupFilter('all')}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                groupFilter === 'all'
-                  ? 'bg-ink-900 text-white border-ink-900'
-                  : 'bg-white text-ink-700 border-ink-200'
-              }`}
+              className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${groupFilter === 'all'
+                ? 'bg-ink-900 text-white border-ink-900'
+                : 'bg-white text-ink-700 border-ink-200'
+                }`}
             >
               All Catalog ({catalogProducts.length})
             </button>
@@ -1063,9 +1059,8 @@ function ProductCarouselEditor({
             <button
               type="button"
               onClick={() => setColorFilter('')}
-              className={`px-2 py-0.5 rounded-full text-[11px] border ${
-                !colorFilter ? 'bg-ink-900 text-white border-ink-900' : 'bg-ink-50 text-ink-600 border-ink-200'
-              }`}
+              className={`px-2 py-0.5 rounded-full text-[11px] border ${!colorFilter ? 'bg-ink-900 text-white border-ink-900' : 'bg-ink-50 text-ink-600 border-ink-200'
+                }`}
             >
               All
             </button>
@@ -1076,9 +1071,8 @@ function ProductCarouselEditor({
                   key={c.name}
                   type="button"
                   onClick={() => setColorFilter(active ? '' : c.name)}
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border ${
-                    active ? 'bg-ink-900 text-white border-ink-900' : 'bg-white text-ink-700 border-ink-200'
-                  }`}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] border ${active ? 'bg-ink-900 text-white border-ink-900' : 'bg-white text-ink-700 border-ink-200'
+                    }`}
                 >
                   <span className="w-2.5 h-2.5 rounded-full border border-ink-300" style={{ backgroundColor: c.hex }} />
                   <span>{c.name}</span>
@@ -1347,9 +1341,8 @@ function SortableSectionCard({
     <div
       ref={setNodeRef}
       style={style}
-      className={`bg-white border rounded-xl p-4 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow ${
-        section.isDraftVisible ? 'border-ink-200' : 'border-dashed border-ink-300 opacity-70'
-      }`}
+      className={`bg-white border rounded-xl p-4 flex items-center gap-4 shadow-sm hover:shadow-md transition-shadow ${section.isDraftVisible ? 'border-ink-200' : 'border-dashed border-ink-300 opacity-70'
+        }`}
     >
       <button {...listeners} {...attributes} className="cursor-grab active:cursor-grabbing text-ink-300 hover:text-ink-500 touch-none" aria-label="Drag to reorder">
         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
@@ -1498,7 +1491,7 @@ export default function PageEditor() {
       },
     });
     setSeoModal(false);
-    setNotice('Page SEO & Title saved to draft.');
+    setNotice('Page title & share details saved to draft.');
     load();
     setSavingSection(false);
   };
@@ -1537,8 +1530,8 @@ export default function PageEditor() {
       return {
         heading: label,
         items: [
-          { eyebrow: 'ATELIER', title: 'Featured Story 1', description: '', ctaLabel: 'Discover', href: '/categories', desktopImage: '/images/category-scarpe.jpg' },
-          { eyebrow: 'ATELIER', title: 'Featured Story 2', description: '', ctaLabel: 'Discover', href: '/categories', desktopImage: '/images/category-accessori.jpg' },
+          { eyebrow: 'DEYNOLD DANNY', title: 'Featured Story 1', description: '', ctaLabel: 'Discover', href: '/categories', desktopImage: '/images/category-scarpe.jpg' },
+          { eyebrow: 'DEYNOLD DANNY', title: 'Featured Story 2', description: '', ctaLabel: 'Discover', href: '/categories', desktopImage: '/images/category-accessori.jpg' },
         ],
       };
     }
@@ -1663,7 +1656,7 @@ export default function PageEditor() {
           </div>
         </div>
         <Button variant="ghost" size="sm" onClick={() => setSeoModal(true)}>
-          SEO &amp; Title
+          Title &amp; Share
         </Button>
         <Button variant="ghost" size="sm" onClick={openRevisions}>
           History
@@ -1776,27 +1769,27 @@ export default function PageEditor() {
         )}
       </Modal>
 
-      {/* SEO Modal */}
+      {/* Page Title & Share Metadata Modal */}
       <Modal
         open={seoModal}
         onClose={() => setSeoModal(false)}
-        title="Page Title & SEO Metadata"
+        title="Page Title & Share Details"
         footer={
           <>
             <Button variant="outline" onClick={() => setSeoModal(false)}>
               Cancel
             </Button>
             <Button loading={savingSection} onClick={saveSeo}>
-              Save SEO
+              Save Details
             </Button>
           </>
         }
       >
         <div className="space-y-4">
           <Input label="Page Display Title" value={seoForm.pageTitle} onChange={(e) => setSeoForm((f) => ({ ...f, pageTitle: e.target.value }))} />
-          <Input label="SEO Meta Title (max 60 chars)" value={seoForm.metaTitle} onChange={(e) => setSeoForm((f) => ({ ...f, metaTitle: e.target.value }))} />
-          <Textarea label="SEO Meta Description (max 160 chars)" rows={3} value={seoForm.metaDescription} onChange={(e) => setSeoForm((f) => ({ ...f, metaDescription: e.target.value }))} />
-          <ImageUrlField label="Social Share (OG) Image" value={seoForm.ogImage} onChange={(url) => setSeoForm((f) => ({ ...f, ogImage: url }))} />
+          <Input label="Browser Tab Title (optional)" value={seoForm.metaTitle} onChange={(e) => setSeoForm((f) => ({ ...f, metaTitle: e.target.value }))} />
+          <Textarea label="Share Summary Description (optional)" rows={3} value={seoForm.metaDescription} onChange={(e) => setSeoForm((f) => ({ ...f, metaDescription: e.target.value }))} />
+          <ImageUrlField label="Social Share Image" value={seoForm.ogImage} onChange={(url) => setSeoForm((f) => ({ ...f, ogImage: url }))} />
         </div>
       </Modal>
 

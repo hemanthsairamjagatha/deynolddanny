@@ -112,7 +112,7 @@ export const FitFinderDialog: React.FC<FitFinderDialogProps> = ({
         {/* Header */}
         <div className="text-center pb-6 border-b border-neutral-100">
           <span className="text-[10px] uppercase font-mono tracking-widest text-neutral-400">
-            Intelligent Sizing Atelier
+            Intelligent Sizing DEYNOLD DANNY
           </span>
           <h2 id="fit-finder-title" className="text-xl font-light tracking-wide text-neutral-900 mt-1">
             Find Your Recommended Size
@@ -186,11 +186,10 @@ export const FitFinderDialog: React.FC<FitFinderDialogProps> = ({
                     key={pref}
                     type="button"
                     onClick={() => setFitPreference(pref)}
-                    className={`py-2.5 px-2 text-xs uppercase tracking-wider font-medium border rounded transition-all ${
-                      fitPreference === pref
+                    className={`py-2.5 px-2 text-xs uppercase tracking-wider font-medium border rounded transition-all ${fitPreference === pref
                         ? 'border-neutral-900 bg-neutral-900 text-white'
                         : 'border-neutral-200 text-neutral-700 hover:border-neutral-400 bg-white'
-                    }`}
+                      }`}
                   >
                     {pref}
                   </button>

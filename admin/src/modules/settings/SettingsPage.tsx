@@ -275,9 +275,8 @@ export default function SettingsPage() {
                 return (
                   <label
                     key={m.countryCode}
-                    className={`flex items-center justify-between p-3 rounded-xl border text-xs cursor-pointer transition ${
-                      checked ? 'border-ink-900 bg-ink-50/70' : 'border-ink-200 bg-white opacity-60'
-                    }`}
+                    className={`flex items-center justify-between p-3 rounded-xl border text-xs cursor-pointer transition ${checked ? 'border-ink-900 bg-ink-50/70' : 'border-ink-200 bg-white opacity-60'
+                      }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <input
@@ -410,7 +409,7 @@ export default function SettingsPage() {
             />
             <Toggle
               label="Show Customer Reviews on PDP"
-              tooltip="Renders approved customer ratings and atelier replies on Product Detail Pages."
+              tooltip="Renders approved customer ratings and DEYNOLD DANNY replies on Product Detail Pages."
               checked={form.enableReviewsOnPdp}
               onChange={v => setForm(f => ({ ...f, enableReviewsOnPdp: v }))}
             />

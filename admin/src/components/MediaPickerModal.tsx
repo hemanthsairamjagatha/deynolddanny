@@ -341,6 +341,7 @@ export function ImageUrlField({
   nameHint,
   placeholder = 'Paste image URL or upload from device',
   allowVideo = false,
+  compact = false,
 }: {
   label: string;
   value: string;
@@ -352,6 +353,7 @@ export function ImageUrlField({
   nameHint?: string;
   placeholder?: string;
   allowVideo?: boolean;
+  compact?: boolean;
 }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -425,45 +427,47 @@ export function ImageUrlField({
       </div>
       {helperText && <p className="text-xs text-ink-500">{helperText}</p>}
 
-      <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-3 rounded-xl border border-ink-200 bg-ink-50/50">
-        {value ? (
-          <div className="relative w-14 h-16 rounded-lg border border-ink-200 bg-white overflow-hidden flex-shrink-0 shadow-xs">
-            {isVid ? (
-              <video src={value} muted playsInline className="w-full h-full object-cover" />
+      <div className={`p-3 rounded-xl border border-ink-200 bg-ink-50/50 overflow-hidden ${compact ? 'flex flex-col gap-2.5' : 'flex flex-wrap items-center gap-3'}`}>
+        <div className="flex items-center gap-3 flex-1 min-w-[160px] max-w-full overflow-hidden">
+          {value ? (
+            <div className="relative w-12 h-14 rounded-lg border border-ink-200 bg-white overflow-hidden flex-shrink-0 shadow-xs">
+              {isVid ? (
+                <video src={value} muted playsInline className="w-full h-full object-cover" />
+              ) : (
+                <img
+                  src={value}
+                  alt={label}
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).style.opacity = '0.2';
+                  }}
+                />
+              )}
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => quickFileRef.current?.click()}
+              className="w-12 h-14 rounded-lg border-2 border-dashed border-ink-300 hover:border-gold-500 bg-white flex flex-col items-center justify-center text-ink-400 hover:text-gold-600 flex-shrink-0 transition-colors"
+              title="Click to upload photo"
+            >
+              <span className="text-lg leading-none">+</span>
+            </button>
+          )}
+
+          <div className="flex-1 min-w-0 overflow-hidden">
+            {value ? (
+              <>
+                <p className="text-xs font-semibold text-ink-900 truncate" title={value}>{friendlyAssetLabel(value)}</p>
+                <p className="text-[11px] text-emerald-700 mt-0.5 truncate">Ready on storefront</p>
+              </>
             ) : (
-              <img
-                src={value}
-                alt={label}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).style.opacity = '0.2';
-                }}
-              />
+              <>
+                <p className="text-xs font-medium text-ink-700 truncate">No photo uploaded yet</p>
+                <p className="text-[11px] text-ink-400 mt-0.5 line-clamp-2">Drag &amp; drop here or upload from your device</p>
+              </>
             )}
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => quickFileRef.current?.click()}
-            className="w-14 h-16 rounded-lg border-2 border-dashed border-ink-300 hover:border-gold-500 bg-white flex flex-col items-center justify-center text-ink-400 hover:text-gold-600 flex-shrink-0 transition-colors"
-            title="Click to upload photo"
-          >
-            <span className="text-lg leading-none">+</span>
-          </button>
-        )}
-
-        <div className="flex-1 min-w-[140px]">
-          {value ? (
-            <>
-              <p className="text-xs font-semibold text-ink-900 truncate">{friendlyAssetLabel(value)}</p>
-              <p className="text-[11px] text-emerald-700 mt-0.5">Ready on storefront</p>
-            </>
-          ) : (
-            <>
-              <p className="text-xs font-medium text-ink-700">No photo uploaded yet</p>
-              <p className="text-[11px] text-ink-400 mt-0.5">Drag &amp; drop here or upload from your device</p>
-            </>
-          )}
         </div>
 
         <input
@@ -474,7 +478,7 @@ export function ImageUrlField({
           onChange={(e) => handleDirectUpload(e.target.files?.[0])}
         />
 
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className={`flex flex-wrap items-center gap-1.5 ${compact ? 'w-full pt-2 border-t border-ink-200/70' : 'flex-shrink-0 max-w-full'}`}>
           <Button
             type="button"
             size="sm"
@@ -482,10 +486,17 @@ export function ImageUrlField({
             loading={uploading}
             onClick={() => quickFileRef.current?.click()}
             title="Upload directly from your device"
+            className={compact ? 'flex-1 justify-center' : ''}
           >
             {uploading ? 'Uploading…' : value ? 'Replace' : 'Upload'}
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={() => setPickerOpen(true)}>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setPickerOpen(true)}
+            className={compact ? 'flex-1 justify-center' : ''}
+          >
             Library
           </Button>
           {value && (
@@ -493,7 +504,7 @@ export function ImageUrlField({
               type="button"
               size="sm"
               variant="ghost"
-              className="text-red-600 hover:bg-red-50 px-2"
+              className={`text-red-600 hover:bg-red-50 px-2 ${compact ? 'flex-1 justify-center border border-red-200/70 bg-white' : ''}`}
               title="Remove image"
               onClick={() => {
                 setUploadError('');

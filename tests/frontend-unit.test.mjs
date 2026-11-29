@@ -1231,6 +1231,30 @@ test('ProductCard interactive image swiper: pointer/touch drag, 2px #262626 swip
   );
 });
 
+test('Admin Commerce OS upgrades: SEO removed, ImageUrlField overflow fixed, and Operations Hub wired', () => {
+  const adminLayout = fs.readFileSync('admin/src/layouts/AdminLayout.tsx', 'utf8');
+  const adminApp = fs.readFileSync('admin/src/App.tsx', 'utf8');
+  const mediaPicker = fs.readFileSync('admin/src/components/MediaPickerModal.tsx', 'utf8');
+  const productEditor = fs.readFileSync('admin/src/modules/catalog/ProductEditor.tsx', 'utf8');
+  const dashboardPage = fs.readFileSync('admin/src/modules/dashboard/DashboardPage.tsx', 'utf8');
+  const operationsPage = fs.readFileSync('admin/src/modules/operations/OperationsPage.tsx', 'utf8');
+  const inventoryPage = fs.readFileSync('admin/src/modules/inventory/InventoryPage.tsx', 'utf8');
+
+  assert.equal(adminLayout.includes("path: '/seo'"), false, 'AdminLayout sidebar must not expose SEO navigation item');
+  assert.ok(adminLayout.includes("path: '/operations'"), 'AdminLayout sidebar must expose Command Center (/operations)');
+  assert.ok(adminLayout.includes('to="/operations"') && adminLayout.includes('Command Hub'), 'AdminLayout topbar must expose direct Command Hub shortcut');
+  assert.ok(adminApp.includes('path="operations"') && adminApp.includes('<Navigate to="/dashboard" replace />'), 'App router must route /operations and redirect /seo');
+
+  assert.equal(mediaPicker.includes('sm:flex-nowrap'), false, 'ImageUrlField must allow flex wrapping so Remove never overflows card borders');
+  assert.ok(mediaPicker.includes('compact = false') && mediaPicker.includes('overflow-hidden'), 'ImageUrlField must support compact layout inside multi-column cards');
+  assert.ok(productEditor.includes('min-w-0 overflow-hidden') && productEditor.includes('compact'), 'ProductEditor colour cards must constrain width and enable compact ImageUrlField');
+
+  assert.ok(dashboardPage.includes('Direct Action Desk') && dashboardPage.includes('Admin Activity Log'), 'Dashboard must embed Direct Action Desk and Admin Activity Log');
+  assert.ok(dashboardPage.includes('No paid revenue recorded in the last'), 'Dashboard BarChart must render a clear empty-state message');
+  assert.ok(operationsPage.includes('logsApi.list') && operationsPage.includes('opsApi.hub'), 'OperationsPage must wire unified hub queues and multi-stream logs');
+  assert.ok(inventoryPage.includes('subscriber_count') && inventoryPage.includes('reserved_stock'), 'InventoryPage RestockSub must match aggregated backend schema');
+});
+
 
 
 

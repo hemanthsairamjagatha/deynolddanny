@@ -241,7 +241,7 @@ export default function StudioPage() {
         >
           <p className="text-[10px] uppercase tracking-[0.2em] text-ink-400 font-semibold">House Tokens</p>
           <p className="text-sm font-semibold text-ink-900 mt-1">Logos, Colours &amp; Contact →</p>
-          <p className="text-xs text-ink-500 mt-1">Upload logos, set colours, GSTIN, atelier address &amp; copyright</p>
+          <p className="text-xs text-ink-500 mt-1">Upload logos, set colours, GSTIN, DEYNOLD DANNY address &amp; copyright</p>
         </button>
 
         <button

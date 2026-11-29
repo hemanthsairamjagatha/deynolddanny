@@ -13,7 +13,7 @@ SET
 WHERE menu_key = 'announcement_bar';
 
 -- 2. Homepage Hero: upgrade to watermark-free, non-repeating 4-chapter runway cinema
---    with solitary editorial looks + Obsidian Leather & Gold-Thread Atelier Seal
+--    with solitary editorial looks + Obsidian Leather & Gold-Thread DEYNOLD DANNY Seal
 UPDATE cms_sections
 SET
   draft_props_json = '{
@@ -47,7 +47,7 @@ SET
       },
       {
         "code": "LOOK 02",
-        "title": "Bordeaux Velvet Evening Atelier",
+        "title": "Bordeaux Velvet Evening DEYNOLD DANNY",
         "subtitle": "Sculpted Burgundy Silk-Peak Lapel · Black Ribbed Cashmere",
         "image": "/images/hero-runway-look-02.jpg",
         "ctaLabel": "Shop Tailoring",
@@ -72,10 +72,10 @@ SET
         "videoStartSec": 3.38
       },
       {
-        "code": "ATELIER CREST",
+        "code": "DEYNOLD DANNY CREST",
         "title": "Obsidian Leather & Braided Gold Thread",
         "subtitle": "Hand-Embossed Tuscan Calfskin · The Iconic DEYNOLD DANNY Seal",
-        "image": "/images/atelier-leather-crest.jpg",
+        "image": "/images/DEYNOLD DANNY-leather-crest.jpg",
         "ctaLabel": "Discover The House",
         "ctaUrl": "/about",
         "focalX": 62,
@@ -117,7 +117,7 @@ SET
       },
       {
         "code": "LOOK 02",
-        "title": "Bordeaux Velvet Evening Atelier",
+        "title": "Bordeaux Velvet Evening DEYNOLD DANNY",
         "subtitle": "Sculpted Burgundy Silk-Peak Lapel · Black Ribbed Cashmere",
         "image": "/images/hero-runway-look-02.jpg",
         "ctaLabel": "Shop Tailoring",
@@ -142,10 +142,10 @@ SET
         "videoStartSec": 3.38
       },
       {
-        "code": "ATELIER CREST",
+        "code": "DEYNOLD DANNY CREST",
         "title": "Obsidian Leather & Braided Gold Thread",
         "subtitle": "Hand-Embossed Tuscan Calfskin · The Iconic DEYNOLD DANNY Seal",
-        "image": "/images/atelier-leather-crest.jpg",
+        "image": "/images/DEYNOLD DANNY-leather-crest.jpg",
         "ctaLabel": "Discover The House",
         "ctaUrl": "/about",
         "focalX": 62,

@@ -213,6 +213,13 @@ export const AdminStorefrontBar: React.FC = () => {
           </button>
 
           <a
+            href="/admin/operations"
+            className="px-2.5 py-1 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 hover:text-amber-200 rounded text-[11px] border border-amber-500/30 transition-colors inline-flex items-center gap-1 font-medium"
+          >
+            <span>Command Hub</span>
+          </a>
+
+          <a
             href="/admin/studio"
             className="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-neutral-200 hover:text-white rounded text-[11px] border border-neutral-800 transition-colors hidden lg:inline-flex items-center gap-1"
           >

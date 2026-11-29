@@ -191,7 +191,7 @@ reviews.post(
           verifiedPurchase: verifiedPurchase === 1,
           message: autoApprove
             ? 'Thank you. Your review has been published.'
-            : 'Thank you. Your review has been received for atelier moderation.',
+            : 'Thank you. Your review has been received for DEYNOLD DANNY moderation.',
         },
       },
       201,

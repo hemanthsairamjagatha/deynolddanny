@@ -30,8 +30,8 @@ export interface LayeredLook {
 
 export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
   {
-    id: 'atelier-deynold',
-    title: 'ATELIER DEYNOLD',
+    id: 'DEYNOLD DANNY-deynold',
+    title: 'DEYNOLD DANNY DEYNOLD',
     subtitle: 'Full-Canvas Virgin Wool Tailoring & Fine Knitwear',
     ctaText: 'Shop Now',
     ctaLink: '/collections/aw26-architectural',
@@ -202,7 +202,7 @@ export const STYLE_LAYERING_LOOKS: LayeredLook[] = [
     title: 'EVENING TAILORING',
     subtitle: 'Peak-Lapel Dinner Jackets & Horological Accents',
     ctaText: 'Shop Now',
-    ctaLink: '/collections/evening-atelier',
+    ctaLink: '/collections/evening-DEYNOLD DANNY',
     modelImage: '/images/mastery-5-model.jpg',
     focalX: 50,
     focalY: 20,

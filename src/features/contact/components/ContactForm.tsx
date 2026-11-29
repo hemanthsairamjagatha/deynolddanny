@@ -60,7 +60,7 @@ export const ContactForm: React.FC = () => {
       if (res.success) {
         setStatusMsg(
           res.data?.message ||
-            'Your request has been registered with our Client Concierge. We will respond within one business day.',
+          'Your request has been registered with our Client Concierge. We will respond within one business day.',
         );
         setName('');
         setEmail('');
@@ -180,7 +180,7 @@ export const ContactForm: React.FC = () => {
           required
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="How may our atelier assist you?"
+          placeholder="How may our DEYNOLD DANNY assist you?"
           className="w-full p-4 bg-[#faf8f5] border border-neutral-300 text-xs focus:outline-none focus:border-neutral-900 resize-none"
         />
       </div>

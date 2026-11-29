@@ -9,6 +9,7 @@ import SignInPage from './modules/auth/SignInPage';
 
 // Lazy-loaded modules
 const DashboardPage = lazy(() => import('./modules/dashboard/DashboardPage'));
+const OperationsPage = lazy(() => import('./modules/operations/OperationsPage'));
 const BrandPage = lazy(() => import('./modules/brand/BrandPage'));
 const StudioPage = lazy(() => import('./modules/studio/StudioPage'));
 const PageEditor = lazy(() => import('./modules/studio/PageEditor'));
@@ -35,7 +36,6 @@ const ReviewsPage = lazy(() => import('./modules/reviews/ReviewsPage'));
 const InquiriesPage = lazy(() => import('./modules/concierge/InquiriesPage'));
 const AnalyticsPage = lazy(() => import('./modules/analytics/AnalyticsPage'));
 const TemplatesPage = lazy(() => import('./modules/messaging/TemplatesPage'));
-const SeoPage = lazy(() => import('./modules/seo/SeoPage'));
 const SettingsPage = lazy(() => import('./modules/settings/SettingsPage'));
 const SecurityPage = lazy(() => import('./modules/security/SecurityPage'));
 const SystemHealthPage = lazy(() => import('./modules/system/SystemHealthPage'));
@@ -75,6 +75,7 @@ function ProtectedApp() {
         <Routes>
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="operations" element={<RequirePerm perms={['dashboard.read']}><OperationsPage /></RequirePerm>} />
           <Route path="brand" element={<RequirePerm perms={['brand.write', 'cms.read']}><BrandPage /></RequirePerm>} />
           <Route path="studio" element={<RequirePerm perms={['cms.read', 'cms.write']}><StudioPage /></RequirePerm>} />
           <Route path="studio/:pageId" element={<RequirePerm perms={['cms.read', 'cms.write']}><PageEditor /></RequirePerm>} />
@@ -102,7 +103,7 @@ function ProtectedApp() {
           <Route path="concierge" element={<RequirePerm perms={['inquiries.manage']}><InquiriesPage /></RequirePerm>} />
           <Route path="analytics" element={<RequirePerm perms={['analytics.read']}><AnalyticsPage /></RequirePerm>} />
           <Route path="messaging/templates" element={<RequirePerm perms={['templates.write', 'logs.read']}><TemplatesPage /></RequirePerm>} />
-          <Route path="seo" element={<RequirePerm perms={['seo.write', 'cms.read']}><SeoPage /></RequirePerm>} />
+          <Route path="seo" element={<Navigate to="/dashboard" replace />} />
           <Route path="settings" element={<RequirePerm perms={['settings.write', 'dashboard.read']}><SettingsPage /></RequirePerm>} />
           <Route path="security" element={<RequirePerm perms={['security.manage', 'logs.read']}><SecurityPage /></RequirePerm>} />
           <Route path="system/health" element={<RequirePerm perms={['health.read', 'settings.write', 'logs.read']}><SystemHealthPage /></RequirePerm>} />

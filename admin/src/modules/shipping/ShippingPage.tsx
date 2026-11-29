@@ -83,7 +83,7 @@ const COURIER_PRESETS = [
   { value: 'DHL Express', label: 'DHL Express (International)' },
   { value: 'FedEx', label: 'FedEx Priority' },
   { value: 'Xpressbees', label: 'Xpressbees' },
-  { value: 'Atelier Hand Delivery', label: 'Self / Atelier Hand Delivery' },
+  { value: 'DEYNOLD DANNY Hand Delivery', label: 'Self / DEYNOLD DANNY Hand Delivery' },
   { value: '__custom__', label: 'Other Courier…' },
 ];
 

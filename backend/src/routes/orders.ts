@@ -80,9 +80,9 @@ async function buildOrderTrackingResponse(
 
       const labelMap: Record<string, { status: string; location: string }> = {
         checkout_initialized: { status: 'ORDER_PLACED', location: 'Online Flagship' },
-        payment_finalized: { status: 'PAYMENT_VERIFIED', location: 'Atelier Billing' },
-        manual_mark_paid: { status: 'PAYMENT_VERIFIED', location: 'Atelier Billing' },
-        status_change: { status: 'STATUS_UPDATE', location: 'Deynold Danny Atelier' },
+        payment_finalized: { status: 'PAYMENT_VERIFIED', location: 'DEYNOLD DANNY Billing' },
+        manual_mark_paid: { status: 'PAYMENT_VERIFIED', location: 'DEYNOLD DANNY Billing' },
+        status_change: { status: 'STATUS_UPDATE', location: 'Deynold Danny DEYNOLD DANNY' },
         ship: { status: 'DISPATCHED', location: 'Dispatch Hub' },
         delivered: { status: 'DELIVERED', location: `${order.shipping_city}, ${order.shipping_state}` },
       };
@@ -124,7 +124,7 @@ async function buildOrderTrackingResponse(
       timestamp: order.paid_at || order.created_at,
     },
     {
-      key: 'ATELIER_INSPECTION',
+      key: 'DEYNOLD DANNY_INSPECTION',
       title: 'Artisanal Tailoring & Quality Inspection',
       description: 'Garments inspected for finishings, drape, and archival presentation.',
       status: isShipped ? 'completed' : isProcessing || isConfirmed ? 'current' : 'upcoming',
@@ -237,9 +237,9 @@ orders.get('/track/:orderNumber', async (c) => {
     Boolean(emailQuery && order?.account_email && order.account_email.toLowerCase() === emailQuery);
   const phoneMatches = Boolean(
     phoneQuery &&
-      phoneQuery.length >= 10 &&
-      order?.shipping_phone &&
-      order.shipping_phone.replace(/\D/g, '').endsWith(phoneQuery.slice(-10)),
+    phoneQuery.length >= 10 &&
+    order?.shipping_phone &&
+    order.shipping_phone.replace(/\D/g, '').endsWith(phoneQuery.slice(-10)),
   );
 
   // Return identical 404 for both missing order and mismatched verification to prevent enumeration

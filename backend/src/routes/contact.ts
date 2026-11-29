@@ -13,7 +13,7 @@ const contactSchema = z.object({
   name: z.string().min(2).max(100),
   email: z.string().email().toLowerCase(),
   phone: z.string().regex(/^[6-9]\d{9}$/, 'Invalid Indian mobile number').optional(),
-  subject: z.string().min(2).max(200).default('Client Atelier Enquiry'),
+  subject: z.string().min(2).max(200).default('Client DEYNOLD DANNY Enquiry'),
   message: z.string().min(10).max(2000),
   preferredContact: z.enum(['email', 'phone', 'whatsapp']).default('email'),
 });

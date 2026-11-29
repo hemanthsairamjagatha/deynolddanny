@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { categories as catsApi } from '../../lib/api';
-import { PageHeader, Button, Card, DataTable, Modal, Input, Textarea, Badge, SearchBar } from '../../components/ui';
+import { PageHeader, Button, Card, DataTable, Modal, ConfirmModal, AlertBanner, Input, Textarea, Badge, SearchBar } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { ImageUrlField } from '../../components/MediaPickerModal';
 
@@ -47,7 +47,10 @@ export default function CategoriesPage() {
   const [modal, setModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [pageError, setPageError] = useState('');
   const [notice, setNotice] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<NormalizedCategory | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [editId, setEditId] = useState<string | null>(null);
 
@@ -167,15 +170,34 @@ export default function CategoriesPage() {
     }
   };
 
-  const del = async (id: string) => {
-    if (!confirm('Archive this category?')) return;
-    await catsApi.delete(id);
-    setNotice('Category archived.');
-    load();
+  const confirmArchive = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setPageError('');
+    setNotice('');
+    try {
+      const res = await catsApi.delete(deleteTarget.id);
+      if (!res.success) {
+        setPageError(res.error?.message ?? 'Failed to archive category.');
+        return;
+      }
+      const title = deleteTarget.title;
+      setDeleteTarget(null);
+      setNotice(`Category "${title}" archived.`);
+      load();
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const restore = async (id: string) => {
-    await catsApi.restore(id);
+    setPageError('');
+    setNotice('');
+    const res = await catsApi.restore(id);
+    if (!res.success) {
+      setPageError(res.error?.message ?? 'Failed to restore category.');
+      return;
+    }
     setNotice('Category restored live.');
     load();
   };
@@ -227,7 +249,7 @@ export default function CategoriesPage() {
             Edit
           </Button>
           {c.isActive ? (
-            <Button size="sm" variant="ghost" onClick={() => del(c.id)} className="text-red-500 hover:bg-red-50">
+            <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(c)} className="text-red-500 hover:bg-red-50">
               Archive
             </Button>
           ) : (
@@ -241,19 +263,15 @@ export default function CategoriesPage() {
   ];
 
   return (
-    <div>
+    <div className="space-y-4">
       <PageHeader
         title="Categories"
-        description="Manage product browsing categories, hero headlines, SEO metadata, and imagery."
+        description="Manage product browsing categories, hero headlines, and imagery."
         actions={<Button onClick={openCreate}>+ New Category</Button>}
       />
-      {notice && (
-        <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-2.5 rounded-xl flex justify-between items-center">
-          <span>{notice}</span>
-          <button onClick={() => setNotice('')} className="text-xs underline">Dismiss</button>
-        </div>
-      )}
-      <div className="mb-4 max-w-sm">
+      <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
+      <AlertBanner variant="error" message={pageError} onDismiss={() => setPageError('')} />
+      <div className="max-w-sm">
         <SearchBar value={search} onChange={setSearch} placeholder="Search categories by name or slug…" />
       </div>
       <Card padding={false}>
@@ -294,10 +312,10 @@ export default function CategoriesPage() {
           <div className="sm:col-span-2">
             <ImageUrlField label="Mobile Image (Optional)" value={form.mobileImage} onChange={(url) => setForm((f) => ({ ...f, mobileImage: url }))} />
           </div>
-          <Input label="SEO Meta Title (Optional)" value={form.seoTitle} onChange={(e) => setForm((f) => ({ ...f, seoTitle: e.target.value }))} placeholder="Luxury Shirts | DEYNOLD DANNY" />
+          <Input label="Browser Tab Title (Optional)" value={form.seoTitle} onChange={(e) => setForm((f) => ({ ...f, seoTitle: e.target.value }))} placeholder="Luxury Shirts | DEYNOLD DANNY" />
           <Input label="Sort Order" type="number" value={String(form.sortOrder)} onChange={(e) => setForm((f) => ({ ...f, sortOrder: Number(e.target.value) }))} />
           <div className="sm:col-span-2">
-            <Textarea label="SEO Meta Description (Optional)" value={form.seoDescription} onChange={(e) => setForm((f) => ({ ...f, seoDescription: e.target.value }))} rows={2} placeholder="Tailored luxury collection…" />
+            <Textarea label="Meta Summary Description (Optional)" value={form.seoDescription} onChange={(e) => setForm((f) => ({ ...f, seoDescription: e.target.value }))} rows={2} placeholder="Tailored luxury collection…" />
           </div>
           <div className="sm:col-span-2 flex items-end pb-1">
             <label className="flex items-center gap-2 text-sm font-medium text-ink-700 cursor-pointer">
@@ -308,6 +326,16 @@ export default function CategoriesPage() {
           {error && <p className="sm:col-span-2 text-xs text-red-600">{error}</p>}
         </div>
       </Modal>
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Archive Category"
+        description={<p>Archive <strong>{deleteTarget?.title}</strong>? It will be hidden from storefront menus until restored.</p>}
+        confirmLabel="Archive Category"
+        loading={deleting}
+        onConfirm={confirmArchive}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

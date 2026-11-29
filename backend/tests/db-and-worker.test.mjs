@@ -395,7 +395,7 @@ test('Size-wise variant pricing propagates to availability, cart & checkout + au
   });
   try {
     const admin = await authenticateUser(worker, 'admin-ops@deynolddanny.test', {
-      fullName: 'Atelier Director',
+      fullName: 'DEYNOLD DANNY Director',
     });
     const customer = await authenticateUser(worker, 'vip-client@deynolddanny.test', {
       fullName: 'Aarav Mehta',
@@ -529,8 +529,8 @@ test('Admin local media upload (chunked >500KB PNG without R2), live serving, de
 
     // 1. Upload via multipart FormData with empty MIME type (simulates Windows browser missing MIME)
     const form = new FormData();
-    form.append('file', new Blob([pngBytes], { type: '' }), 'atelier-lookbook.png');
-    form.append('altText', 'Atelier Lookbook Shot');
+    form.append('file', new Blob([pngBytes], { type: '' }), 'deynold-danny-lookbook.png');
+    form.append('altText', 'DEYNOLD DANNY Lookbook Shot');
 
     const uploadRes = await worker.mf.dispatchFetch(
       'https://api.deynolddanny.com/api/admin/media/library/upload',
@@ -548,7 +548,7 @@ test('Admin local media upload (chunked >500KB PNG without R2), live serving, de
     assert.equal(uploadJson.success, true);
     assert.equal(uploadJson.data.mimeType, 'image/png');
     assert.ok(uploadJson.data.url.startsWith('/media/'), `Expected clean /media/ URL, got ${uploadJson.data.url}`);
-    assert.ok(uploadJson.data.url.includes('atelier-lookbook'), `Expected readable filename slug in ${uploadJson.data.url}`);
+    assert.ok(uploadJson.data.url.includes('deynold-danny-lookbook'), `Expected readable filename slug in ${uploadJson.data.url}`);
 
     // 2. Serve uploaded binary over clean public /media/* route AND legacy /api/media/file/* alias
     const serveRes = await worker.mf.dispatchFetch(
@@ -611,7 +611,7 @@ test('Admin local media upload (chunked >500KB PNG without R2), live serving, de
         'Content-Type': 'application/json',
         Authorization: `Bearer ${admin.accessToken}`,
       },
-      body: JSON.stringify({ delta: 3, reason: 'Atelier restock' }),
+      body: JSON.stringify({ delta: 3, reason: 'DEYNOLD DANNY restock' }),
     });
     assert.equal(invRes.status, 200);
     assert.equal(invRes.json.data.stock, 8);
