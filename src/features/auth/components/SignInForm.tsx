@@ -249,7 +249,7 @@ export const SignInForm: React.FC = () => {
                 SENDING VERIFICATION...
               </span>
             ) : (
-              'CONTINUE WITH SECURE CODE'
+              'LOGIN WITH OTP'
             )}
           </button>
         </form>
@@ -333,4 +333,5 @@ export const SignInForm: React.FC = () => {
     </div>
   );
 };
+
 

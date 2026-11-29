@@ -359,7 +359,7 @@ export const SignUpForm: React.FC = () => {
                 CREATING PROFILE...
               </span>
             ) : (
-              'CREATE CLIENT ACCOUNT'
+              'CREATE ACCOUNT'
             )}
           </button>
         </form>
@@ -443,4 +443,5 @@ export const SignUpForm: React.FC = () => {
     </div>
   );
 };
+
 
