@@ -78,7 +78,14 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const [headerOffset, setHeaderOffset] = useState<number>(0);
 
   // Subcategory carousel states
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
+  // Initialise to the section param so the matching arch is highlighted on load
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'all';
+    const sec = (new URLSearchParams(window.location.search).get('section') || '').trim().toLowerCase();
+    if (sec === 'best-sellers' || sec === 'bestsellers' || sec === 'mastery') return 'best-sellers';
+    if (sec === 'new-arrivals' || sec === 'new_arrivals' || sec === 'style_space') return 'new-arrivals';
+    return 'all';
+  });
   const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [allLiveCategories, setAllLiveCategories] = useState<Array<{ slug: string; title: string; image: string }>>([]);
   const [allLiveCollections, setAllLiveCollections] = useState<Array<{ slug: string; title: string; image: string }>>([]);
@@ -88,9 +95,17 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const mobileSortRef = useRef<HTMLDivElement>(null);
   const subcategoryScrollerRef = useRef<HTMLDivElement>(null);
 
-  // Reset subcategory when category changes
+  // Re-sync highlighted arch whenever category or section param changes
   useEffect(() => {
-    setSelectedSubcategory('all');
+    if (typeof window === 'undefined') { setSelectedSubcategory('all'); return; }
+    const sec = (new URLSearchParams(window.location.search).get('section') || '').trim().toLowerCase();
+    if (sec === 'best-sellers' || sec === 'bestsellers' || sec === 'mastery') {
+      setSelectedSubcategory('best-sellers');
+    } else if (sec === 'new-arrivals' || sec === 'new_arrivals' || sec === 'style_space') {
+      setSelectedSubcategory('new-arrivals');
+    } else {
+      setSelectedSubcategory('all');
+    }
   }, [category?.slug]);
 
   // Always reshuffle products on mount and whenever user navigates back (bfcache/popstate)

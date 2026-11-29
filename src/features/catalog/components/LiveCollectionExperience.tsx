@@ -173,7 +173,15 @@ export const LiveCollectionExperience: React.FC<Props> = ({
   const [headerOffset, setHeaderOffset] = useState<number>(0);
 
   // Arched subcategory / capsule filter carousel states
-  const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
+  // Initialise to the current collection slug so the matching arch card is highlighted on load
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'all';
+    const pathSlug = decodeURIComponent(
+      window.location.pathname.replace(/^\/collections\//, '').replace(/\/+$/, ''),
+    );
+    if (pathSlug && pathSlug !== 'live') return `col-${pathSlug}`;
+    return 'all';
+  });
   const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
   const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
@@ -182,7 +190,12 @@ export const LiveCollectionExperience: React.FC<Props> = ({
   const subcategoryScrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setSelectedSubcategory('all');
+    // Re-sync the highlighted arch whenever the collection changes
+    if (detail?.slug) {
+      setSelectedSubcategory(`col-${detail.slug}`);
+    } else {
+      setSelectedSubcategory('all');
+    }
   }, [detail?.slug]);
 
   useEffect(() => {
