@@ -2181,7 +2181,7 @@ label:focus-visible {
 #thread-of-mastery .mastery-product-card {
   flex: 0 0 calc((100% - (2 * 16px)) / 3);
   width: calc((100% - (2 * 16px)) / 3);
-  min-width: 280px;
+  min-width: 240px;
   max-width: none;
 }
 
@@ -2914,7 +2914,7 @@ label:focus-visible {
   width: 100%;
 }
 
-/* Floating Overlay Carousel Arrows (56x56, #010202 on #FFFFFF) */
+/* Floating Carousel Arrows (56x56, #010202 on #FFFFFF) positioned in the outer gutter clear of section cards */
 .product-list__arrow,
 .prev-next-button {
   position: absolute;
@@ -2947,11 +2947,11 @@ label:focus-visible {
 }
 
 .product-list__arrow.prev-next-button--prev {
-  left: 0;
+  left: -36px;
 }
 
 .product-list__arrow.prev-next-button--next {
-  right: 0;
+  right: -36px;
 }
 
 /* Visible when cursor hovers in that section */
@@ -3002,7 +3002,7 @@ label:focus-visible {
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  margin: 0px 20px;
+  margin: 0px 32px;
   padding: 0;
 }
 
@@ -3065,6 +3065,18 @@ label:focus-visible {
   height: 100%;
   position: relative;
   overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.mastery-image-link.is-dragging {
+  cursor: grabbing;
+}
+
+.mastery-image-link img {
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 .mastery-product-img {
@@ -3103,6 +3115,165 @@ label:focus-visible {
   opacity: 1;
   visibility: visible;
   transform: scale(1.035);
+}
+
+/* ==========================================================================
+   Product Card Interactive Image Slider & Navigation Buttons
+   ========================================================================== */
+.product-card-slider-track {
+  display: flex;
+  height: 100%;
+  will-change: transform;
+}
+
+.product-card-slide {
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.product-card-slide .mastery-product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transition: transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.mastery-product-card:hover .product-card-slide .mastery-product-img {
+  transform: scale(1.035);
+}
+
+/* Brunello-spec Transparent Floating 24x24 Chevron Navigation Buttons */
+.product-card-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  max-width: 24px;
+  max-height: 24px;
+  background: transparent !important;
+  color: #1a1a1a;
+  border: none;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.15s ease;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.product-card-nav-icon {
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.product-card-nav-prev {
+  left: 12px;
+}
+
+.product-card-nav-next {
+  right: 12px;
+}
+
+.product-card-nav-btn:hover {
+  background: transparent !important;
+  color: #000000;
+  box-shadow: none;
+  transform: translateY(-50%) scale(1.08);
+}
+
+.product-card-nav-btn:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.product-card-nav-btn:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  outline: 2px solid #111111;
+  outline-offset: 2px;
+}
+
+/* Reveal buttons on card hover or focus-within */
+.mastery-product-card:hover .product-card-nav-btn,
+.mastery-product-card:focus-within .product-card-nav-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Brunello-spec 2px Bottom Swiper Scrollbar & #262626 Drag Thumb */
+.mastery-image-box .swiper-scrollbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background-color: rgba(0, 0, 0, 0.14);
+  z-index: 5;
+  touch-action: none;
+  cursor: pointer;
+  border-radius: 0;
+}
+
+.mastery-image-box .swiper-scrollbar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.mastery-image-box .swiper-scrollbar-drag {
+  height: 2px;
+  background-color: #262626;
+  border-radius: 0;
+  position: relative;
+  left: 0;
+  top: 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+/* Mobile responsive & touch viewports: hide navigation arrow buttons (users swipe directly) */
+@media (hover: none), (pointer: coarse), (max-width: 1023px) {
+  .product-card-nav-btn,
+  .mastery-product-card:hover .product-card-nav-btn,
+  .mastery-product-card:focus-within .product-card-nav-btn {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    visibility: hidden !important;
+  }
+}
+
+/* When size picker is open, hide nav buttons and swiper scrollbar so quick-sizes strip is unobstructed */
+.mastery-product-card.is-size-picker-open .product-card-nav-btn,
+.mastery-product-card.is-size-picker-open .swiper-scrollbar {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
 }
 
 /* "NEW IN" Badge in Top-Left */
@@ -4693,6 +4864,19 @@ body {
   }
 
   /* Primary & Alternate Images */
+  #thread-of-mastery .product-card-slider-track,
+  #new-arrival .product-card-slider-track,
+  .mastery-section .product-card-slider-track {
+    height: 267.8px !important;
+  }
+
+  #thread-of-mastery .product-card-slide,
+  #new-arrival .product-card-slide,
+  .mastery-section .product-card-slide {
+    height: 267.8px !important;
+    max-height: 267.8px !important;
+  }
+
   #thread-of-mastery .mastery-product-img,
   #thread-of-mastery .product-item__primary-image,
   #thread-of-mastery .product-item__secondary-image,
@@ -4883,34 +5067,46 @@ body {
 }
 
 /* ==========================================================================
-   PRODUCT DETAIL PAGE: FLOATING INFO CARD, BREADCRUMBS & SKU SPECS
+   PRODUCT DETAIL PAGE: STICKY INFO CARD, BREADCRUMBS & SKU SPECS
    Matches DevTools Inspection Specs:
    - div.col-xl-5.col-info-product: 550px width, padding 0px 12px, color #000000
    - div.product-info-wrapper.bg-body.p-2.p-xl-4: 526px width, padding 20px, bg #FFFFFF
    - a.text-decoration-none: font-size 12px, line-height 16.8px, color #000000, text-decoration none
    - svg.svg-icon.h-3.w-3: 16px x 16px, color #000000
    - div.product-sku.mt-1: font-size 10px, line-height 10.5px, margin 4px 0 0 0, color #000000
+   - Sticky behavior: lg:sticky lg:top-[80px] bounded by root relative container
    ========================================================================== */
 .col-xl-5.col-info-product,
 .col-info-product {
-  width: 550px !important;
+  width: 100% !important;
   max-width: 100% !important;
-  padding: 0px 12px !important;
+  padding: 0px !important;
   color: #000000 !important;
   box-sizing: border-box !important;
+}
+
+@media (min-width: 1024px) {
+  .col-xl-5.col-info-product,
+  .col-info-product {
+    width: 550px !important;
+    padding: 0px 12px !important;
+    position: sticky !important;
+    top: 80px !important;
+    align-self: flex-start !important;
+  }
 }
 
 .product-box,
 .product-info-wrapper.product-box,
 div.mb-4.product-box {
-  margin: 248.96px 0px 20px !important;
+  margin: 0px 0px 20px !important;
   box-sizing: border-box !important;
 }
 
 .product-info-wrapper {
   background-color: #FFFFFF !important;
   color: #000000 !important;
-  padding: 20px !important;
+  padding: 16px 16px 0px !important;
   box-sizing: border-box !important;
 }
 
@@ -4944,11 +5140,28 @@ div.mb-4.product-box {
   color: #000000 !important;
 }
 
-.product-info-wishlist button svg,
 .share-product-svg {
   width: 14.4px !important;
   height: 19.82px !important;
   color: #000000 !important;
+}
+
+.product-info-wrapper .pdp-wishlist-btn {
+  width: 35px !important;
+  height: 35px !important;
+  min-width: 35px !important;
+  min-height: 35px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.product-info-wrapper .pdp-wishlist-icon {
+  width: 35px !important;
+  height: 35px !important;
+  min-width: 35px !important;
+  min-height: 35px !important;
 }
 
 /* ==========================================================================
@@ -4956,7 +5169,7 @@ div.mb-4.product-box {
    Matches DevTools Inspection Specs:
    - button.accordion-button.ps-0.pe-3.fw-bold: 486px width, min-height 53px, padding 16px 16px 16px 0px, font 14px bold, color #000000
    - div.accordion-body.ps-0: 486px width, padding 0px 20px 16px 0px, font 12px, color #000000
-   - p inside accordion-body: 466px max-width, font 12px, line-height 1.7, color #000000, margin 0 0 12px 0
+   - p inside accordion-body: 466px max-width, font 12px, line-height 1.7, color #000000, margin 0 (single unified paragraph)
    ========================================================================== */
 button.accordion-button.ps-0.pe-3.fw-bold,
 .accordion-button {
@@ -4992,7 +5205,7 @@ div.accordion-body.ps-0 p,
   font-size: 12px !important;
   line-height: 1.7 !important;
   color: #000000 !important;
-  margin: 0 0 12px 0 !important;
+  margin: 0 !important;
 }
 
 /* Respect OS reduced-motion preferences */

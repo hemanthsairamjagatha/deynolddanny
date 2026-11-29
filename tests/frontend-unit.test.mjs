@@ -679,21 +679,13 @@ test('Product Detail Experience: floating info card, breadcrumbs, and SKU confor
   assert.ok(pdp.includes("width: '526px'") || css.includes('width: 526px !important;'),
     'Must enforce 526px width on product-info-wrapper');
 
-  // Verify breadcrumb link: font-size 12px, line-height 16.8px, text-decoration none
-  assert.ok(pdp.includes('text-decoration-none'),
-    'Breadcrumbs must use a.text-decoration-none class');
-  assert.ok(pdp.includes("fontSize: '12px'") && pdp.includes("lineHeight: '16.8px'"),
-    'Breadcrumb links must enforce 12px font-size and 16.8px line-height');
-  assert.ok(css.includes('.product-info-wrapper a.text-decoration-none') && css.includes('font-size: 12px !important;'),
-    'CSS must enforce 12px font-size on .text-decoration-none');
-
-  // Verify breadcrumb chevron separator: svg.svg-icon.h-3.w-3 with 16x16 size
-  assert.ok(pdp.includes('svg-icon h-3 w-3'),
-    'Breadcrumbs must use svg.svg-icon.h-3.w-3 chevron separators');
-  assert.ok(pdp.includes('width="16"') && pdp.includes('height="16"'),
-    'Breadcrumb chevron must specify 16x16 dimensions');
-  assert.ok(css.includes('width: 16px !important;') && css.includes('height: 16px !important;'),
-    'CSS must enforce 16x16 on breadcrumb svg-icon');
+  // Verify Row 1 renders Title + Wishlist Heart (breadcrumb nav removed)
+  assert.equal(pdp.includes('aria-label="Breadcrumb"'), false,
+    'PDP info card must not render breadcrumb nav above title');
+  assert.ok(pdp.includes('Row 1: Product Title & Wishlist Heart') && pdp.includes('text-[16px] leading-[23.2px]'),
+    'Row 1 must render product H1 title with same 16px / 23.2px typography');
+  assert.ok(pdp.includes('Row 2: SKU & Origin Badge'),
+    'Row 2 must render SKU and origin badge directly below title');
 
   // Verify product SKU: font-size 10px, margin 4px 0 0 0 (mt-1)
   assert.ok(pdp.includes('product-sku mt-1'),
@@ -702,6 +694,12 @@ test('Product Detail Experience: floating info card, breadcrumbs, and SKU confor
     'Must enforce 4px 0 0 0 margin on product-sku');
   assert.ok(pdp.includes("fontSize: '10px'") || css.includes('font-size: 10px !important;'),
     'Must enforce 10px font size on product-sku');
+
+  // Verify Row 7 divider has zero vertical margin (removed 24px 0px / mt-5 mb-5)
+  assert.ok(pdp.includes('w100 border-bottom bordermb-none border-b border-neutral-200'),
+    'PDP Row 7 divider must remove mt-5 mb-5 margin classes');
+  assert.equal(pdp.includes("margin: '24px 0px'"), false,
+    'PDP Row 7 divider must not apply 24px 0px vertical margin');
 });
 
 test('Product Detail Experience: description accordion button, body, and paragraph conform to DevTools inspection specs', async () => {
@@ -733,11 +731,19 @@ test('Product Detail Experience: description accordion button, body, and paragra
   assert.ok(css.includes('div.accordion-body.ps-0'),
     'CSS must include rule for div.accordion-body.ps-0');
 
-  // Verify paragraph inside accordion body: max-width 466px, font 12px, line-height 1.7
+  // Verify paragraph inside accordion body: max-width 466px, font 12px, line-height 1.7, margin 0, single unified paragraph
   assert.ok(pdp.includes("maxWidth: '466px'") || css.includes('max-width: 466px !important;'),
     'Paragraph inside accordion-body must enforce 466px max-width');
   assert.ok(pdp.includes("lineHeight: '1.7'") || css.includes('line-height: 1.7 !important;'),
     'Paragraph inside accordion-body must enforce 1.7 line-height');
+  assert.ok(pdp.includes('AccordionParagraph') && pdp.includes("margin: '0'"),
+    'Accordion body must render its details inside a single AccordionParagraph <p> with margin 0');
+  assert.equal(pdp.includes("margin: '0 0 12px 0'"), false,
+    'ProductDetailExperience must not apply 12px bottom margin between accordion paragraphs');
+  assert.ok(css.includes('div.accordion-body.ps-0 p') && css.includes('margin: 0 !important;'),
+    'CSS must enforce margin: 0 !important on paragraphs inside accordion-body');
+  assert.equal(css.includes('margin: 0 0 12px 0 !important;'), false,
+    'CSS must not enforce 12px bottom margin on accordion paragraphs');
   assert.ok(pdp.includes('Description and fit'),
     'Accordion title must be "Description and fit"');
 });
@@ -790,20 +796,72 @@ test('Product Detail Experience: share product SVG icon conforms to DevTools ins
     'Share SVG must have height 19.82');
   assert.ok(css.includes('width: 14.4px !important;') && css.includes('height: 19.82px !important;'),
     'CSS must enforce 14.4px x 19.82px on .share-product-svg');
+  assert.equal(css.includes('.product-info-wishlist button svg'), false,
+    'CSS must not override all .product-info-wishlist button svg elements to Share SVG dimensions');
+  assert.ok(pdp.includes('pdp-wishlist-btn') && pdp.includes('pdp-wishlist-icon') && pdp.includes('w-[35px] h-[35px]'),
+    'PDP Save wishlist button and heart SVG must render at 35x35');
+  assert.equal(pdp.includes('>Save<'), false,
+    'PDP wishlist row must not render visible "Save" text label next to the heart icon');
+  const wishlistPos = pdp.indexOf('pdp-wishlist-btn');
+  const pricePos = pdp.indexOf('formatInrDisplayString(effectiveDisplayPrice');
+  assert.ok(wishlistPos !== -1 && pricePos !== -1 && wishlistPos < pricePos,
+    'PDP wishlist heart button must be positioned above the product price');
+  assert.ok(pdp.includes('Row 3b: Left-aligned Pricing') && pdp.includes('mt-2.5 flex items-center justify-start') && pdp.includes('text-black font-semibold text-[15px]'),
+    'PDP pricing block must be left-aligned below SKU with 15px font size');
+  assert.ok(
+    css.includes('.product-info-wrapper .pdp-wishlist-btn') &&
+    css.includes('.product-info-wrapper .pdp-wishlist-icon') &&
+    css.includes('width: 35px !important;') &&
+    css.includes('height: 35px !important;'),
+    'CSS must enforce 35px x 35px on PDP wishlist heart button and SVG icon',
+  );
 });
 
-test('Product Detail Experience: product-box margin conforms to DevTools inspection specs (248.96px 0px 20px)', async () => {
+test('Product Detail Experience: info card is sticky on desktop — lg:sticky lg:top-[80px] and 0px 0px 20px margin', async () => {
   const fs = await import('node:fs');
   const pdp = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
   const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
 
-  // Verify product-box classes and margin
+  // Verify product-box classes still present
   assert.ok(pdp.includes('mb-4 product-box'),
     'ProductDetailExperience must include mb-4 product-box classes on the card');
-  assert.ok(pdp.includes("margin: '248.96px 0px 20px'") || css.includes('margin: 248.96px 0px 20px !important;'),
-    'Must enforce 248.96px 0px 20px margin on product-box');
+  // Sticky class — no longer absolute on desktop
+  assert.ok(pdp.includes('lg:sticky') && pdp.includes('lg:top-[80px]'),
+    'Info card container must use lg:sticky lg:top-[80px] (not lg:absolute) for desktop sticky behavior');
+  assert.ok(!pdp.includes('lg:absolute lg:top-0 lg:right-8'),
+    'Must not have old lg:absolute lg:top-0 lg:right-8 positioning on info card');
+  // Margin updated from 248.96px to 0px
+  assert.ok(pdp.includes("margin: '0px 0px 20px'") || css.includes('margin: 0px 0px 20px !important;'),
+    'Must enforce 0px 0px 20px margin on product-box (not the old 248.96px top margin)');
+  assert.ok(!pdp.includes("margin: '248.96px 0px 20px'"),
+    'Old 248.96px top margin must be removed from JSX (replaced by sticky top offset)');
   assert.ok(css.includes('.product-box') || css.includes('div.mb-4.product-box'),
     'CSS must include rule for .product-box margin');
+  // CSS sticky rule present
+  assert.ok(css.includes('position: sticky !important') && css.includes('top: 80px !important'),
+    'CSS must include desktop sticky rule with top: 80px for .col-info-product');
+  // Full-width 3-up editorial gallery + overlapping sticky grid
+  assert.ok(pdp.includes('lg:grid-cols-[minmax(0,1fr)_582px]'),
+    'PDP must use bounded sticky grid wrapping full-width gallery, sticky info card, and editorial details');
+  assert.ok(pdp.includes('lg:col-start-1 lg:col-end-3 lg:row-start-1'),
+    'Horizontal gallery must explicitly start at col 1 and span both grid columns on row 1');
+  assert.ok(pdp.includes('w-full lg:w-1/3 aspect-[3/4]') && !pdp.includes('object-fit-contain'),
+    'Gallery slides must use full-width 3:4 portrait on mobile (w-full) and 3-up on desktop (lg:w-1/3 aspect-[3/4]) with object-cover');
+  assert.ok(pdp.includes('shadow-none border-0 lg:shadow-[0_12px_40px_rgba(0,0,0,0.12)]') && pdp.includes('hidden lg:grid sm:grid-cols-[2fr_1fr]'),
+    'Mobile PDP must render flat full-width info card and hide editorial mosaic below gallery before accordions');
+  assert.ok(pdp.includes('lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[80px] lg:self-start lg:justify-self-start lg:mt-[180px]'),
+    'Sticky info card must overlap the gallery on row 1 with 180px top margin and stay sticky through row 2 editorial details');
+  assert.ok(pdp.includes('lg:col-start-1 lg:col-end-3 lg:row-start-2') && pdp.includes('min-[1380px]:grid-cols-[946.8px_minmax(0,1fr)]'),
+    'Editorial lookbook & specifications section must explicitly start at col 1 and span row 2 with 946.8px left mosaic + right details column while sticky card floats in col 2');
+  const slugAstro = fs.readFileSync('src/pages/products/[slug].astro', 'utf8');
+  assert.ok(!slugAstro.includes('<StyleItWith') && !pdp.includes('style-it-with-title'),
+    'Style It With section must be removed from product detail pages');
+  const relatedAstro = fs.readFileSync('src/features/catalog/components/RelatedProducts.astro', 'utf8');
+  const carouselTsx = fs.readFileSync('src/features/catalog/components/ProductCarousel.tsx', 'utf8');
+  assert.ok(relatedAstro.includes('<ProductCarousel') && relatedAstro.includes('sectionClass="mastery-section"') && pdp.includes('<ProductCarousel'),
+    'PDP related products section must use ProductCarousel with sectionClass="mastery-section" matching New Arrivals');
+  assert.ok(carouselTsx.includes("id === 'related-products'"),
+    'ProductCarousel must map id="related-products" to new-arrivals sectionContext');
 });
 
 test('Sub-₹2,000 storefront pricing consistency across static catalog, curated catalog, StyleLayering, and category filters', async () => {
@@ -814,6 +872,7 @@ test('Sub-₹2,000 storefront pricing consistency across static catalog, curated
   const categoryListingSrc = fs.readFileSync('src/features/catalog/components/LiveCategoryListing.tsx', 'utf8');
 
   for (const p of productsData.allProducts) {
+    assert.ok(p.priceNum > 0 && p.priceNum < 2000, `Expected ${p.slug} priceNum < 2000, got ${p.priceNum}`);
     assert.ok(p.priceNum > 0 && p.priceNum < 2000, `Expected ${p.slug} priceNum < 2000, got ${p.priceNum}`);
     assert.ok(p.price.startsWith('₹'), `Expected ${p.slug} price to start with ₹`);
     for (const rel of [...(p.styleItWith || []), ...(p.relatedProducts || [])]) {
@@ -865,6 +924,22 @@ test('Cashfree-only checkout, confirmation route, accessibility semantics, and F
   // Footer shows Cashfree Verified and hides Razorpay Secure unless dynamically enabled
   assert.ok(footerSrc.includes('data-payment-badge="cashfree"'), 'Footer must display Cashfree Verified badge');
   assert.ok(footerSrc.includes('hidden" data-payment-badge="razorpay"'), 'Footer must hide Razorpay badge by default in Cashfree-only setup');
+  assert.equal(footerSrc.includes('footer-brand-atelier-bar'), false, 'Footer must not render the footer-brand-atelier-bar row');
+  assert.equal(footerSrc.includes('256-Bit SSL Encrypted'), false, 'Footer must not render SSL/RBI text in payment bar');
+  assert.equal(footerSrc.includes('RBI Compliant'), false, 'Footer must not render RBI Compliant text in payment bar');
+  const currencyIdx = footerSrc.indexOf('<CurrencySelector client:load />');
+  const paymentBarIdx = footerSrc.indexOf('footer-payment-assurance-bar');
+  const bottomRowIdx = footerSrc.indexOf('footer-bottom-row');
+  assert.ok(paymentBarIdx !== -1 && currencyIdx > paymentBarIdx && currencyIdx < bottomRowIdx,
+    'Footer must place CurrencySelector (shipping country) inside footer-payment-assurance-bar before footer-bottom-row');
+  assert.equal(footerSrc.includes('footer-brand-atelier-bar'), false, 'Footer must not render the footer-brand-atelier-bar row');
+  assert.equal(footerSrc.includes('256-Bit SSL Encrypted'), false, 'Footer must not render SSL/RBI text in payment bar');
+  assert.equal(footerSrc.includes('RBI Compliant'), false, 'Footer must not render RBI Compliant text in payment bar');
+  const currencyIdx = footerSrc.indexOf('<CurrencySelector client:load />');
+  const paymentBarIdx = footerSrc.indexOf('footer-payment-assurance-bar');
+  const bottomRowIdx = footerSrc.indexOf('footer-bottom-row');
+  assert.ok(paymentBarIdx !== -1 && currencyIdx > paymentBarIdx && currencyIdx < bottomRowIdx,
+    'Footer must place CurrencySelector (shipping country) inside footer-payment-assurance-bar before footer-bottom-row');
   assert.ok(liveCmsSrc.includes('applyPaymentBadges'), 'live-cms.ts must hydrate payment badges from live storeConfig');
 
   // Coupon / checkout fingerprint invalidates stale Idempotency-Key and guards modal total against Order Summary
@@ -982,8 +1057,10 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   assert.ok(
     wishlistBtnTsx.includes('w-8 h-8 shrink-0') &&
     wishlistBtnTsx.includes('width={32} height={32}') &&
-    productCardTsx.includes('w-10 h-10 p-1'),
-    'Wishlist heart SVG must render at exact 32x32 without being squeezed by button padding',
+    productCardTsx.includes('w-[35.6px] h-[35.6px]') &&
+    productCardTsx.includes('p-[5px]') &&
+    productCardTsx.includes('iconClassName="w-6 h-6 shrink-0"'),
+    'ProductCard Wishlist button must render at exact 35.6x35.6 with 5px padding and 24x24 heart icon',
   );
   const carouselTsx = fs.readFileSync('src/features/catalog/components/ProductCarousel.tsx', 'utf8');
   assert.ok(
@@ -1066,6 +1143,81 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   assert.ok(globalCss.includes('content-visibility: auto;') && globalCss.includes('contain-intrinsic-size:'), 'Below-the-fold sections must use content-visibility: auto paired with contain-intrinsic-size');
   assert.ok(vercelCfg.headers.some((h) => h.source === '/_astro/:path*'), 'vercel.json must configure immutable caching for /_astro assets');
   assert.ok(vercelCfg.headers.some((h) => h.source === '/admin/assets/:path*'), 'vercel.json must configure immutable caching for /admin/assets');
+});
+
+test('ProductCard interactive image swiper: pointer/touch drag, 2px #262626 swiper-scrollbar, transparent 24x24 nav chevrons & hover shift', () => {
+  const productCardTsx = fs.readFileSync('src/features/catalog/components/ProductCard.tsx', 'utf8');
+  const luxuryCss = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+
+  // Verify slider track and slide structure
+  assert.ok(productCardTsx.includes('product-card-slider-track'), 'ProductCard must render product-card-slider-track');
+  assert.ok(productCardTsx.includes('product-card-slide'), 'ProductCard must render product-card-slide');
+  assert.ok(productCardTsx.includes('translate3d('), 'Slider must use GPU-accelerated translate3d');
+  assert.ok(productCardTsx.includes('cubic-bezier(0.25, 1, 0.5, 1)'), 'Slider must use luxury smooth cubic-bezier easing');
+
+  // Verify hover-triggered image change handlers
+  assert.ok(productCardTsx.includes('onMouseEnter={handleMouseEnter}'), 'ProductCard must trigger handleMouseEnter on hover');
+  assert.ok(productCardTsx.includes('onMouseLeave={handleMouseLeave}'), 'ProductCard must trigger handleMouseLeave on mouse out');
+
+  // Verify transparent floating 24x24 chevron navigation buttons (replacing old 30x30 white square boxes)
+  assert.equal(productCardTsx.includes('image-page-button'), false, 'ProductCard must not include legacy image-page-button square box classes');
+  assert.ok(productCardTsx.includes('product-card-nav-prev'), 'ProductCard must render previous navigation button');
+  assert.ok(productCardTsx.includes('product-card-nav-next'), 'ProductCard must render next navigation button');
+  assert.ok(productCardTsx.includes('product-card-nav-icon'), 'ProductCard must render 24x24 product-card-nav-icon SVG');
+  assert.ok(productCardTsx.includes('width="24"') && productCardTsx.includes('height="24"'), 'Navigation chevron SVG must be 24x24');
+  assert.ok(productCardTsx.includes('handlePrevImage'), 'ProductCard must have handlePrevImage handler');
+  assert.ok(productCardTsx.includes('handleNextImage'), 'ProductCard must have handleNextImage handler');
+
+  // Verify Brunello-spec 2px swiper scrollbar & drag thumb (#262626)
+  assert.ok(productCardTsx.includes('swiper-scrollbar swiper-scrollbar-horizontal'), 'ProductCard must render swiper-scrollbar container');
+  assert.ok(productCardTsx.includes('swiper-scrollbar-drag'), 'ProductCard must render swiper-scrollbar-drag thumb');
+  assert.ok(productCardTsx.includes('handleScrollbarPointerDown'), 'ProductCard must support clicking/scrubbing the swiper scrollbar');
+
+  // Verify pagination dots remain removed
+  assert.equal(productCardTsx.includes('product-card-pagination-dots'), false, 'ProductCard must not render pagination dots container');
+  assert.equal(productCardTsx.includes('product-card-dot'), false, 'ProductCard must not render individual pagination dots');
+
+  // Verify unified pointer drag & touch swipe support without ghost drag
+  assert.ok(productCardTsx.includes('onPointerDown={handlePointerDown}'), 'ProductCard must support onPointerDown');
+  assert.ok(productCardTsx.includes('onPointerMove={handlePointerMove}'), 'ProductCard must support onPointerMove');
+  assert.ok(productCardTsx.includes('onPointerUp={handlePointerUp}'), 'ProductCard must support onPointerUp');
+  assert.ok(productCardTsx.includes('onClick={handleLinkClick}'), 'ProductCard must guard link navigation after drag');
+  assert.ok(productCardTsx.includes('draggable={false}'), 'ProductCard must disable native link/img drag ghosting');
+
+  // Verify CSS styles matching transparent 24x24 floating chevrons & 2px #262626 swiper-scrollbar
+  assert.ok(luxuryCss.includes('.product-card-slider-track'), 'CSS must define .product-card-slider-track');
+  assert.equal(luxuryCss.includes('.image-page-button'), false, 'CSS must remove legacy .image-page-button square box rules');
+  assert.ok(luxuryCss.includes('.product-card-nav-btn'), 'CSS must define .product-card-nav-btn');
+  assert.ok(luxuryCss.includes('background: transparent !important;'), 'Nav buttons must have transparent background');
+  assert.ok(luxuryCss.includes('.product-card-nav-icon'), 'CSS must define .product-card-nav-icon');
+  assert.ok(luxuryCss.includes('width: 24px;') && luxuryCss.includes('height: 24px;') && luxuryCss.includes('min-width: 24px;'), 'CSS must size both nav button and icon to exact 24x24');
+  assert.ok(luxuryCss.includes('.mastery-image-box .swiper-scrollbar'), 'CSS must define .swiper-scrollbar track');
+  assert.ok(luxuryCss.includes('.mastery-image-box .swiper-scrollbar-drag'), 'CSS must define .swiper-scrollbar-drag thumb');
+  assert.ok(luxuryCss.includes('height: 2px;'), 'CSS must enforce 2px swiper scrollbar height');
+  assert.ok(luxuryCss.includes('background-color: #262626;'), 'CSS must enforce #262626 drag thumb color');
+  assert.ok(luxuryCss.includes('touch-action: pan-y;'), 'CSS must allow vertical scroll while supporting horizontal swipe');
+  assert.equal(luxuryCss.includes('.product-card-pagination-dots'), false, 'CSS must not define .product-card-pagination-dots');
+  assert.equal(luxuryCss.includes('.product-card-dot'), false, 'CSS must not define .product-card-dot');
+  assert.ok(luxuryCss.includes('.mastery-product-card.is-size-picker-open .swiper-scrollbar'), 'CSS must hide swiper-scrollbar when size picker is open');
+  assert.ok(
+    luxuryCss.includes('@media (hover: none), (pointer: coarse), (max-width: 1023px)') &&
+    luxuryCss.includes('.mastery-product-card:hover .product-card-nav-btn'),
+    'CSS must hide product card nav buttons on mobile responsive and touch viewports',
+  );
+  assert.ok(
+    luxuryCss.includes('.product-list__arrow.prev-next-button--prev {\r\n  left: -36px;') ||
+    luxuryCss.includes('.product-list__arrow.prev-next-button--prev {\n  left: -36px;'),
+    'CSS must position previous section arrow in the outer gutter clear of section cards',
+  );
+  assert.ok(
+    luxuryCss.includes('.product-list__arrow.prev-next-button--next {\r\n  right: -36px;') ||
+    luxuryCss.includes('.product-list__arrow.prev-next-button--next {\n  right: -36px;'),
+    'CSS must position next section arrow in the outer gutter clear of section cards',
+  );
+  assert.ok(
+    luxuryCss.includes('margin: 0px 32px;'),
+    'Carousel track must maintain 32px horizontal margin inside wrap so 56px section arrows never touch cards',
+  );
 });
 
 

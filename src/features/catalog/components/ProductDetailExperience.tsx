@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import type { ProductCardData, ProductVariant } from '../types/product.types';
 import { fetchProductBySlug } from '../api/catalog.api';
-import { ProductCard } from './ProductCard';
+import { ProductCarousel } from './ProductCarousel';
 import { ProductLightbox } from './ProductLightbox';
 import { FitFinderDialog } from '../fit-finder/FitFinderDialog';
 import { SizeGuideDialog } from '../size-guide/SizeGuideDialog';
@@ -75,6 +75,22 @@ const DetailAccordion: React.FC<DetailAccordionProps> = ({ id, title, isOpen, on
   </div>
 );
 
+/** Renders accordion details inside a single paragraph with zero inter-paragraph margin. */
+const AccordionParagraph: React.FC<{ lines: string[] }> = ({ lines }) => {
+  const cleanLines = lines.map((line) => line.trim()).filter(Boolean);
+  if (cleanLines.length === 0) return null;
+  return (
+    <p style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0' }}>
+      {cleanLines.map((line, idx) => (
+        <React.Fragment key={idx}>
+          {idx > 0 && <br />}
+          {line}
+        </React.Fragment>
+      ))}
+    </p>
+  );
+};
+
 function resolveSlugFromLocation(explicitSlug?: string, product?: ProductCardData): string {
   if (explicitSlug) return explicitSlug;
   if (product?.slug) return product.slug;
@@ -125,7 +141,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
   const [showOriginBadge, setShowOriginBadge] = useState<boolean>(true);
   const [originBadgeText, setOriginBadgeText] = useState<string>('MADE IN INDIA');
   const [showSizeGuide, setShowSizeGuide] = useState<boolean>(true);
-  const [styleItWithHeading, setStyleItWithHeading] = useState<string>('Style It With');
   const [relatedHeading, setRelatedHeading] = useState<string>('More Suggestions');
   const [shippingNoticeText, setShippingNoticeText] = useState<string>('');
   const [returnNoticeText, setReturnNoticeText] = useState<string>('');
@@ -147,9 +162,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
       }
       if (typeof pdp.showSizeGuide === 'boolean') {
         setShowSizeGuide(pdp.showSizeGuide);
-      }
-      if (typeof pdp.styleItWithHeading === 'string' && pdp.styleItWithHeading.trim()) {
-        setStyleItWithHeading(pdp.styleItWithHeading.trim());
       }
       if (typeof pdp.relatedHeading === 'string' && pdp.relatedHeading.trim()) {
         setRelatedHeading(pdp.relatedHeading.trim());
@@ -325,10 +337,16 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
 
   useEffect(() => {
     if (isPaused || isLightboxOpen) return;
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const mobileMq = window.matchMedia?.('(max-width: 1023px)');
+    if (mobileMq?.matches || window.innerWidth < 1024) {
       return;
     }
     const timer = window.setInterval(() => {
+      if (mobileMq?.matches || window.innerWidth < 1024) return;
       const container = galleryScrollRef.current;
       if (!container) return;
       const atEnd = container.scrollLeft + container.clientWidth >= container.scrollWidth - 20;
@@ -526,10 +544,14 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
   return (
     <div className="relative w-full bg-white text-neutral-900">
       {/* ============================================================ */}
-      {/* 1. Horizontal Gallery (505.66 x 674.21 per image)            */}
+      {/* Bounded Sticky Grid: Full-width Gallery + Editorial + Sticky Card */}
       {/* ============================================================ */}
-      <div className="relative w-full overflow-hidden bg-[#faf8f5]">
-        <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
+      <div className="relative w-full lg:grid lg:grid-cols-[minmax(0,1fr)_582px]">
+      {/* ============================================================ */}
+      {/* 1. Horizontal Gallery (3-up full-width editorial strip)      */}
+      {/* ============================================================ */}
+      <div className="relative w-full overflow-hidden bg-[#faf8f5] lg:col-start-1 lg:col-end-3 lg:row-start-1">
+        <div className="hidden lg:flex absolute top-4 right-4 z-20 items-center gap-2">
           <button
             type="button"
             onClick={() => setIsPaused(!isPaused)}
@@ -573,196 +595,96 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
 
         <div
           ref={galleryScrollRef}
-          className="w-full flex flex-row overflow-x-auto scrollbar-none snap-x snap-mandatory min-h-[520px] lg:min-h-[675px]"
+          className="w-full flex flex-row overflow-x-auto scrollbar-none snap-x snap-mandatory"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {galleryImages.map((img, idx) => (
             <div
               key={`${img}-${idx}`}
               onClick={() => handleOpenLightbox(idx)}
-              className="flex-shrink-0 snap-start relative overflow-hidden bg-[#faf8f5] border-r border-neutral-100 last:border-r-0 cursor-zoom-in group"
-              style={{
-                width: '505.66px',
-                maxWidth: '85vw',
-                height: '674.21px',
-              }}
+              className="flex-shrink-0 snap-start relative overflow-hidden bg-[#faf8f5] border-r border-neutral-200/70 last:border-r-0 cursor-zoom-in group w-full lg:w-1/3 aspect-[3/4]"
             >
               <img
                 src={img}
                 alt={`${product.title} - view ${idx + 1}`}
-                className="object-fit-contain w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
-                style={{ width: '505.66px', height: '674.21px' }}
+                className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
                 loading={idx === 0 ? 'eager' : 'lazy'}
               />
             </div>
           ))}
         </div>
 
+      </div>{/* END: gallery overflow wrapper */}
+
         {/* ============================================================ */}
-        {/* 2. Floating Product Info Card Container (col-xl-5 col-info-product) */}
+        {/* 2. Sticky Product Info Card Container (col-xl-5 col-info-product) */}
         {/* ============================================================ */}
         <div
-          className="col-xl-5 col-info-product z-20 mx-auto lg:mx-0 lg:absolute lg:top-0 lg:right-8 transition-all"
+          className="col-xl-5 col-info-product z-20 w-full lg:w-[550px] lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[80px] lg:self-start lg:justify-self-start lg:mt-[180px] transition-all"
           style={{
-            width: '550px',
-            maxWidth: 'calc(100vw - 32px)',
-            padding: '0px 12px',
             boxSizing: 'border-box',
           }}
         >
           <div
-            className="mb-4 product-box product-info-wrapper bg-body p-2 p-xl-4 w-full bg-white rounded-none shadow-[0_12px_40px_rgba(0,0,0,0.12)] border border-neutral-200/70"
+            className="mb-4 product-box product-info-wrapper bg-body p-2 p-xl-4 w-full bg-white rounded-none shadow-none border-0 lg:shadow-[0_12px_40px_rgba(0,0,0,0.12)] lg:border lg:border-neutral-200/70"
             style={{
-              width: '526px',
               maxWidth: '100%',
-              margin: '248.96px 0px 20px',
-              padding: '20px',
+              margin: '0px 0px 20px',
               backgroundColor: '#FFFFFF',
               color: '#000000',
               boxSizing: 'border-box',
             }}
           >
-          {/* Row 1: Breadcrumbs & Status / Price Badge */}
+          {/* Row 1: Product Title & Wishlist Heart */}
           <div
-            className="flex items-start justify-between gap-3 uppercase font-medium"
-            style={{ width: '486px', maxWidth: '100%' }}
-          >
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1 flex-wrap leading-[16.8px] text-[12px]">
-              <a
-                href="/"
-                className="text-decoration-none hover:underline transition-colors"
-                style={{ fontSize: '12px', lineHeight: '16.8px', color: '#000000', textDecoration: 'none' }}
-              >
-                HOME
-              </a>
-              <svg
-                className="svg-icon h-3 w-3 flex-shrink-0"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                style={{ width: '16px', height: '16px', color: '#000000' }}
-              >
-                <path d="M6 3.5l4.5 4.5L6 12.5" />
-              </svg>
-              <a
-                href={
-                  product.category
-                    ? `/categories/${encodeURIComponent(
-                      (() => {
-                        const normalized = product.category
-                          .toLowerCase()
-                          .replace(/[^a-z0-9]+/g, '-')
-                          .replace(/^-|-$/g, '');
-                        const aliasMap: Record<string, string> = {
-                          timepieces: 'accessories',
-                          borse: 'accessories',
-                          accessori: 'accessories',
-                          shoes: 'footwear',
-                          scarpe: 'footwear',
-                          outerwear: 'overcoats',
-                          coats: 'overcoats',
-                          capispalla: 'overcoats',
-                          'leather-jackets': 'overcoats',
-                          suits: 'tailoring',
-                          abiti: 'tailoring',
-                          sweaters: 'knitwear',
-                          maglieria: 'knitwear',
-                          felpe: 'knitwear',
-                          jackets: 'denim-sweatshirts',
-                          'denim-jackets': 'denim-sweatshirts',
-                          't-shirts': 'polo-t-shirts',
-                          camicie: 'shirts',
-                          pantaloni: 'trousers',
-                        };
-                        return aliasMap[normalized] || normalized;
-                      })(),
-                    )}`
-                    : '/categories'
-                }
-                className="text-decoration-none hover:underline transition-colors"
-                style={{ fontSize: '12px', lineHeight: '16.8px', color: '#000000', textDecoration: 'none' }}
-              >
-                {product.category ? product.category.toUpperCase() : 'ATELIER'}
-              </a>
-              <svg
-                className="svg-icon h-3 w-3 flex-shrink-0"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                style={{ width: '16px', height: '16px', color: '#000000' }}
-              >
-                <path d="M6 3.5l4.5 4.5L6 12.5" />
-              </svg>
-              <span style={{ fontSize: '12px', lineHeight: '16.8px', color: '#000000' }}>
-                {(product.tag || product.gender || 'COLLECTION').toUpperCase()}
-              </span>
-              <svg
-                className="svg-icon h-3 w-3 flex-shrink-0"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                style={{ width: '16px', height: '16px', color: '#000000' }}
-              >
-                <path d="M6 3.5l4.5 4.5L6 12.5" />
-              </svg>
-              <span
-                className="truncate max-w-[200px]"
-                style={{ fontSize: '12px', lineHeight: '16.8px', color: '#767676' }}
-              >
-                {product.title.toUpperCase()}
-              </span>
-            </nav>
-
-            {isSoldOut ? (
-              <span className="bg-[#e5e5e5] text-neutral-700 text-[10px] font-semibold px-2.5 py-0.5 uppercase tracking-wider rounded-[2px] flex-shrink-0">
-                SOLD OUT
-              </span>
-            ) : (
-              <span className="flex items-baseline gap-1.5 flex-shrink-0">
-                {colorHasMultipleSizePrices && !selectedSize && (
-                  <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-medium">From</span>
-                )}
-                {effectiveComparePrice && (
-                  <span className="text-[11px] line-through text-neutral-400">
-                    {formatInrDisplayString(effectiveComparePrice, selectedCountry, fx)}
-                  </span>
-                )}
-                <span className="text-black font-semibold text-[13px]">
-                  {formatInrDisplayString(effectiveDisplayPrice, selectedCountry, fx)}
-                </span>
-              </span>
-            )}
-          </div>
-
-          {/* Row 2: Product Title & Origin Badge */}
-          <div
-            className="flex items-start justify-between gap-4 mt-2.5"
+            className="flex items-start justify-between gap-3"
             style={{ width: '486px', maxWidth: '100%' }}
           >
             <h1
               className="m-0 p-0 text-[16px] leading-[23.2px] text-black uppercase font-medium tracking-normal"
-              style={{ width: '364.39px', maxWidth: showOriginBadge ? 'calc(100% - 110px)' : '100%' }}
+              style={{ width: '364.39px', maxWidth: 'calc(100% - 48px)' }}
             >
               <span style={{ display: 'inline-block', width: '100%' }}>{product.title}</span>
             </h1>
+
+            <div className="flex items-center justify-end flex-shrink-0">
+              <WishlistButton
+                className="pdp-wishlist-btn w-[35px] h-[35px] min-w-[35px] min-h-[35px] p-0 inline-flex items-center justify-center shrink-0"
+                iconClassName="pdp-wishlist-icon w-[35px] h-[35px] shrink-0"
+                item={{
+                  id: product.id,
+                  slug: product.slug,
+                  title: product.title,
+                  price: effectiveDisplayPrice,
+                  priceNum: effectivePriceNum,
+                  image: currentColor?.img || galleryImages[0] || product.defaultImg,
+                  link: product.id ? `/products/${encodeURIComponent(product.id)}` : (product.link || `/products/${product.slug}`),
+                  category: product.category,
+                  sizes: effectiveSizes,
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Row 2: SKU & Origin Badge */}
+          <div
+            className="flex items-center justify-between gap-4 mt-1"
+            style={{ width: '486px', maxWidth: '100%' }}
+          >
+            <div
+              className="product-sku mt-1 uppercase tracking-wider"
+              style={{
+                width: '381.16px',
+                maxWidth: showOriginBadge ? 'calc(100% - 110px)' : '100%',
+                minHeight: '10.5px',
+                fontSize: '10px',
+                lineHeight: '10.5px',
+                color: '#000000',
+                margin: '4px 0px 0px',
+              }}
+            >
+              SKU {effectiveSku}
+            </div>
 
             {showOriginBadge && (
               <div
@@ -783,20 +705,27 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
             )}
           </div>
 
-          {/* Row 3: SKU */}
-          <div
-            className="product-sku mt-1 uppercase tracking-wider"
-            style={{
-              width: '381.16px',
-              maxWidth: '100%',
-              minHeight: '10.5px',
-              fontSize: '10px',
-              lineHeight: '10.5px',
-              color: '#000000',
-              margin: '4px 0px 0px',
-            }}
-          >
-            SKU {effectiveSku}
+          {/* Row 3b: Left-aligned Pricing / Status Badge */}
+          <div className="mt-2.5 flex items-center justify-start" style={{ width: '486px', maxWidth: '100%' }}>
+            {isSoldOut ? (
+              <span className="bg-[#e5e5e5] text-neutral-700 text-[10px] font-semibold px-2.5 py-0.5 uppercase tracking-wider rounded-[2px] flex-shrink-0">
+                SOLD OUT
+              </span>
+            ) : (
+              <span className="flex items-baseline gap-1.5 flex-shrink-0">
+                {colorHasMultipleSizePrices && !selectedSize && (
+                  <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-medium">From</span>
+                )}
+                {effectiveComparePrice && (
+                  <span className="text-[11px] line-through text-neutral-400">
+                    {formatInrDisplayString(effectiveComparePrice, selectedCountry, fx)}
+                  </span>
+                )}
+                <span className="text-black font-semibold text-[15px]">
+                  {formatInrDisplayString(effectiveDisplayPrice, selectedCountry, fx)}
+                </span>
+              </span>
+            )}
           </div>
 
           {/* Row 4: Color Label */}
@@ -989,16 +918,16 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
 
           {/* Row 7: Divider */}
           <div
-            className="w100 border-bottom mt-5 mb-5 bordermb-none border-b border-neutral-200"
+            className="w100 border-bottom bordermb-none border-b border-neutral-200"
             style={{
               width: '486px',
               maxWidth: '100%',
               height: '0.8px',
-              margin: '24px 0px',
+              margin: '0px',
             }}
           />
 
-          {/* Row 8: Share & Save */}
+          {/* Row 8: Share */}
           <div
             className="product-info-wishlist d-flex flex items-center justify-between gap-4"
             style={{
@@ -1034,34 +963,16 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
               </svg>
               <span>{copied ? 'Link copied to clipboard!' : 'Share this product'}</span>
             </button>
-
-            <div className="inline-flex items-center gap-1.5">
-              <span className="text-[12px] text-neutral-600">Save</span>
-              <WishlistButton
-                item={{
-                  id: product.id,
-                  slug: product.slug,
-                  title: product.title,
-                  price: effectiveDisplayPrice,
-                  priceNum: effectivePriceNum,
-                  image: currentColor?.img || galleryImages[0] || product.defaultImg,
-                  link: product.id ? `/products/${encodeURIComponent(product.id)}` : (product.link || `/products/${product.slug}`),
-                  category: product.category,
-                  sizes: effectiveSizes,
-                }}
-              />
-            </div>
           </div>
         </div>
       </div>
-    </div>
 
       {/* ============================================================ */}
       {/* 2. Under-Gallery Editorial Mosaic & Details Accordion Section */}
       {/* ============================================================ */}
       <section
         aria-label="Product editorial lookbook and specifications"
-        className="w-full m-0 px-4 pt-6 pb-14 lg:pt-8 lg:pb-20 bg-white text-black"
+        className="w-full m-0 px-4 pt-6 pb-14 lg:pt-8 lg:pb-20 bg-white text-black lg:col-start-1 lg:col-end-3 lg:row-start-2"
       >
         <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] min-[1380px]:grid-cols-[946.8px_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
           {/* Left Column: Shipping Notice + 2:1 Editorial Image Mosaic */}
@@ -1084,7 +995,7 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
             </div>
 
             {galleryImages.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr] gap-0 bg-[#f1f1f1]">
+              <div className="hidden lg:grid sm:grid-cols-[2fr_1fr] gap-0 bg-[#f1f1f1]">
                 {[
                   {
                     src: galleryImages[primaryMosaicIdx],
@@ -1143,24 +1054,16 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
               isOpen={isDescriptionOpen}
               onToggle={() => setIsDescriptionOpen((prev) => !prev)}
             >
-              <p style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 12px 0' }}>
-                {product.description ||
-                  'Tailored garment designed for effortless elegance and refined movement. Made in India through sustainable artisanal processes.'}
-              </p>
-              {showOriginBadge && (
-                <p style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 8px 0' }}>
-                  - {originBadgeText}
-                </p>
-              )}
-              {product.sizeAndFit && product.sizeAndFit.length > 0 && (
-                <div className="space-y-1">
-                  {product.sizeAndFit.map((item, idx) => (
-                    <p key={idx} style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 6px 0' }}>
-                      {idx === 0 ? `* ${item}` : item}
-                    </p>
-                  ))}
-                </div>
-              )}
+              <AccordionParagraph
+                lines={[
+                  product.description ||
+                    'Tailored garment designed for effortless elegance and refined movement. Made in India through sustainable artisanal processes.',
+                  ...(showOriginBadge && originBadgeText ? [`- ${originBadgeText}`] : []),
+                  ...(product.sizeAndFit && product.sizeAndFit.length > 0
+                    ? product.sizeAndFit.map((item, idx) => (idx === 0 ? `* ${item}` : item))
+                    : []),
+                ]}
+              />
             </DetailAccordion>
 
             <DetailAccordion
@@ -1169,76 +1072,45 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
               isOpen={isCompositionOpen}
               onToggle={() => setIsCompositionOpen((prev) => !prev)}
             >
-              {product.compositionAndCare && product.compositionAndCare.length > 0 ? (
-                product.compositionAndCare.map((line, idx) => (
-                  <p key={idx} style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 6px 0' }}>
-                    {line}
-                  </p>
-                ))
-              ) : (
-                <p style={{ maxWidth: '466px', fontSize: '12px', lineHeight: '1.7', color: '#000000', margin: '0 0 12px 0' }}>
-                  {[product.material, product.careGuide].filter(Boolean).join(' · ') ||
-                    'Carefully crafted in India. Specialist dry clean recommended.'}
-                </p>
-              )}
+              <AccordionParagraph
+                lines={
+                  product.compositionAndCare && product.compositionAndCare.length > 0
+                    ? product.compositionAndCare
+                    : [
+                        [product.material, product.careGuide].filter(Boolean).join(' · ') ||
+                          'Carefully crafted in India. Specialist dry clean recommended.',
+                      ]
+                }
+              />
             </DetailAccordion>
           </div>
         </div>
       </section>
+      </div>{/* END: Bounded Sticky Grid */}
 
       {/* ============================================================ */}
-      {/* 3. Dynamic Style It With / Related (when rendered on /live)  */}
+      {/* 3. Dynamic Related Products (when rendered on /live)         */}
       {/* ============================================================ */}
-      {!initialProduct && product.styleItWith && product.styleItWith.length > 0 && (
-        <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 border-t border-neutral-100">
-          <h2 id="style-it-with-title" className="text-xl uppercase tracking-[0.18em] font-normal text-center mb-8">
-            {styleItWithHeading}
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {product.styleItWith.map((item) => (
-              <ProductCard
-                key={item.id}
-                product={{
-                  id: item.id,
-                  slug: item.link.replace(/^\/products\//, '').replace(/\/+$/, '') || item.id,
-                  title: item.title,
-                  price: item.price,
-                  priceNum: item.priceNum,
-                  defaultImg: item.image,
-                  hoverImg: item.image,
-                  link: item.link,
-                  sizes: ['S', 'M', 'L', 'XL'],
-                }}
-              />
-            ))}
-          </div>
-        </section>
-      )}
-
       {!initialProduct && product.relatedProducts && product.relatedProducts.length > 0 && (
-        <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 border-t border-neutral-100">
-          <h2 id="related-products-title" className="text-xl uppercase tracking-[0.18em] font-normal text-center mb-8">
-            {relatedHeading}
-          </h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {product.relatedProducts.map((item) => (
-              <ProductCard
-                key={item.id}
-                product={{
-                  id: item.id,
-                  slug: item.link.replace(/^\/products\//, '').replace(/\/+$/, '') || item.id,
-                  title: item.title,
-                  price: item.price,
-                  priceNum: item.priceNum,
-                  defaultImg: item.image,
-                  hoverImg: item.image,
-                  link: item.link,
-                  sizes: ['S', 'M', 'L', 'XL'],
-                }}
-              />
-            ))}
-          </div>
-        </section>
+        <ProductCarousel
+          id="related-products"
+          title={relatedHeading}
+          ctaLabel="SHOP ALL"
+          viewAllLink="/collections/new-arrivals"
+          products={product.relatedProducts.map((item) => ({
+            id: item.id,
+            slug: item.link.replace(/^\/products\//, '').replace(/\/+$/, '') || item.id,
+            title: item.title,
+            price: item.price,
+            priceNum: item.priceNum,
+            defaultImg: item.image,
+            hoverImg: item.image,
+            link: item.link,
+            sizes: ['S', 'M', 'L', 'XL'],
+          }))}
+          sectionClass="mastery-section"
+          showModelView={false}
+        />
       )}
 
       {/* Lightbox Modal */}

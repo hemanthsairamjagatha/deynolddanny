@@ -62,32 +62,10 @@ import CurrencySelector from './CurrencySelector';
       </div>
     </div>
 
-    <!-- Atelier Brand Identity Bar (Hydrated dynamically from /admin/brand) -->
-    <div class="footer-brand-atelier-bar border-t border-neutral-100 pt-6 pb-2 text-[11px] text-neutral-500 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <span data-brand-monogram class="font-serif font-semibold text-neutral-900 tracking-wider">DD</span>
-        <span class="text-neutral-300">|</span>
-        <span data-brand-tagline class="uppercase tracking-widest text-neutral-600">Autumn &amp; Winter 2026 Architectural Tailoring</span>
-      </div>
-      <div class="flex items-center gap-4 text-[10px] tracking-wider uppercase text-neutral-400">
-        <span data-brand-origin-badge>MADE IN INDIA</span>
-        <span class="text-neutral-300">|</span>
-        <span data-brand-atelier-name>DEYNOLD DANNY Flagship Atelier</span>
-      </div>
-    </div>
-
-    <!-- Payment Methods & Security Assurance Bar (Hydrated dynamically from /admin/payments & storeConfig) -->
+    <!-- Payment Methods & Shipping Country Bar (Hydrated dynamically from /admin/payments & storeConfig) -->
     <div class="footer-payment-assurance-bar border-t border-neutral-100 py-5 text-neutral-500 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-3 text-xs tracking-wider uppercase text-neutral-400">
-        <span class="text-[10px] uppercase tracking-[0.2em] font-mono text-neutral-500 flex items-center gap-1.5">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-neutral-700">
-            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          256-Bit SSL Encrypted
-        </span>
-        <span class="text-neutral-200 hidden sm:inline">|</span>
-        <span class="text-[10px] uppercase tracking-[0.16em] font-mono text-neutral-400">RBI Compliant &amp; 3D Secure</span>
+      <div class="footer-currency-wrap">
+        <CurrencySelector client:load />
       </div>
 
       <!-- Payment Badges / Methods (Auto-updated from live Commerce OS /admin/payments) -->
@@ -101,16 +79,12 @@ import CurrencySelector from './CurrencySelector';
       </div>
     </div>
 
-    <!-- Bottom Row: Copyright, Attribution & Currency Selector -->
+    <!-- Bottom Row: Copyright & Attribution -->
     <div class="footer-bottom-row">
       <div class="footer-copyright-wrap">
         <p class="footer-copyright-text">
           &copy; 2026 Deynold Danny, HANDCRAFTED BY <a href="https://www.pixenox.com" target="_blank" rel="noopener noreferrer" class="footer-pixenox-link">PIXENOX SOLUTIONS</a>
         </p>
-      </div>
-
-      <div class="footer-currency-wrap">
-        <CurrencySelector client:load />
       </div>
     </div>
   </div>

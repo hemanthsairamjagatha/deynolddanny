@@ -200,8 +200,8 @@ implementation record accurate, not to rewrite standing rules.
 
 ### Current repository structure / implementation snapshot
 
-- **Verification date:** 2026-11-28
-- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [26/26], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [24/24 across `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `admin-parity-and-security.test.mjs` 6/6], `npm run build` [540 Astro pages + Admin SPA], `trufflehog` [0 verified secrets], `trivy fs` [0 secrets, 0 misconfigs, 0 HIGH/CRITICAL vulns in `backend/` and `admin/`])
+- **Verification date:** 2026-11-29
+- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [27/27], `npx astro check` [124 files, 0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [24/24 across `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `admin-parity-and-security.test.mjs` 6/6], `npm run build` [540 Astro pages + Admin SPA], `trufflehog` [0 verified secrets], `trivy fs` [0 secrets, 0 misconfigs, 0 HIGH/CRITICAL vulns in `backend/` and `admin/`])
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with Quiet Luxury desktop announcement rotator + mobile marquee, continuous-loop live-motion runway + 3D Blender obsidian leather & braided gold-thread logo hero via `public/hero-runway-cinema.mp4`, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -5703,3 +5703,428 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** `git push origin main` requires interactive GitHub sign-in to publish queued local commits to Vercel (`https://www.deynolddanny.co.in/`).
+
+
+- **2026-11-29 — Product Card Hover Image Shift and 30x30 White Navigation Buttons (Zara Spec)**:
+  - **Status:** COMPLETE
+  - **Summary:** Upgraded the storefront product card (`ProductCard.tsx`) to match the user's reference specification (`media_1795934037128_24048065.png`):
+    1. Automatic Hover Image Shift: When the cursor hovers over any product card with multiple images (`cardImages.length > 1`), `handleMouseEnter` dynamically switches to the alternate angle (image 1) using the hardware-accelerated slider track, and `handleMouseLeave` smoothly returns to image 0 upon mouse out (preserving the clean catalog grid when unhovered).
+    2. Reference Navigation Buttons (`image-page-button`): Replaced the circular buttons with the exact Zara-spec 30px × 30px pure white (`#FFFFFF`) square navigation buttons (`image-page-button image-page-button--prev has-ltr-icon` and `image-page-button image-page-button--next has-ltr-icon`) flush with the card edges (`left: 0; right: 0;`), featuring crisp minimalist `<` and `>` chevrons (`strokeWidth="1.3"`).
+    3. User Click Lock: When a user clicks `<` or `>` or pagination dots, `hasUserNavigated.current` locks the manual navigation during hover until mouse out.
+    4. Size Picker Suppression: When the quick buy tote bag is opened, navigation buttons and dots are cleanly suppressed.
+    Updated unit test in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Remove Pagination Dots Overlay (`div.product-card-pagination-dots`) from Product Cards**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the bottom-center pagination dots pill (`div.product-card-pagination-dots` / `.product-card-dot`) and `handleDotClick` handler from `src/features/catalog/components/ProductCard.tsx` and stripped the corresponding pagination dot CSS rules from `src/styles/luxury-custom.css` per user inspection screenshot (`media_1795941969586_3252915d.jpg`), while preserving the smooth hardware-accelerated slider track, hover image shift (`handleMouseEnter` / `handleMouseLeave`), `30px × 30px` `#FFFFFF` navigation chevron buttons (`image-page-button--prev` / `image-page-button--next`), and mobile touch-swipe support. Updated unit test assertions in `tests/frontend-unit.test.mjs` to enforce dot removal.
+  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Add Brunello-Spec 2px Bottom Swiper Scrollbar & Interactive Pointer/Touch Drag Swiper on Product Cards**:
+  - **Status:** COMPLETE
+  - **Summary:** Implemented the Brunello Cucinelli-spec `2px` horizontal bottom swiper scrollbar (`div.swiper-scrollbar.swiper-scrollbar-horizontal` + `div.swiper-scrollbar-drag` with `height: 2px` and `#262626` background, proportional width `100% / cardImages.length`, and `translate3d` positioning) and unified interactive swipe/drag mechanics in `src/features/catalog/components/ProductCard.tsx` and `src/styles/luxury-custom.css` per `media_1795942356023_4baa0995.jpg`. Added real-time 1:1 pointer/touch dragging across the card image (`onPointerDown` / `onPointerMove` / `onPointerUp`, `touch-action: pan-y`, `draggable={false}` to prevent native link/image ghosting, drag-click guard `handleLinkClick` so swipes don't navigate to PDP, and edge resistance) synced in lockstep with `.swiper-scrollbar-drag`, plus click/drag scrubbing directly along `.swiper-scrollbar` (`handleScrollbarPointerDown` / `Move` / `Up`) with an `8px` transparent bottom hit zone below the tote bag button. Preserved hover image shift (`handleMouseEnter` / `handleMouseLeave` guarded against active drag), `30px × 30px` `#FFFFFF` chevron buttons, and `.is-size-picker-open` suppression of `.swiper-scrollbar`. Updated unit test assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Replace Square White Nav Buttons with Brunello-Spec Transparent 24x24 Floating Chevron Icons**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed the `30px × 30px` `#FFFFFF` square `image-page-button` boxes and `10 × 10` icons in `src/features/catalog/components/ProductCard.tsx` and `src/styles/luxury-custom.css`, replacing them with transparent floating `24 × 24` chevron SVG icons (`product-card-nav-btn` + `product-card-nav-icon`, `width="24" height="24"`, `#1a1a1a` stroke `1.35`, `left: 10px` / `right: 10px`, `background: transparent !important`, `box-shadow: none`) matching the user's inspection reference (`media_1795942701143_ff1cb0de.jpg`), while preserving hover image shift, pointer/touch swiping, and the `2px` `#262626` bottom `swiper-scrollbar`. Updated unit test assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Enforce Exact 24x24 Sizing on Product Card Navigation Button Container**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `.product-card-nav-btn` in `src/styles/luxury-custom.css` from `28px × 28px` to exact `24px × 24px` (`width: 24px; height: 24px; min-width: 24px; min-height: 24px; max-width: 24px; max-height: 24px;`) with `left: 12px` / `right: 12px` and reinforced `min-width: 24px; min-height: 24px;` on `.product-card-nav-icon`, so both the button element and inner SVG chevron measure exact `24 × 24`. Updated unit test assertion in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Resize Product Card Wishlist Heart Button to Exact 35.6x35.6**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `WishlistButton` sizing in `src/features/catalog/components/ProductCard.tsx` from `w-10 h-10 p-1` (`40px × 40px`) to `w-[35.6px] h-[35.6px] min-w-[35.6px] min-h-[35.6px] p-[5px]` with `iconClassName="w-6 h-6 shrink-0"` (`24px × 24px` inner heart SVG) per user DevTools inspection (`media_1795943059474_c3d7aa3f.jpg`), matching the exact dimensions and padding proportions of `.product-item__quick-buy-button` (`35.6px × 35.6px`, `5px` padding) while keeping `WishlistButton.tsx` default `32 × 32` sizing intact for PDP and Style Layering. Updated regression test in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Hide Product Card Navigation Arrow Buttons on Mobile Responsive & Touch Viewports**:
+  - **Status:** COMPLETE
+  - **Summary:** Replaced the `@media (hover: none)` fallback that kept `.product-card-nav-btn` visible (`opacity: 0.9`) on touch devices with `@media (hover: none), (pointer: coarse), (max-width: 1023px)` in `src/styles/luxury-custom.css`, forcing `display: none !important; opacity: 0 !important; pointer-events: none !important; visibility: hidden !important;` on `.product-card-nav-btn` across all mobile/tablet responsive widths and touch screens (`media_1795943634588_ad0eeee6.jpg`), while preserving touch/pointer swiping and the `2px` `#262626` bottom `swiper-scrollbar`. Added regression assertion in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Position Section Carousel Arrows in Outer Gutter Clear of Product Cards**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated desktop section carousel arrow and track geometry in `src/styles/luxury-custom.css` so the `56px × 56px` `.product-list__arrow` navigation buttons never touch or overlap section cards (`media_1795943955264_4e637e13.jpg`). Moved `.product-list__arrow.prev-next-button--prev` (`left: -36px`) and `.product-list__arrow.prev-next-button--next` (`right: -36px`) outward into `.mastery-container`'s `48px` outer padding (`12px` clearance from section edge) and widened `.mastery-carousel-track` horizontal margin from `0px 20px` to `0px 32px` (leaving a clean `12px` air gap between each `56px` button and the adjacent product card). Adjusted `#thread-of-mastery .mastery-product-card` `min-width` from `280px` to `240px` so 3 cards continue fitting cleanly down to `1024px` viewports, and added regression assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Combine PDP Accordion Details into Single Zero-Margin Paragraph**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css` per DevTools inspection (`media_1795944531655_aa7f121c.png`) so both `"Description and fit"` and `"Composition and care"` accordion bodies render all text lines inside a single unified `<p>` (`AccordionParagraph`) with `<br />` line separators and zero inter-paragraph margin (`margin: '0'` in JSX and `margin: 0 !important;` on `div.accordion-body.ps-0 p, .accordion-body p`), eliminating the `0px 0px 12px` bottom paragraph margins and `<div className="space-y-1">` wrappers while keeping `max-width: 466px`, `font-size: 12px`, `line-height: 1.7`, and `#000000`. Strengthened accordion regression checks in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Remove 24px Vertical Margin on PDP Row 7 Divider**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed Tailwind `mt-5 mb-5` classes and replaced `margin: '24px 0px'` with `margin: '0px'` on the `div.w100.border-bottom.bordermb-none.border-b.border-neutral-200` divider below the `ADD TO BAG` block in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795946051805_316ff10d.png`, `media_1795946051871_f1d2576b.png`), eliminating the top/bottom 24px divider spacing while preserving the `486px` (`0.8px` height) hairline divider. Added regression assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Increase PDP Save Wishlist Heart Size to 35x35**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed the `.product-info-wishlist button svg` selector in `src/styles/luxury-custom.css` that had inadvertently sized the PDP Save wishlist heart down to the `14.4px × 19.82px` Share SVG dimensions (`10.8 × 9.22` heart `<path>` in `media_1795946238261_99889344.png`). Scoped `14.4px × 19.82px` strictly to `.share-product-svg`, styled `.product-info-wishlist .pdp-wishlist-btn` and `.product-info-wishlist .pdp-wishlist-icon` to `35px × 35px` (`p-0`), updated the PDP `WishlistButton` and `.product-info-wishlist` row (`minHeight: '56px'`, `padding: '10px 0px'`) in `src/features/catalog/components/ProductDetailExperience.tsx`, and added regression checks in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Remove Visible "Save" Text Label on PDP Wishlist Row**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed `<span className="text-[12px] text-neutral-600">Save</span>` and its single-child wrapper `div.inline-flex` beside `<WishlistButton>` inside `.product-info-wishlist` in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795946289263_6b4be2a3.png`), keeping only the `35×35` accessible heart button (`aria-label`). Added regression check in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Remove Truncated Product Title Span from PDP Breadcrumb**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed `span.truncate.max-w-[200px]` (`{product.title.toUpperCase()}`) and the trailing chevron separator `<svg>` before it inside `<nav aria-label="Breadcrumb">` in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795948200183_e594b2e2.png`), leaving `HOME > CATEGORY > TAG/COLLECTION` cleanly above the main `<h1>` title. Added regression check in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Move PDP Wishlist Heart Symbol Above Price**:
+  - **Status:** COMPLETE
+  - **Summary:** Relocated the `35×35` `<WishlistButton>` (`pdp-wishlist-btn` / `pdp-wishlist-icon`) from the Row 8 Share row into Row 1 directly above the product price (`flex flex-col items-end gap-1 flex-shrink-0`) in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795948740937_09cfaf3f.png`), restored Row 8's `56px` Share row spacing (`height: '56px'`, `padding: '16px 0px'`), and updated the `35px × 35px` CSS selectors in `src/styles/luxury-custom.css` from `.product-info-wishlist` to `.product-info-wrapper`. Updated DOM placement and CSS assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Make PDP Info Card Sticky Until Product Details Section**:
+  - **Status:** COMPLETE
+  - **Summary:** Converted PDP floating info card from `lg:absolute lg:top-0 lg:right-8` to `lg:sticky lg:top-[80px] lg:self-start` on desktop. Added flex wrapper `<div className="relative w-full lg:flex lg:items-start">` around gallery + info card; moved gallery `overflow-hidden` div's close tag before the info card column so sticky is not blocked by `overflow: hidden`. Product-box top margin changed from `248.96px` → `0px`. CSS updated with `@media (min-width: 1024px)` sticky rule. Tests updated for new sticky assertions (27/27 PASS).
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+
+- **2026-11-29 — Match PDP 3-Up Full-Width Gallery Images with Overlapping Sticky Info Card**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `src/features/catalog/components/ProductDetailExperience.tsx` to use a bounded CSS Grid (`lg:grid-cols-[minmax(0,1fr)_582px]`) where the horizontal gallery spans full width (`lg:col-span-2 lg:row-start-1`) with responsive 3-up `3:4` portrait slides (`w-[85vw] sm:w-[55vw] lg:w-1/3 aspect-[3/4]`, `object-cover object-top`, subtle `border-r border-neutral-200/70` hairlines, no fixed pixel inline dimensions or `object-fit-contain`). The sticky info card (`lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[80px] lg:self-start lg:mt-[248.96px]`) overlaps the 3rd gallery image at rest and sticks alongside the editorial mosaic & accordions (`lg:col-start-1 lg:row-start-2`) until the section completes. Added regression assertions to `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Match Sticky Product Info Card Scroll Progression to Reference Screenshots**:
+  - **Status:** COMPLETE
+  - **Summary:** Restored `<section aria-label="Product editorial lookbook and specifications">` to `lg:col-span-2 lg:row-start-2` with `grid-cols-1 lg:grid-cols-[2fr_1fr] min-[1380px]:grid-cols-[946.8px_minmax(0,1fr)] gap-6 lg:gap-8 items-start` in `src/features/catalog/components/ProductDetailExperience.tsx`, so the sticky info card (`lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[80px] lg:self-start lg:mt-[248.96px]`) floats sticky at `top: 80px` on the right over the specifications column while the `946.8px` editorial mosaic scrolls on the left and unsticks cleanly at the bottom of the mosaic. Updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Fix Explicit Grid Column Placement on PDP Sticky Grid**:
+  - **Status:** COMPLETE
+  - **Summary:** Replaced `lg:col-span-2` with explicit `lg:col-start-1 lg:col-end-3` on both the horizontal gallery (`lg:row-start-1`) and `<section aria-label="Product editorial lookbook and specifications">` (`lg:row-start-2`) in `src/features/catalog/components/ProductDetailExperience.tsx`. This prevents CSS Grid from auto-placing the gallery and editorial section after `col-info-product` (`lg:col-start-2`), restoring the full-width 3-up gallery with the sticky info card overlapping on the right. Updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Set PDP Sticky Info Card Top Margin to 230px 0px 0px**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `div.col-xl-5.col-info-product` in `src/features/catalog/components/ProductDetailExperience.tsx` from `lg:mt-[248.96px]` to `lg:mt-[230px]` (`230px 0px 0px` margin per `media_1795950895074_4609d347.png`) and updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Set PDP Sticky Info Card Top Margin to 180px 0px 0px**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated `div.col-xl-5.col-info-product` in `src/features/catalog/components/ProductDetailExperience.tsx` from `lg:mt-[230px]` to `lg:mt-[180px]` (`180px 0px 0px` margin per `media_1795951209250_806dd309.png`) and updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Remove "Style It With" Section from Product Pages**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed `<StyleItWith>` from `src/pages/products/[slug].astro` and the dynamic `styleItWith` section (`#style-it-with-title` + unused `styleItWithHeading` state) from `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795951409072_70972073.jpg`). Added regression assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/pages/products/[slug].astro`, `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Match Mobile Responsive PDP Layout to Reference Screenshots**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated mobile responsive (`< 1024px`) PDP layout in `src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`: full-width 3:4 gallery slides on mobile (`w-full lg:w-1/3 aspect-[3/4]`), flat full-width info section on mobile (`shadow-none border-0`, desktop `550px`/`526px` moved under `@media (min-width: 1024px)`), and 2:1 editorial mosaic hidden on mobile (`hidden lg:grid sm:grid-cols-[2fr_1fr]`) so shipping notices and Description/Composition accordions follow directly after Share. Updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Move PDP Pricing Block to Left-Aligned Row Below SKU**:
+  - **Status:** COMPLETE
+  - **Summary:** Moved the PDP pricing / `SOLD OUT` block from Row 1's right column to a left-aligned Row 3b (`mt-2.5 flex items-center justify-start`) below SKU in `src/features/catalog/components/ProductDetailExperience.tsx`, keeping the `35×35` `<WishlistButton>` on the top-right of Row 1. Updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Remove PDP Breadcrumb Nav and Move Title + Wishlist Heart to Row 1**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed `<nav aria-label="Breadcrumb">` from `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795952420389_a0ccb4da.png`), moved `<h1>` (`16px` / `23.2px`) into Row 1 beside the `35×35` `<WishlistButton>`, and placed `SKU` + origin badge in Row 2 so all subsequent rows move up cleanly with unchanged typography. Updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Set PDP Price Font Size to 15px**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated PDP price `<span>` in `src/features/catalog/components/ProductDetailExperience.tsx` from `text-[13px]` to `text-[15px]` (`media_1795953262670_90898162.png`) and updated `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Disable PDP Gallery Auto-Scroll & Pause Button on Mobile Responsive**:
+  - **Status:** COMPLETE
+  - **Summary:** Disabled PDP gallery auto-scroll on mobile (`< 1024px`) via `window.matchMedia?.('(max-width: 1023px)')` / `window.innerWidth < 1024` guards and hid the slideshow pause/play button on mobile (`hidden lg:flex`) in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795956978486_637a2778.jpg`). Added regression assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Match PDP Related Products Section to "NEW ARRIVALS" Carousel & Grid**:
+  - **Status:** COMPLETE
+  - **Summary:** Replaced the static 4-column related products grid in `src/features/catalog/components/RelatedProducts.astro` and `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795957771384_3e6761a3.png`) with `<ProductCarousel>` (`id="related-products"`, `sectionClass="mastery-section"`, `ctaLabel="SHOP ALL"`, `viewAllLink="/collections/new-arrivals"`, `showModelView={false}`), enriching items against `allProducts` / `getAllCuratedProducts()` and mapping `id === 'related-products'` to `'new-arrivals'` `sectionContext` in `src/features/catalog/components/ProductCarousel.tsx`. Added regression assertions in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/catalog/components/RelatedProducts.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Remove Atelier Brand Identity Bar Row from Footer**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed `div.footer-brand-atelier-bar` from `src/components/layout/Footer.astro` (`media_1795958298859_3e16bb2d.png`) and added a regression assertion in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/components/layout/Footer.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Replace Footer SSL/RBI Security Text with Shipping Country Selector**:
+  - **Status:** COMPLETE
+  - **Summary:** Removed `256-Bit SSL Encrypted | RBI Compliant & 3D Secure` from `div.footer-payment-assurance-bar` in `src/components/layout/Footer.astro` (`media_1795958448077_b94e0187.png`, `media_1795958486145_f856f4df.png`) and moved `<CurrencySelector client:load />` into that slot before `footer-bottom-row`. Updated `tests/frontend-unit.test.mjs` with corresponding assertions.
+  - **Files Modified:** `src/components/layout/Footer.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

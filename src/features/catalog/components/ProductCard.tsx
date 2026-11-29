@@ -33,6 +33,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
   const [isSizePickerOpen, setIsSizePickerOpen] = useState<boolean>(false);
   const [selectedColorIndex, setSelectedColorIndex] = useState<number>(0);
+  const [activeImageIndex, setActiveImageIndex] = useState<number>(0);
+  const [dragOffsetPx, setDragOffsetPx] = useState<number>(0);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+  const hasUserNavigated = useRef<boolean>(false);
+  const didDrag = useRef<boolean>(false);
+  const pointerActive = useRef<boolean>(false);
+  const pointerStartX = useRef<number | null>(null);
+  const pointerStartY = useRef<number | null>(null);
+  const isScrollbarDragging = useRef<boolean>(false);
+  const imageLinkRef = useRef<HTMLAnchorElement>(null);
+  const scrollbarRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const sizesRef = useRef<HTMLDivElement>(null);
 
@@ -196,8 +207,203 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     (safeColorIdx > 0 ? product.defaultImg : product.hoverImg || product.images?.[1]) ||
     colorPrimaryImg;
 
-  const displayedPrimaryImg = isModelView ? colorPrimaryImg : colorSecondaryImg;
-  const displayedHoverImg = isModelView ? colorSecondaryImg : colorPrimaryImg;
+  const cardImages = React.useMemo(() => {
+    const rawList = (
+      (activeColor?.images && activeColor.images.length > 0 ? activeColor.images : null) ||
+      (product.images && product.images.length > 0 ? product.images : null) ||
+      [colorPrimaryImg, colorSecondaryImg]
+    ).filter((url): url is string => Boolean(url && typeof url === 'string' && url.trim().length > 0));
+
+    let deduped = Array.from(new Set(rawList));
+    if (deduped.length === 0) {
+      deduped = [colorPrimaryImg || product.defaultImg || ''];
+    }
+
+    // Respect isModelView (when false, prioritize product/flat shot if available)
+    if (!isModelView && colorSecondaryImg && deduped.includes(colorSecondaryImg)) {
+      deduped = [colorSecondaryImg, ...deduped.filter((img) => img !== colorSecondaryImg)];
+    } else if (isModelView && colorPrimaryImg && deduped.includes(colorPrimaryImg)) {
+      deduped = [colorPrimaryImg, ...deduped.filter((img) => img !== colorPrimaryImg)];
+    }
+
+    return deduped;
+  }, [activeColor, product.images, colorPrimaryImg, colorSecondaryImg, isModelView, product.defaultImg]);
+
+  // Reset active image index whenever color, model view, or product changes
+  useEffect(() => {
+    setActiveImageIndex(0);
+    setDragOffsetPx(0);
+    setIsDragging(false);
+    hasUserNavigated.current = false;
+  }, [safeColorIdx, isModelView, product.id]);
+
+  const handleMouseEnter = () => {
+    if (cardImages.length > 1 && !hasUserNavigated.current && !isDragging && !isScrollbarDragging.current) {
+      setActiveImageIndex(1);
+    }
+  };
+
+  const handleMouseLeave = () => {
+    if (pointerActive.current || isDragging || isScrollbarDragging.current) return;
+    hasUserNavigated.current = false;
+    if (cardImages.length > 1) {
+      setActiveImageIndex(0);
+    }
+  };
+
+  const handlePrevImage = (e?: React.MouseEvent | React.TouchEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (cardImages.length <= 1) return;
+    hasUserNavigated.current = true;
+    setDragOffsetPx(0);
+    setIsDragging(false);
+    setActiveImageIndex((prev) => (prev - 1 + cardImages.length) % cardImages.length);
+  };
+
+  const handleNextImage = (e?: React.MouseEvent | React.TouchEvent) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    if (cardImages.length <= 1) return;
+    hasUserNavigated.current = true;
+    setDragOffsetPx(0);
+    setIsDragging(false);
+    setActiveImageIndex((prev) => (prev + 1) % cardImages.length);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (cardImages.length <= 1) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pointerStartX.current = e.clientX;
+    pointerStartY.current = e.clientY;
+    pointerActive.current = true;
+    didDrag.current = false;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (!pointerActive.current || pointerStartX.current === null || pointerStartY.current === null) return;
+    const dx = e.clientX - pointerStartX.current;
+    const dy = e.clientY - pointerStartY.current;
+
+    if (!isDragging) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        pointerActive.current = false;
+        return;
+      }
+      setIsDragging(true);
+      didDrag.current = true;
+      hasUserNavigated.current = true;
+      try {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore capture failures on synthetic/unsupported pointers
+      }
+    }
+
+    const isAtFirst = activeImageIndex === 0 && dx > 0;
+    const isAtLast = activeImageIndex === cardImages.length - 1 && dx < 0;
+    const boundedDx = isAtFirst || isAtLast ? dx * 0.22 : dx;
+    setDragOffsetPx(boundedDx);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (!pointerActive.current) return;
+    pointerActive.current = false;
+
+    try {
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release failures
+    }
+
+    if (isDragging) {
+      const containerWidth = imageLinkRef.current?.clientWidth || 300;
+      const swipeThreshold = Math.min(48, containerWidth * 0.16);
+      if (dragOffsetPx < -swipeThreshold && activeImageIndex < cardImages.length - 1) {
+        setActiveImageIndex((prev) => Math.min(cardImages.length - 1, prev + 1));
+      } else if (dragOffsetPx > swipeThreshold && activeImageIndex > 0) {
+        setActiveImageIndex((prev) => Math.max(0, prev - 1));
+      }
+      setIsDragging(false);
+      setDragOffsetPx(0);
+    }
+
+    pointerStartX.current = null;
+    pointerStartY.current = null;
+
+    if (didDrag.current) {
+      window.setTimeout(() => {
+        didDrag.current = false;
+      }, 0);
+    }
+  };
+
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (didDrag.current) {
+      e.preventDefault();
+      didDrag.current = false;
+    }
+  };
+
+  const updateSlideFromScrollbarX = (clientX: number) => {
+    const el = scrollbarRef.current;
+    if (!el || cardImages.length <= 1) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(0.9999, (clientX - rect.left) / rect.width));
+    const targetIdx = Math.floor(ratio * cardImages.length);
+    hasUserNavigated.current = true;
+    setDragOffsetPx(0);
+    setIsDragging(false);
+    setActiveImageIndex(targetIdx);
+  };
+
+  const handleScrollbarPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (cardImages.length <= 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    isScrollbarDragging.current = true;
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Ignore capture failures
+    }
+    updateSlideFromScrollbarX(e.clientX);
+  };
+
+  const handleScrollbarPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isScrollbarDragging.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    updateSlideFromScrollbarX(e.clientX);
+  };
+
+  const handleScrollbarPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isScrollbarDragging.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    isScrollbarDragging.current = false;
+    try {
+      if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release failures
+    }
+  };
+
+  const containerWidthForDrag = imageLinkRef.current?.clientWidth || 300;
+  const scrollbarSlidePos = Math.max(
+    0,
+    Math.min(cardImages.length - 1, activeImageIndex - dragOffsetPx / containerWidthForDrag),
+  );
 
   // Close size picker on outside click (clicking anywhere outside the sizes strip)
   useEffect(() => {
@@ -248,7 +454,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       size: size,
       color: activeColor?.name,
       variantId: matchedVariant?.id,
-      img: colorPrimaryImg
+      img: cardImages[activeImageIndex] || colorPrimaryImg
     });
     openCart();
   };
@@ -260,6 +466,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       data-product-id={product.id}
       data-selected-size={selectedSize || ''}
       data-selected-color={activeColor?.name || ''}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <div className="mastery-image-box mastery-card-media">
         {(isColorOutOfStock || isProductOutOfStock || isLowStock || statusPillLabel || discountPercent !== null) && (
@@ -299,33 +507,143 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               title: product.title,
               price: effectivePriceDisplay,
               priceNum: effectivePriceNum,
-              image: colorPrimaryImg,
+              image: cardImages[activeImageIndex] || colorPrimaryImg,
               link: productHref
             }}
-            className="w-10 h-10 p-1 flex items-center justify-center rounded-full bg-white/80 hover:bg-white text-neutral-600 hover:text-black shadow-xs transition-all"
+            className="w-[35.6px] h-[35.6px] min-w-[35.6px] min-h-[35.6px] p-[5px] flex items-center justify-center rounded-full bg-white/80 hover:bg-white text-neutral-600 hover:text-black shadow-xs transition-all"
+            iconClassName="w-6 h-6 shrink-0"
           />
         </div>
 
-        <a href={productHref} className="mastery-image-link mastery-img-link" tabIndex={-1}>
-          <img
-            src={displayedPrimaryImg}
-            alt={`${product.title}${activeColor?.name ? ` - ${activeColor.name}` : ''}`}
-            width={600}
-            height={800}
-            decoding="async"
-            className="mastery-product-img mastery-img-primary default-img product-item__primary-image"
-            loading="lazy"
-          />
-          <img
-            src={displayedHoverImg}
-            alt={`${product.title} - Alternate View`}
-            width={600}
-            height={800}
-            decoding="async"
-            className="mastery-product-img mastery-img-hover hover-img product-item__secondary-image"
-            loading="lazy"
-          />
+        <a
+          ref={imageLinkRef}
+          href={productHref}
+          className={`mastery-image-link mastery-img-link ${isDragging ? 'is-dragging' : ''}`}
+          tabIndex={-1}
+          draggable={false}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onClick={handleLinkClick}
+        >
+          <div
+            className="product-card-slider-track"
+            style={{
+              display: 'flex',
+              width: `${cardImages.length * 100}%`,
+              height: '100%',
+              transform:
+                dragOffsetPx !== 0
+                  ? `translate3d(calc(-${(activeImageIndex * 100) / cardImages.length}% + ${dragOffsetPx}px), 0, 0)`
+                  : `translate3d(-${(activeImageIndex * 100) / cardImages.length}%, 0, 0)`,
+              transition: isDragging ? 'none' : 'transform 0.42s cubic-bezier(0.25, 1, 0.5, 1)',
+              willChange: 'transform',
+            }}
+          >
+            {cardImages.map((imgSrc, idx) => (
+              <div
+                key={`${imgSrc}-${idx}`}
+                className="product-card-slide"
+                style={{
+                  flex: `0 0 ${100 / cardImages.length}%`,
+                  width: `${100 / cardImages.length}%`,
+                  height: '100%',
+                  position: 'relative',
+                  overflow: 'hidden',
+                }}
+              >
+                <img
+                  src={imgSrc}
+                  alt={`${product.title}${activeColor?.name ? ` - ${activeColor.name}` : ''} - View ${idx + 1}`}
+                  width={600}
+                  height={800}
+                  decoding="async"
+                  draggable={false}
+                  className={`mastery-product-img product-item__image ${idx === 0 ? 'default-img product-item__primary-image' : ''}`}
+                  loading="lazy"
+                />
+              </div>
+            ))}
+          </div>
         </a>
+
+        {/* Navigation Buttons & Bottom Swiper Scrollbar (visible when > 1 image) */}
+        {cardImages.length > 1 && (
+          <>
+            <button
+              type="button"
+              className="product-card-nav-btn product-card-nav-prev"
+              aria-label={`Previous image for ${product.title}`}
+              title="Previous image"
+              onClick={handlePrevImage}
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                className="product-card-nav-icon"
+                aria-hidden="true"
+              >
+                <path
+                  d="M15 5L8 12L15 19"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              className="product-card-nav-btn product-card-nav-next"
+              aria-label={`Next image for ${product.title}`}
+              title="Next image"
+              onClick={handleNextImage}
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                className="product-card-nav-icon"
+                aria-hidden="true"
+              >
+                <path
+                  d="M9 5L16 12L9 19"
+                  stroke="currentColor"
+                  strokeWidth="1.35"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+
+            <div
+              ref={scrollbarRef}
+              className="swiper-scrollbar swiper-scrollbar-horizontal"
+              onPointerDown={handleScrollbarPointerDown}
+              onPointerMove={handleScrollbarPointerMove}
+              onPointerUp={handleScrollbarPointerUp}
+              onPointerCancel={handleScrollbarPointerUp}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+            >
+              <div
+                className="swiper-scrollbar-drag"
+                style={{
+                  width: `${100 / cardImages.length}%`,
+                  transform: `translate3d(${scrollbarSlidePos * 100}%, 0, 0)`,
+                  transition: isDragging ? 'none' : 'transform 0.42s cubic-bezier(0.25, 1, 0.5, 1)',
+                }}
+              />
+            </div>
+          </>
+        )}
 
         {/* Quick Form Container: Cart symbol has 10px padding; when sizes open, cart is invisible & sizes spread horizontally across entire image */}
         <div className={`product-item__quick-form ${isSizePickerOpen ? 'is-expanded' : ''}`}>

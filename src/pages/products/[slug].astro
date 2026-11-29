@@ -5,7 +5,6 @@ import { fetchProducts, fetchProductBySlug } from '../../features/catalog/api/ca
 import { getAllCuratedProducts, getCuratedCategoryProducts } from '../../features/catalog/data/category-catalog';
 import { getProductSlug } from '../../features/catalog/utils/product.utils';
 import { ProductDetailExperience } from '../../features/catalog/components/ProductDetailExperience';
-import StyleItWith from '../../features/catalog/components/StyleItWith.astro';
 import RelatedProducts from '../../features/catalog/components/RelatedProducts.astro';
 import type { ProductCardData, RelatedItem } from '../../features/catalog/types/product.types';
 
@@ -293,12 +292,7 @@ const breadcrumbJsonLd = {
     {/* Primary Interactive Island: Split-screen Gallery + Sticky Purchase Panel */}
     <ProductDetailExperience client:load product={product} />
 
-    {/* Section 1: Style It With Merchandising */}
-    {product.styleItWith && product.styleItWith.length > 0 && (
-      <StyleItWith items={product.styleItWith} />
-    )}
-
-    {/* Section 2: Related Products / Suggestions */}
+    {/* Related Products / Suggestions */}
     {product.relatedProducts && product.relatedProducts.length > 0 && (
       <RelatedProducts items={product.relatedProducts} title="More Suggestions" />
     )}

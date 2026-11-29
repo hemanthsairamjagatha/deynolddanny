@@ -209,8 +209,11 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     }
     const bySlug = new Map(liveCatalog.map((p) => [p.slug || p.id, p]));
     const updated = products
-      .map((p) => bySlug.get(p.slug || p.id))
+      .map((p) => bySlug.get(p.slug || p.id) || (id === 'related-products' ? p : undefined))
       .filter((p): p is ProductCardData => Boolean(p));
+    if (id === 'related-products') {
+      return (updated.length > 0 ? updated : products).slice(0, effectiveLimit);
+    }
     return (updated.length > 0 ? updated : liveCatalog).slice(0, effectiveLimit);
   }, [products, liveCatalog, effectiveSectionGroup, cmsProps?.productIds, effectiveLimit]);
 
@@ -371,6 +374,7 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     /best[\s-]*seller/i.test(effectiveTitle)
       ? 'bestsellers'
       : id === 'new-arrival' ||
+          id === 'related-products' ||
           ['style_space', 'new-arrival', 'new_arrival', 'new-arrivals'].includes((effectiveSectionGroup || '').toLowerCase()) ||
           /new[\s-]*arrival/i.test(effectiveTitle)
         ? 'new-arrivals'
