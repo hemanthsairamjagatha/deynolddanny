@@ -932,42 +932,19 @@ test('Cashfree-only checkout, confirmation route, accessibility semantics, and F
   const bottomRowIdx = footerSrc.indexOf('footer-bottom-row');
   assert.ok(paymentBarIdx !== -1 && currencyIdx > paymentBarIdx && currencyIdx < bottomRowIdx,
     'Footer must place CurrencySelector (shipping country) inside footer-payment-assurance-bar before footer-bottom-row');
+  assert.equal(footerSrc.includes('footer-brand-atelier-bar'), false, 'Footer must not render the footer-brand-atelier-bar row');
+  assert.equal(footerSrc.includes('256-Bit SSL Encrypted'), false, 'Footer must not render SSL/RBI text in payment bar');
+  assert.equal(footerSrc.includes('RBI Compliant'), false, 'Footer must not render RBI Compliant text in payment bar');
+  const currencyIdx = footerSrc.indexOf('<CurrencySelector client:load />');
+  const paymentBarIdx = footerSrc.indexOf('footer-payment-assurance-bar');
+  const bottomRowIdx = footerSrc.indexOf('footer-bottom-row');
+  assert.ok(paymentBarIdx !== -1 && currencyIdx > paymentBarIdx && currencyIdx < bottomRowIdx,
+    'Footer must place CurrencySelector (shipping country) inside footer-payment-assurance-bar before footer-bottom-row');
   assert.ok(liveCmsSrc.includes('applyPaymentBadges'), 'live-cms.ts must hydrate payment badges from live storeConfig');
 
   // Coupon / checkout fingerprint invalidates stale Idempotency-Key and guards modal total against Order Summary
   assert.ok(checkoutSrc.includes('lastCheckoutFingerprintRef'), 'Must fingerprint coupon/bag/shipping to invalidate stale Idempotency-Key');
   assert.ok(checkoutSrc.includes('totalPaise !== expectedTotalPaise'), 'Must refuse to launch Cashfree modal if server total mismatches Order Summary');
-});
-
-test('Account Orders page: matches reference 2-column Filters + Order Cards layout with Montserrat font stack', async () => {
-  const accountTsx = fs.readFileSync('src/features/account/components/AccountExperience.tsx', 'utf8');
-
-  // Font style specification
-  assert.ok(
-    accountTsx.includes("'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"),
-    'AccountExperience Orders section must use Montserrat font stack',
-  );
-  // Filters sidebar (Order Status + Order Time)
-  assert.ok(
-    accountTsx.includes('ORDER STATUS') &&
-      accountTsx.includes('On the way') &&
-      accountTsx.includes('ORDER TIME') &&
-      accountTsx.includes('Last 30 days'),
-    'Orders page must include left Filters sidebar with ORDER STATUS and ORDER TIME checkboxes',
-  );
-  // Search Orders bar
-  assert.ok(
-    accountTsx.includes('Search your orders here') && accountTsx.includes('Search Orders'),
-    'Orders page must include Search Orders input and button',
-  );
-  // Order card DevTools dimensions: 56.25x75 img, 10px status dot, 0px 0px 8px margin, 16px padding
-  assert.ok(
-    accountTsx.includes('orders-item-card') &&
-      accountTsx.includes("width: '56.25px', height: '75px', margin: '0px 9.375px'") &&
-      accountTsx.includes("width: '10px', height: '10px', margin: '0px 8px 0px 0px'") &&
-      accountTsx.includes("margin: '0px 0px 8px', padding: '16px'"),
-    'Order cards must conform to DevTools reference dimensions (56.25x75 image, 10px status dot, 0px 0px 8px margin, 16px padding)',
-  );
 });
 
 test('Quiet Luxury Announcement Bar (desktop rotator + mobile spec) and Hero non-repeating cinema loop + leather-thread logo seal', async () => {
@@ -1249,24 +1226,3 @@ test('ProductCard interactive image swiper: pointer/touch drag, 2px #262626 swip
 
 
 
-
-test('Account Orders Page matches reference 2-column layout, DevTools card specs, and Montserrat typography', () => {
-  const accountSrc = fs.readFileSync('src/features/account/components/AccountExperience.tsx', 'utf8');
-
-  assert.ok(accountSrc.includes('aria-label="My Orders"') && accountSrc.includes('style={fontStyle}'),
-    'Orders section must apply fontStyle (Montserrat, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif)');
-  assert.ok(accountSrc.includes("'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"),
-    'AccountExperience must define Montserrat font stack');
-  assert.ok(accountSrc.includes('ORDER STATUS') && accountSrc.includes('ORDER TIME'),
-    'Orders sidebar must include ORDER STATUS and ORDER TIME filter groups');
-  assert.ok(accountSrc.includes('Search your orders here') && accountSrc.includes('Search Orders'),
-    'Orders view must include Search your orders here input and Search Orders button');
-  assert.ok(accountSrc.includes('orders-item-card') && accountSrc.includes("minHeight: '108.6px'") && accountSrc.includes("margin: '0px 0px 8px'"),
-    'Order row cards must conform to 108.6px minHeight and 0px 0px 8px margin specs');
-  assert.ok(accountSrc.includes("width: '56.25px', height: '75px', margin: '0px 9.375px'"),
-    'Order item thumbnail must conform to 56.25x75px with 0px 9.375px margin');
-  assert.ok(accountSrc.includes("fontSize: '14px', lineHeight: '19.6px', margin: '0px 0px 10px'"),
-    'Order item title must conform to 14px / 19.6px with 10px bottom margin');
-  assert.ok(accountSrc.includes("width: '10px', height: '10px', margin: '0px 8px 0px 0px'"),
-    'Order status indicator dot must conform to 10x10px with 8px right margin');
-});

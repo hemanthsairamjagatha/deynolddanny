@@ -65,64 +65,6 @@ export const AccountExperience: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Orders filter & search state
-  const [orderSearchInput, setOrderSearchInput] = useState('');
-  const [orderSearchQuery, setOrderSearchQuery] = useState('');
-  const [orderStatusFilters, setOrderStatusFilters] = useState<string[]>([]);
-  const [orderTimeFilters, setOrderTimeFilters] = useState<string[]>([]);
-
-  const toggleOrderStatusFilter = (key: string) => {
-    setOrderStatusFilters((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
-    );
-  };
-
-  const toggleOrderTimeFilter = (key: string) => {
-    setOrderTimeFilters((prev) =>
-      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key],
-    );
-  };
-
-  const filteredOrders = orders.filter((order) => {
-    const q = orderSearchQuery.trim().toLowerCase();
-    if (q) {
-      const matchesOrderNo = order.orderNumber.toLowerCase().includes(q);
-      const matchesItem = (order.items || []).some((it) =>
-        (it.title || '').toLowerCase().includes(q),
-      );
-      if (!matchesOrderNo && !matchesItem) return false;
-    }
-
-    if (orderStatusFilters.length > 0) {
-      const st = (order.status || '').toLowerCase();
-      const bucket =
-        st === 'delivered'
-          ? 'delivered'
-          : st === 'cancelled'
-            ? 'cancelled'
-            : st === 'returned' || st === 'return_requested' || st === 'refunded'
-              ? 'returned'
-              : 'on_the_way';
-      if (!orderStatusFilters.includes(bucket)) return false;
-    }
-
-    if (orderTimeFilters.length > 0) {
-      const created = new Date(order.createdAt);
-      const ageDays = (Date.now() - created.getTime()) / (1000 * 60 * 60 * 24);
-      const year = created.getFullYear();
-      const matchesTime = orderTimeFilters.some((tf) => {
-        if (tf === 'last_30_days') return ageDays <= 30;
-        if (tf === '2026') return year === 2026;
-        if (tf === '2025') return year === 2025;
-        if (tf === 'older') return year < 2025;
-        return true;
-      });
-      if (!matchesTime) return false;
-    }
-
-    return true;
-  });
-
   const fontStyle = {
     fontFamily: "'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
   };
@@ -562,416 +504,181 @@ export const AccountExperience: React.FC = () => {
         </div>
       )}
 
-      {/* Orders Section (Reference 2-Column Layout with Montserrat Typography) */}
-      <section
-        aria-label="My Orders"
-        className="bg-[#f1f3f6] border border-[#e0e0e0] rounded-[2px] p-4 sm:p-5"
-        style={fontStyle}
-      >
-        {/* Breadcrumb */}
-        <nav aria-label="Orders breadcrumb" className="text-[12px] text-[#878787] mb-3 flex items-center gap-1.5 flex-wrap">
-          <a href="/" className="hover:text-[#212121] transition-colors">Home</a>
-          <span>&rsaquo;</span>
-          <a href="/account" className="hover:text-[#212121] transition-colors">My Account</a>
-          <span>&rsaquo;</span>
-          <span className="text-[#212121] font-medium">My Orders</span>
-        </nav>
+      {/* Main Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Left 2 Cols: Order History */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="pb-3 border-b border-neutral-200 flex items-center justify-between">
+            <h2 className="text-lg font-medium text-neutral-900">
+              Commissions &amp; Order History ({orders.length})
+            </h2>
+          </div>
 
-        <div className="flex flex-col lg:flex-row gap-4 items-start">
-          {/* Left Sidebar: Filters */}
-          <aside className="w-full lg:w-[250px] flex-shrink-0 bg-white border border-[#e0e0e0] rounded-[2px] shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
-            <div className="px-4 py-3.5 border-b border-[#f0f0f0] flex items-center justify-between">
-              <h2 className="text-[18px] font-medium text-[#212121] m-0">Filters</h2>
-              {(orderStatusFilters.length > 0 || orderTimeFilters.length > 0 || orderSearchQuery) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOrderStatusFilters([]);
-                    setOrderTimeFilters([]);
-                    setOrderSearchInput('');
-                    setOrderSearchQuery('');
-                  }}
-                  className="text-[11px] uppercase tracking-wider text-[#2874f0] hover:underline font-medium"
-                >
-                  Clear all
-                </button>
-              )}
-            </div>
-
-            <div className="px-4 py-3.5 border-b border-[#f0f0f0]">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#212121] mb-2.5">
-                ORDER STATUS
-              </h3>
-              <div className="space-y-2 text-[13px] text-[#212121]">
-                {[
-                  { key: 'on_the_way', label: 'On the way' },
-                  { key: 'delivered', label: 'Delivered' },
-                  { key: 'cancelled', label: 'Cancelled' },
-                  { key: 'returned', label: 'Returned' },
-                ].map((opt) => (
-                  <label key={opt.key} className="flex items-center gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={orderStatusFilters.includes(opt.key)}
-                      onChange={() => toggleOrderStatusFilter(opt.key)}
-                      className="w-3.5 h-3.5 rounded-[2px] border-[#c2c2c2] accent-[#2874f0] cursor-pointer"
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            <div className="px-4 py-3.5">
-              <h3 className="text-[12px] font-semibold uppercase tracking-wide text-[#212121] mb-2.5">
-                ORDER TIME
-              </h3>
-              <div className="space-y-2 text-[13px] text-[#212121]">
-                {[
-                  { key: 'last_30_days', label: 'Last 30 days' },
-                  { key: '2026', label: '2026' },
-                  { key: '2025', label: '2025' },
-                  { key: 'older', label: 'Older' },
-                ].map((opt) => (
-                  <label key={opt.key} className="flex items-center gap-2.5 cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      checked={orderTimeFilters.includes(opt.key)}
-                      onChange={() => toggleOrderTimeFilter(opt.key)}
-                      className="w-3.5 h-3.5 rounded-[2px] border-[#c2c2c2] accent-[#2874f0] cursor-pointer"
-                    />
-                    <span>{opt.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          </aside>
-
-          {/* Right Column: Search Bar + Order Cards */}
-          <div className="flex-1 min-w-0 w-full">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setOrderSearchQuery(orderSearchInput);
-              }}
-              className="flex w-full mb-4 bg-white border border-[#dbdbdb] rounded-[2px] overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
-            >
-              <input
-                type="text"
-                value={orderSearchInput}
-                onChange={(e) => {
-                  setOrderSearchInput(e.target.value);
-                  setOrderSearchQuery(e.target.value);
-                }}
-                placeholder="Search your orders here"
-                aria-label="Search your orders here"
-                className="flex-1 px-4 py-2.5 text-[14px] text-[#212121] placeholder-[#878787] bg-white focus:outline-none min-w-0"
-              />
-              <button
-                type="submit"
-                className="px-4 sm:px-5 py-2.5 bg-[#2874f0] hover:bg-[#1e60d5] text-white text-[13px] font-medium flex items-center gap-2 flex-shrink-0 transition-colors cursor-pointer"
+          {orders.length === 0 ? (
+            <div className="bg-white border border-neutral-200/80 p-10 text-center rounded-xl">
+              <p className="text-sm font-light text-neutral-500 mb-4 font-serif italic">
+                You have not placed any wardrobe orders yet.
+              </p>
+              <a
+                href="/#mastery"
+                className="inline-block px-7 py-3 bg-neutral-900 text-white text-xs uppercase tracking-widest rounded-full hover:bg-black transition-colors"
               >
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-                <span>Search Orders</span>
-              </button>
-            </form>
-
-            {orders.length === 0 ? (
-              <div className="bg-white border border-[#dbdbdb] p-10 text-center rounded-[2px]">
-                <p className="text-[14px] text-[#878787] mb-4">
-                  You have not placed any wardrobe orders yet.
-                </p>
-                <a
-                  href="/#mastery"
-                  className="inline-block px-7 py-2.5 bg-[#2874f0] text-white text-[13px] font-medium rounded-[2px] hover:bg-[#1e60d5] transition-colors"
-                >
-                  Explore Tailoring
-                </a>
-              </div>
-            ) : filteredOrders.length === 0 ? (
-              <div className="bg-white border border-[#dbdbdb] p-8 text-center rounded-[2px]">
-                <p className="text-[14px] text-[#212121] mb-2">No matching orders found.</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOrderStatusFilters([]);
-                    setOrderTimeFilters([]);
-                    setOrderSearchInput('');
-                    setOrderSearchQuery('');
-                  }}
-                  className="text-[13px] text-[#2874f0] hover:underline font-medium"
-                >
-                  Reset filters
-                </button>
-              </div>
-            ) : (
-              <div>
-                {filteredOrders.map((order) => {
-                  const canCancel = ['pending', 'awaiting_capture', 'confirmed', 'processing'].includes(order.status);
-                  const canReturn = order.status === 'delivered';
-                  const leadItem = order.items && order.items.length > 0 ? order.items[0] : null;
-                  const extraCount = order.items && order.items.length > 1 ? order.items.length - 1 : 0;
-                  const trackHref = `/orders/track?order=${encodeURIComponent(order.orderNumber)}${email ? `&email=${encodeURIComponent(email)}` : ''}`;
-
-                  const isDelivered = order.status === 'delivered';
-                  const isCancelled = order.status === 'cancelled';
-                  const isReturned = ['returned', 'return_requested', 'refunded'].includes(order.status);
-
-                  const deliveredDateStr = order.deliveredAt
-                    ? new Date(order.deliveredAt).toLocaleDateString('en-IN', { month: 'short', day: '2-digit' })
-                    : '';
-                  const placedDateStr = new Date(order.createdAt).toLocaleDateString('en-IN', {
-                    weekday: 'short',
-                    month: 'short',
-                    day: '2-digit',
-                  });
-
-                  const statusHeading = isDelivered
-                    ? `Delivered${deliveredDateStr ? ` on ${deliveredDateStr}` : ''}`
-                    : isCancelled
-                      ? 'Cancelled'
-                      : isReturned
-                        ? 'Returned / Refunded'
-                        : `Order placed on ${placedDateStr}`;
-
-                  const statusSubtext = isDelivered
-                    ? 'Your item has been delivered'
-                    : isCancelled
-                      ? 'Your order has been cancelled.'
-                      : isReturned
-                        ? 'Return / refund is being processed.'
-                        : 'Your Order has been placed.';
-
-                  const dotClass = isDelivered
-                    ? 'bg-[#26a541]'
-                    : isCancelled
-                      ? 'bg-[#ff6161]'
-                      : isReturned
-                        ? 'bg-[#ff9f00]'
-                        : 'border-2 border-[#26a541] bg-white';
-
-                  return (
-                    <div
-                      key={order.id}
-                      className="orders-item-card bg-white border border-[#dbdbdb] rounded-[2px] hover:shadow-md transition-shadow"
-                      style={{ margin: '0px 0px 8px', padding: '16px', backgroundColor: '#FFFFFF', minHeight: '108.6px' }}
-                    >
-                      <div className="flex flex-col md:flex-row md:items-start gap-4">
-                        {/* Left: Thumbnail + Product Title & Variant */}
-                        <div className="flex items-start flex-1 min-w-0">
-                          <a
-                            href={trackHref}
-                            className="flex items-center justify-center flex-shrink-0"
-                            style={{ width: '148.65px', height: '75px', maxWidth: '38%' }}
-                          >
-                            {leadItem?.image ? (
-                              <img
-                                src={leadItem.image}
-                                alt={leadItem.title || order.orderNumber}
-                                style={{ width: '56.25px', height: '75px', margin: '0px 9.375px' }}
-                                className="object-cover object-top flex-shrink-0"
-                                loading="lazy"
-                              />
-                            ) : (
-                              <div
-                                style={{ width: '56.25px', height: '75px', margin: '0px 9.375px' }}
-                                className="bg-[#f5f3ee] border border-[#e5e5e5] flex items-center justify-center text-[11px] font-semibold text-[#212121]"
-                              >
-                                DD
-                              </div>
-                            )}
-                          </a>
-
-                          <div className="flex-1 min-w-0" style={{ minHeight: '75px', maxWidth: '396.35px' }}>
-                            <a
-                              href={trackHref}
-                              className="block text-[#212121] hover:text-[#2874f0] transition-colors truncate"
-                              style={{ fontSize: '14px', lineHeight: '19.6px', margin: '0px 0px 10px' }}
-                            >
-                              {leadItem?.title || `Order ${order.orderNumber}`}
-                              {extraCount > 0 ? ` (+${extraCount} more)` : ''}
-                            </a>
-
-                            <div
-                              className="flex flex-wrap items-center text-[#878787]"
-                              style={{ fontSize: '12px', lineHeight: '16.8px', margin: '0px 0px 5px' }}
-                            >
-                              {leadItem?.color && (
-                                <span style={{ padding: '0px 8px 0px 0px' }}>
-                                  Color: {leadItem.color}
-                                </span>
-                              )}
-                              {leadItem?.size && (
-                                <span style={{ padding: '0px 8px 0px 0px' }}>
-                                  Size: {leadItem.size}
-                                </span>
-                              )}
-                              <span>Order #{order.orderNumber}</span>
-                            </div>
-                          </div>
+                Explore Tailoring
+              </a>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {orders.map((order) => {
+                const canCancel = ['pending', 'awaiting_capture', 'confirmed', 'processing'].includes(order.status);
+                const canReturn = order.status === 'delivered';
+                return (
+                  <div
+                    key={order.id}
+                    className="bg-white border border-neutral-200/90 rounded-xl p-5 sm:p-6 shadow-sm space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="font-mono text-sm font-semibold text-neutral-900">
+                            {order.orderNumber}
+                          </span>
+                          <span className="px-2.5 py-0.5 bg-neutral-100 text-neutral-800 border border-neutral-200 text-[10px] uppercase tracking-wider font-mono rounded">
+                            {order.status.replace(/_/g, ' ')}
+                          </span>
+                          <span className="px-2.5 py-0.5 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] uppercase tracking-wider font-mono rounded">
+                            {order.paymentStatus.replace(/_/g, ' ')}
+                          </span>
                         </div>
-
-                        {/* Middle: Price */}
-                        <div
-                          className="w-full md:w-[198.11px] flex-shrink-0 text-[#212121]"
-                          style={{ fontSize: '14px', minHeight: '24px' }}
-                        >
-                          {formatMoney(order.totalPaise, order.totalFormatted)}
-                        </div>
-
-                        {/* Right: Status & Actions */}
-                        <div
-                          className="w-full md:w-[320px] xl:w-[396.35px] flex-shrink-0"
-                          style={{ minHeight: '75px' }}
-                        >
-                          <div className="flex items-center">
-                            <span
-                              className={`inline-block rounded-full flex-shrink-0 ${dotClass}`}
-                              style={{ width: '10px', height: '10px', margin: '0px 8px 0px 0px' }}
-                              aria-hidden="true"
-                            />
-                            <span
-                              className="font-medium text-[#212121]"
-                              style={{ fontSize: '14px', lineHeight: '16px' }}
-                            >
-                              {statusHeading}
-                            </span>
-                          </div>
-
-                          <div
-                            className="text-[#212121]"
-                            style={{ fontSize: '12px', lineHeight: '16.8px', margin: '8px 0px 0px' }}
-                          >
-                            {statusSubtext}
-                          </div>
-
-                          <div className="mt-2.5 flex flex-wrap items-center gap-3.5 text-[12px]">
-                            <a
-                              href={trackHref}
-                              className="text-[#2874f0] hover:underline font-medium"
-                            >
-                              Track Live
-                            </a>
-                            <button
-                              type="button"
-                              onClick={() => handleViewInvoice(order.id)}
-                              className="text-[#2874f0] hover:underline font-medium cursor-pointer"
-                            >
-                              Invoice
-                            </button>
-                            {canCancel && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setCancelOrderId(order.id);
-                                  setReturnOrderId(null);
-                                }}
-                                className="text-red-600 hover:underline font-medium cursor-pointer"
-                              >
-                                Cancel
-                              </button>
-                            )}
-                            {canReturn && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setReturnOrderId(order.id);
-                                  setCancelOrderId(null);
-                                }}
-                                className="text-[#2874f0] hover:underline font-medium cursor-pointer"
-                              >
-                                Request Return
-                              </button>
-                            )}
-                          </div>
-                        </div>
+                        <p className="text-xs text-neutral-500">
+                          Placed on{' '}
+                          {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                            day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
+                          })}
+                        </p>
+                        <p className="text-xs font-semibold text-neutral-800">
+                          Total: {formatMoney(order.totalPaise, order.totalFormatted)}
+                        </p>
                       </div>
 
-                      {cancelOrderId === order.id && (
-                        <form onSubmit={handleConfirmCancel} className="mt-4 pt-3 border-t border-neutral-100 space-y-2">
-                          <label htmlFor={`cancel-reason-${order.id}`} className="block text-[11px] font-medium uppercase text-[#212121]">
-                            Cancellation Reason
-                          </label>
-                          <div className="flex flex-col sm:flex-row gap-2">
-                            <input
-                              id={`cancel-reason-${order.id}`}
-                              type="text"
-                              required
-                              value={cancelReason}
-                              onChange={(e) => setCancelReason(e.target.value)}
-                              placeholder="Size adjustment / change of plans"
-                              className="flex-1 border border-[#dbdbdb] px-3 py-2 text-xs rounded-[2px] focus:outline-none focus:border-[#2874f0]"
-                            />
-                            <button
-                              type="submit"
-                              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs uppercase tracking-wider rounded-[2px]"
-                            >
-                              Confirm Cancel
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setCancelOrderId(null)}
-                              className="px-3 py-2 text-xs text-[#878787] hover:text-[#212121]"
-                            >
-                              Dismiss
-                            </button>
-                          </div>
-                        </form>
-                      )}
-
-                      {returnOrderId === order.id && (
-                        <form onSubmit={handleConfirmReturn} className="mt-4 pt-3 border-t border-neutral-100 space-y-3">
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <input
-                              type="text"
-                              required
-                              aria-label="Return reason"
-                              value={returnReason}
-                              onChange={(e) => setReturnReason(e.target.value)}
-                              placeholder="Describe fit or garment concern..."
-                              className="sm:col-span-2 border border-[#dbdbdb] px-3 py-2 text-xs rounded-[2px] focus:outline-none focus:border-[#2874f0]"
-                            />
-                            <select
-                              aria-label="Return resolution"
-                              value={returnResolution}
-                              onChange={(e) => setReturnResolution(e.target.value as 'refund' | 'exchange')}
-                              className="border border-[#dbdbdb] px-3 py-2 text-xs rounded-[2px] bg-white"
-                            >
-                              <option value="refund">Refund to Source</option>
-                              <option value="exchange">Size Exchange</option>
-                            </select>
-                          </div>
-                          <div className="flex gap-2">
-                            <button
-                              type="submit"
-                              className="px-4 py-2 bg-[#2874f0] hover:bg-[#1e60d5] text-white text-xs uppercase tracking-wider rounded-[2px]"
-                            >
-                              Submit Return Request
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setReturnOrderId(null)}
-                              className="px-3 py-2 text-xs text-[#878787] hover:text-[#212121]"
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        </form>
-                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <a
+                          href={`/orders/track?order=${encodeURIComponent(order.orderNumber)}${email ? `&email=${encodeURIComponent(email)}` : ''}`}
+                          className="px-4 py-2 bg-neutral-900 hover:bg-black text-white text-[11px] uppercase tracking-widest font-medium rounded transition-colors"
+                        >
+                          Track Live
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => handleViewInvoice(order.id)}
+                          className="px-3.5 py-2 border border-neutral-300 hover:border-black text-neutral-800 text-[11px] uppercase tracking-wider font-medium rounded transition-colors"
+                        >
+                          Invoice
+                        </button>
+                        {canCancel && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCancelOrderId(order.id);
+                              setReturnOrderId(null);
+                            }}
+                            className="px-3.5 py-2 border border-red-200 text-red-700 hover:bg-red-50 text-[11px] uppercase tracking-wider font-medium rounded transition-colors"
+                          >
+                            Cancel
+                          </button>
+                        )}
+                        {canReturn && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReturnOrderId(order.id);
+                              setCancelOrderId(null);
+                            }}
+                            className="px-3.5 py-2 border border-neutral-300 text-neutral-800 hover:border-black text-[11px] uppercase tracking-wider font-medium rounded transition-colors"
+                          >
+                            Request Return
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
 
-      {/* Main Grid: Invoice & Profile / Address Book */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-6">
+                    {cancelOrderId === order.id && (
+                      <form onSubmit={handleConfirmCancel} className="pt-3 border-t border-neutral-100 space-y-2">
+                        <label htmlFor={`cancel-reason-${order.id}`} className="block text-[11px] font-mono uppercase text-neutral-600">
+                          Cancellation Reason
+                        </label>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            id={`cancel-reason-${order.id}`}
+                            type="text"
+                            required
+                            value={cancelReason}
+                            onChange={(e) => setCancelReason(e.target.value)}
+                            placeholder="Size adjustment / change of plans"
+                            className="flex-1 border border-neutral-300 px-3 py-2 text-xs rounded focus:outline-none focus:border-black"
+                          />
+                          <button
+                            type="submit"
+                            className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs uppercase tracking-wider rounded"
+                          >
+                            Confirm Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setCancelOrderId(null)}
+                            className="px-3 py-2 text-xs text-neutral-500 hover:text-black"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </form>
+                    )}
+
+                    {returnOrderId === order.id && (
+                      <form onSubmit={handleConfirmReturn} className="pt-3 border-t border-neutral-100 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type="text"
+                            required
+                            aria-label="Return reason"
+                            value={returnReason}
+                            onChange={(e) => setReturnReason(e.target.value)}
+                            placeholder="Describe fit or garment concern..."
+                            className="sm:col-span-2 border border-neutral-300 px-3 py-2 text-xs rounded focus:outline-none focus:border-black"
+                          />
+                          <select
+                            aria-label="Return resolution"
+                            value={returnResolution}
+                            onChange={(e) => setReturnResolution(e.target.value as 'refund' | 'exchange')}
+                            className="border border-neutral-300 px-3 py-2 text-xs rounded bg-white"
+                          >
+                            <option value="refund">Refund to Source</option>
+                            <option value="exchange">Size Exchange</option>
+                          </select>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            className="px-4 py-2 bg-neutral-900 text-white text-xs uppercase tracking-wider rounded"
+                          >
+                            Submit Return Request
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReturnOrderId(null)}
+                            className="px-3 py-2 text-xs text-neutral-500 hover:text-black"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           {/* Invoice Modal */}
           {invoiceData && (
