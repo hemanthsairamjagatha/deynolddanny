@@ -7337,3 +7337,16 @@ deynold-danny-ecommerce/
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+#### 2026-11-30 — Remove "SCOPRI ORA" and "VIEW COLLECTION" from category directory cards — COMPLETE
+
+- **Files modified:**
+  - `src/features/catalog/components/LiveCategoriesDirectory.tsx` — Removed the eyebrow `SCOPRI ORA` span and `View Collection ->` span from category directory cards, leaving only the category title.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+

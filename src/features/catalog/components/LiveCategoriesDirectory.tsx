@@ -78,15 +78,9 @@ export const LiveCategoriesDirectory: React.FC<Props> = ({ initialFeatured, init
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
             <div className="absolute bottom-6 left-6 right-6 text-white">
-              <span className="text-[10px] uppercase font-mono tracking-[0.25em] text-white/80 block mb-1">
-                {cat.eyebrow || 'SCOPRI ORA'}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-serif font-normal uppercase tracking-wide mb-2 text-white">
+              <h2 className="text-2xl sm:text-3xl font-serif font-normal uppercase tracking-wide text-white">
                 {cat.title}
               </h2>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-widest text-white/90 group-hover:underline">
-                View Collection &rarr;
-              </span>
             </div>
           </a>
         ))}
