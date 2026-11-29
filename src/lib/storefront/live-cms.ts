@@ -140,7 +140,7 @@ function applyBrand(brand: Record<string, unknown> | undefined) {
     }
   }
 
-  // Contact & Atelier Identity hooks (Contact page + global)
+  // Contact & DEYNOLD DANNY Identity hooks (Contact page + global)
   const setText = (sel: string, val: unknown) => {
     if (typeof val === 'string' && val.trim()) {
       document.querySelectorAll<HTMLElement>(sel).forEach((el) => {
@@ -771,12 +771,12 @@ function applyHomepageSections(
       rawMode === 'videos' || rawMode === 'images' || rawMode === 'hybrid' ? rawMode : undefined;
     const sanitizedHeroVideos = Array.isArray(props.heroVideos)
       ? (props.heroVideos as Array<Record<string, unknown>>)
-          .map((v) => ({
-            url: safeUrl(v?.url) ?? '',
-            poster: safeUrl(v?.poster) ?? undefined,
-            title: typeof v?.title === 'string' ? v.title.trim() : undefined,
-          }))
-          .filter((v) => Boolean(v.url))
+        .map((v) => ({
+          url: safeUrl(v?.url) ?? '',
+          poster: safeUrl(v?.poster) ?? undefined,
+          title: typeof v?.title === 'string' ? v.title.trim() : undefined,
+        }))
+        .filter((v) => Boolean(v.url))
       : undefined;
     const rawSlideSec = Number(props.slideDurationSec);
     const sanitizedHero: Record<string, unknown> = {
@@ -1048,16 +1048,16 @@ function applyHomepageSections(
       if (type === 'editorial_duo') {
         const duoItems = Array.isArray(props.items)
           ? (props.items as Array<{
-              eyebrow?: string;
-              title?: string;
-              description?: string;
-              ctaLabel?: string;
-              href?: string;
-              desktopImage?: string;
-              mobileImage?: string;
-              focalX?: number;
-              focalY?: number;
-            }>).filter((it) => it && typeof it.title === 'string' && it.title.trim())
+            eyebrow?: string;
+            title?: string;
+            description?: string;
+            ctaLabel?: string;
+            href?: string;
+            desktopImage?: string;
+            mobileImage?: string;
+            focalX?: number;
+            focalY?: number;
+          }>).filter((it) => it && typeof it.title === 'string' && it.title.trim())
           : [];
         if (duoItems.length === 0) return;
 
