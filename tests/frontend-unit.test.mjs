@@ -932,14 +932,6 @@ test('Cashfree-only checkout, confirmation route, accessibility semantics, and F
   const bottomRowIdx = footerSrc.indexOf('footer-bottom-row');
   assert.ok(paymentBarIdx !== -1 && currencyIdx > paymentBarIdx && currencyIdx < bottomRowIdx,
     'Footer must place CurrencySelector (shipping country) inside footer-payment-assurance-bar before footer-bottom-row');
-  assert.equal(footerSrc.includes('footer-brand-atelier-bar'), false, 'Footer must not render the footer-brand-atelier-bar row');
-  assert.equal(footerSrc.includes('256-Bit SSL Encrypted'), false, 'Footer must not render SSL/RBI text in payment bar');
-  assert.equal(footerSrc.includes('RBI Compliant'), false, 'Footer must not render RBI Compliant text in payment bar');
-  const currencyIdx = footerSrc.indexOf('<CurrencySelector client:load />');
-  const paymentBarIdx = footerSrc.indexOf('footer-payment-assurance-bar');
-  const bottomRowIdx = footerSrc.indexOf('footer-bottom-row');
-  assert.ok(paymentBarIdx !== -1 && currencyIdx > paymentBarIdx && currencyIdx < bottomRowIdx,
-    'Footer must place CurrencySelector (shipping country) inside footer-payment-assurance-bar before footer-bottom-row');
   assert.ok(liveCmsSrc.includes('applyPaymentBadges'), 'live-cms.ts must hydrate payment badges from live storeConfig');
 
   // Coupon / checkout fingerprint invalidates stale Idempotency-Key and guards modal total against Order Summary

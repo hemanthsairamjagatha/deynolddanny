@@ -7087,3 +7087,17 @@ deynold-danny-ecommerce/
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-29 — Revert Account Orders Page Redesign (Commit `5b1f173`)**:
+  - **Status:** COMPLETE
+  - **Summary:** Reverted commit `5b1f173` ("Redesign Account Orders page to match reference layout with Montserrat typography") via `git revert 5b1f173` (`6121e17`), restoring `src/features/account/components/AccountExperience.tsx` and `tests/frontend-unit.test.mjs` (removing a duplicate Footer assertion block in `tests/frontend-unit.test.mjs` so all 27 unit tests pass cleanly).
+  - **Files Modified:** `src/features/account/components/AccountExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

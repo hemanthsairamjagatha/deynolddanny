@@ -6128,3 +6128,17 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-29 — Revert Account Orders Page Redesign (Commit `5b1f173`)**:
+  - **Status:** COMPLETE
+  - **Summary:** Reverted commit `5b1f173` via `git revert 5b1f173`, restoring `src/features/account/components/AccountExperience.tsx` and cleaning up a duplicate Footer assertion block in `tests/frontend-unit.test.mjs`.
+  - **Files Modified:** `src/features/account/components/AccountExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
