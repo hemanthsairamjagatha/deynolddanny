@@ -129,10 +129,6 @@ export const OrderTrackingExperience: React.FC<OrderTrackingExperienceProps> = (
             <h1 className="text-3xl sm:text-4xl font-light text-neutral-900 font-serif tracking-tight mb-3">
               Track Your Commission
             </h1>
-            <p className="text-xs sm:text-sm text-neutral-500 font-light leading-relaxed">
-              Monitor the artisanal tailoring, precision quality inspection, and express insured delivery of your
-              bespoke order.
-            </p>
           </div>
 
           {/* Search Box Form */}
