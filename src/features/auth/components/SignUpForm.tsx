@@ -180,9 +180,15 @@ export const SignUpForm: React.FC = () => {
     <div className="w-full max-w-lg bg-white border border-neutral-200/80 shadow-sm p-8 sm:p-10 rounded-sm">
       {/* Editorial Header */}
       <div className="text-center pb-8 border-b border-neutral-100">
-        <span className="text-[11px] uppercase tracking-[0.25em] font-mono text-neutral-400 block mb-2">
-          Client Registration
-        </span>
+        <a href="/" aria-label="DEYNOLD DANNY Home" className="inline-block mb-4">
+          <img
+            src="/logo.png"
+            alt="DEYNOLD DANNY"
+            width={100}
+            height={88}
+            className="w-[100px] h-[88px] object-contain mx-auto"
+          />
+        </a>
         <h1 className="text-2xl sm:text-3xl font-light tracking-tight text-neutral-900 font-serif">
           {step === 'details' ? 'Create Your Profile' : 'Verify Email'}
         </h1>
