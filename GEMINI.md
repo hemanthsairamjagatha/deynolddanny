@@ -6261,3 +6261,27 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+#### 2026-11-29 — Remove bottom menu links, replace Boutique→Orders, slow marquee, auth fashion background — COMPLETE
+
+- **Commit:** `7c4e0b5` pushed to `main`.
+- **Files added:**
+  - `public/images/auth-fashion-bg.jpg` — fashion editorial photo for auth page background (53,764 bytes).
+- **Files modified:**
+  - `src/components/layout/Header.astro` — Removed 4 bottom text-only drawer links: ICONS & BESPOKE, RUNWAY, THE ATELIER & JOURNAL, ABOUT THE HOUSE.
+  - `src/components/layout/MobileDrawerActions.tsx` — Replaced middle action: `href="/about"` + map-pin SVG → `href="/orders/track"` + package/box SVG; label changed "Boutique" → "Orders".
+  - `src/styles/luxury-custom.css` — `.announcement-marquee-track` animation duration: `22s` → `48s` (slow scroll); no other animation changes.
+  - `src/layouts/AuthLayout.astro` — `<main>` now renders fashion editorial background image (`/images/auth-fashion-bg.jpg`) with dark scrim overlay (`bg-black/30 backdrop-blur-[1px]`) and content in `relative z-10` wrapper.
+  - `tests/frontend-unit.test.mjs` — Updated assertions: drawer removes 4 text links; middle action is Orders/orders/track; marquee animation is 48s; AuthLayout has fashion-bg image.
+  - `AGENTS.md`, `GEMINI.md` — Log entries appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+  - `npx astro check`: **PASS** (124 files, 0 errors)
+  - `npm run build`: **PASS** (540 Astro pages + Admin SPA)
+  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+
+
