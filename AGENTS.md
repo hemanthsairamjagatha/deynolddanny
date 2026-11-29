@@ -7363,3 +7363,18 @@ deynold-danny-ecommerce/
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
 
+
+#### 2026-11-30 — Show all collections on "See all" click and always shuffle products on revisit/back — COMPLETE
+
+- **Files modified:**
+  - `src/features/catalog/components/LiveCategoryListing.tsx`:
+    - Clicking `See all` (`subcat.id === 'all'`) on any specific category now navigates to `/categories/all` to show all collections/products; clicking `See all` while already on `/categories/all` clears filters and reshuffles.
+    - Added `shuffleSeed` state (0 on SSR/initial render to prevent hydration mismatch, randomized in `useEffect` on mount, `pageshow` `bfcache` restore, and `popstate` back navigation) and Fisher-Yates shuffle inside `sortedProducts` `useMemo` when `sortBy === 'featured'`.
+  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers:** None.
+

@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
 import type { ProductCardData } from '../types/product.types';
 import { fetchProducts } from '../api/catalog.api';
 import { ProductCard } from './ProductCard';
@@ -79,6 +79,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
 
   // Subcategory carousel states
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>('all');
+  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [canScrollLeft, setCanScrollLeft] = useState<boolean>(false);
   const [canScrollRight, setCanScrollRight] = useState<boolean>(true);
   const sortRef = useRef<HTMLDivElement>(null);
@@ -88,6 +89,22 @@ export const LiveCategoryListing: React.FC<Props> = ({
   // Reset subcategory when category changes
   useEffect(() => {
     setSelectedSubcategory('all');
+  }, [category?.slug]);
+
+  // Always reshuffle products on mount and whenever user navigates back (bfcache/popstate)
+  useEffect(() => {
+    const reshuffle = () => setShuffleSeed(Math.random() + 0.0001);
+    reshuffle();
+
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) reshuffle();
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('popstate', reshuffle);
+    return () => {
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('popstate', reshuffle);
+    };
   }, [category?.slug]);
 
   // Check subcategory carousel scroll arrows
@@ -253,11 +270,11 @@ export const LiveCategoryListing: React.FC<Props> = ({
             setCategory({
               slug: 'all',
               title: 'Best Sellers',
-              subtitle: 'Most Coveted Atelier Signatures',
+              subtitle: 'Most Coveted DEYNOLD DANNY Signatures',
               description:
                 'Discover DEYNOLD DANNY client favorites — full-canvas virgin wool tailoring, Grade-A cashmere knitwear, Giza cotton shirting, and handcrafted calfskin leather.',
               heroEditorialImg: '/images/mastery-1-model.jpg',
-              heroEditorialTitle: 'Atelier Best Sellers',
+              heroEditorialTitle: 'DEYNOLD DANNY Best Sellers',
               heroEditorialSubtitle: 'Signature Archive',
               duoEditorialLeftImg: '/images/mastery-2-model.jpg',
               duoEditorialLeftTitle: 'Enduring Tailoring',
@@ -269,7 +286,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
             setCategory({
               slug: 'all',
               title: 'New Arrivals',
-              subtitle: 'Latest Seasonal Atelier Releases',
+              subtitle: 'Latest Seasonal DEYNOLD DANNY Releases',
               description:
                 'Explore the newest arrivals from the DEYNOLD DANNY house — fresh architectural silhouettes, transitional outerwear, selvedge denim, and merino-cashmere layers.',
               heroEditorialImg: '/images/style-2-model.jpg',
@@ -289,7 +306,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
               description:
                 'Explore every handcrafted garment and accessory across the DEYNOLD DANNY archive: full-canvas tailoring, virgin wool overcoats, Giza cotton shirts, pleated trousers, Mongolian cashmere knitwear, eveningwear, footwear, and leather goods.',
               heroEditorialImg: '/hero-banner.jpg',
-              heroEditorialTitle: 'The Complete Atelier Archive',
+              heroEditorialTitle: 'The Complete DEYNOLD DANNY Archive',
               heroEditorialSubtitle: 'Collezione Completa',
               duoEditorialLeftImg: '/images/mastery-1-model.jpg',
               duoEditorialLeftTitle: 'Architectural Tailoring',
@@ -301,7 +318,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
         } else if (matchedCat) {
           const catTitle = matchedCat.title || matchedCat.name || initialCategory?.title || '';
           const catHeroTitle = matchedCat.heroTitle || matchedCat.hero_title || catTitle || initialCategory?.heroEditorialTitle || '';
-          const catSubtitle = matchedCat.eyebrow || matchedCat.subtitle || matchedCat.description || initialCategory?.subtitle || 'Collezione Atelier';
+          const catSubtitle = matchedCat.eyebrow || matchedCat.subtitle || matchedCat.description || initialCategory?.subtitle || 'Collezione DEYNOLD DANNY';
           const catDesc = matchedCat.subtitle || matchedCat.description || initialCategory?.description || '';
           const catImg = matchedCat.image_url || matchedCat.imageUrl || initialCategory?.heroEditorialImg || '/images/category-abiti.jpg';
 
@@ -312,7 +329,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
             description: catDesc,
             heroEditorialImg: catImg,
             heroEditorialTitle: catHeroTitle,
-            heroEditorialSubtitle: matchedCat.eyebrow || initialCategory?.heroEditorialSubtitle || 'Atelier',
+            heroEditorialSubtitle: matchedCat.eyebrow || initialCategory?.heroEditorialSubtitle || 'DEYNOLD DANNY',
             duoEditorialLeftImg: initialCategory?.duoEditorialLeftImg,
             duoEditorialLeftTitle: initialCategory?.duoEditorialLeftTitle,
             duoEditorialRightImg: initialCategory?.duoEditorialRightImg,
@@ -369,7 +386,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
     return (
       <div className="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-12 py-24 text-center">
         <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 block mb-2">
-          Atelier Directory
+          DEYNOLD DANNY Directory
         </span>
         <h1 className="text-2xl sm:text-3xl font-serif uppercase tracking-wider mb-3">
           Category Not Found
@@ -419,34 +436,49 @@ export const LiveCategoryListing: React.FC<Props> = ({
       ? 'new-arrivals'
       : 'general';
 
-  const sortedProducts = [...filteredProducts].sort((a, b) => {
-    if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
-    if (sortBy === 'price-desc') return b.priceNum - a.priceNum;
-    if (sortBy === 'name-asc') return a.title.localeCompare(b.title);
-    if (sortBy === 'newest' || isNewArrivalsView) {
-      const aNew =
-        a.sectionGroup === 'style_space' ||
-        a.sectionGroup === 'news' ||
-        a.badge === 'NEW ARRIVAL' ||
-        a.badge === 'NEW IN' ||
-        a.tag === 'NEW';
-      const bNew =
-        b.sectionGroup === 'style_space' ||
-        b.sectionGroup === 'news' ||
-        b.badge === 'NEW ARRIVAL' ||
-        b.badge === 'NEW IN' ||
-        b.tag === 'NEW';
-      if (aNew && !bNew) return -1;
-      if (!aNew && bNew) return 1;
+  const sortedProducts = useMemo(() => {
+    const base = [...filteredProducts].sort((a, b) => {
+      if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
+      if (sortBy === 'price-desc') return b.priceNum - a.priceNum;
+      if (sortBy === 'name-asc') return a.title.localeCompare(b.title);
+      if (sortBy === 'newest' || isNewArrivalsView) {
+        const aNew =
+          a.sectionGroup === 'style_space' ||
+          a.sectionGroup === 'news' ||
+          a.badge === 'NEW ARRIVAL' ||
+          a.badge === 'NEW IN' ||
+          a.tag === 'NEW';
+        const bNew =
+          b.sectionGroup === 'style_space' ||
+          b.sectionGroup === 'news' ||
+          b.badge === 'NEW ARRIVAL' ||
+          b.badge === 'NEW IN' ||
+          b.tag === 'NEW';
+        if (aNew && !bNew) return -1;
+        if (!aNew && bNew) return 1;
+      }
+      if (isBestSellersView) {
+        const aBest = a.sectionGroup === 'mastery' || a.badge === 'BESTSELLER' || a.tag === 'BESTSELLER';
+        const bBest = b.sectionGroup === 'mastery' || b.badge === 'BESTSELLER' || b.tag === 'BESTSELLER';
+        if (aBest && !bBest) return -1;
+        if (!aBest && bBest) return 1;
+      }
+      return 0;
+    });
+
+    if (sortBy === 'featured' && shuffleSeed > 0 && base.length > 1) {
+      let s = Math.floor(shuffleSeed * 2147483647) || 1;
+      const nextRand = () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+      for (let i = base.length - 1; i > 0; i--) {
+        const j = Math.floor(nextRand() * (i + 1));
+        [base[i], base[j]] = [base[j], base[i]];
+      }
     }
-    if (isBestSellersView) {
-      const aBest = a.sectionGroup === 'mastery' || a.badge === 'BESTSELLER' || a.tag === 'BESTSELLER';
-      const bBest = b.sectionGroup === 'mastery' || b.badge === 'BESTSELLER' || b.tag === 'BESTSELLER';
-      if (aBest && !bBest) return -1;
-      if (!aBest && bBest) return 1;
-    }
-    return 0;
-  });
+    return base;
+  }, [filteredProducts, sortBy, isNewArrivalsView, isBestSellersView, shuffleSeed]);
 
   const activeFilterCount =
     (selectedSubcategory !== 'all' ? 1 : 0) +
@@ -644,7 +676,22 @@ export const LiveCategoryListing: React.FC<Props> = ({
                     type="button"
                     role="tab"
                     aria-selected={isActive}
-                    onClick={() => setSelectedSubcategory(subcat.id)}
+                    onClick={() => {
+                      if (subcat.id === 'all') {
+                        if (category.slug !== 'all') {
+                          window.location.href = '/categories/all';
+                          return;
+                        }
+                        setSelectedSubcategory('all');
+                        setSelectedPriceRange('all');
+                        setSelectedSize('all');
+                        setSelectedTag('all');
+                        setInStockOnly(false);
+                        setShuffleSeed(Math.random() + 0.0001);
+                        return;
+                      }
+                      setSelectedSubcategory(subcat.id);
+                    }}
                     className={`subcategory-card group ${isActive ? 'is-active' : ''}`}
                     aria-label={`Filter by ${subcat.title}`}
                   >
@@ -857,7 +904,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
       {products.length === 0 ? (
         <div className="border border-neutral-200 p-12 text-center my-8">
           <span className="text-[11px] font-mono uppercase tracking-[0.25em] text-neutral-400 block mb-2">
-            Seasonal Atelier Curation
+            Seasonal DEYNOLD DANNY Curation
           </span>
           <h2 className="text-xl font-serif text-neutral-900 mb-3">
             No garments currently listed in {category.title}
@@ -912,7 +959,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
                   <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
                     <img
                       src={sec.editorialImg}
-                      alt={`${category.title} Atelier Editorial`}
+                      alt={`${category.title} DEYNOLD DANNY Editorial`}
                       className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
                       loading={sec.isFirst ? 'eager' : 'lazy'}
                     />
@@ -931,7 +978,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
                   <div className="catalog-editorial-hero relative w-full h-full min-h-[380px] lg:min-h-0 bg-neutral-100 overflow-hidden group aspect-[3/4] lg:aspect-auto">
                     <img
                       src={sec.editorialImg}
-                      alt={`${category.title} Atelier Editorial`}
+                      alt={`${category.title} DEYNOLD DANNY Editorial`}
                       className="w-full h-full object-cover object-top transition-transform duration-1000 ease-out group-hover:scale-105"
                       loading="lazy"
                     />
