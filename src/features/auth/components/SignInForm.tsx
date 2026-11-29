@@ -229,11 +229,6 @@ export const SignInForm: React.FC = () => {
             />
           </div>
 
-          {/* Passwordless Security Notice */}
-          <div className="p-3.5 bg-[#faf8f5] border border-neutral-200/80 text-[11px] text-neutral-600 rounded-sm leading-relaxed">
-            For enhanced atelier security, client sessions use single-use 6-digit email verification codes with no static password required.
-          </div>
-
           {/* Submit Button */}
           <button
             type="submit"
@@ -327,7 +322,7 @@ export const SignInForm: React.FC = () => {
           href="/account/sign-up"
           className="font-medium text-neutral-900 underline underline-offset-4 hover:text-black transition-colors"
         >
-          Create a Client Profile
+          CREATE ACCOUNT
         </a>
       </div>
     </div>
