@@ -7,7 +7,7 @@ import {
   hasSessionHint,
   ensureAuthenticatedSession,
 } from '../../lib/api/client';
-import { logoutApi, getProfileApi } from '../../features/auth/api/auth.api';
+import { getProfileApi } from '../../features/auth/api/auth.api';
 
 export const AccountTrigger: React.FC = () => {
   const [email, setEmail] = useState<string | null>(null);
@@ -112,15 +112,6 @@ export const AccountTrigger: React.FC = () => {
       window.removeEventListener('pageshow', handlePageShow);
     };
   }, []);
-
-  const handleLogout = async () => {
-    await logoutApi();
-    setEmail(null);
-    setClientName(null);
-    setUserRole(null);
-    setIsOpen(false);
-    window.location.href = '/';
-  };
 
   const fontStyle = {
     fontFamily: "'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
@@ -305,32 +296,6 @@ export const AccountTrigger: React.FC = () => {
               </svg>
               <span>Track Orders</span>
             </a>
-
-            <a
-              href="/wishlist"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2.5 px-2.5 py-2 text-xs text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 rounded transition-colors"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-              </svg>
-              <span>Saved Wishlist</span>
-            </a>
-          </div>
-
-          <div className="pt-2 border-t border-neutral-100">
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="w-full text-left px-2.5 py-1.5 text-xs text-red-600 hover:text-red-700 hover:bg-red-50 rounded transition-colors flex items-center gap-2"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-              <span>Sign Out</span>
-            </button>
           </div>
         </div>
       )}

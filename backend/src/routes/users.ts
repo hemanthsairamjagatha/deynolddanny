@@ -72,13 +72,31 @@ const handleGetProfile = async (c: any) => {
       404,
     );
   }
+  let fullName = user.full_name ?? null;
+  let phone = user.phone ?? null;
+  if (!fullName || !phone) {
+    const latestOrder = (await c.env.DB
+      .prepare(
+        `SELECT shipping_name, shipping_phone FROM orders
+         WHERE user_id = ?1 AND shipping_name IS NOT NULL AND shipping_name != 'Erased Client'
+         ORDER BY created_at DESC LIMIT 1`,
+      )
+      .bind(userId)
+      .first()) as { shipping_name?: string | null; shipping_phone?: string | null } | null;
+    if (latestOrder) {
+      if (!fullName && latestOrder.shipping_name) fullName = latestOrder.shipping_name;
+      if (!phone && latestOrder.shipping_phone && latestOrder.shipping_phone !== '0000000000') {
+        phone = latestOrder.shipping_phone;
+      }
+    }
+  }
   return c.json({
     success: true,
     data: {
       id: user.id,
       email: user.email,
-      fullName: user.full_name ?? null,
-      phone: user.phone ?? null,
+      fullName,
+      phone,
       role: user.role,
     },
   });
@@ -214,7 +232,56 @@ users.get('/me/addresses', authRequired, async (c) => {
     .prepare(`SELECT * FROM addresses WHERE user_id = ?1 ORDER BY is_default DESC, created_at DESC`)
     .bind(userId)
     .all<DbAddress>();
-  return c.json({ success: true, data: { items: result.results ?? [] } });
+  const items = result.results ?? [];
+  if (items.length === 0) {
+    const latestOrder = await c.env.DB
+      .prepare(
+        `SELECT shipping_name, shipping_phone, shipping_line1, shipping_line2,
+                shipping_city, shipping_state, shipping_pincode, shipping_country, created_at
+         FROM orders
+         WHERE user_id = ?1 AND shipping_line1 IS NOT NULL AND shipping_line1 != '[ERASED]'
+           AND shipping_name != 'Erased Client'
+         ORDER BY created_at DESC LIMIT 1`,
+      )
+      .bind(userId)
+      .first<{
+        shipping_name: string;
+        shipping_phone: string;
+        shipping_line1: string;
+        shipping_line2?: string | null;
+        shipping_city: string;
+        shipping_state: string;
+        shipping_pincode: string;
+        shipping_country?: string | null;
+        created_at: string;
+      }>();
+    if (latestOrder) {
+      return c.json({
+        success: true,
+        data: {
+          items: [
+            {
+              id: 'order_latest',
+              user_id: userId,
+              address_type: 'Home',
+              full_name: latestOrder.shipping_name,
+              phone: latestOrder.shipping_phone,
+              line1: latestOrder.shipping_line1,
+              line2: latestOrder.shipping_line2 ?? null,
+              city: latestOrder.shipping_city,
+              state: latestOrder.shipping_state,
+              pincode: latestOrder.shipping_pincode,
+              country: latestOrder.shipping_country || 'India',
+              is_default: 1,
+              created_at: latestOrder.created_at,
+              updated_at: latestOrder.created_at,
+            },
+          ],
+        },
+      });
+    }
+  }
+  return c.json({ success: true, data: { items } });
 });
 
 users.post('/me/addresses', authRequired, zValidator('json', addressSchema), async (c) => {

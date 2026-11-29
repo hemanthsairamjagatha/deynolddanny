@@ -21,6 +21,7 @@ import {
 import {
   listAddressesApi,
   createAddressApi,
+  updateAddressApi,
   deleteAddressApi,
   exportPersonalDataApi,
   deleteAccountApi,
@@ -40,8 +41,9 @@ export const AccountExperience: React.FC = () => {
   const [editPhone, setEditPhone] = useState('');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-  // Add address state
+  // Add / Edit address state
   const [showAddressForm, setShowAddressForm] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [addrForm, setAddrForm] = useState({
     addressType: 'Home' as 'Home' | 'Office' | 'Other',
     fullName: '',
@@ -160,30 +162,63 @@ export const AccountExperience: React.FC = () => {
     }
   };
 
-  const handleCreateAddress = async (e: React.FormEvent) => {
+  const resetAddressForm = () => {
+    setEditingAddressId(null);
+    setShowAddressForm(false);
+    setAddrForm({
+      addressType: 'Home',
+      fullName: '',
+      phone: '',
+      line1: '',
+      line2: '',
+      city: '',
+      state: '',
+      pincode: '',
+    });
+  };
+
+  const handleStartEditAddress = (addr: PatronAddress) => {
+    setEditingAddressId(addr.id);
+    setAddrForm({
+      addressType: addr.address_type || 'Home',
+      fullName: addr.full_name || '',
+      phone: addr.phone || '',
+      line1: addr.line1 || '',
+      line2: addr.line2 || '',
+      city: addr.city || '',
+      state: addr.state || '',
+      pincode: addr.pincode || '',
+    });
+    setShowAddressForm(true);
+  };
+
+  const handleCreateOrUpdateAddress = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
     setIsSavingAddr(true);
     try {
-      const res = await createAddressApi({
+      const payload = {
         ...addrForm,
         line2: addrForm.line2.trim() || undefined,
         country: 'India',
-      });
+      };
+      if (editingAddressId && editingAddressId !== 'order_latest') {
+        const res = await updateAddressApi(editingAddressId, payload);
+        if (res.success && res.data) {
+          setAddresses((prev) => prev.map((a) => (a.id === editingAddressId ? res.data! : a)));
+          resetAddressForm();
+          setFeedback({ type: 'success', text: 'Address updated successfully.' });
+        } else {
+          setFeedback({ type: 'error', text: res.error?.message || 'Could not update address.' });
+        }
+        return;
+      }
+
+      const res = await createAddressApi({ ...payload, isDefault: editingAddressId === 'order_latest' ? true : undefined });
       if (res.success && res.data) {
-        setAddresses((prev) => [res.data!, ...prev]);
-        setShowAddressForm(false);
-        setAddrForm({
-          addressType: 'Home',
-          fullName: '',
-          phone: '',
-          line1: '',
-          line2: '',
-          city: '',
-          state: '',
-          pincode: '',
-        });
-        setFeedback({ type: 'success', text: 'Address saved to your delivery book.' });
+        setAddresses((prev) => [res.data!, ...prev.filter((a) => a.id !== 'order_latest')]);
+        resetAddressForm();
+        setFeedback({ type: 'success', text: editingAddressId === 'order_latest' ? 'Address updated and saved to your delivery book.' : 'Address saved to your delivery book.' });
       } else {
         setFeedback({ type: 'error', text: res.error?.message || 'Could not save address.' });
       }
@@ -193,9 +228,15 @@ export const AccountExperience: React.FC = () => {
   };
 
   const handleDeleteAddress = async (addressId: string) => {
+    if (addressId === 'order_latest') {
+      setAddresses((prev) => prev.filter((a) => a.id !== addressId));
+      setFeedback({ type: 'success', text: 'Address removed.' });
+      return;
+    }
     const res = await deleteAddressApi(addressId);
     if (res.success) {
       setAddresses((prev) => prev.filter((a) => a.id !== addressId));
+      if (editingAddressId === addressId) resetAddressForm();
       setFeedback({ type: 'success', text: 'Address removed.' });
     }
   };
@@ -681,27 +722,41 @@ export const AccountExperience: React.FC = () => {
           )}
 
           {/* Invoice Modal */}
-          {invoiceData && (
-            <div className="bg-neutral-50 border border-neutral-300 rounded-xl p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
-                <div>
-                  <span className="text-[10px] font-mono uppercase text-neutral-500 block">Tax Invoice Summary</span>
-                  <h3 className="text-sm font-semibold text-neutral-900 font-mono">{invoiceData.invoiceNumber}</h3>
+          {invoiceData && (() => {
+            const invAddr = invoiceData.shippingAddress || invoiceData.shippingTo;
+            const billedName = invoiceData.billingName || invoiceData.shippingTo?.name || profile?.fullName || 'Client';
+            return (
+              <div className="bg-neutral-50 border border-neutral-300 rounded-xl p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-neutral-200 pb-3">
+                  <div>
+                    <span className="text-[10px] font-mono uppercase text-neutral-500 block">Tax Invoice Summary</span>
+                    <h3 className="text-sm font-semibold text-neutral-900 font-mono">{invoiceData.invoiceNumber}</h3>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="text-xs px-3 py-1.5 border border-neutral-300 bg-white hover:border-black text-neutral-800 rounded transition-colors"
+                    >
+                      Print / Save PDF
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInvoiceData(null)}
+                      className="text-xs underline text-neutral-600 hover:text-black"
+                    >
+                      Close Invoice
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setInvoiceData(null)}
-                  className="text-xs underline text-neutral-600 hover:text-black"
-                >
-                  Close Invoice
-                </button>
-              </div>
-              <div className="text-xs text-neutral-700 space-y-1">
-                <p><strong>Billed To:</strong> {invoiceData.billingName}</p>
-                <p>
-                  <strong>Destination:</strong> {invoiceData.shippingAddress?.line1}, {invoiceData.shippingAddress?.city}, {invoiceData.shippingAddress?.state} - {invoiceData.shippingAddress?.pincode}
-                </p>
-              </div>
+                <div className="text-xs text-neutral-700 space-y-1">
+                  <p><strong>Billed To:</strong> {billedName}</p>
+                  {invAddr && (
+                    <p>
+                      <strong>Destination:</strong> {invAddr.line1}{invAddr.line2 ? `, ${invAddr.line2}` : ''}, {invAddr.city}, {invAddr.state} - {invAddr.pincode}
+                    </p>
+                  )}
+                </div>
               <div className="divide-y divide-neutral-200 text-xs">
                 {(invoiceData.items || []).map((item: any, idx: number) => (
                   <div key={idx} className="py-2 flex justify-between">
@@ -729,7 +784,8 @@ export const AccountExperience: React.FC = () => {
                 </div>
               </div>
             </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Right Col: Profile Edit, Addresses, Privacy (DPDP) */}
@@ -779,7 +835,14 @@ export const AccountExperience: React.FC = () => {
               <h2 className="text-base font-medium text-neutral-900">Delivery Address Book</h2>
               <button
                 type="button"
-                onClick={() => setShowAddressForm((v) => !v)}
+                onClick={() => {
+                  if (showAddressForm) {
+                    resetAddressForm();
+                  } else {
+                    setEditingAddressId(null);
+                    setShowAddressForm(true);
+                  }
+                }}
                 className="text-xs underline text-neutral-700 hover:text-black"
               >
                 {showAddressForm ? 'Close' : '+ Add New'}
@@ -787,7 +850,10 @@ export const AccountExperience: React.FC = () => {
             </div>
 
             {showAddressForm && (
-              <form onSubmit={handleCreateAddress} className="bg-white border border-neutral-200 rounded-xl p-4 space-y-2.5">
+              <form onSubmit={handleCreateOrUpdateAddress} className="bg-white border border-neutral-200 rounded-xl p-4 space-y-2.5">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-neutral-500">
+                  {editingAddressId ? 'Modify Delivery Address' : 'New Delivery Address'}
+                </p>
                 <input
                   type="text"
                   required
@@ -810,6 +876,13 @@ export const AccountExperience: React.FC = () => {
                   placeholder="Street Address Line 1"
                   value={addrForm.line1}
                   onChange={(e) => setAddrForm({ ...addrForm, line1: e.target.value })}
+                  className="w-full h-9 px-3 border border-neutral-300 rounded text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Apartment, Suite, Landmark (Optional)"
+                  value={addrForm.line2}
+                  onChange={(e) => setAddrForm({ ...addrForm, line2: e.target.value })}
                   className="w-full h-9 px-3 border border-neutral-300 rounded text-xs"
                 />
                 <div className="grid grid-cols-2 gap-2">
@@ -838,13 +911,24 @@ export const AccountExperience: React.FC = () => {
                   onChange={(e) => setAddrForm({ ...addrForm, state: e.target.value })}
                   className="w-full h-9 px-3 border border-neutral-300 rounded text-xs"
                 />
-                <button
-                  type="submit"
-                  disabled={isSavingAddr}
-                  className="w-full py-2 bg-neutral-900 text-white text-xs uppercase tracking-wider rounded"
-                >
-                  {isSavingAddr ? 'Saving...' : 'Save Address'}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={isSavingAddr}
+                    className="flex-1 py-2 bg-neutral-900 text-white text-xs uppercase tracking-wider rounded"
+                  >
+                    {isSavingAddr ? 'Saving...' : editingAddressId ? 'Update Address' : 'Save Address'}
+                  </button>
+                  {editingAddressId && (
+                    <button
+                      type="button"
+                      onClick={resetAddressForm}
+                      className="px-3 py-2 border border-neutral-300 text-xs text-neutral-700 rounded"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
               </form>
             )}
 
@@ -858,13 +942,22 @@ export const AccountExperience: React.FC = () => {
                   <div key={addr.id} className="bg-white border border-neutral-200/90 rounded-xl p-4 text-xs space-y-1">
                     <div className="flex items-start justify-between gap-2">
                       <p className="font-semibold text-neutral-900">{addr.full_name}</p>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteAddress(addr.id)}
-                        className="text-[11px] text-neutral-400 hover:text-red-600 underline"
-                      >
-                        Remove
-                      </button>
+                      <div className="flex items-center gap-2.5 flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleStartEditAddress(addr)}
+                          className="text-[11px] text-neutral-700 hover:text-black underline"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAddress(addr.id)}
+                          className="text-[11px] text-neutral-400 hover:text-red-600 underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
                     <p className="text-neutral-600">
                       {addr.line1}

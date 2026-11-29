@@ -948,6 +948,63 @@ checkout.post(
         },
         lineItemInputs,
       );
+
+      // Best-effort: backfill patron profile & delivery address book when blank or new
+      if (userId && body.shippingName && body.shippingLine1) {
+        try {
+          const now = nowIso();
+          await env.DB
+            .prepare(
+              `UPDATE users
+               SET full_name = COALESCE(NULLIF(full_name, ''), ?1),
+                   phone = COALESCE(NULLIF(phone, ''), ?2),
+                   updated_at = ?3
+               WHERE id = ?4`,
+            )
+            .bind(body.shippingName, body.shippingPhone || null, now, userId)
+            .run();
+
+          const existingAddr = await env.DB
+            .prepare(
+              `SELECT id FROM addresses
+               WHERE user_id = ?1 AND LOWER(TRIM(line1)) = LOWER(TRIM(?2)) AND TRIM(pincode) = TRIM(?3)
+               LIMIT 1`,
+            )
+            .bind(userId, body.shippingLine1, body.shippingPincode)
+            .first<{ id: string }>();
+
+          if (!existingAddr) {
+            const addrCount = await env.DB
+              .prepare(`SELECT COUNT(*) AS cnt FROM addresses WHERE user_id = ?1`)
+              .bind(userId)
+              .first<{ cnt: number }>();
+            await env.DB
+              .prepare(
+                `INSERT INTO addresses (
+                   id, user_id, address_type, full_name, phone, line1, line2,
+                   city, state, pincode, country, is_default, created_at, updated_at
+                 ) VALUES (?1,?2,'Home',?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?12)`,
+              )
+              .bind(
+                generateId('addr_'),
+                userId,
+                body.shippingName,
+                body.shippingPhone || '',
+                body.shippingLine1,
+                body.shippingLine2 ?? null,
+                body.shippingCity,
+                body.shippingState,
+                body.shippingPincode,
+                body.shippingCountry || 'India',
+                (addrCount?.cnt ?? 0) === 0 ? 1 : 0,
+                now,
+              )
+              .run();
+          }
+        } catch {
+          // Non-blocking profile/address sync
+        }
+      }
     } catch (err) {
       // Compensate held stock atomically in a single batch on DB write error
       if (cartData.items.length > 0) {

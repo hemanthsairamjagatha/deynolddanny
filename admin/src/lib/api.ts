@@ -330,6 +330,7 @@ export const customers = {
   get: (id: string) => get<Record<string, unknown>>(`/api/admin/customers/${id}`),
   updateStatus: (id: string, isActive: boolean) =>
     patch<{ id: string; isActive: boolean }>(`/api/admin/customers/${id}/status`, { isActive }),
+  erase: (id: string) => del<{ id: string; erased: boolean; message?: string }>(`/api/admin/customers/${id}/erase`),
 };
 
 // ─── Returns ──────────────────────────────────────────────────────────────────

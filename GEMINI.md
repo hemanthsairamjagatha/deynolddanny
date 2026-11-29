@@ -6142,3 +6142,24 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
+
+- **2026-11-29 — Account Profile/Address Hydration, Address Edit, Header Dropdown Cleanup, Invoice Fix & Admin DPDP Erasure**:
+  - **Status:** COMPLETE
+  - **Summary:**
+    1. Added latest-order fallback for blank `fullName`/`phone` and empty `addresses` in `GET /api/users/me`, `GET /api/users/me/addresses`, and `GET /api/admin/customers/:id`, plus checkout-time profile/address backfill in `backend/src/routes/checkout.ts`.
+    2. Added `Edit` / `Update Address` support in `src/features/account/components/AccountExperience.tsx` (`updateAddressApi` / `createAddressApi` for `order_latest`).
+    3. Removed `Saved Wishlist` and `Sign Out` from `src/components/layout/AccountTrigger.tsx` dropdown.
+    4. Fixed `GET /api/orders/:orderId/invoice` + Invoice Modal `Billed To` / `Destination` fields and added `Print / Save PDF`.
+    5. Added `DELETE /api/admin/customers/:id/erase` in `backend/src/routes/admin/customers.ts` and `Erase Client Data (DPDP)` in `admin/src/modules/customers/CustomerDetailPage.tsx`.
+  - **Files Modified:** `backend/src/routes/users.ts`, `backend/src/routes/checkout.ts`, `backend/src/routes/orders.ts`, `backend/src/routes/admin/customers.ts`, `admin/src/lib/api.ts`, `admin/src/modules/customers/CustomerDetailPage.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/components/layout/AccountTrigger.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `node --test backend/tests/db-and-worker.test.mjs`: PASS (`9 / 9`).
+    - `npx tsc -p admin/tsconfig.json --noEmit`: PASS (`0` errors).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.

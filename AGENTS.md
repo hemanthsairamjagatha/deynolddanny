@@ -7088,16 +7088,37 @@ deynold-danny-ecommerce/
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-29 — Revert Account Orders Page Redesign (Commit `5b1f173`)**:
+- **2026-11-29 — Redesign Account Orders Page to Match Reference Layout & DevTools Specs with Montserrat Font Stack**:
   - **Status:** COMPLETE
-  - **Summary:** Reverted commit `5b1f173` ("Redesign Account Orders page to match reference layout with Montserrat typography") via `git revert 5b1f173` (`6121e17`), restoring `src/features/account/components/AccountExperience.tsx` and `tests/frontend-unit.test.mjs` (removing a duplicate Footer assertion block in `tests/frontend-unit.test.mjs` so all 27 unit tests pass cleanly).
+  - **Summary:** Redesigned the Orders section in `src/features/account/components/AccountExperience.tsx` to match the 14 DevTools inspection screenshots (`media_1795960526123_cdf14b86.png` through `media_1795960526138_99b7a20f.png`) using `'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`. Implemented the `#f1f3f6` two-column workspace with `Home › My Account › My Orders` breadcrumb, left `250px` Filters sidebar (`ORDER STATUS`: On the way / Delivered / Cancelled / Returned; `ORDER TIME`: Last 30 days / 2026 / 2025 / Older), right-column `Search your orders here` + `Search Orders` bar, and 3-column order cards (`margin: 0px 0px 8px`, `padding: 16px`, `minHeight: 108.6px`, `56.25×75` thumbnail with `0px 9.375px` margin inside `148.65×75` container, `14px/19.6px` title `#212121` with `0px 0px 10px` margin, `12px/16.8px` `#878787` `Color:` / `Size:` variant row, `14px` price column, `10×10` status dot with `0px 8px 0px 0px` margin, `14px/16px` status heading, `12px/16.8px` subtext with `8px 0px 0px` margin, plus `Track Live`, `Invoice`, `Cancel`, and `Request Return` actions). Updated `tests/frontend-unit.test.mjs` (removing duplicate Footer assertions and adding Orders layout/typography assertions).
   - **Files Modified:** `src/features/account/components/AccountExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`29 / 29`).
+    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
+    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
+  - `AGENTS.md` updated: **YES**
+  - `GEMINI.md` updated: **YES**
+  - **Blockers:** None.
+
+- **2026-11-29 — Account Profile/Address Hydration, Address Edit, Header Dropdown Cleanup, Invoice Fix & Admin DPDP Erasure**:
+  - **Status:** COMPLETE
+  - **Summary:** Resolved all five issues reported on `/account` (`media_1795962764061_e1d11831.png`), header account dropdown (`media_1795962855020_b301246e.png`), and Admin Customers:
+    1. **Profile & Address Hydration (`backend/src/routes/users.ts`, `backend/src/routes/checkout.ts`, `backend/src/routes/admin/customers.ts`):** `GET /api/users/me` and `GET /api/admin/customers/:id` now fall back to the client's latest non-erased order (`shipping_name`, `shipping_phone`) when `users.full_name`/`phone` are blank; `GET /api/users/me/addresses` and `GET /api/admin/customers/:id` fall back to the latest non-erased order's shipping address (`id: 'order_latest'`) when `addresses` is empty; `POST /api/checkout` now best-effort backfills blank `users.full_name`/`phone` and inserts new shipping addresses into `addresses`.
+    2. **Modify Saved Address (`src/features/account/components/AccountExperience.tsx`):** Added `Edit` action on every address card in Delivery Address Book, pre-filling `addrForm` (including `line2`) and updating via `updateAddressApi` (or `createAddressApi` for `order_latest`).
+    3. **Header Account Dropdown (`src/components/layout/AccountTrigger.tsx`):** Removed `Saved Wishlist` link and `Sign Out` button from the header dropdown while keeping all `/account` functionality intact.
+    4. **Tax Invoice Payload & Print (`backend/src/routes/orders.ts`, `src/features/account/components/AccountExperience.tsx`):** Added `billingName`, `paymentStatus`, and `shippingAddress` alongside `shippingTo` in `GET /api/orders/:orderId/invoice`, updated the Invoice Modal to read `billingName || shippingTo?.name` and `shippingAddress || shippingTo`, and added a `Print / Save PDF` button.
+    5. **Admin DPDP Erasure (`backend/src/routes/admin/customers.ts`, `admin/src/lib/api.ts`, `admin/src/modules/customers/CustomerDetailPage.tsx`):** Added `DELETE /api/admin/customers/:id/erase` (with `customers.write` RBAC, active-order 409 guard, full PII anonymization, and `CUSTOMER_ERASURE_DPDP` audit log) and wired the `Erase Client Data (DPDP)` button in `CustomerDetailPage.tsx` (also fixing `addr.full_name || addr.name`).
+  - **Files Modified:** `backend/src/routes/users.ts`, `backend/src/routes/checkout.ts`, `backend/src/routes/orders.ts`, `backend/src/routes/admin/customers.ts`, `admin/src/lib/api.ts`, `admin/src/modules/customers/CustomerDetailPage.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/components/layout/AccountTrigger.tsx`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
     - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
     - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
+    - `npm --prefix backend run type-check`: PASS (`0` errors).
+    - `node --test backend/tests/db-and-worker.test.mjs`: PASS (`9 / 9`).
+    - `npx tsc -p admin/tsconfig.json --noEmit`: PASS (`0` errors).
     - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.

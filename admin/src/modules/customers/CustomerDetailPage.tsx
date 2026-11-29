@@ -12,6 +12,7 @@ export default function CustomerDetailPage() {
   const [addresses, setAddresses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
+  const [erasing, setErasing] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -60,6 +61,31 @@ export default function CustomerDetailPage() {
     }
   };
 
+  const handleEraseCustomer = async () => {
+    if (!id || !customer) return;
+    if (
+      !confirm(
+        `Permanently erase & anonymize PII for ${customer.email} (DPDP Compliance)?\n\nThis deletes saved addresses, wishlist, cart, and sessions, and anonymizes order shipping PII while preserving financial totals. Blocked if active shipments exist.`,
+      )
+    ) {
+      return;
+    }
+    setErasing(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await customersApi.erase(id);
+      if (!res.success) {
+        setError(res.error?.message ?? 'Failed to erase customer data.');
+        return;
+      }
+      setNotice(res.data?.message ?? 'Customer PII erased and anonymized.');
+      setTimeout(() => navigate('/customers'), 900);
+    } finally {
+      setErasing(false);
+    }
+  };
+
   if (loading) return <div className="flex justify-center py-24"><Spinner size="lg" /></div>;
   if (!customer) return <div className="text-center py-24 text-ink-500">Customer not found.</div>;
 
@@ -70,7 +96,7 @@ export default function CustomerDetailPage() {
         title={customer.full_name ?? customer.name ?? customer.email}
         description={`Customer since ${new Date(customer.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'long', year: 'numeric' })}`}
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Badge variant={isActive ? 'success' : 'danger'} size="md">{isActive ? 'Active Account' : 'Suspended'}</Badge>
             <Button
               size="sm"
@@ -79,6 +105,14 @@ export default function CustomerDetailPage() {
               onClick={handleToggleStatus}
             >
               {isActive ? 'Suspend Account' : 'Reactivate Account'}
+            </Button>
+            <Button
+              size="sm"
+              variant="danger"
+              loading={erasing}
+              onClick={handleEraseCustomer}
+            >
+              Erase Client Data (DPDP)
             </Button>
           </div>
         }
@@ -111,7 +145,7 @@ export default function CustomerDetailPage() {
                 <div key={i} className="border border-ink-100 rounded-lg p-3 text-sm">
                   {addr.is_default && <span className="text-xs text-gold-700 font-medium bg-gold-50 px-1.5 py-0.5 rounded mb-2 inline-block">Default</span>}
                   <address className="not-italic text-ink-700 leading-relaxed">
-                    <strong>{addr.name}</strong><br />
+                    <strong>{addr.full_name || addr.name}</strong><br />
                     {addr.line1}<br />
                     {addr.line2 && <>{addr.line2}<br /></>}
                     {addr.city}, {addr.state} {addr.pincode}<br />

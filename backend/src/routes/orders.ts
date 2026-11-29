@@ -632,6 +632,16 @@ orders.get('/:orderId/invoice', authRequired, async (c) => {
       taxPaise: order.tax_paise,
       totalPaise: order.total_paise,
       refundedPaise: order.refunded_paise ?? 0,
+      paymentStatus: order.payment_status,
+      billingName: order.shipping_name,
+      shippingAddress: {
+        line1: order.shipping_line1,
+        line2: order.shipping_line2,
+        city: order.shipping_city,
+        state: order.shipping_state,
+        pincode: order.shipping_pincode,
+        country: order.shipping_country,
+      },
       shippingTo: {
         name: order.shipping_name,
         line1: order.shipping_line1,
