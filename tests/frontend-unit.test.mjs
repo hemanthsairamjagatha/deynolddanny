@@ -503,7 +503,7 @@ test('mobile responsive header and drawer navigation: follows MaxMara luxury mob
   );
 });
 
-test('Best Sellers (#thread-of-mastery) and New Arrivals (#new-arrival) mobile responsive card sizing conforms to DevTools inspection specs', async () => {
+test('Best Sellers (#best-sellers) and New Arrivals (#new-arrival) mobile responsive card sizing conforms to DevTools inspection specs', async () => {
   const fs = await import('node:fs');
   const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
   const cardTsx = fs.readFileSync('src/features/catalog/components/ProductCard.tsx', 'utf8');
@@ -985,7 +985,7 @@ test('Security audit regressions: live-cms URL/CSS/font sanitizers, zero innerHT
   const liveCms = await bundleTsModule('src/lib/storefront/live-cms.ts', tmpBundleDir, 'live-cms-sec');
   const liveCmsSrc = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
   const adminBarSrc = fs.readFileSync('src/components/layout/AdminStorefrontBar.tsx', 'utf8');
-  const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  const workerIndexSrc = fs.readFileSync('backend/src/index.ts', 'utf8');
   const cfHeaders = fs.readFileSync('public/_headers', 'utf8');
 
   // 1. safeUrl rejects protocol-relative, backslash, control-char, and javascript: URLs
@@ -1009,13 +1009,10 @@ test('Security audit regressions: live-cms URL/CSS/font sanitizers, zero innerHT
   assert.equal(liveCmsSrc.includes('.innerHTML'), false, 'live-cms.ts must not use innerHTML');
   assert.ok(adminBarSrc.includes('headers.Authorization = `Bearer ${token}`'), 'AdminStorefrontBar cache flush must send Authorization Bearer token');
 
-  // 4. Vercel & Cloudflare edge configs enforce full CSP, HSTS, XFO, XCTO, Referrer-Policy & Permissions-Policy
-  const storefrontHeaderRule = vercelCfg.headers.find((h) => h.source.includes('(?!api/|media/|health)'));
-  const adminHeaderRule = vercelCfg.headers.find((h) => h.source === '/admin/:path*');
-  assert.ok(storefrontHeaderRule, 'vercel.json must define storefront security headers');
-  assert.ok(adminHeaderRule, 'vercel.json must define admin security headers');
-
-  const sfKeys = new Set(storefrontHeaderRule.headers.map((h) => h.key));
+  // 4. Cloudflare Workers Static Assets & _headers enforce full CSP, HSTS, XFO, XCTO, Referrer-Policy & Permissions-Policy without Vercel
+  assert.equal(fs.existsSync('vercel.json'), false, 'vercel.json must be removed after migrating completely to Cloudflare');
+  const wranglerToml = fs.readFileSync('backend/wrangler.toml', 'utf8');
+  assert.ok(wranglerToml.includes('html_handling = "drop-trailing-slash"'), 'wrangler.toml must set html_handling = "drop-trailing-slash" so clean canonical URLs return 200 without 307 redirects');
   for (const required of [
     'Strict-Transport-Security',
     'X-Frame-Options',
@@ -1024,15 +1021,29 @@ test('Security audit regressions: live-cms URL/CSS/font sanitizers, zero innerHT
     'Permissions-Policy',
     'Content-Security-Policy',
   ]) {
-    assert.ok(sfKeys.has(required), `vercel.json storefront headers missing ${required}`);
+    assert.ok(cfHeaders.includes(`${required}:`), `public/_headers missing ${required}`);
+    assert.ok(workerIndexSrc.includes(`'${required}'`), `backend/src/index.ts missing ${required}`);
   }
-  const adminCsp = adminHeaderRule.headers.find((h) => h.key === 'Content-Security-Policy')?.value || '';
-  assert.ok(adminCsp.includes("script-src 'self';"), 'Admin CSP must strictly enforce script-src self without unsafe-inline');
-  assert.ok(adminCsp.includes("frame-ancestors 'none'"), 'Admin CSP must block framing');
-
-  assert.ok(cfHeaders.includes('Content-Security-Policy:'), 'public/_headers must include Content-Security-Policy');
-  assert.ok(cfHeaders.includes('Permissions-Policy:'), 'public/_headers must include Permissions-Policy');
-  assert.ok(cfHeaders.includes('X-Frame-Options: DENY'), 'public/_headers must include X-Frame-Options: DENY');
+  assert.ok(workerIndexSrc.includes("script-src 'self'"), 'Admin CSP in Worker must enforce strict script-src self without unsafe-inline');
+  assert.ok(cfHeaders.includes("script-src 'self';"), 'Admin CSP in public/_headers must enforce script-src self without unsafe-inline');
+  assert.ok(cfHeaders.includes("frame-ancestors 'none'"), 'public/_headers CSP must block framing');
+  assert.ok(
+    cfHeaders.includes('Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(self "https://api.cashfree.com"'),
+    'public/_headers storefront policy must allow same-origin geolocation and Cashfree payment modal origins',
+  );
+  assert.ok(
+    workerIndexSrc.includes("'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=(self \"https://api.cashfree.com\""),
+    'Worker storefront HTML headers must allow same-origin geolocation and Cashfree payment modal origins',
+  );
+  assert.ok(
+    cfHeaders.includes("frame-src 'self' https://api.cashfree.com") &&
+      workerIndexSrc.includes('"frame-src \'self\' https://api.cashfree.com'),
+    'Storefront CSP frame-src must allow https://api.cashfree.com for Cashfree v3 checkout modal iframe',
+  );
+  assert.ok(
+    workerIndexSrc.includes("'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()'"),
+    'Worker admin HTML headers must continue disabling geolocation',
+  );
 });
 
 test('Homepage CTAs, collection routing, section query views & Core Web Vitals performance regressions', async () => {
@@ -1043,7 +1054,9 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
   const styleLayeringTsx = fs.readFileSync('src/features/home/components/StyleLayering.tsx', 'utf8');
   const catListingTsx = fs.readFileSync('src/features/catalog/components/LiveCategoryListing.tsx', 'utf8');
   const globalCss = fs.readFileSync('src/styles/global.css', 'utf8');
-  const vercelCfg = JSON.parse(fs.readFileSync('vercel.json', 'utf8'));
+  const cfHeaders = fs.readFileSync('public/_headers', 'utf8');
+  const workerIndexSrc = fs.readFileSync('backend/src/index.ts', 'utf8');
+  const wranglerToml = fs.readFileSync('backend/wrangler.toml', 'utf8');
 
   // 1. Homepage SHOP ALL CTAs route directly to international luxury Collection routes (never dumping to /categories)
   assert.ok(indexAstro.includes('viewAllLink="/collections/best-sellers"'));
@@ -1152,8 +1165,8 @@ test('Homepage CTAs, collection routing, section query views & Core Web Vitals p
     'Product card must not render bottom hover scrollbar indicator line',
   );
   assert.ok(globalCss.includes('content-visibility: auto;') && globalCss.includes('contain-intrinsic-size:'), 'Below-the-fold sections must use content-visibility: auto paired with contain-intrinsic-size');
-  assert.ok(vercelCfg.headers.some((h) => h.source === '/_astro/:path*'), 'vercel.json must configure immutable caching for /_astro assets');
-  assert.ok(vercelCfg.headers.some((h) => h.source === '/admin/assets/:path*'), 'vercel.json must configure immutable caching for /admin/assets');
+  assert.ok(wranglerToml.includes('run_worker_first = true'), 'backend/wrangler.toml must enable Cloudflare Workers Static Assets');
+  assert.ok(cfHeaders.includes('/_astro/*') && workerIndexSrc.includes('max-age=31536000, immutable'), 'Cloudflare config must enforce immutable caching for /_astro and /admin/assets');
 });
 
 test('ProductCard interactive image swiper: pointer/touch drag, 2px #262626 swiper-scrollbar, transparent 24x24 nav chevrons & hover shift', () => {
@@ -1248,7 +1261,7 @@ test('Admin Commerce OS upgrades: SEO removed, ImageUrlField overflow fixed, and
 
   assert.equal(mediaPicker.includes('sm:flex-nowrap'), false, 'ImageUrlField must allow flex wrapping so Remove never overflows card borders');
   assert.ok(mediaPicker.includes('compact = false') && mediaPicker.includes('overflow-hidden'), 'ImageUrlField must support compact layout inside multi-column cards');
-  assert.ok(productEditor.includes('min-w-0 overflow-hidden') && productEditor.includes('compact'), 'ProductEditor colour cards must constrain width and enable compact ImageUrlField');
+  assert.ok(productEditor.includes('min-w-0 overflow-hidden') && productEditor.includes('Manage {col.name} Photos'), 'ProductEditor colour cards must constrain width and link cleanly to Colour Photography Studio');
 
   assert.ok(formatAudit.includes('humanizeStatus') && formatAudit.includes('describeAdminAction'), 'formatAudit must export plain-English status and audit log formatters');
   assert.ok(dashboardPage.includes('Direct Action Desk') && dashboardPage.includes('Admin Activity Log'), 'Dashboard must embed Direct Action Desk and Admin Activity Log');
@@ -1261,6 +1274,299 @@ test('Admin Commerce OS upgrades: SEO removed, ImageUrlField overflow fixed, and
   );
   assert.ok(operationsPage.includes('logsApi.list') && operationsPage.includes('opsApi.hub'), 'OperationsPage must wire unified hub queues and multi-stream logs');
   assert.ok(inventoryPage.includes('subscriber_count') && inventoryPage.includes('reserved_stock'), 'InventoryPage RestockSub must match aggregated backend schema');
+});
+
+test('Security hardening: sanitizeStorefrontHref & SignInForm open-redirect / client CSRF / CSV controls', () => {
+  const liveCms = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
+  const signInForm = fs.readFileSync('src/features/auth/components/SignInForm.tsx', 'utf8');
+  const apiClient = fs.readFileSync('src/lib/api/client.ts', 'utf8');
+  const ordersApi = fs.readFileSync('src/features/orders/api/orders.api.ts', 'utf8');
+  const couponsPage = fs.readFileSync('admin/src/modules/promotions/CouponsPage.tsx', 'utf8');
+  const newsletterPage = fs.readFileSync('admin/src/modules/marketing/NewsletterPage.tsx', 'utf8');
+  const adminApi = fs.readFileSync('admin/src/lib/api.ts', 'utf8');
+
+  assert.ok(liveCms.includes('export function sanitizeStorefrontHref'), 'live-cms must export sanitizeStorefrontHref');
+  assert.ok(
+    signInForm.includes("params.get('returnTo')") && signInForm.includes('parsed.origin === window.location.origin'),
+    'SignInForm must sanitize redirect/returnTo against same-origin',
+  );
+  assert.ok(
+    apiClient.includes("'X-Requested-With', 'XMLHttpRequest'") && apiClient.includes('localStorage.removeItem(SESSION_ID_KEY)'),
+    'Storefront apiClient must send X-Requested-With and rotate cart session key on clearClientSession',
+  );
+  assert.ok(
+    ordersApi.includes("'/api/orders/track'") && ordersApi.includes("method: 'POST'"),
+    'orders.api must use POST /api/orders/track instead of PII in URL query string',
+  );
+  assert.ok(
+    couponsPage.includes('isPublic: Boolean(form.is_public)') && couponsPage.includes('Show publicly on storefront'),
+    'CouponsPage must default coupons to Private and expose explicit is_public toggle',
+  );
+  assert.ok(
+    newsletterPage.includes('/^[\\s]*[=+\\-@\\t\\r]/'),
+    'Newsletter CSV export must neutralize formula injection even with leading whitespace',
+  );
+  assert.ok(
+    adminApi.includes('refreshAccessTokenSingleFlight') && adminApi.includes("'X-Requested-With': 'XMLHttpRequest'"),
+    'Admin API client must use single-flight refresh lock and X-Requested-With header',
+  );
+});
+
+test('Best Sellers (#best-sellers) slug migration, checkout PRICE_CHANGED recovery & Visual Studio Flagship fixes', async () => {
+  const fs = await import('node:fs');
+  const indexAstro = fs.readFileSync('src/pages/index.astro', 'utf8');
+  const routesTs = fs.readFileSync('src/config/routes.ts', 'utf8');
+  const css = fs.readFileSync('src/styles/luxury-custom.css', 'utf8');
+  const liveCms = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
+  const checkoutTsx = fs.readFileSync('src/features/checkout/components/CheckoutExperience.tsx', 'utf8');
+  const pageEditor = fs.readFileSync('admin/src/modules/studio/PageEditor.tsx', 'utf8');
+  const workerIndex = fs.readFileSync('backend/src/index.ts', 'utf8');
+
+  assert.ok(indexAstro.includes('id="best-sellers"'), 'Homepage Best Sellers carousel must use id="best-sellers"');
+  assert.equal(indexAstro.includes('id="thread-of-mastery"'), false, 'Legacy thread-of-mastery ID must be replaced');
+  assert.ok(routesTs.includes("bestSellers: '/#best-sellers'"), 'routes.ts must expose /#best-sellers');
+  assert.ok(css.includes('#best-sellers'), 'luxury-custom.css must style #best-sellers');
+  assert.ok(
+    liveCms.includes('dd-dynamic-cms-section mastery-section') &&
+      liveCms.includes("targetId = 'best-sellers'") &&
+      !liveCms.includes('if (pinnedIds.length === 0 && !customGroup) return;'),
+    'live-cms must target #best-sellers and render added dynamic carousels even before products are pinned',
+  );
+  assert.ok(
+    checkoutTsx.includes("res.error?.code === 'PRICE_CHANGED'") && checkoutTsx.includes('syncCartWithBackend()'),
+    'CheckoutExperience must re-sync bag & config on PRICE_CHANGED',
+  );
+  assert.ok(
+    pageEditor.includes("if (t === 'product_carousel')") &&
+      pageEditor.includes('if (!res.success)') &&
+      pageEditor.includes('AlertBanner'),
+    'PageEditor must provide product_carousel defaults and surface API errors cleanly instead of silent notices',
+  );
+  assert.ok(
+    workerIndex.includes('16 * 1024 * 1024') && workerIndex.includes('/api/admin/media/upload'),
+    'Worker upload limit must permit 15 MB video uploads with multipart overhead',
+  );
+});
+
+test('Admin Product Duplicate & Delete: interactive modal, pinned New Copy highlight, tabs & ConfirmModal', async () => {
+  const fs = await import('node:fs');
+  const productsList = fs.readFileSync('admin/src/modules/catalog/ProductsListPage.tsx', 'utf8');
+  const productEditor = fs.readFileSync('admin/src/modules/catalog/ProductEditor.tsx', 'utf8');
+  const adminApi = fs.readFileSync('admin/src/lib/api.ts', 'utf8');
+  const adminProductsRoute = fs.readFileSync('backend/src/routes/admin/products.ts', 'utf8');
+
+  assert.ok(
+    adminProductsRoute.includes('newSkuPrefix = `${baseSkuPrefix}-C${suffix.toUpperCase()}`') &&
+      adminProductsRoute.includes('weight_grams, length_cm, breadth_cm, height_cm') &&
+      adminProductsRoute.includes('DELETE FROM cart_items') &&
+      adminProductsRoute.includes('statusCounts'),
+    'Backend products routes must support repeat duplication, custom options, statusCounts & cart cleanup on permanent delete',
+  );
+  assert.ok(
+    adminApi.includes('?permanent=true'),
+    'admin/src/lib/api.ts must expose permanent product deletion endpoint',
+  );
+  assert.ok(
+    productsList.includes('justDuplicated') &&
+      productsList.includes('New Copy Ready') &&
+      productsList.includes('Actions ▾') &&
+      productsList.includes('ConfirmModal') &&
+      !productsList.includes('confirm('),
+    'ProductsListPage must pin new copies at row #1, use interactive Actions menu & modals, and avoid generic browser confirm() popups',
+  );
+  assert.ok(
+    productEditor.includes('6. Product Lifecycle &amp; Safety') &&
+      productEditor.includes('ConfirmModal') &&
+      !productEditor.includes('>Delete Product<') &&
+      !productEditor.includes('confirm('),
+    'ProductEditor must house interactive Lifecycle panel with ConfirmModal instead of cramming Delete in header corner',
+  );
+});
+
+test('ProductEditor Colour Photography (unlimited Model + Normal, colour pill delete, Collections) & sticky Save bar', async () => {
+  const fs = await import('node:fs');
+  const uiIndex = fs.readFileSync('admin/src/components/ui/index.tsx', 'utf8');
+  const pageEditor = fs.readFileSync('admin/src/modules/studio/PageEditor.tsx', 'utf8');
+  const brandPage = fs.readFileSync('admin/src/modules/brand/BrandPage.tsx', 'utf8');
+  const settingsPage = fs.readFileSync('admin/src/modules/settings/SettingsPage.tsx', 'utf8');
+  const productEditor = fs.readFileSync('admin/src/modules/catalog/ProductEditor.tsx', 'utf8');
+  const productsRoute = fs.readFileSync('backend/src/routes/products.ts', 'utf8');
+  const productCard = fs.readFileSync('src/features/catalog/components/ProductCard.tsx', 'utf8');
+  const liveCms = fs.readFileSync('src/lib/storefront/live-cms.ts', 'utf8');
+  const heroRunway = fs.readFileSync('src/features/home/components/HeroRunwayExperience.tsx', 'utf8');
+
+  assert.ok(
+    uiIndex.includes('sticky top-0 z-30') &&
+      uiIndex.includes('feedback?: PageHeaderFeedback | null') &&
+      uiIndex.includes('role={feedback.type ==='),
+    'PageHeader must be sticky at top-0 and render feedback confirmation pill right beside actions across all Admin pages',
+  );
+  assert.ok(
+    pageEditor.includes('sticky top-0 z-30') &&
+      brandPage.includes('feedback={') &&
+      settingsPage.includes('feedback={'),
+    'Admin CMS/Settings editors must wire sticky Save/Publish bars with adjacent confirmation notifications',
+  );
+  assert.ok(
+    productEditor.includes('3. Colour-Based Photography Studio') &&
+      productEditor.includes('Model View (On-Model Shots · Unlimited)') &&
+      !productEditor.includes('/ 2 max') &&
+      productEditor.includes('Normal / Garment View (Product-Only · Unlimited)') &&
+      productEditor.includes('Remove colour ${col.name}') &&
+      productEditor.includes('label="Collections"') &&
+      productEditor.includes('collectionIds') &&
+      productsRoute.includes('colorModelImgs') &&
+      productsRoute.includes('colorNormalImgs'),
+    'ProductEditor must expose Collections selector, per-colour pill cross delete, and unlimited Model + Normal views',
+  );
+  const orderDetailPage = fs.readFileSync('admin/src/modules/orders/OrderDetailPage.tsx', 'utf8');
+  const ordersListPage = fs.readFileSync('admin/src/modules/orders/OrdersListPage.tsx', 'utf8');
+  assert.ok(
+    productCard.includes('line-through') &&
+      productCard.includes('discountPercent}% off') &&
+      !productCard.includes('discountPercent}% OFF') &&
+      liveCms.includes('line-through') &&
+      liveCms.includes('offerPct}% off') &&
+      !liveCms.includes('offerPct}% OFF'),
+    'Storefront homepage product cards and dynamic CMS carousels must show offer tag on image only and crossed-out MRP beside price',
+  );
+  assert.ok(
+    orderDetailPage.includes('Package Tracking &amp; Customer View') &&
+      orderDetailPage.includes('Refresh Live Scans') &&
+      ordersListPage.includes('openTrackModal') &&
+      ordersListPage.includes('Live Package Tracking'),
+    'Admin Manage Orders must expose live package tracking and customer milestone view inline',
+  );
+  const navPage = fs.readFileSync('admin/src/modules/navigation/NavigationPage.tsx', 'utf8');
+  const shippingPage = fs.readFileSync('admin/src/modules/shipping/ShippingPage.tsx', 'utf8');
+  const orderFulfillment = fs.readFileSync('backend/src/services/orderFulfillment.ts', 'utf8');
+  const pageEditorFile = fs.readFileSync('admin/src/modules/studio/PageEditor.tsx', 'utf8');
+  assert.ok(
+    heroRunway.includes('handleStageClick') &&
+      heroRunway.includes("const heroTargetHref = sanitizeStorefrontHref(ctaUrl, '/categories/all')") &&
+      heroRunway.includes('window.location.href = heroTargetHref') &&
+      heroRunway.includes('ctaLabel: detail.ctaLabel'),
+    'Homepage Hero stage click must redirect safely via heroTargetHref defaulting to /categories/all and react to Hero text updates',
+  );
+  assert.ok(
+    pageEditorFile.includes('Hero Overlay Text &amp; Action Button') &&
+      pageEditorFile.includes('label="Hero Headline"') &&
+      pageEditorFile.includes('label="Hero Subtitle / Tagline"') &&
+      pageEditorFile.includes('label="CTA Button Text"'),
+    'Visual Studio HeroBannerEditor must allow editing Headline, Subtitle, CTA Button Text, and Destination URL',
+  );
+  assert.ok(
+    liveCms.includes('#side-drawer .drawer-menu-list') &&
+      liveCms.includes('renderSideDrawerList') &&
+      navPage.includes("label: 'Header & Drawer Nav'") &&
+      navPage.includes('Single Unified Navigation') &&
+      !navPage.includes("id: 'header_drawer'"),
+    'Header & Drawer Nav must unify desktop header and Side/Mobile Drawer into a single list in Admin & storefront',
+  );
+  const searchTrigger = fs.readFileSync('src/features/search/components/SearchTrigger.tsx', 'utf8');
+  const carouselTsx = fs.readFileSync('src/features/catalog/components/ProductCarousel.tsx', 'utf8');
+  const catListing = fs.readFileSync('src/features/catalog/components/LiveCategoryListing.tsx', 'utf8');
+  const productUtils = fs.readFileSync('src/features/catalog/utils/product.utils.ts', 'utf8');
+  assert.ok(
+    searchTrigger.includes('warmSearchCatalogOnce') &&
+      searchTrigger.includes("e.key === '/'") &&
+      productUtils.includes('pickTailoredRemainingProducts') &&
+      carouselTsx.includes('pickTailoredRemainingProducts') &&
+      catListing.includes('Beyond Best Sellers'),
+    'Search trigger must optimize shortcuts/prewarm and exhausted Best Sellers / filters must show tailored random remaining products',
+  );
+  assert.ok(
+    orderFulfillment.includes('DEYNOLD DANNY Order #') &&
+      orderFulfillment.includes('shiprocket_error') &&
+      shippingPage.includes('{error && <AlertBanner variant="error" message={error}'),
+    'Shiprocket fulfillment must support orders without stored order_items, log shiprocket_error, and show full modal errors',
+  );
+});
+
+test('Hero Videos-only zero-flash & Worker live-shell /products/<id|slug> fallback', async () => {
+  const fs = await import('node:fs');
+  const heroAstro = fs.readFileSync('src/features/home/components/HeroBanner.astro', 'utf8');
+  const heroRunway = fs.readFileSync('src/features/home/components/HeroRunwayExperience.tsx', 'utf8');
+  const pageEditor = fs.readFileSync('admin/src/modules/studio/PageEditor.tsx', 'utf8');
+  const productEditor = fs.readFileSync('admin/src/modules/catalog/ProductEditor.tsx', 'utf8');
+  const workerIndex = fs.readFileSync('backend/src/index.ts', 'utf8');
+
+  assert.ok(
+    heroAstro.includes("mode === 'videos'") &&
+      heroAstro.includes("data-hero-mode', mode") &&
+      heroRunway.includes("effectiveMode === 'videos' ? ''") &&
+      heroRunway.includes('if (!entry.poster) return null;') &&
+      heroRunway.includes('preload="auto"'),
+    'Hero Videos mode must never paint or preload an unrelated desktop/look photo ahead of the video',
+  );
+  assert.ok(
+    pageEditor.includes("heroMode === 'videos' ? (videos[0]?.poster?.trim() || undefined)"),
+    'Admin HeroBannerEditor must not inject desktopImage as the poster in Videos mode',
+  );
+  assert.ok(
+    workerIndex.includes('/^\\/products\\/([a-z0-9_-]+)$/i') &&
+      workerIndex.includes('WHERE (slug = ?1 OR id = ?1) AND is_active = 1') &&
+      workerIndex.includes('/^\\/categories\\/([a-z0-9_-]+)$/i') &&
+      workerIndex.includes('/^\\/collections\\/([a-z0-9_-]+)$/i') &&
+      productEditor.includes('encodeURIComponent(form.slug.trim() || id)'),
+    'Worker dynamic fallback & Admin View Live link must resolve both slug and underscore product/category/collection IDs',
+  );
+});
+
+test('Sold-out removal from card top + in-stock-first ranking, comfortable Search filters & Category switcher', async () => {
+  const fs = await import('node:fs');
+  setupBrowserGlobals();
+  const productUtils = await bundleTsModule('src/features/catalog/utils/product.utils.ts', tmpBundleDir, 'product-utils-stock');
+  const cardTsx = fs.readFileSync('src/features/catalog/components/ProductCard.tsx', 'utf8');
+  const pdpTsx = fs.readFileSync('src/features/catalog/components/ProductDetailExperience.tsx', 'utf8');
+  const carouselTsx = fs.readFileSync('src/features/catalog/components/ProductCarousel.tsx', 'utf8');
+  const catListingTsx = fs.readFileSync('src/features/catalog/components/LiveCategoryListing.tsx', 'utf8');
+  const searchDialogTsx = fs.readFileSync('src/features/search/components/SearchDialog.tsx', 'utf8');
+  const searchPageTsx = fs.readFileSync('src/features/search/components/SearchPageExperience.tsx', 'utf8');
+  const catalogApi = await bundleTsModule('src/features/catalog/api/catalog.api.ts', tmpBundleDir, 'catalog-api-search');
+
+  // 1. In-stock-first ordering helper guarantees sold-out items never rank first
+  const ordered = productUtils.sortInStockFirst([
+    { id: 'sold-badge', title: 'Sold Badge Item', badge: 'SOLD OUT', price: '₹ 1,000', priceNum: 1000, defaultImg: '', hoverImg: '', link: '' },
+    { id: 'zero-var', title: 'Zero Variant Stock', price: '₹ 1,000', priceNum: 1000, defaultImg: '', hoverImg: '', link: '', variants: [{ id: 'v1', size: 'M', inStock: false, availableStock: 0 }] },
+    { id: 'in-stock', title: 'In Stock Garment', price: '₹ 1,000', priceNum: 1000, defaultImg: '', hoverImg: '', link: '', variants: [{ id: 'v2', size: 'M', inStock: true, availableStock: 5 }] },
+  ]);
+  assert.equal(ordered[0].id, 'in-stock', 'In-stock garment must always sort ahead of sold-out items');
+
+  // 2. Card top-left overlay and PDP price row must not stamp "Sold out" pill
+  assert.equal(
+    cardTsx.includes('>Sold out<') || pdpTsx.includes('>SOLD OUT<'),
+    false,
+    'ProductCard top overlay and PDP header row must not render "Sold out" stamp on top',
+  );
+  assert.ok(
+    carouselTsx.includes('sortInStockFirst') && catListingTsx.includes('sortInStockFirst'),
+    'ProductCarousel and LiveCategoryListing must rank in-stock products before sold-out ones',
+  );
+
+  // 3. Offline searchWithSuggestions returns recommendations on zero matches
+  const zeroRes = await catalogApi.searchCatalogWithSuggestions('zzzznotfoundxyz999', 12);
+  assert.equal(zeroRes.items.length, 0);
+  assert.ok(zeroRes.suggestions.length > 0, 'Search with zero matches must return recommended in-stock products');
+
+  assert.ok(
+    searchDialogTsx.includes('MODAL_CATEGORY_CHIPS') &&
+      searchDialogTsx.includes('Recommended Pieces You May Like') &&
+      searchPageTsx.includes('SEARCH_CATEGORIES') &&
+      searchPageTsx.includes('Recommended Pieces You May Like') &&
+      searchPageTsx.includes('Model View'),
+    'SearchDialog and SearchPageExperience must provide full filter pills, Model View / sort, and no-match product recommendations',
+  );
+
+  // 4. Category top-left breadcrumb hierarchy + arched subcategory navigation + New Arrivals / Best Sellers filtering
+  assert.ok(
+    catListingTsx.includes('ALL CATEGORIES') &&
+      !catListingTsx.includes('TOP_CATEGORY_SHORTCUTS') &&
+      catListingTsx.includes('navigateCategoryOrSection') &&
+      catListingTsx.includes('isNewArrivalProduct(p)') &&
+      catListingTsx.includes('isBestSellerProduct(p)'),
+    'LiveCategoryListing must expose clean breadcrumbs, remove text pills, and provide accurate New Arrivals / Best Sellers filters',
+  );
 });
 
 

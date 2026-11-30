@@ -167,6 +167,7 @@ export async function compilePublishedStorefrontBundle(
         `SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at
          FROM coupons
          WHERE is_active = 1
+           AND is_public = 1
            AND (expires_at IS NULL OR expires_at > ?1)
            AND (usage_limit IS NULL OR used_count < usage_limit)
          ORDER BY created_at DESC`,
@@ -383,6 +384,44 @@ export async function invalidateStorefrontCache(env: Env): Promise<void> {
   } catch {
     // Non-fatal
   }
+}
+
+const UNSAFE_URI_PATTERN = /^[\s\x00-\x1f]*(javascript|vbscript|data\s*:\s*text\/html|file)\s*:/i;
+
+/**
+ * Recursively checks CMS / Navigation / Brand JSON payloads so no saved or published link,
+ * image, video, or CTA field contains `javascript:`, `vbscript:`, `data:text/html`, or control chars.
+ * Returns null if safe, or a descriptive error string if unsafe.
+ */
+export function findUnsafeCmsUrlError(value: unknown, path = 'root', depth = 0): string | null {
+  if (depth > 14 || value === null || value === undefined) return null;
+  if (typeof value === 'string') {
+    const clean = value.replace(/[\x00-\x1f\x7f]/g, '');
+    const isUrlField = /(url|href|link|image|video|poster|desktopimage|mobileimage|backdropimage|ctaurl|ctalink|policyurl)/i.test(path);
+    if (isUrlField) {
+      if (UNSAFE_URI_PATTERN.test(value) || UNSAFE_URI_PATTERN.test(clean)) {
+        return `Unsafe URI scheme rejected at ${path}`;
+      }
+      if (/[\x00-\x1f\x7f]/.test(value.trim())) {
+        return `Invalid control character in URL field at ${path}`;
+      }
+    }
+    return null;
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i++) {
+      const err = findUnsafeCmsUrlError(value[i], `${path}[${i}]`, depth + 1);
+      if (err) return err;
+    }
+    return null;
+  }
+  if (typeof value === 'object') {
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const err = findUnsafeCmsUrlError(v, `${path}.${k}`, depth + 1);
+      if (err) return err;
+    }
+  }
+  return null;
 }
 
 export async function recordCmsRevision(

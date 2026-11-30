@@ -12,6 +12,7 @@ import { apiFetch } from '../../../lib/api/client';
 import { fetchStorefrontConfigApi } from '../../checkout/api/checkout.api';
 import { ecommerceConfig } from '../../../config/ecommerce.config';
 import { $fxSnapshot, $selectedCountry, formatInrDisplayString } from '../../../lib/currency/currency.store';
+import { buildMediaItems } from './ProductGallery';
 
 interface ProductDetailExperienceProps {
   product?: ProductCardData;
@@ -138,8 +139,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
   const [enableFitFinder, setEnableFitFinder] = useState<boolean>(true);
 
   // Live brand & PDP config tokens from Commerce OS
-  const [showOriginBadge, setShowOriginBadge] = useState<boolean>(true);
-  const [originBadgeText, setOriginBadgeText] = useState<string>('MADE IN INDIA');
   const [showSizeGuide, setShowSizeGuide] = useState<boolean>(true);
   const [relatedHeading, setRelatedHeading] = useState<string>('More Suggestions');
   const [shippingNoticeText, setShippingNoticeText] = useState<string>('');
@@ -151,12 +150,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
   useEffect(() => {
     const applyPdp = (pdp: Record<string, any> | undefined) => {
       if (!pdp || typeof pdp !== 'object') return;
-      if (typeof pdp.showOriginBadge === 'boolean') {
-        setShowOriginBadge(pdp.showOriginBadge);
-      }
-      if (typeof pdp.originBadgeText === 'string' && pdp.originBadgeText.trim()) {
-        setOriginBadgeText(pdp.originBadgeText.trim());
-      }
       if (typeof pdp.showFitFinder === 'boolean') {
         setEnableFitFinder(pdp.showFitFinder);
       }
@@ -176,12 +169,6 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
 
     const applyBundle = (bundle: Record<string, any> | undefined) => {
       if (!bundle || typeof bundle !== 'object') return;
-      const brand = bundle.brand as Record<string, any> | undefined;
-      if (brand) {
-        if (typeof brand.originBadgeText === 'string' && brand.originBadgeText.trim()) {
-          setOriginBadgeText(brand.originBadgeText.trim());
-        }
-      }
       const cfg = bundle.storeConfig as Record<string, any> | undefined;
       if (cfg) {
         if (typeof cfg.enableFitFinder === 'boolean') setEnableFitFinder(cfg.enableFitFinder);
@@ -598,18 +585,30 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
             className="w-full flex flex-row overflow-x-auto scrollbar-none snap-x snap-mandatory"
             style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
           >
-            {galleryImages.map((img, idx) => (
+            {buildMediaItems(galleryImages, product.videoUrl).map((item, idx) => (
               <div
-                key={`${img}-${idx}`}
-                onClick={() => handleOpenLightbox(idx)}
-                className="flex-shrink-0 snap-start relative overflow-hidden bg-[#faf8f5] border-r border-neutral-200/70 last:border-r-0 cursor-zoom-in group w-full lg:w-1/3 aspect-[3/4]"
+                key={`${item.url}-${idx}`}
+                onClick={() => item.kind === 'image' && handleOpenLightbox(idx)}
+                className={`flex-shrink-0 snap-start relative overflow-hidden bg-[#faf8f5] border-r border-neutral-200/70 last:border-r-0 group w-full lg:w-1/3 aspect-[3/4] ${item.kind === 'image' ? 'cursor-zoom-in' : ''}`}
               >
-                <img
-                  src={img}
-                  alt={`${product.title} - view ${idx + 1}`}
-                  className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                />
+                {item.kind === 'video' ? (
+                  <video
+                    src={item.url}
+                    className="w-full h-full object-cover object-top"
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                  />
+                ) : (
+                  <img
+                    src={item.url}
+                    alt={`${product.title} - view ${idx + 1}`}
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -675,7 +674,7 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
                 className="product-sku mt-1 uppercase tracking-wider"
                 style={{
                   width: '381.16px',
-                  maxWidth: showOriginBadge ? 'calc(100% - 110px)' : '100%',
+                  maxWidth: '100%',
                   minHeight: '10.5px',
                   fontSize: '10px',
                   lineHeight: '10.5px',
@@ -685,47 +684,33 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
               >
                 SKU {effectiveSku}
               </div>
-
-              {showOriginBadge && (
-                <div
-                  data-brand-origin-badge
-                  className="p-1 uppercase text-black font-medium tracking-wider flex items-center justify-center whitespace-nowrap flex-shrink-0"
-                  style={{
-                    minWidth: '101.15px',
-                    height: '22.24px',
-                    fontSize: '11px',
-                    padding: '4px 6px',
-                    margin: '-3px 0px 0px -3px',
-                    border: '1px solid #000000',
-                    color: '#000000',
-                  }}
-                >
-                  {originBadgeText}
-                </div>
-              )}
             </div>
 
-            {/* Row 3b: Left-aligned Pricing / Status Badge */}
+            {/* Row 3b: Left-aligned Pricing */}
             <div className="mt-2.5 flex items-center justify-start" style={{ width: '486px', maxWidth: '100%' }}>
-              {isSoldOut ? (
-                <span className="bg-[#e5e5e5] text-neutral-700 text-[10px] font-semibold px-2.5 py-0.5 uppercase tracking-wider rounded-[2px] flex-shrink-0">
-                  SOLD OUT
-                </span>
-              ) : (
-                <span className="flex items-baseline gap-1.5 flex-shrink-0">
-                  {colorHasMultipleSizePrices && !selectedSize && (
-                    <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-medium">From</span>
-                  )}
-                  {effectiveComparePrice && (
-                    <span className="text-[11px] line-through text-neutral-400">
-                      {formatInrDisplayString(effectiveComparePrice, selectedCountry, fx)}
-                    </span>
-                  )}
-                  <span className="text-black font-semibold text-[15px]">
-                    {formatInrDisplayString(effectiveDisplayPrice, selectedCountry, fx)}
+              <span className="flex items-baseline gap-1.5 flex-shrink-0">
+                {colorHasMultipleSizePrices && !selectedSize && (
+                  <span className="text-[10px] uppercase tracking-wider text-neutral-500 font-medium">From</span>
+                )}
+                {effectiveComparePrice && (
+                  <span className="text-[11px] line-through text-neutral-400">
+                    {formatInrDisplayString(effectiveComparePrice, selectedCountry, fx)}
                   </span>
+                )}
+                <span className="text-black font-semibold text-[15px]">
+                  {formatInrDisplayString(effectiveDisplayPrice, selectedCountry, fx)}
                 </span>
-              )}
+                {effectiveComparePrice && (() => {
+                  const compVal = Number(String(effectiveComparePrice).replace(/[^0-9.]/g, '')) || 0;
+                  const saleVal = Number(String(effectiveDisplayPrice).replace(/[^0-9.]/g, '')) || 0;
+                  const pct = compVal > 0 && saleVal > 0 && compVal > saleVal ? Math.round(((compVal - saleVal) / compVal) * 100) : 0;
+                  return pct >= 1 && pct < 100 ? (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-sm bg-black text-white text-[10px] font-semibold uppercase tracking-wider">
+                      {pct}% OFF
+                    </span>
+                  ) : null;
+                })()}
+              </span>
             </div>
 
             {/* Row 4: Color Label */}
@@ -994,56 +979,78 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
                 </p>
               </div>
 
-              {galleryImages.length > 0 && (
-                <div className="hidden lg:grid sm:grid-cols-[2fr_1fr] gap-0 bg-[#f1f1f1]">
-                  {[
-                    {
-                      src: galleryImages[primaryMosaicIdx],
-                      lightboxIndex: primaryMosaicIdx,
-                      alt: `${product.title} - editorial view`,
-                      label: `Zoom editorial image of ${product.title}`,
-                      layoutClass: 'sm:row-span-2 aspect-[3/4] sm:h-full',
-                      width: 631,
-                      height: 842,
-                    },
-                    {
-                      src: galleryImages[topRightMosaicIdx],
-                      lightboxIndex: topRightMosaicIdx,
-                      alt: `${product.title} - detail view`,
-                      label: `Zoom detail view of ${product.title}`,
-                      layoutClass: 'aspect-[3/4]',
-                      width: 316,
-                      height: 421,
-                    },
-                    {
-                      src: galleryImages[bottomRightMosaicIdx],
-                      lightboxIndex: bottomRightMosaicIdx,
-                      alt: `${product.title} - studio view`,
-                      label: `Zoom studio view of ${product.title}`,
-                      layoutClass: 'aspect-[3/4]',
-                      width: 316,
-                      height: 421,
-                    },
-                  ].map((tile, idx) => (
-                    <button
-                      key={`${tile.src}-${idx}`}
-                      type="button"
-                      onClick={() => handleOpenLightbox(tile.lightboxIndex)}
-                      aria-label={tile.label}
-                      className={`${tile.layoutClass} block leading-none w-full overflow-hidden bg-[#f1f1f1] p-0 border-0 cursor-pointer group focus:outline-none focus-visible:ring-1 focus-visible:ring-black`}
-                    >
-                      <img
-                        src={tile.src}
-                        alt={tile.alt}
-                        width={tile.width}
-                        height={tile.height}
-                        className="gallery-image-zoom cursor-pointer block w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
-                        loading="lazy"
-                      />
-                    </button>
-                  ))}
-                </div>
-              )}
+              {galleryImages.length > 0 && (() => {
+                const activeVideoUrl = product.videoUrl || galleryImages.find((url) => /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url)) || null;
+                const tiles = [
+                  {
+                    src: galleryImages[primaryMosaicIdx],
+                    lightboxIndex: primaryMosaicIdx,
+                    alt: `${product.title} - editorial view`,
+                    label: `Zoom editorial image of ${product.title}`,
+                    layoutClass: 'sm:row-span-2 aspect-[3/4] sm:h-full',
+                    width: 631,
+                    height: 842,
+                    isVideo: Boolean(activeVideoUrl),
+                    videoSrc: activeVideoUrl,
+                  },
+                  {
+                    src: galleryImages[topRightMosaicIdx],
+                    lightboxIndex: topRightMosaicIdx,
+                    alt: `${product.title} - detail view`,
+                    label: `Zoom detail view of ${product.title}`,
+                    layoutClass: 'aspect-[3/4]',
+                    width: 316,
+                    height: 421,
+                    isVideo: false,
+                    videoSrc: null,
+                  },
+                  {
+                    src: galleryImages[bottomRightMosaicIdx],
+                    lightboxIndex: bottomRightMosaicIdx,
+                    alt: `${product.title} - studio view`,
+                    label: `Zoom studio view of ${product.title}`,
+                    layoutClass: 'aspect-[3/4]',
+                    width: 316,
+                    height: 421,
+                    isVideo: false,
+                    videoSrc: null,
+                  },
+                ];
+
+                return (
+                  <div className="hidden lg:grid sm:grid-cols-[2fr_1fr] gap-0 bg-[#f1f1f1]">
+                    {tiles.map((tile, idx) => (
+                      <div
+                        key={`${tile.src || tile.videoSrc}-${idx}`}
+                        onClick={() => !tile.isVideo && handleOpenLightbox(tile.lightboxIndex)}
+                        aria-label={tile.label}
+                        className={`${tile.layoutClass} relative block leading-none w-full overflow-hidden bg-[#f1f1f1] p-0 border-0 ${tile.isVideo ? '' : 'cursor-pointer group'}`}
+                      >
+                        {tile.isVideo && tile.videoSrc ? (
+                          <video
+                            src={tile.videoSrc}
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                            preload="auto"
+                            className="w-full h-full object-cover object-top"
+                          />
+                        ) : (
+                          <img
+                            src={tile.src}
+                            alt={tile.alt}
+                            width={tile.width}
+                            height={tile.height}
+                            className="gallery-image-zoom cursor-pointer block w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.02]"
+                            loading="lazy"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Right Column: Description details & Composition Accordions */}
@@ -1057,8 +1064,7 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
                 <AccordionParagraph
                   lines={[
                     product.description ||
-                    'Tailored garment designed for effortless elegance and refined movement. Made in India through sustainable artisanal processes.',
-                    ...(showOriginBadge && originBadgeText ? [`- ${originBadgeText}`] : []),
+                    'Tailored garment designed for effortless elegance and refined movement.',
                     ...(product.sizeAndFit && product.sizeAndFit.length > 0
                       ? product.sizeAndFit.map((item, idx) => (idx === 0 ? `* ${item}` : item))
                       : []),
@@ -1078,7 +1084,7 @@ export const ProductDetailExperience: React.FC<ProductDetailExperienceProps> = (
                       ? product.compositionAndCare
                       : [
                         [product.material, product.careGuide].filter(Boolean).join(' · ') ||
-                        'Carefully crafted in India. Specialist dry clean recommended.',
+                        'Carefully crafted. Specialist dry clean recommended.',
                       ]
                   }
                 />

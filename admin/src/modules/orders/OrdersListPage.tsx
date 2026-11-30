@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Spinner, Tabs, SearchBar, EmptyState } from '../../components/ui';
+import { PageHeader, Card, DataTable, Button, Badge, statusVariant, Spinner, Tabs, SearchBar, EmptyState, Modal, AlertBanner } from '../../components/ui';
 import type { Column } from '../../components/ui';
 import { orders as ordersApi } from '../../lib/api';
 import { humanizeStatus } from '../../lib/formatAudit';
@@ -40,6 +40,51 @@ export default function OrdersListPage() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [trackModal, setTrackModal] = useState<{
+    orderId: string;
+    orderNumber: string;
+    loading: boolean;
+    data: Record<string, any> | null;
+    error: string | null;
+  } | null>(null);
+
+  async function openTrackModal(row: AdminOrderRow) {
+    setTrackModal({
+      orderId: row.id,
+      orderNumber: row.orderNumber,
+      loading: true,
+      data: null,
+      error: null,
+    });
+    try {
+      const res = await ordersApi.track(row.id);
+      if (res.success && res.data) {
+        setTrackModal({
+          orderId: row.id,
+          orderNumber: row.orderNumber,
+          loading: false,
+          data: res.data,
+          error: null,
+        });
+      } else {
+        setTrackModal({
+          orderId: row.id,
+          orderNumber: row.orderNumber,
+          loading: false,
+          data: null,
+          error: res.error?.message ?? 'Unable to load tracking.',
+        });
+      }
+    } catch {
+      setTrackModal({
+        orderId: row.id,
+        orderNumber: row.orderNumber,
+        loading: false,
+        data: null,
+        error: 'Network error loading live tracking.',
+      });
+    }
+  }
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -102,6 +147,21 @@ export default function OrdersListPage() {
     { key: 'status', header: 'Fulfilment', render: (r) => <Badge variant={statusVariant(r.status)}>{humanizeStatus(r.status)}</Badge> },
     { key: 'paymentStatus', header: 'Payment', render: (r) => <Badge variant={statusVariant(r.paymentStatus)}>{humanizeStatus(r.paymentStatus)}</Badge> },
     {
+      key: 'tracking',
+      header: 'Tracking',
+      render: (r) => {
+        const awb = r.shiprocketAwb || r.trackingNumber;
+        return awb ? (
+          <div>
+            <p className="text-xs font-medium text-ink-800">{r.courierPartner || 'Courier'}</p>
+            <code className="text-[11px] font-mono text-ink-500">{awb}</code>
+          </div>
+        ) : (
+          <span className="text-xs text-ink-400">—</span>
+        );
+      },
+    },
+    {
       key: 'total',
       header: 'Total',
       render: (r) => (
@@ -115,7 +175,12 @@ export default function OrdersListPage() {
       key: 'actions',
       header: '',
       render: (r) => (
-        <Button size="sm" variant="ghost" onClick={() => navigate(`/orders/${r.id}`)}>Manage →</Button>
+        <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+          {(r.trackingNumber || r.shiprocketAwb) && (
+            <Button size="sm" variant="outline" onClick={() => openTrackModal(r)}>Track</Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => navigate(`/orders/${r.id}`)}>Manage →</Button>
+        </div>
       ),
     },
   ];
@@ -160,6 +225,58 @@ export default function OrdersListPage() {
           </>
         )}
       </Card>
+
+      {/* Quick Live Package Tracking Modal */}
+      <Modal
+        open={Boolean(trackModal)}
+        onClose={() => setTrackModal(null)}
+        title={`Live Package Tracking — #${trackModal?.orderNumber ?? ''}`}
+        wide
+      >
+        {trackModal?.loading ? (
+          <div className="flex justify-center py-12">
+            <Spinner />
+          </div>
+        ) : trackModal?.error ? (
+          <AlertBanner variant="error" message={trackModal.error} />
+        ) : trackModal?.data ? (
+          <div className="space-y-4 text-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-ink-50 p-3.5 rounded-xl border border-ink-100 text-xs">
+              <div><p className="text-ink-500">Courier</p><p className="font-semibold text-ink-900">{String(trackModal.data.courierName ?? '—')}</p></div>
+              <div><p className="text-ink-500">AWB</p><p className="font-mono font-semibold text-ink-900">{String(trackModal.data.awbCode ?? '—')}</p></div>
+              <div><p className="text-ink-500">Current Status</p><p className="font-semibold text-ink-900">{String(trackModal.data.currentStatus ?? '—')}</p></div>
+            </div>
+            {Boolean(trackModal.data.note) && (
+              <AlertBanner variant="info" message={String(trackModal.data.note)} />
+            )}
+            <div className="space-y-2 max-h-64 overflow-y-auto">
+              {((trackModal.data.activityHistory as Array<Record<string, string>>) ?? []).length === 0 ? (
+                <p className="text-xs text-ink-500">No courier scan events yet.</p>
+              ) : (
+                ((trackModal.data.activityHistory as Array<Record<string, string>>) ?? []).map((act, idx) => (
+                  <div key={idx} className="p-2.5 rounded-lg border border-ink-100 text-xs">
+                    <div className="flex justify-between gap-2">
+                      <span className="font-semibold text-ink-900">{act.activity || act.status}</span>
+                      <span className="text-ink-400">{act.date}</span>
+                    </div>
+                    {act.location && <p className="text-ink-500 mt-0.5">{act.location}</p>}
+                  </div>
+                ))
+              )}
+            </div>
+            <div className="flex justify-end gap-2 pt-2 border-t border-ink-100">
+              <Button variant="ghost" onClick={() => setTrackModal(null)}>Close</Button>
+              <Button onClick={() => {
+                const targetId = trackModal.orderId;
+                setTrackModal(null);
+                navigate(`/orders/${targetId}`);
+              }}>
+                Open Order Detail →
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

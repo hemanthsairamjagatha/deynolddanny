@@ -211,6 +211,13 @@ export default function BrandPage() {
       <PageHeader
         title="Brand Identity"
         description="Manage logos, colour tokens, typography, concierge contact details, GST/CIN credentials, social links, and footer metadata."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={
           <div className="flex items-center gap-2.5">
             {hasUnpublished && <Badge variant="warning">Unpublished Draft</Badge>}
@@ -250,7 +257,6 @@ export default function BrandPage() {
             <Input label="Legal Business Name" value={draft.businessName} onChange={(e) => setField('businessName', e.target.value)} />
             <Input label="Storefront Display Name" value={draft.displayName} onChange={(e) => setField('displayName', e.target.value)} />
             <Input label="Monogram / Short Mark" value={draft.shortMark} onChange={(e) => setField('shortMark', e.target.value)} />
-            <Input label="Origin Provenance Badge" value={draft.originBadgeText} onChange={(e) => setField('originBadgeText', e.target.value)} placeholder="MADE IN INDIA" />
             <div className="md:col-span-2">
               <Input label="Editorial Tagline" value={draft.editorialTagline} onChange={(e) => setField('editorialTagline', e.target.value)} />
             </div>

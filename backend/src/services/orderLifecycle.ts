@@ -123,7 +123,13 @@ export async function finalizePaidOrder(
   let allocated = true;
   let nextStatus: DbOrder['status'] = 'confirmed';
 
-  if (order.stock_released === 1) {
+  const freshClaimRow = await db
+    .prepare(`SELECT stock_released FROM orders WHERE id = ?1 LIMIT 1`)
+    .bind(order.id)
+    .first<{ stock_released: number }>();
+  const effectiveStockReleased = freshClaimRow?.stock_released ?? order.stock_released;
+
+  if (effectiveStockReleased === 1) {
     // Late capture after cron reaper released reservation: safely try unreserved stock only
     const committedLate: Array<{ variant_id: string; quantity: number }> = [];
     for (const item of items) {
@@ -175,21 +181,27 @@ export async function finalizePaidOrder(
         committedItems.push(item);
       } else {
         allocated = false;
+        break;
       }
     }
 
     if (!allocated) {
+      for (const item of committedItems) {
+        await restockCommittedStock(db, item.variant_id, item.quantity);
+      }
       nextStatus = 'confirmed_needs_allocation';
+      await db
+        .prepare(`UPDATE orders SET status = 'confirmed_needs_allocation', stock_committed = 0, updated_at = ?1 WHERE id = ?2`)
+        .bind(now, order.id)
+        .run();
       await appendOrderAuditLog(
         db,
         order.id,
         'allocation_drift',
-        `Held stock mismatch while finalizing payment ${paymentId}; flagged for ops review.`,
+        `Held stock mismatch while finalizing payment ${paymentId}; compensated partial commits and flagged for ops review.`,
         source,
       );
-    }
-
-    if (committedItems.length > 0) {
+    } else if (committedItems.length > 0) {
       await recordInventoryMovements(
         db,
         committedItems.map((item) => ({
@@ -217,7 +229,41 @@ export async function finalizePaidOrder(
       .bind(paymentId, now, order.id, gatewayOrderId),
     db
       .prepare(
-        `UPDATE coupon_redemptions SET status = 'applied' WHERE order_id = ?1 AND status = 'held'`,
+        `UPDATE coupons
+         SET used_count = used_count + 1
+         WHERE id IN (
+           SELECT cr.coupon_id
+           FROM coupon_redemptions cr
+           WHERE cr.order_id = ?1
+             AND cr.status = 'released'
+             AND NOT EXISTS (
+               SELECT 1 FROM coupon_redemptions cr2
+               WHERE cr2.coupon_id = cr.coupon_id
+                 AND cr2.user_id = cr.user_id
+                 AND cr2.status IN ('held', 'applied')
+                 AND cr2.id != cr.id
+             )
+         )`,
+      )
+      .bind(order.id),
+    db
+      .prepare(
+        `UPDATE coupon_redemptions
+         SET status = 'applied'
+         WHERE order_id = ?1
+           AND (
+             status = 'held'
+             OR (
+               status = 'released'
+               AND NOT EXISTS (
+                 SELECT 1 FROM coupon_redemptions cr2
+                 WHERE cr2.coupon_id = coupon_redemptions.coupon_id
+                   AND cr2.user_id = coupon_redemptions.user_id
+                   AND cr2.status IN ('held', 'applied')
+                   AND cr2.id != coupon_redemptions.id
+               )
+             )
+           )`,
       )
       .bind(order.id),
     // Clear user's persisted bag only AFTER payment is confirmed
@@ -643,22 +689,35 @@ export async function initiateOrderRefund(
 
     if ((restockClaim.meta.changes ?? 0) === 1) {
       const itemsRes = await env.DB
-        .prepare(`SELECT variant_id, quantity FROM order_items WHERE order_id = ?1`)
+        .prepare(`SELECT id, variant_id, quantity, COALESCE(refunded_qty, 0) AS refunded_qty FROM order_items WHERE order_id = ?1`)
         .bind(order.id)
-        .all<{ variant_id: string; quantity: number }>();
+        .all<{ id: string; variant_id: string; quantity: number; refunded_qty: number }>();
 
-      const items = itemsRes.results ?? [];
-      for (const item of items) {
-        await restockCommittedStock(env.DB, item.variant_id, item.quantity);
+      const restockedItems: Array<{ variantId: string; qty: number }> = [];
+      for (const item of itemsRes.results ?? []) {
+        const remainingQty = Math.max(0, Number(item.quantity) - Number(item.refunded_qty || 0));
+        if (remainingQty <= 0) continue;
+        const itemClaim = await env.DB
+          .prepare(
+            `UPDATE order_items
+             SET refunded_qty = COALESCE(refunded_qty, 0) + ?1
+             WHERE id = ?2 AND (quantity - COALESCE(refunded_qty, 0)) >= ?1`,
+          )
+          .bind(remainingQty, item.id)
+          .run();
+        if ((itemClaim.meta.changes ?? 0) === 1) {
+          await restockCommittedStock(env.DB, item.variant_id, remainingQty);
+          restockedItems.push({ variantId: item.variant_id, qty: remainingQty });
+        }
       }
-      if (items.length > 0) {
+      if (restockedItems.length > 0) {
         await recordInventoryMovements(
           env.DB,
-          items.map((item) => ({
-            variantId: item.variant_id,
+          restockedItems.map((item) => ({
+            variantId: item.variantId,
             orderId: order.id,
             movementType: 'return_restock',
-            qtyDelta: item.quantity,
+            qtyDelta: item.qty,
             actorId,
             notes: `Restocked on refund ${refundId}`,
           })),

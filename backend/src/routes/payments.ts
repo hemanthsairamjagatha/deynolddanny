@@ -89,8 +89,13 @@ async function recordWebhookEventOnce(
   const hash = await sha256Hex(rawBody);
   const res = await db
     .prepare(
-      `INSERT OR IGNORE INTO webhook_events (id, gateway, event_id, event_type, order_id, payload_hash, status, received_at)
-       VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'processing', ?7)`,
+      `INSERT INTO webhook_events (id, gateway, event_id, event_type, order_id, payload_hash, status, received_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'processing', ?7)
+       ON CONFLICT(gateway, event_id) DO UPDATE SET
+         status = 'processing',
+         order_id = COALESCE(excluded.order_id, webhook_events.order_id),
+         received_at = excluded.received_at
+       WHERE webhook_events.status = 'failed'`,
     )
     .bind(generateId('whk_'), gateway, eventId, eventType, orderId ?? null, hash, nowIso())
     .run();
@@ -669,18 +674,26 @@ payments.post('/webhook', async (c) => {
               .run();
           }
 
-          if (eventName === 'refund.processed') {
+          if (eventName === 'refund.processed' || eventName === 'refund.failed') {
             const sumRow = await env.DB
               .prepare(`SELECT COALESCE(SUM(amount_paise), 0) AS total_ref FROM refunds WHERE order_id = ?1 AND status != 'failed'`)
               .bind(order.id)
               .first<{ total_ref: number }>();
             const totalRef = Math.min(order.total_paise, sumRow?.total_ref ?? 0);
             const full = totalRef >= order.total_paise;
+            const nextPayStatus =
+              order.dispute_frozen === 1
+                ? 'disputed'
+                : full
+                  ? 'refunded'
+                  : totalRef > 0
+                    ? 'partially_refunded'
+                    : 'paid';
             await env.DB
               .prepare(
                 `UPDATE orders SET refunded_paise = ?1, payment_status = ?2, status = CASE WHEN ?3 = 1 THEN 'refunded' ELSE status END, updated_at = ?4 WHERE id = ?5`,
               )
-              .bind(totalRef, full ? 'refunded' : 'partially_refunded', full ? 1 : 0, nowIso(), order.id)
+              .bind(totalRef, nextPayStatus, full ? 1 : 0, nowIso(), order.id)
               .run();
           }
           await appendOrderAuditLog(
@@ -698,36 +711,75 @@ payments.post('/webhook', async (c) => {
       if (eventName.startsWith('payment.dispute.')) {
         const disputeId = String(disputeEntity?.id || '');
         const disputeStatus = String(disputeEntity?.status || eventName.replace('payment.dispute.', ''));
-        const isClosed = eventName === 'payment.dispute.closed' || eventName === 'payment.dispute.won' || eventName === 'payment.dispute.lost';
+        const isLost = eventName === 'payment.dispute.lost' || disputeStatus.toLowerCase().includes('lost');
+        const isClosed =
+          eventName === 'payment.dispute.closed' ||
+          eventName === 'payment.dispute.won' ||
+          eventName === 'payment.dispute.lost' ||
+          ['won', 'lost', 'closed'].includes(disputeStatus.toLowerCase());
+        const disputeAmt = Math.max(0, Number(disputeEntity?.amount ?? order.total_paise));
+        const now = nowIso();
 
         if (disputeId) {
-          await runBatch(env.DB, [
-            env.DB
-              .prepare(
-                `INSERT INTO payment_disputes (id, order_id, gateway, gateway_dispute_id, payment_id, amount_paise, reason_code, status, created_at, updated_at)
-                 VALUES (?1, ?2, 'razorpay', ?3, ?4, ?5, ?6, ?7, ?8, ?8)
-                 ON CONFLICT(gateway_dispute_id) DO UPDATE SET status = excluded.status, resolved_outcome = excluded.status, updated_at = excluded.updated_at`,
-              )
-              .bind(
-                generateId('dsp_'),
-                order.id,
-                disputeId,
-                paymentId ?? null,
-                Number(disputeEntity?.amount ?? order.total_paise),
-                disputeEntity?.reason_code ?? null,
-                disputeStatus,
-                nowIso(),
-              ),
-            env.DB
+          await env.DB
+            .prepare(
+              `INSERT INTO payment_disputes (id, order_id, gateway, gateway_dispute_id, payment_id, amount_paise, reason_code, status, created_at, updated_at)
+               VALUES (?1, ?2, 'razorpay', ?3, ?4, ?5, ?6, ?7, ?8, ?8)
+               ON CONFLICT(gateway_dispute_id) DO UPDATE SET status = excluded.status, resolved_outcome = excluded.status, updated_at = excluded.updated_at`,
+            )
+            .bind(
+              generateId('dsp_'),
+              order.id,
+              disputeId,
+              paymentId ?? null,
+              disputeAmt,
+              disputeEntity?.reason_code ?? null,
+              disputeStatus,
+              now,
+            )
+            .run();
+
+          if (isLost) {
+            await env.DB
               .prepare(
                 `UPDATE orders
-                 SET dispute_frozen = ?1,
-                     payment_status = CASE WHEN ?1 = 1 THEN 'disputed' ELSE CASE WHEN refunded_paise >= total_paise THEN 'refunded' WHEN refunded_paise > 0 THEN 'partially_refunded' ELSE 'paid' END END,
+                 SET refunded_paise = MIN(total_paise, MAX(COALESCE(refunded_paise, 0), ?1)),
+                     status = CASE
+                       WHEN status IN ('confirmed', 'confirmed_needs_allocation', 'processing') THEN 'cancelled'
+                       ELSE status
+                     END,
                      updated_at = ?2
                  WHERE id = ?3`,
               )
-              .bind(isClosed ? 0 : 1, nowIso(), order.id),
-          ]);
+              .bind(disputeAmt, now, order.id)
+              .run();
+          }
+
+          let shouldFreeze = !isClosed;
+          if (isClosed) {
+            const otherOpen = await env.DB
+              .prepare(
+                `SELECT id FROM payment_disputes
+                 WHERE order_id = ?1 AND gateway_dispute_id != ?2
+                   AND LOWER(status) NOT IN ('won', 'lost', 'closed', 'resolved')
+                 LIMIT 1`,
+              )
+              .bind(order.id, disputeId)
+              .first<{ id: string }>();
+            if (otherOpen) shouldFreeze = true;
+          }
+
+          await env.DB
+            .prepare(
+              `UPDATE orders
+               SET dispute_frozen = ?1,
+                   payment_status = CASE WHEN ?1 = 1 THEN 'disputed' ELSE CASE WHEN refunded_paise >= total_paise THEN 'refunded' WHEN refunded_paise > 0 THEN 'partially_refunded' ELSE 'paid' END END,
+                   updated_at = ?2
+               WHERE id = ?3`,
+            )
+            .bind(shouldFreeze ? 1 : 0, now, order.id)
+            .run();
+
           await appendOrderAuditLog(
             env.DB,
             order.id,
@@ -951,7 +1003,7 @@ payments.post('/webhook', async (c) => {
               .run();
           }
 
-          if (mappedStatus === 'processed') {
+          if (mappedStatus === 'processed' || mappedStatus === 'failed') {
             const sumRow = await env.DB
               .prepare(
                 `SELECT COALESCE(SUM(amount_paise), 0) AS total_ref FROM refunds WHERE order_id = ?1 AND status != 'failed'`,
@@ -960,6 +1012,14 @@ payments.post('/webhook', async (c) => {
               .first<{ total_ref: number }>();
             const totalRef = Math.min(order.total_paise, sumRow?.total_ref ?? 0);
             const full = totalRef >= order.total_paise;
+            const nextPayStatus =
+              order.dispute_frozen === 1
+                ? 'disputed'
+                : full
+                  ? 'refunded'
+                  : totalRef > 0
+                    ? 'partially_refunded'
+                    : 'paid';
             await env.DB
               .prepare(
                 `UPDATE orders
@@ -969,7 +1029,7 @@ payments.post('/webhook', async (c) => {
                      updated_at = ?4
                  WHERE id = ?5`,
               )
-              .bind(totalRef, full ? 'refunded' : 'partially_refunded', full ? 1 : 0, nowIso(), order.id)
+              .bind(totalRef, nextPayStatus, full ? 1 : 0, nowIso(), order.id)
               .run();
           }
 
@@ -991,6 +1051,7 @@ payments.post('/webhook', async (c) => {
         const disputeId = String(disputeObj.dispute_id || disputeObj.id || '');
         const disputeStatusRaw = String(disputeObj.dispute_status || disputeObj.status || eventType);
         const upperStatus = disputeStatusRaw.toUpperCase();
+        const isLost = upperStatus.includes('LOST');
         const isClosed =
           eventType === 'DISPUTE_CLOSED' ||
           upperStatus.includes('WON') ||
@@ -1002,43 +1063,79 @@ payments.post('/webhook', async (c) => {
           Number.isFinite(disputeAmtNum) && disputeAmtNum > 0
             ? Math.round(disputeAmtNum * 100)
             : order.total_paise;
+        const now = nowIso();
 
         if (disputeId) {
-          await runBatch(env.DB, [
-            env.DB
-              .prepare(
-                `INSERT INTO payment_disputes (id, order_id, gateway, gateway_dispute_id, payment_id, amount_paise, reason_code, status, respond_by, created_at, updated_at)
-                 VALUES (?1, ?2, 'cashfree', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
-                 ON CONFLICT(gateway_dispute_id) DO UPDATE SET status = excluded.status, resolved_outcome = excluded.status, updated_at = excluded.updated_at`,
-              )
-              .bind(
-                generateId('dsp_'),
-                order.id,
-                disputeId,
-                cfPaymentId ? String(cfPaymentId) : order.cf_payment_id ?? null,
-                disputeAmountPaise,
-                disputeObj.reason_code ?? disputeObj.reason_description ?? null,
-                disputeStatusRaw.toLowerCase(),
-                disputeObj.respond_by ?? null,
-                nowIso(),
-              ),
-            env.DB
+          await env.DB
+            .prepare(
+              `INSERT INTO payment_disputes (id, order_id, gateway, gateway_dispute_id, payment_id, amount_paise, reason_code, status, respond_by, created_at, updated_at)
+               VALUES (?1, ?2, 'cashfree', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)
+               ON CONFLICT(gateway_dispute_id) DO UPDATE SET status = excluded.status, resolved_outcome = excluded.status, updated_at = excluded.updated_at`,
+            )
+            .bind(
+              generateId('dsp_'),
+              order.id,
+              disputeId,
+              cfPaymentId ? String(cfPaymentId) : order.cf_payment_id ?? null,
+              disputeAmountPaise,
+              disputeObj.reason_code ?? disputeObj.reason_description ?? null,
+              disputeStatusRaw.toLowerCase(),
+              disputeObj.respond_by ?? null,
+              now,
+            )
+            .run();
+
+          if (isLost) {
+            await env.DB
               .prepare(
                 `UPDATE orders
-                 SET dispute_frozen = ?1,
-                     payment_status = CASE
-                       WHEN ?1 = 1 THEN 'disputed'
-                       ELSE CASE
-                         WHEN refunded_paise >= total_paise THEN 'refunded'
-                         WHEN refunded_paise > 0 THEN 'partially_refunded'
-                         ELSE 'paid'
-                       END
+                 SET refunded_paise = MIN(total_paise, MAX(COALESCE(refunded_paise, 0), ?1)),
+                     status = CASE
+                       WHEN status IN ('confirmed', 'confirmed_needs_allocation', 'processing') THEN 'cancelled'
+                       ELSE status
                      END,
                      updated_at = ?2
                  WHERE id = ?3`,
               )
-              .bind(isClosed ? 0 : 1, nowIso(), order.id),
-          ]);
+              .bind(disputeAmountPaise, now, order.id)
+              .run();
+          }
+
+          let shouldFreeze = !isClosed;
+          if (isClosed) {
+            const otherOpen = await env.DB
+              .prepare(
+                `SELECT id FROM payment_disputes
+                 WHERE order_id = ?1 AND gateway_dispute_id != ?2
+                   AND LOWER(status) NOT LIKE '%won%'
+                   AND LOWER(status) NOT LIKE '%lost%'
+                   AND LOWER(status) NOT LIKE '%closed%'
+                   AND LOWER(status) NOT LIKE '%resolved%'
+                 LIMIT 1`,
+              )
+              .bind(order.id, disputeId)
+              .first<{ id: string }>();
+            if (otherOpen) shouldFreeze = true;
+          }
+
+          await env.DB
+            .prepare(
+              `UPDATE orders
+               SET dispute_frozen = ?1,
+                   payment_status = CASE
+                     WHEN ?1 = 1 THEN 'disputed'
+                     ELSE CASE
+                       WHEN refunded_paise >= total_paise THEN 'refunded'
+                       WHEN refunded_paise > 0 THEN 'partially_refunded'
+                       ELSE 'paid'
+                     END
+                   END,
+                   updated_at = ?2
+               WHERE id = ?3`,
+            )
+            .bind(shouldFreeze ? 1 : 0, now, order.id)
+            .run();
+
           await appendOrderAuditLog(
             env.DB,
             order.id,

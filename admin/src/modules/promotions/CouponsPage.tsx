@@ -49,6 +49,7 @@ interface CouponForm {
   max_uses: string;
   expires_at: string;
   is_active: boolean;
+  is_public: boolean;
 }
 
 const emptyForm: CouponForm = {
@@ -60,6 +61,7 @@ const emptyForm: CouponForm = {
   max_uses: '',
   expires_at: '',
   is_active: true,
+  is_public: false,
 };
 
 function toLocalDateTimeInput(iso: string | null | undefined): string {
@@ -129,6 +131,7 @@ export default function CouponsPage() {
             used_count: Number(c.used_count ?? 0),
             expires_at: c.expires_at ? String(c.expires_at) : null,
             is_active: Number(c.is_active ?? 1),
+            is_public: Number(c.is_public ?? c.isPublic ?? 0),
             active_redemption_count: Number(c.active_redemption_count ?? c.used_count ?? 0),
             total_redemption_records: Number(c.total_redemption_records ?? 0),
           };
@@ -183,6 +186,7 @@ export default function CouponsPage() {
       max_uses: c.max_uses ? String(c.max_uses) : '',
       expires_at: toLocalDateTimeInput(c.expires_at),
       is_active: Boolean(c.is_active),
+      is_public: Boolean(c.is_public),
     });
     setFormError('');
     setModalOpen(true);
@@ -225,6 +229,7 @@ export default function CouponsPage() {
         usageLimit: form.max_uses.trim() ? Number(form.max_uses) : null,
         expiresAt: form.expires_at ? new Date(form.expires_at).toISOString() : null,
         isActive: Boolean(form.is_active),
+        isPublic: Boolean(form.is_public),
       };
       const res = editing ? await couponsApi.update(editing.id, payload) : await couponsApi.create(payload);
       if (!res.success) {
@@ -425,6 +430,15 @@ export default function CouponsPage() {
       },
     },
     {
+      key: 'visibility',
+      header: 'Visibility',
+      render: (r) => (
+        <Badge variant={r.is_public ? 'gold' : 'default'}>
+          {r.is_public ? 'Public' : 'Private'}
+        </Badge>
+      ),
+    },
+    {
       key: 'actions',
       header: '',
       render: (r) => (
@@ -455,6 +469,13 @@ export default function CouponsPage() {
       <PageHeader
         title="Promotions & Coupons"
         description="Create server-validated discount codes with minimum order rules, redemption caps, audit history, and scheduled expiry."
+        feedback={
+          pageError
+            ? { type: 'error', message: pageError, onDismiss: () => setPageError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={<Button onClick={openCreate}>+ New Coupon</Button>}
       />
 
@@ -591,6 +612,16 @@ export default function CouponsPage() {
             />
             Active immediately
             <InfoTooltip text="Inactive coupons are rejected at checkout while preserving usage records." />
+          </label>
+          <label className="flex items-center gap-2 text-sm text-ink-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.is_public}
+              onChange={(e) => setForm((f) => ({ ...f, is_public: e.target.checked }))}
+              className="rounded text-gold-600 focus:ring-gold-400"
+            />
+            Show publicly on storefront (Announcement / Bag offers)
+            <InfoTooltip text="Leave unchecked for invite-only, ambassador, or VIP codes so shoppers cannot discover them in public storefront endpoints." />
           </label>
           {formError && <AlertBanner variant="error" message={formError} />}
         </div>

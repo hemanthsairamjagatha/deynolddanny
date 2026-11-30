@@ -2176,8 +2176,9 @@ label:focus-visible {
   box-sizing: border-box;
 }
 
-#thread-of-mastery,
-.mastery-section#thread-of-mastery {
+#best-sellers,
+.mastery-section#best-sellers,
+.dd-dynamic-cms-section.mastery-section {
   width: 100%;
   max-width: 1520.8px;
   margin: 30px auto 0px;
@@ -2185,53 +2186,82 @@ label:focus-visible {
   box-sizing: border-box;
 }
 
-/* Product cards in #thread-of-mastery: 3 cards visible across the container, last card aligned with right margin */
-#thread-of-mastery .mastery-product-card {
+.dd-dynamic-cms-section.mastery-section .mastery-image-box {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+}
+
+.dd-dynamic-cms-section.mastery-section .mastery-image-link {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 4 / 5;
+  display: block;
+}
+
+.dd-dynamic-cms-section.mastery-section .mastery-product-img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover !important;
+  object-position: top center !important;
+}
+
+.dd-dynamic-cms-section.mastery-section .mastery-info-box {
+  margin: 16px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+/* Product cards in #best-sellers: 3 cards visible across the container, last card aligned with right margin */
+#best-sellers .mastery-product-card {
   flex: 0 0 calc((100% - (2 * 16px)) / 3);
   width: calc((100% - (2 * 16px)) / 3);
   min-width: 240px;
   max-width: none;
 }
 
-#thread-of-mastery .mastery-image-box {
+#best-sellers .mastery-image-box {
   width: 100%;
   height: auto;
-  aspect-ratio: 445.59 / 556.98;
+  aspect-ratio: 4 / 5;
   min-width: 0;
   max-width: none;
   min-height: 0;
   max-height: none;
 }
 
-#thread-of-mastery .mastery-image-link {
+#best-sellers .mastery-image-link {
   width: 100%;
   height: auto;
-  aspect-ratio: 445.59 / 556.98;
+  aspect-ratio: 4 / 5;
 }
 
-#thread-of-mastery .mastery-product-img,
-#thread-of-mastery .product-item__primary-image,
-#thread-of-mastery .product-item__secondary-image {
+#best-sellers .mastery-product-img,
+#best-sellers .product-item__primary-image,
+#best-sellers .product-item__secondary-image {
   width: 100%;
   height: 100%;
-  aspect-ratio: 445.59 / 556.98;
+  aspect-ratio: 4 / 5;
   min-width: 0;
   max-width: none;
   min-height: 0;
   max-height: none;
-  object-fit: cover;
-  object-position: center;
+  object-fit: cover !important;
+  object-position: top center !important;
 }
 
-#thread-of-mastery .mastery-carousel-track,
-#thread-of-mastery .product-list__inner,
-#thread-of-mastery .product-list__inner--scroller {
+#best-sellers .mastery-carousel-track,
+#best-sellers .product-list__inner,
+#best-sellers .product-list__inner--scroller {
   padding: 0;
 }
 
-#thread-of-mastery .mastery-info-box,
-#thread-of-mastery .mastery-card-details,
-#thread-of-mastery .product-item-meta {
+#best-sellers .mastery-info-box,
+#best-sellers .mastery-card-details,
+#best-sellers .product-item-meta {
   margin: 24.06px 0px 0px 0px;
   padding: 0;
   display: flex;
@@ -2240,10 +2270,10 @@ label:focus-visible {
   text-align: center;
 }
 
-#thread-of-mastery .mastery-item-title,
-#thread-of-mastery .product-item-meta__title,
-#thread-of-mastery .mastery-item-title a,
-#thread-of-mastery a.product-item-meta__title {
+#best-sellers .mastery-item-title,
+#best-sellers .product-item-meta__title,
+#best-sellers .mastery-item-title a,
+#best-sellers a.product-item-meta__title {
   font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
@@ -2252,9 +2282,9 @@ label:focus-visible {
   text-align: center;
 }
 
-#thread-of-mastery .mastery-item-price,
-#thread-of-mastery .product-item-meta__price-list-container,
-#thread-of-mastery .price-list {
+#best-sellers .mastery-item-price,
+#best-sellers .product-item-meta__price-list-container,
+#best-sellers .price-list {
   font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.5;
@@ -2266,8 +2296,8 @@ label:focus-visible {
   width: 100%;
 }
 
-#thread-of-mastery .product-item-meta__price,
-#thread-of-mastery .price {
+#best-sellers .product-item-meta__price,
+#best-sellers .price {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2275,9 +2305,9 @@ label:focus-visible {
   width: auto;
 }
 
-#thread-of-mastery .mastery-item-price .currency-symbol,
-#thread-of-mastery .mastery-item-price .price-currency,
-#thread-of-mastery .mastery-item-price .price-val {
+#best-sellers .mastery-item-price .currency-symbol,
+#best-sellers .mastery-item-price .price-currency,
+#best-sellers .mastery-item-price .price-val {
   font-size: 15px;
   line-height: 1.5;
   color: #010202;
@@ -2285,9 +2315,9 @@ label:focus-visible {
   width: auto;
 }
 
-#thread-of-mastery .product-item-meta__swatch-list,
-#thread-of-mastery .color-swatch-list,
-#thread-of-mastery .color-swatch-list--mini {
+#best-sellers .product-item-meta__swatch-list,
+#best-sellers .color-swatch-list,
+#best-sellers .color-swatch-list--mini {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2299,7 +2329,7 @@ label:focus-visible {
   box-sizing: border-box;
 }
 
-#thread-of-mastery .color-swatch-list__item {
+#best-sellers .color-swatch-list__item {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2309,7 +2339,7 @@ label:focus-visible {
   padding: 0;
 }
 
-#thread-of-mastery .color-swatch__item {
+#best-sellers .color-swatch__item {
   display: block;
   width: 14px;
   height: 14px;
@@ -2326,18 +2356,18 @@ label:focus-visible {
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-#thread-of-mastery .color-swatch__item:hover {
+#best-sellers .color-swatch__item:hover {
   transform: scale(1.08);
 }
 
-#thread-of-mastery .color-swatch__item.is-selected,
-#thread-of-mastery .color-swatch__radio:checked+.color-swatch__item {
+#best-sellers .color-swatch__item.is-selected,
+#best-sellers .color-swatch__radio:checked+.color-swatch__item {
   box-shadow: 0 0 0 1px #ffffff, 0 0 0 2px #000000;
 }
 
 .mastery-container,
 .mastery-section .container,
-#thread-of-mastery .container {
+#best-sellers .container {
   position: relative;
   width: 100%;
   max-width: 100%;
@@ -3048,7 +3078,7 @@ label:focus-visible {
 
 .catalog-editorial-grid .mastery-image-box {
   width: 100%;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: 4 / 5;
 }
 
 @media (min-width: 1024px) {
@@ -3062,7 +3092,7 @@ label:focus-visible {
 .mastery-image-box {
   position: relative;
   width: 100%;
-  aspect-ratio: 245 / 358;
+  aspect-ratio: 4 / 5;
   background-color: #f7f4ec;
   overflow: hidden;
 }
@@ -3071,6 +3101,7 @@ label:focus-visible {
   display: block;
   width: 100%;
   height: 100%;
+  aspect-ratio: 4 / 5;
   position: relative;
   overflow: hidden;
   touch-action: pan-y;
@@ -3090,10 +3121,11 @@ label:focus-visible {
 .mastery-product-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center;
+  aspect-ratio: 4 / 5;
+  object-fit: cover !important;
+  object-position: top center !important;
   display: block;
-  transition: opacity 0.28s cubic-bezier(0.25, 1, 0.5, 1), transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: opacity 0.28s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .mastery-img-primary {
@@ -3122,7 +3154,6 @@ label:focus-visible {
 .mastery-product-card:hover .mastery-img-hover {
   opacity: 1;
   visibility: visible;
-  transform: scale(1.035);
 }
 
 /* ==========================================================================
@@ -3136,6 +3167,7 @@ label:focus-visible {
 
 .product-card-slide {
   height: 100%;
+  aspect-ratio: 4 / 5;
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
@@ -3144,16 +3176,16 @@ label:focus-visible {
 .product-card-slide .mastery-product-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center;
+  aspect-ratio: 4 / 5;
+  object-fit: cover !important;
+  object-position: top center !important;
   display: block;
   opacity: 1 !important;
   visibility: visible !important;
-  transition: transform 0.45s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .mastery-product-card:hover .product-card-slide .mastery-product-img {
-  transform: scale(1.035);
+  transform: none;
 }
 
 /* Brunello-spec Transparent Floating 24x24 Chevron Navigation Buttons */
@@ -4784,7 +4816,7 @@ body {
 
 /* WCAG 2.2 minimum interactive touch target on swatches & carousel arrows */
 .color-swatch__item::after,
-#thread-of-mastery .color-swatch__item::after {
+#best-sellers .color-swatch__item::after {
   content: '';
   position: absolute;
   inset: -6px;
@@ -4803,7 +4835,7 @@ body {
   .header-top-inner,
   .mastery-container,
   .mastery-section .container,
-  #thread-of-mastery .container,
+  #best-sellers .container,
   #new-arrival .container {
     padding-left: var(--space-md);
     padding-right: var(--space-md);
@@ -4815,7 +4847,7 @@ body {
   }
 
   /* ==========================================================================
-     Mobile Responsive Sizing for Best Sellers (#thread-of-mastery) and New Arrivals (#new-arrival)
+     Mobile Responsive Sizing for Best Sellers (#best-sellers) and New Arrivals (#new-arrival)
      Conforming Strictly to DevTools Inspection Measurements:
      - Primary Image: 214.24px x 267.8px (aspect ratio 214.24 / 267.8)
      - Quick Buy Button: 35.6px x 35.6px, padding 5px, bottom: 8px, right: 8px
@@ -4823,7 +4855,7 @@ body {
      - Price Container: 214.24px x 24px, font 14px, line-height 24px, text-align center, margin 0
      - Color Swatch List: 214.24px x 14px, margin 10px 0px 2px 0px, 14px x 14px swatches centered
      ========================================================================== */
-  #thread-of-mastery .mastery-carousel-track,
+  #best-sellers .mastery-carousel-track,
   #new-arrival .mastery-carousel-track,
   .mastery-section .mastery-carousel-track {
     gap: 16px !important;
@@ -4836,7 +4868,7 @@ body {
   }
 
   /* 1. Card Container: 214.24px */
-  #thread-of-mastery .mastery-product-card,
+  #best-sellers .mastery-product-card,
   #new-arrival .mastery-product-card,
   .mastery-section .mastery-product-card {
     flex: 0 0 214.24px !important;
@@ -4848,7 +4880,7 @@ body {
   }
 
   /* 2. Image Box: 214.24px x 267.8px */
-  #thread-of-mastery .mastery-image-box,
+  #best-sellers .mastery-image-box,
   #new-arrival .mastery-image-box,
   .mastery-section .mastery-image-box {
     width: 214.24px !important;
@@ -4862,7 +4894,7 @@ body {
     overflow: hidden !important;
   }
 
-  #thread-of-mastery .mastery-image-link,
+  #best-sellers .mastery-image-link,
   #new-arrival .mastery-image-link,
   .mastery-section .mastery-image-link {
     width: 214.24px !important;
@@ -4872,24 +4904,24 @@ body {
   }
 
   /* Primary & Alternate Images */
-  #thread-of-mastery .product-card-slider-track,
+  #best-sellers .product-card-slider-track,
   #new-arrival .product-card-slider-track,
   .mastery-section .product-card-slider-track {
     height: 267.8px !important;
   }
 
-  #thread-of-mastery .product-card-slide,
+  #best-sellers .product-card-slide,
   #new-arrival .product-card-slide,
   .mastery-section .product-card-slide {
     height: 267.8px !important;
     max-height: 267.8px !important;
   }
 
-  #thread-of-mastery .mastery-product-img,
-  #thread-of-mastery .product-item__primary-image,
-  #thread-of-mastery .product-item__secondary-image,
-  #thread-of-mastery .mastery-img-primary,
-  #thread-of-mastery .mastery-img-hover,
+  #best-sellers .mastery-product-img,
+  #best-sellers .product-item__primary-image,
+  #best-sellers .product-item__secondary-image,
+  #best-sellers .mastery-img-primary,
+  #best-sellers .mastery-img-hover,
   #new-arrival .mastery-product-img,
   #new-arrival .product-item__primary-image,
   #new-arrival .product-item__secondary-image,
@@ -4906,13 +4938,12 @@ body {
     max-width: 214.24px !important;
     min-height: 267.8px !important;
     max-height: 267.8px !important;
-    aspect-ratio: 214.24 / 267.8 !important;
-    object-fit: cover !important;
-    object-position: center !important;
+    object-fit: contain !important;
+    object-position: top center !important;
   }
 
   /* 3. Quick Buy Button: 35.6px x 35.6px, padding 5px, bottom: 8px, right: 8px */
-  #thread-of-mastery .product-item__quick-form,
+  #best-sellers .product-item__quick-form,
   #new-arrival .product-item__quick-form,
   .mastery-section .product-item__quick-form {
     padding: 8px !important;
@@ -4920,7 +4951,7 @@ body {
     right: 0 !important;
   }
 
-  #thread-of-mastery .product-item__quick-buy-button,
+  #best-sellers .product-item__quick-buy-button,
   #new-arrival .product-item__quick-buy-button,
   .mastery-section .product-item__quick-buy-button {
     width: 35.6px !important;
@@ -4941,9 +4972,9 @@ body {
   }
 
   /* 4. Product Meta Title: 214.24px x 22.4px, font 14px, line-height 22.4px, color #010202, uppercase, margin 0 0 4px 0, text-align center */
-  #thread-of-mastery .mastery-info-box,
-  #thread-of-mastery .mastery-card-details,
-  #thread-of-mastery .product-item-meta,
+  #best-sellers .mastery-info-box,
+  #best-sellers .mastery-card-details,
+  #best-sellers .product-item-meta,
   #new-arrival .mastery-info-box,
   #new-arrival .mastery-card-details,
   #new-arrival .product-item-meta,
@@ -4961,9 +4992,9 @@ body {
     box-sizing: border-box !important;
   }
 
-  #thread-of-mastery .mastery-item-title,
-  #thread-of-mastery .product-item-meta__title,
-  #thread-of-mastery a.product-item-meta__title,
+  #best-sellers .mastery-item-title,
+  #best-sellers .product-item-meta__title,
+  #best-sellers a.product-item-meta__title,
   #new-arrival .mastery-item-title,
   #new-arrival .product-item-meta__title,
   #new-arrival a.product-item-meta__title,
@@ -4986,9 +5017,9 @@ body {
   }
 
   /* 5. Price Container: 214.24px x 24px, font 14px, line-height 24px, color #010202, text-align center, margin 0 */
-  #thread-of-mastery .mastery-item-price,
-  #thread-of-mastery .product-item-meta__price-list-container,
-  #thread-of-mastery .price-list,
+  #best-sellers .mastery-item-price,
+  #best-sellers .product-item-meta__price-list-container,
+  #best-sellers .price-list,
   #new-arrival .mastery-item-price,
   #new-arrival .product-item-meta__price-list-container,
   #new-arrival .price-list,
@@ -5009,8 +5040,8 @@ body {
     padding: 0 !important;
   }
 
-  #thread-of-mastery .product-item-meta__price,
-  #thread-of-mastery .price,
+  #best-sellers .product-item-meta__price,
+  #best-sellers .price,
   #new-arrival .product-item-meta__price,
   #new-arrival .price,
   .mastery-section .product-item-meta__price,
@@ -5020,9 +5051,9 @@ body {
     color: #010202 !important;
   }
 
-  #thread-of-mastery .mastery-item-price .currency-symbol,
-  #thread-of-mastery .mastery-item-price .price-currency,
-  #thread-of-mastery .mastery-item-price .price-val,
+  #best-sellers .mastery-item-price .currency-symbol,
+  #best-sellers .mastery-item-price .price-currency,
+  #best-sellers .mastery-item-price .price-val,
   #new-arrival .mastery-item-price .currency-symbol,
   #new-arrival .mastery-item-price .price-currency,
   #new-arrival .mastery-item-price .price-val,
@@ -5035,9 +5066,9 @@ body {
   }
 
   /* 6. Color Swatch List: 214.24px x 14px, margin 10px 0px 2px 0px, centered */
-  #thread-of-mastery .product-item-meta__swatch-list,
-  #thread-of-mastery .color-swatch-list,
-  #thread-of-mastery .color-swatch-list--mini,
+  #best-sellers .product-item-meta__swatch-list,
+  #best-sellers .color-swatch-list,
+  #best-sellers .color-swatch-list--mini,
   #new-arrival .product-item-meta__swatch-list,
   #new-arrival .color-swatch-list,
   #new-arrival .color-swatch-list--mini,
@@ -5055,14 +5086,14 @@ body {
     gap: 8px !important;
   }
 
-  #thread-of-mastery .color-swatch-list__item,
+  #best-sellers .color-swatch-list__item,
   #new-arrival .color-swatch-list__item,
   .mastery-section .color-swatch-list__item {
     width: 14px !important;
     height: 14px !important;
   }
 
-  #thread-of-mastery .color-swatch__item,
+  #best-sellers .color-swatch__item,
   #new-arrival .color-swatch__item,
   .mastery-section .color-swatch__item {
     width: 14px !important;

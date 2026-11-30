@@ -728,6 +728,86 @@ test('Canonical domain enforcement: production *.workers.dev browser routes 301-
       },
     );
     assert.equal(apiRes.status, 200);
+
+    // Apex deynolddanny.co.in & legacy .com browser requests 301-redirect to canonical www.deynolddanny.co.in
+    const apexRes = await worker.mf.dispatchFetch(
+      'https://deynolddanny.co.in/products/cady-trousers?ref=look',
+      { redirect: 'manual' },
+    );
+    assert.equal(apexRes.status, 301);
+    assert.equal(apexRes.headers.get('location'), 'https://www.deynolddanny.co.in/products/cady-trousers?ref=look');
+
+    // CORS preflight permits X-Requested-With sent by storefront & Admin SPA clients
+    const preflight = await worker.mf.dispatchFetch(
+      'https://www.deynolddanny.co.in/api/config/storefront',
+      {
+        method: 'OPTIONS',
+        headers: { Origin: 'https://www.deynolddanny.co.in' },
+      },
+    );
+    assert.equal(preflight.status, 204);
+    assert.ok(
+      (preflight.headers.get('access-control-allow-headers') || '').includes('X-Requested-With'),
+      'CORS preflight must allow X-Requested-With header',
+    );
+  } finally {
+    await worker.dispose();
+  }
+});
+
+test('Storefront API ranks in-stock products ahead of sold-out items and search returns fuzzy + zero-match suggestions', async () => {
+  const worker = await createTestWorker();
+  try {
+    // 1. Insert a sold-out product with sort_order = -999 (would normally appear at top!) and verify GET /api/products puts in-stock first
+    await worker.db
+      .prepare(
+        `INSERT INTO products (id, slug, sku_prefix, title, price_paise, section_group, category_id, default_img, hover_img, is_active, is_featured, sort_order)
+         VALUES ('prod_sold_top_test', 'sold-top-test', 'DD-SOLD-999', 'Sold Out Priority Check Coat', 185000, 'mastery', 'cat-coats', '/images/mastery-1-model.jpg', '/images/mastery-1-product.jpg', 1, 1, -999)`,
+      )
+      .run();
+    await worker.db
+      .prepare(
+        `INSERT INTO product_variants (id, product_id, sku, size, color_name, color_hex, stock, reserved_stock, is_active)
+         VALUES ('var_sold_top_1', 'prod_sold_top_test', 'DD-SOLD-999-M', 'M', 'Black', '#111111', 0, 0, 1)`,
+      )
+      .run();
+
+    const listRes = await worker.request('/api/products?limit=48');
+    assert.equal(listRes.status, 200);
+    const items = listRes.json?.data?.items || [];
+    assert.ok(items.length >= 2);
+    assert.notEqual(
+      items[0].id,
+      'prod_sold_top_test',
+      'Zero-stock product with lowest sort_order must never appear at position #1 ahead of in-stock products',
+    );
+    const soldIdx = items.findIndex((p) => p.id === 'prod_sold_top_test');
+    const firstSoldIdx = items.findIndex(
+      (p) => Array.isArray(p.variants) && p.variants.length > 0 && p.variants.every((v) => !v.inStock),
+    );
+    if (soldIdx !== -1 && firstSoldIdx !== -1) {
+      assert.ok(soldIdx >= firstSoldIdx, 'Sold-out item must sit after in-stock items');
+    }
+
+    // 2. Partial / colour search matches enriched cards cleanly
+    const partialSearch = await worker.request('/api/search?q=trouser');
+    assert.equal(partialSearch.status, 200);
+    assert.ok(partialSearch.json?.data?.items?.length >= 1, 'Search for "trouser" should match Trousers garments');
+    assert.ok(Array.isArray(partialSearch.json.data.items[0].variants), 'Search results must include hydrated variants');
+
+    // 3. Zero-match query returns curated in-stock recommendations in suggestions[]
+    const emptySearch = await worker.request('/api/search?q=xyznonexistentgarment98765');
+    assert.equal(emptySearch.status, 200);
+    assert.equal(emptySearch.json?.data?.items?.length, 0);
+    assert.ok(
+      Array.isArray(emptySearch.json?.data?.suggestions) && emptySearch.json.data.suggestions.length >= 1,
+      'Zero-match search must return in-stock fallback suggestions',
+    );
+    assert.equal(
+      emptySearch.json.data.suggestions.some((p) => p.id === 'prod_sold_top_test'),
+      false,
+      'Zero-match suggestions must exclude sold-out products',
+    );
   } finally {
     await worker.dispose();
   }

@@ -64,30 +64,60 @@ adminDisputes.patch(
     const now = nowIso();
 
     const disp = await c.env.DB
-      .prepare(`SELECT * FROM payment_disputes WHERE id = ?1 LIMIT 1`)
+      .prepare(`SELECT id, order_id, amount_paise FROM payment_disputes WHERE id = ?1 LIMIT 1`)
       .bind(disputeId)
-      .first<{ id: string; order_id: string }>();
+      .first<{ id: string; order_id: string; amount_paise: number }>();
 
     if (!disp) {
       return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Dispute record not found.', status: 404 } }, 404);
     }
 
     const isClosed = status === 'won' || status === 'lost' || status === 'closed';
-    const stmts: D1PreparedStatement[] = [
-      c.env.DB
+    await c.env.DB
+      .prepare(
+        `UPDATE payment_disputes
+         SET status = ?1,
+             resolved_outcome = COALESCE(?2, resolved_outcome),
+             updated_at = ?3
+         WHERE id = ?4`,
+      )
+      .bind(status, outcomeNote, now, disputeId)
+      .run();
+
+    if (status === 'lost') {
+      const dispAmt = Math.max(0, Number(disp.amount_paise ?? 0));
+      await c.env.DB
         .prepare(
-          `UPDATE payment_disputes
-           SET status = ?1,
-               resolved_outcome = COALESCE(?2, resolved_outcome),
-               updated_at = ?3
-           WHERE id = ?4`,
+          `UPDATE orders
+           SET refunded_paise = MIN(total_paise, MAX(COALESCE(refunded_paise, 0), ?1)),
+               payment_status = CASE
+                 WHEN MIN(total_paise, MAX(COALESCE(refunded_paise, 0), ?1)) >= total_paise THEN 'refunded'
+                 WHEN MIN(total_paise, MAX(COALESCE(refunded_paise, 0), ?1)) > 0 THEN 'partially_refunded'
+                 ELSE payment_status
+               END,
+               status = CASE
+                 WHEN status IN ('confirmed', 'confirmed_needs_allocation', 'processing') THEN 'cancelled'
+                 ELSE status
+               END,
+               updated_at = ?2
+           WHERE id = ?3`,
         )
-        .bind(status, outcomeNote, now, disputeId),
-    ];
+        .bind(dispAmt, now, disp.order_id)
+        .run();
+    }
 
     if (isClosed) {
-      stmts.push(
-        c.env.DB
+      const remainingOpen = await c.env.DB
+        .prepare(
+          `SELECT id FROM payment_disputes
+           WHERE order_id = ?1 AND id != ?2 AND status IN ('open', 'under_review')
+           LIMIT 1`,
+        )
+        .bind(disp.order_id, disputeId)
+        .first<{ id: string }>();
+
+      if (!remainingOpen) {
+        await c.env.DB
           .prepare(
             `UPDATE orders
              SET dispute_frozen = 0,
@@ -95,11 +125,11 @@ adminDisputes.patch(
                  updated_at = ?1
              WHERE id = ?2 AND dispute_frozen = 1`,
           )
-          .bind(now, disp.order_id),
-      );
+          .bind(now, disp.order_id)
+          .run();
+      }
     }
 
-    await c.env.DB.batch(stmts);
     await auditAdminAction(c, 'UPDATE_PAYMENT_DISPUTE', 'payment_dispute', disputeId, {
       status,
       outcomeNote,

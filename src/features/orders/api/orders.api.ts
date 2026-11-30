@@ -84,10 +84,12 @@ export async function trackOrderApi(orderNumber: string, emailOrPhone: string) {
       },
     };
   }
-  const param = val.includes('@')
-    ? `email=${encodeURIComponent(val.toLowerCase())}`
-    : `phone=${encodeURIComponent(val)}`;
-  return apiFetch<OrderTrackingDetails>(`/api/orders/track/${encodeURIComponent(cleanOrder)}?${param}`, {
+  const body = val.includes('@')
+    ? { orderNumber: cleanOrder, email: val.toLowerCase() }
+    : { orderNumber: cleanOrder, phone: val };
+  return apiFetch<OrderTrackingDetails>('/api/orders/track', {
+    method: 'POST',
+    body: JSON.stringify(body),
     skipAuthRefresh: true,
   });
 }

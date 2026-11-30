@@ -204,6 +204,13 @@ export default function StudioPage() {
       <PageHeader
         title="Visual Content Studio"
         description="Control every inch of your storefront visually — Homepage Hero, Category Grids, Editorial Lookbooks, Header & Footer Menus, Brand Identity, and Legal Policies."
+        feedback={
+          pageError
+            ? { type: 'error', message: pageError, onDismiss: () => setPageError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={<Button onClick={() => setModal(true)}>+ New Page</Button>}
       />
 

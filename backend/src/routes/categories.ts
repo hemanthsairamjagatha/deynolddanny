@@ -3,6 +3,9 @@ import type { Env } from '../types/bindings.js';
 import type { DbCategory } from '../types/models.js';
 import { getCatalogCache, setCatalogCache } from '../services/cache.js';
 import { KV_CATALOG_TTL_SECONDS } from '../config/constants.js';
+import { verifyAccessToken } from '../services/jwt.js';
+import { verifyPreviewToken } from '../services/mfa.js';
+import { resolveAdminAccessProfile } from '../middleware/adminAuth.js';
 
 const categories = new Hono<{ Bindings: Env }>();
 
@@ -77,10 +80,36 @@ const CATEGORY_SLUG_ALIASES: Record<string, string> = {
   borse: 'accessories',
 };
 
+async function canIncludeHiddenCategory(c: any): Promise<boolean> {
+  if (c.req.query('includeHidden') !== '1') return false;
+  const previewTok = c.req.query('dd_preview')?.trim();
+  if (previewTok) {
+    const pv = await verifyPreviewToken(previewTok, c.env.JWT_SECRET);
+    if (pv) return true;
+  }
+  const authHeader = c.req.header('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    try {
+      const payload = await verifyAccessToken(authHeader.slice(7).trim(), c.env.JWT_SECRET, c.env.JWT_SECRET_PREV);
+      if (payload.purpose !== 'mfa_challenge') {
+        const userRow = (await c.env.DB
+          .prepare(`SELECT id, email, role, is_active, token_version, admin_role_id, mfa_enabled FROM users WHERE id = ?1 LIMIT 1`)
+          .bind(payload.sub)
+          .first()) as any;
+        if (userRow && userRow.is_active === 1 && payload.ver === userRow.token_version) {
+          const prof = await resolveAdminAccessProfile(c.env, userRow);
+          if (prof.isAdmin && (!prof.mfaEnabled || payload.mfa === true)) return true;
+        }
+      }
+    } catch {}
+  }
+  return false;
+}
+
 // ─── GET /api/categories ─────────────────────────────────────────────────────
 
 categories.get('/', async (c) => {
-  const includeHidden = c.req.query('includeHidden') === '1';
+  const includeHidden = await canIncludeHiddenCategory(c);
   const ver = await getCatVersion(c.env.CATALOG_KV);
   const cacheKey = includeHidden
     ? `catalog:${ver}:categories:all:include_hidden:v2`
@@ -116,7 +145,7 @@ categories.get('/:slug', async (c) => {
   const slug = (rawSlug || '').toLowerCase().trim();
   const canonicalSlug = CATEGORY_SLUG_ALIASES[slug] || slug;
 
-  const includeHidden = c.req.query('includeHidden') === '1';
+  const includeHidden = await canIncludeHiddenCategory(c);
   const ver = await getCatVersion(c.env.CATALOG_KV);
   const cacheKey = includeHidden
     ? `catalog:${ver}:category:${slug}:include_hidden:v2`

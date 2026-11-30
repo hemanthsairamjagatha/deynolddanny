@@ -67,12 +67,16 @@ export const $totalCount = computed($cartItems, (items) =>
   items.reduce((sum, item) => sum + item.qty, 0),
 );
 
-export const $subtotalNum = computed($cartItems, (items) =>
-  items.reduce((sum, item) => {
-    const num = item.priceNum || parseFloat(item.price.replace(/[^\d.]/g, '')) || 0;
-    return sum + num * item.qty;
-  }, 0),
-);
+export const $subtotalNum = computed($cartItems, (items) => {
+  const totalPaise = items.reduce((sum, item) => {
+    const unitPaise =
+      typeof item.pricePaise === 'number' && item.pricePaise > 0
+        ? item.pricePaise
+        : Math.round((item.priceNum || parseFloat(item.price.replace(/[^\d.]/g, '')) || 0) * 100);
+    return sum + unitPaise * item.qty;
+  }, 0);
+  return totalPaise / 100;
+});
 
 export const $formattedSubtotal = computed($subtotalNum, (num) => formatInr(num));
 
@@ -98,7 +102,7 @@ export const $discountNum = computed([$subtotalNum, $appliedCoupon], (subtotal, 
 });
 
 export const $totalPayableNum = computed([$subtotalNum, $discountNum], (subtotal, discount) =>
-  Math.max(0, subtotal - discount),
+  Math.max(0, Math.round(subtotal * 100) - Math.round(discount * 100)) / 100,
 );
 
 export const $formattedTotalPayable = computed($totalPayableNum, (num) => formatInr(num));
@@ -141,7 +145,7 @@ function mapBackendCartItems(data: BackendCartResponse): CartItem[] {
     const unitPaise = b.unitPricePaise ?? b.pricePaise ?? 0;
     const priceNum =
       unitPaise > 0
-        ? Math.round(unitPaise / 100)
+        ? unitPaise / 100
         : (b.priceNum ?? (parseFloat(String(b.price ?? '0').replace(/[^\d.]/g, '')) || 0));
     const formatted =
       b.unitPriceFormatted || b.price || `₹ ${formatInr(priceNum)}`;
@@ -153,6 +157,7 @@ function mapBackendCartItems(data: BackendCartResponse): CartItem[] {
       title: b.title,
       price: formatted,
       priceNum,
+      pricePaise: unitPaise > 0 ? unitPaise : undefined,
       size: b.size,
       color: b.color || undefined,
       img: b.imageUrl || b.img || '/images/placeholder.jpg',

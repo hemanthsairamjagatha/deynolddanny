@@ -7,8 +7,9 @@
 import { apiFetch } from '../../../lib/api/client';
 import type { ProductCardData, CategoryCardData } from '../types/product.types';
 import { allProducts, getProductBySlug as getLocalProductBySlug } from '../data/products';
-import { getCuratedCategoryProducts, enrichCategoryProducts } from '../data/category-catalog';
+import { getCuratedCategoryProducts, getAllCuratedProducts, enrichCategoryProducts } from '../data/category-catalog';
 import { mainCategories as localCategories } from '../../home/data/home-content';
+import { sortInStockFirst, isProductAvailable } from '../utils/product.utils';
 
 export interface CatalogListResponse {
   items: ProductCardData[];
@@ -81,6 +82,7 @@ export function normalizeProduct(
 
   return {
     ...p,
+    videoUrl: p.videoUrl || (p as any).video_url || null,
     link: p.id ? `/products/${encodeURIComponent(p.id)}` : p.link,
     sectionGroup: p.sectionGroup || p.section_group,
     images: topImages,
@@ -187,6 +189,76 @@ export async function fetchProductBySlug(slug: string): Promise<ProductCardData 
 }
 
 /**
+ * Full-text + fuzzy search via Cloudflare Worker, with curated in-stock fallback suggestions on zero matches.
+ */
+export async function searchCatalogWithSuggestions(
+  query: string,
+  limit = 36,
+): Promise<{ items: ProductCardData[]; suggestions: ProductCardData[] }> {
+  const trimmed = query.trim();
+
+  if (trimmed.length > 0) {
+    const res = await apiFetch<{
+      items?: ProductCardData[];
+      suggestions?: ProductCardData[];
+    }>(`/api/search?q=${encodeURIComponent(trimmed)}&limit=${Math.min(48, Math.max(12, limit))}`, {
+      skipAuthRefresh: true,
+    });
+
+    if (res.success && res.data && Array.isArray(res.data.items)) {
+      const normalizedItems = sortInStockFirst(res.data.items.map(normalizeProduct));
+      const normalizedSuggestions = sortInStockFirst((res.data.suggestions ?? []).map(normalizeProduct)).filter(
+        isProductAvailable,
+      );
+      if (normalizedItems.length > 0 || normalizedSuggestions.length > 0) {
+        return { items: normalizedItems, suggestions: normalizedSuggestions };
+      }
+    }
+  } else {
+    const res = await apiFetch<{
+      suggestions?: ProductCardData[];
+    }>(`/api/search?q=&limit=${Math.min(24, limit)}`, { skipAuthRefresh: true });
+    if (res.success && res.data && Array.isArray(res.data.suggestions) && res.data.suggestions.length > 0) {
+      return {
+        items: [],
+        suggestions: sortInStockFirst(res.data.suggestions.map(normalizeProduct)).filter(isProductAvailable),
+      };
+    }
+  }
+
+  // Fallback to merged local + curated catalog when offline
+  const poolMap = new Map<string, ProductCardData>();
+  for (const p of [...allProducts, ...getAllCuratedProducts()]) {
+    if (!poolMap.has(p.id)) poolMap.set(p.id, normalizeProduct(p));
+  }
+  const pool = sortInStockFirst(Array.from(poolMap.values()));
+
+  if (!trimmed) {
+    return { items: [], suggestions: pool.filter(isProductAvailable).slice(0, 12) };
+  }
+
+  const tokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+  const matched = pool.filter((p) => {
+    const hay = [
+      p.title,
+      p.description,
+      p.category,
+      p.subCategory,
+      p.tag,
+      p.sku,
+      ...(p.colors?.map((c) => c.name) || []),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return tokens.every((tok) => hay.includes(tok));
+  });
+
+  const suggestions = matched.length === 0 ? pool.filter(isProductAvailable).slice(0, 12) : [];
+  return { items: sortInStockFirst(matched).slice(0, limit), suggestions };
+}
+
+/**
  * Full-text search using SQLite FTS5 via the Cloudflare Worker
  */
 export async function searchCatalog(query: string): Promise<ProductCardData[]> {
@@ -197,13 +269,15 @@ export async function searchCatalog(query: string): Promise<ProductCardData[]> {
   );
 
   if (res.success && res.data?.items) {
-    return res.data.items;
+    return sortInStockFirst(res.data.items.map(normalizeProduct));
   }
 
   // Fallback to local substring search
   const q = query.toLowerCase();
-  return allProducts.filter(
-    p => p.title.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)
+  return sortInStockFirst(
+    allProducts.filter(
+      p => p.title.toLowerCase().includes(q) || p.description?.toLowerCase().includes(q)
+    ),
   );
 }
 

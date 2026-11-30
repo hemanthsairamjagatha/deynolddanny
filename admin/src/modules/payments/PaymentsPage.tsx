@@ -329,6 +329,13 @@ export default function PaymentsPage() {
       <PageHeader
         title="Payments Command Center & Check-Up"
         description="Live gateway diagnostics, checkout routing, audited manual captures, price adjustments, gateway reconciliation, refunds & webhook inspection."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={loadAll}>Refresh Data</Button>

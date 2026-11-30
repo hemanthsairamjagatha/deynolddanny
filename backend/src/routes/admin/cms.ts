@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../../types/bindings.js';
 import { auditAdminAction, requirePermission } from '../../middleware/adminAuth.js';
 import {
+  findUnsafeCmsUrlError,
   invalidateStorefrontCache,
   recordCmsRevision,
   safeJsonParse,
@@ -267,6 +268,10 @@ adminCms.post(
   async (c) => {
     const pageId = c.req.param('pageId');
     const body = c.req.valid('json');
+    const urlErr = findUnsafeCmsUrlError(body.props, 'props');
+    if (urlErr) {
+      return c.json({ success: false, error: { code: 'VALIDATION_ERROR', message: urlErr, status: 400 } }, 400);
+    }
     const maxRow = await c.env.DB
       .prepare(`SELECT COALESCE(MAX(sort_order), 0) AS m FROM cms_sections WHERE page_id = ?1`)
       .bind(pageId)
@@ -312,6 +317,12 @@ adminCms.patch(
   async (c) => {
     const sectionId = c.req.param('sectionId');
     const body = c.req.valid('json');
+    if (body.props !== undefined) {
+      const urlErr = findUnsafeCmsUrlError(body.props, 'props');
+      if (urlErr) {
+        return c.json({ success: false, error: { code: 'VALIDATION_ERROR', message: urlErr, status: 400 } }, 400);
+      }
+    }
     const existing = await c.env.DB
       .prepare(`SELECT * FROM cms_sections WHERE id = ?1 LIMIT 1`)
       .bind(sectionId)

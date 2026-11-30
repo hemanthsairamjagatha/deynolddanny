@@ -146,6 +146,13 @@ export default function InquiriesPage() {
       <PageHeader
         title="Concierge Desk"
         description="Respond to client inquiries submitted through the storefront contact form, track resolution status, and log private notes."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
       />
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
       <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />

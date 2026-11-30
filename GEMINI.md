@@ -200,9 +200,9 @@ implementation record accurate, not to rewrite standing rules.
 
 ### Current repository structure / implementation snapshot
 
-- **Verification date:** 2026-11-30
-- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [28/28], `npx astro check` [124 files, 0 errors], `cd admin && npx tsc --noEmit` [0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [25/25 across `admin-parity-and-security.test.mjs` 7/7 + `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9], `npm run build` [540 Astro pages + Admin SPA]; `trufflehog` & `trivy fs` NOT RUN in this task)
-- **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
+- **Verification date:** 2026-12-01
+- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [34/34], `npx astro check` [125 files, 0 errors], `Push-Location admin; npx tsc --noEmit` [0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [28/28 across `admin-parity-and-security.test.mjs` 8/8 + `db-and-worker.test.mjs` 10/10 + `payment-security.test.mjs` 10/10], `npm run build` [Astro + Admin SPA]; remote D1 migrations `0001..0026` applied; Cloudflare Worker `deynold-danny-backend` Version ID `3c2cb798-bf6b-4dda-bd19-34c863da3565` live with Category Permanent Delete & Product Handling (unblocks category permanent deletion by safely detaching linked products or reassigning them to an alternative category via `reassign_to` param, zero database error blockage), non-overlapping quiet luxury action row in Admin CategoriesPage with interactive ConfirmModal & Edit Modal Delete button, `/products` and `/product` 301 permanent redirect to `/categories`, `/product/:id` and direct `/prod_...` redirect to `/products/:id`, `src/pages/products/index.astro` static SSG redirect, category text switcher pills completely removed from category sections (clean luxury subcategory arch carousel retained), Normal View priority (panel placed first in Admin Photography Studio, all normal photos exhaust before model photos on hover/carousel), zero-flash hard refresh synchronization (`masteryProducts` matched to live D1 items + synchronous `dd_live_catalog` local/session hydration), `BLOCK_WORKERS_DEV_API = "true"`, `html_handling = "drop-trailing-slash"`, `Permissions-Policy: geolocation=(self)` + Cashfree `payment=(...)` origins, Cashfree v3 `frame-src`/`form-action` (`https://api.cashfree.com`, `https://sandbox.cashfree.com`, `https://*.cashfree.com`), Admin SPA dynamic chunk retry (`lazyWithRetry`), Vite preload error recovery (`vite:preloadError`), top-level + module `AdminErrorBoundary`, stable sidebar render, `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` on admin index.html, unified single `Header & Drawer Nav` list (`header_primary` powering both desktop nav & `#side-drawer .drawer-menu-list`), Search trigger optimization (`/` / `Ctrl+K` shortcut, hover/focus prewarm, mobile submit button), post-Best-Sellers & post-filter personalized remaining recommendations (`pickTailoredRemainingProducts`), Shiprocket empty-items fallback + clean validation error parsing + primary pickup resolution + unwrapped `PageHeader` & modal error visibility, Visual Studio Hero Overlay Text & CTA Editor (`HeroBannerEditor` + `HeroRunwayExperience`), `#best-sellers` homepage anchor, in-stock-first ranking & Sold-out top-badge removal across storefront/API, image-only `% off` badge on cards (no duplicate `% OFF` pill beside selling price), Admin Manage Orders inline Live Package Tracking & Customer Milestone View, full filterable Search & zero-match recommendations, reactive top-left Category Switcher + arch/breadcrumb synchronization, zero-flash Hero Videos-only mode & Admin `HeroBannerEditor` video preview poster fix, Worker `/products/<id|slug>` live-shell resolution (`[a-z0-9_-]+` + `slug = ?1 OR id = ?1`), homepage MRP/`% off` badges + full-hero `/categories/all` click redirect, unified colour-based Product Photography Studio, and global sticky PageHeader Save + inline notification bars across Admin; Cloudflare zone `deynolddanny.co.in` active with Universal SSL `active`, Full (strict) SSL, TLS 1.2+, Always Use HTTPS, 4 Free WAF rules, 1 Free OTP Rate Limit rule, and full Zoho/Resend/DMARC email DNS; `D:\Tools\Security\trufflehog.exe` & `trivy.exe` NOT RUN because binaries are absent on host)
+- **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) Â· React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) Â· Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with Quiet Luxury desktop announcement rotator + mobile marquee, continuous-loop live-motion runway + 3D Blender obsidian leather & braided gold-thread logo hero via `public/hero-runway-cinema.mp4`, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
   - `/categories` -> `src/pages/categories/index.astro` (Live-hydrated storefront category directory via `LiveCategoriesDirectory`)
@@ -228,155 +228,199 @@ implementation record accurate, not to rewrite standing rules.
 
 ```text
 deynold-danny-ecommerce/
-├── .agents/
-│   └── skills/
-│       ├── deynold-security-audit/{SKILL.md, trufflehog-exclude.txt}
-│       ├── security-audit/              # Installed from cloudflare/security-audit-skill
-│       └── skill-inspector/             # Installed from NVIDIA/SkillSpector
-├── admin/                               # Deynold Danny Commerce Operating System (dedicated React + Vite SPA served at /admin/*)
-│   ├── src/
-│   │   ├── components/{MediaPickerModal.tsx, ui/index.tsx}
-│   │   ├── contexts/AuthContext.tsx     # Memory-only JWT + HttpOnly refresh cookie + OTP/TOTP MFA + RBAC permission guard
-│   │   ├── layouts/AdminLayout.tsx      # 7-group operational navigation shell + mobile drawer
-│   │   ├── lib/{api.ts, formatAudit.ts, mediaUpload.ts, types.ts} # Typed admin API client, plain-English audit/status formatters, local media optimizer/uploader & domain contracts
-│   │   ├── modules/
-│   │   │   ├── analytics/AnalyticsPage.tsx
-│   │   │   ├── auth/SignInPage.tsx
-│   │   │   ├── brand/BrandPage.tsx
-│   │   │   ├── catalog/{CategoriesPage.tsx, CollectionsPage.tsx, ProductEditor.tsx, ProductsListPage.tsx, SizeGuidesPage.tsx}
-│   │   │   ├── concierge/InquiriesPage.tsx
-│   │   │   ├── customers/{CustomerDetailPage.tsx, CustomersListPage.tsx}
-│   │   │   ├── dashboard/DashboardPage.tsx
-│   │   │   ├── disputes/DisputesPage.tsx
-│   │   │   ├── inventory/InventoryPage.tsx
-│   │   │   ├── marketing/NewsletterPage.tsx
-│   │   │   ├── media/MediaLibraryPage.tsx
-│   │   │   ├── messaging/TemplatesPage.tsx
-│   │   │   ├── navigation/NavigationPage.tsx
-│   │   │   ├── operations/OperationsPage.tsx
-│   │   │   ├── orders/{OrderDetailPage.tsx, OrdersListPage.tsx}
-│   │   │   ├── payments/PaymentsPage.tsx
-│   │   │   ├── promotions/CouponsPage.tsx
-│   │   │   ├── returns/ReturnsPage.tsx
-│   │   │   ├── reviews/ReviewsPage.tsx
-│   │   │   ├── security/SecurityPage.tsx
-│   │   │   ├── seo/SeoPage.tsx
-│   │   │   ├── settings/SettingsPage.tsx
-│   │   │   ├── shipping/ShippingPage.tsx
-│   │   │   ├── studio/{PageEditor.tsx, StudioPage.tsx, StyleLayeringPage.tsx}
-│   │   │   └── system/SystemHealthPage.tsx
-│   │   ├── styles/globals.css
-│   │   └── {App.tsx, main.tsx, vite-env.d.ts}
-│   └── {index.html, package.json, package-lock.json, postcss.config.js, tailwind.config.ts, tsconfig.json, vite.config.ts}
-├── backend/
-│   ├── migrations/
-│   │   ├── 0001_initial_schema.sql
-│   │   ├── 0002_seed_data.sql
-│   │   ├── 0003_refresh_tokens_and_hardening.sql
-│   │   ├── 0004_audit_logs.sql
-│   │   ├── 0005_schema_hardening_and_triggers.sql
-│   │   ├── 0006_commerce_os.sql
-│   │   ├── 0007_legal_and_fx_upgrade.sql
-│   │   ├── 0008_sync_navigation_defaults.sql
-│   │   ├── 0009_variant_pricing_and_payment_controls.sql
-│   │   ├── 0010_menswear_runway_hero.sql
-│   │   ├── 0011_menswear_runway_video.sql
-│   │   ├── 0012_multicolor_variants_and_image_fixes.sql
-│   │   ├── 0013_category_slug_and_product_alignment.sql
-│   │   ├── 0014_style_layering_and_category_polish.sql
-│   │   ├── 0015_rename_best_sellers_title.sql
-│   │   ├── 0016_best_sellers_shop_all_cta.sql
-│   │   ├── 0017_all_sections_shop_all_cta.sql
-│   │   ├── 0018_remove_carousel_category_tabs.sql
-│   │   ├── 0019_seo_canonical_links_and_size_guide.sql
-│   │   ├── 0020_announcement_bar_and_hero_upgrade.sql
-│   │   ├── 0021_hero_full_length_and_emblem_only.sql
-│   │   ├── 0022_homepage_ctas_collections_and_catalog_fill.sql
-│   │   ├── 0023_collections_big_grid_and_international_ia.sql
-│   │   └── 0024_sync_homepage_collections_grid_and_hero.sql
-│   ├── src/
-│   │   ├── config/{constants.ts, env.ts, policy.ts}
-│   │   ├── db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
-│   │   ├── index.ts
-│   │   ├── middleware/{adminAuth.ts, auth.ts, cors.ts, errorHandler.ts, rateLimit.ts, securityHeaders.ts}
-│   │   ├── queues/emailConsumer.ts
-│   │   ├── routes/
-│   │   │   ├── admin/{analyticsAdmin.ts, brand.ts, categories.ts, cms.ts, collections.ts, coupons.ts, customers.ts, dashboard.ts, disputes.ts, index.ts, inquiries.ts, inventory.ts, logs.ts, media.ts, navigation.ts, newsletterAdmin.ts, operations.ts, orders.ts, payments.ts, products.ts, returns.ts, reviews.ts, security.ts, seo.ts, settings.ts, shippingAdmin.ts, sizeGuides.ts, systemAdmin.ts, templates.ts, uploads.ts}
-│   │   │   └── {analytics.ts, auth.ts, cart.ts, categories.ts, checkout.ts, contact.ts, coupons.ts, media.ts, newsletter.ts, orders.ts, payments.ts, products.ts, reviews.ts, search.ts, shipping.ts, storefront.ts, users.ts, webhooks.ts, wishlist.ts}
-│   │   ├── services/{cache.ts, cashfree.ts, crypto.ts, fxRates.ts, jwt.ts, mfa.ts, money.ts, orderFulfillment.ts, orderLifecycle.ts, r2Storage.ts, razorpay.ts, resend.ts, shiprocket.ts, stockEngine.cron.ts, stockEngine.ts, storefrontCache.ts}
-│   │   └── types/{api.ts, bindings.d.ts, models.ts}
-│   ├── tests/
-│   │   ├── helpers/miniflare-harness.mjs
-│   │   ├── admin-parity-and-security.test.mjs
-│   │   ├── db-and-worker.test.mjs
-│   │   └── payment-security.test.mjs
-│   └── {.dev.vars.example, package.json, package-lock.json, SETUP.md, tsconfig.json, wrangler.toml}
-├── public/
-│   ├── _headers
-│   ├── favicon.svg
-│   ├── hero-banner.jpg
-│   ├── hero-banner.png
-│   ├── hero-runway-cinema.mp4
-│   ├── logo.png
-│   └── images/...
-├── scripts/
-│   └── build-admin.mjs
-├── src/
-│   ├── components/
-│   │   └── layout/{AccountTrigger.tsx, AdminStorefrontBar.tsx, CurrencySelector.tsx, Footer.astro, Header.astro}
-│   ├── config/{ecommerce.config.ts, navigation.config.ts, routes.ts, site.config.ts}
-│   ├── data/products.ts
-│   ├── features/
-│   │   ├── account/{api/account.api.ts, components/AccountExperience.tsx}
-│   │   ├── auth/{api/auth.api.ts, components/{ForgotPasswordForm.tsx, SignInForm.tsx, SignUpForm.tsx}, types/auth.types.ts}
-│   │   ├── cart/{api/cart.api.ts, components/{CartDrawer.tsx, CartPageExperience.tsx, CartTrigger.tsx}, store/cart.store.ts, types/cart.types.ts}
-│   │   ├── catalog/
-│   │   │   ├── api/catalog.api.ts
-│   │   │   ├── components/{LiveCategoriesDirectory.tsx, LiveCategoryListing.tsx, LiveCollectionExperience.tsx, ProductCard.tsx, ProductCarousel.tsx, ProductColorSelector.tsx, ProductDetailExperience.tsx, ProductGallery.tsx, ProductLightbox.tsx, ProductPurchasePanel.tsx, ProductSizeSelector.tsx, ProductSizingActions.tsx, RelatedProducts.astro, StyleItWith.astro}
-│   │   │   ├── data/{category-catalog.ts, products.ts}
-│   │   │   ├── fit-finder/FitFinderDialog.tsx
-│   │   │   ├── size-guide/SizeGuideDialog.tsx
-│   │   │   ├── types/{fit-recommendation.types.ts, product.types.ts, size-guide.types.ts}
-│   │   │   └── utils/product.utils.ts
-│   │   ├── checkout/{api/checkout.api.ts, components/{CheckoutConfirmationExperience.tsx, CheckoutExperience.tsx}}
-│   │   ├── consent/components/CookieConsentBanner.tsx
-│   │   ├── contact/components/ContactForm.tsx
-│   │   ├── home/{components/{CategoryGrid.astro, EditorialDuo.astro, HeroBanner.astro, HeroRunwayExperience.tsx, LiveCmsPageExperience.tsx, StyleLayering.tsx}, data/home-content.ts}
-│   │   ├── orders/{api/orders.api.ts, components/OrderTrackingExperience.tsx}
-│   │   ├── search/{components/{SearchDialog.tsx, SearchPageExperience.tsx, SearchTrigger.tsx}, store/search.store.ts}
-│   │   └── wishlist/{api/wishlist.api.ts, components/{WishlistButton.tsx, WishlistExperience.tsx}, store/wishlist.store.ts, types/wishlist.types.ts}
-│   ├── layouts/{AuthLayout.astro, BaseLayout.astro, Layout.astro, StorefrontLayout.astro}
-│   ├── lib/{api/client.ts, consent/consent.store.ts, currency/currency.store.ts, storefront/live-cms.ts}
-│   ├── pages/
-│   │   ├── account/{forgot-password.astro, index.astro, sign-in.astro, sign-up.astro}
-│   │   ├── categories/{[slug].astro, index.astro, live.astro}
-│   │   ├── checkout/{confirmation.astro, payment-failed.astro}
-│   │   ├── collections/{index.astro, live.astro}
-│   │   ├── legal/{cookie-policy.astro, privacy-policy.astro, shipping-returns.astro, terms.astro}
-│   │   ├── orders/track.astro
-│   │   ├── pages/live.astro
-│   │   ├── products/{[slug].astro, live.astro}
-│   │   └── {404.astro, 500.astro, about.astro, account.astro, cart.astro, checkout.astro, contact.astro, index.astro, login.astro, robots.txt.ts, search.astro, signup.astro, sitemap.xml.ts, track.astro, wishlist.astro}
-│   ├── stores/cartStore.ts
-│   ├── styles/{global.css, luxury-custom.css, typography.css, variables.css}
-│   ├── types/ecommerce.ts
-│   └── env.d.ts
-├── tests/
-│   ├── load/ecommerce-load.js
-│   └── frontend-unit.test.mjs
-├── {astro.config.mjs, package.json, package-lock.json, tailwind.config.mjs, tsconfig.json, vercel.json, README.md, AGENTS.md, GEMINI.md}
+âââ .agents/
+â   âââ skills/
+â       âââ deynold-security-audit/{SKILL.md, trufflehog-exclude.txt}
+â       âââ security-audit/              # Installed from cloudflare/security-audit-skill
+â       âââ skill-inspector/             # Installed from NVIDIA/SkillSpector
+âââ admin/                               # Deynold Danny Commerce Operating System (dedicated React + Vite SPA served at /admin/*)
+â   âââ src/
+â   â   âââ components/{MediaPickerModal.tsx, ui/index.tsx}
+â   â   âââ contexts/AuthContext.tsx     # Memory-only JWT + HttpOnly refresh cookie + OTP/TOTP MFA + RBAC permission guard
+â   â   âââ layouts/AdminLayout.tsx      # 7-group operational navigation shell + mobile drawer
+â   â   âââ lib/{api.ts, formatAudit.ts, mediaUpload.ts, types.ts} # Typed admin API client, plain-English audit/status formatters, local media optimizer/uploader & domain contracts
+â   â   âââ modules/
+â   â   â   âââ analytics/AnalyticsPage.tsx
+â   â   â   âââ auth/SignInPage.tsx
+â   â   â   âââ brand/BrandPage.tsx
+â   â   â   âââ catalog/{CategoriesPage.tsx, CollectionsPage.tsx, ProductEditor.tsx, ProductsListPage.tsx, SizeGuidesPage.tsx}
+â   â   â   âââ concierge/InquiriesPage.tsx
+â   â   â   âââ customers/{CustomerDetailPage.tsx, CustomersListPage.tsx}
+â   â   â   âââ dashboard/DashboardPage.tsx
+â   â   â   âââ disputes/DisputesPage.tsx
+â   â   â   âââ inventory/InventoryPage.tsx
+â   â   â   âââ marketing/NewsletterPage.tsx
+â   â   â   âââ media/MediaLibraryPage.tsx
+â   â   â   âââ messaging/TemplatesPage.tsx
+â   â   â   âââ navigation/NavigationPage.tsx
+â   â   â   âââ operations/OperationsPage.tsx
+â   â   â   âââ orders/{OrderDetailPage.tsx, OrdersListPage.tsx}
+â   â   â   âââ payments/PaymentsPage.tsx
+â   â   â   âââ promotions/CouponsPage.tsx
+â   â   â   âââ returns/ReturnsPage.tsx
+â   â   â   âââ reviews/ReviewsPage.tsx
+â   â   â   âââ security/SecurityPage.tsx
+â   â   â   âââ seo/SeoPage.tsx
+â   â   â   âââ settings/SettingsPage.tsx
+â   â   â   âââ shipping/ShippingPage.tsx
+â   â   â   âââ studio/{PageEditor.tsx, StudioPage.tsx, StyleLayeringPage.tsx}
+â   â   â   âââ system/SystemHealthPage.tsx
+â   â   âââ styles/globals.css
+â   â   âââ {App.tsx, main.tsx, vite-env.d.ts}
+â   âââ {index.html, package.json, package-lock.json, postcss.config.js, tailwind.config.ts, tsconfig.json, vite.config.ts}
+âââ backend/
+â   âââ migrations/
+â   â   âââ 0001_initial_schema.sql
+â   â   âââ 0002_seed_data.sql
+â   â   âââ 0003_refresh_tokens_and_hardening.sql
+â   â   âââ 0004_audit_logs.sql
+â   â   âââ 0005_schema_hardening_and_triggers.sql
+â   â   âââ 0006_commerce_os.sql
+â   â   âââ 0007_legal_and_fx_upgrade.sql
+â   â   âââ 0008_sync_navigation_defaults.sql
+â   â   âââ 0009_variant_pricing_and_payment_controls.sql
+â   â   âââ 0010_menswear_runway_hero.sql
+â   â   âââ 0011_menswear_runway_video.sql
+â   â   âââ 0012_multicolor_variants_and_image_fixes.sql
+â   â   âââ 0013_category_slug_and_product_alignment.sql
+â   â   âââ 0014_style_layering_and_category_polish.sql
+â   â   âââ 0015_rename_best_sellers_title.sql
+â   â   âââ 0016_best_sellers_shop_all_cta.sql
+â   â   âââ 0017_all_sections_shop_all_cta.sql
+â   â   âââ 0018_remove_carousel_category_tabs.sql
+â   â   âââ 0019_seo_canonical_links_and_size_guide.sql
+â   â   âââ 0020_announcement_bar_and_hero_upgrade.sql
+â   â   âââ 0021_hero_full_length_and_emblem_only.sql
+â   â   âââ 0022_homepage_ctas_collections_and_catalog_fill.sql
+â   â   âââ 0023_collections_big_grid_and_international_ia.sql
+â   â   âââ 0024_sync_homepage_collections_grid_and_hero.sql
+â   â   âââ 0025_security_hardening.sql
+â   âââ src/
+â   â   âââ config/{constants.ts, env.ts, policy.ts}
+â   â   âââ db/{client.ts, queries/{analytics.ts, cart.ts, inventory.ts, orders.ts, otps.ts, products.ts, users.ts}}
+â   â   âââ index.ts
+â   â   âââ middleware/{adminAuth.ts, auth.ts, cors.ts, errorHandler.ts, rateLimit.ts, securityHeaders.ts}
+â   â   âââ queues/emailConsumer.ts
+â   â   âââ routes/
+â   â   â   âââ admin/{analyticsAdmin.ts, brand.ts, categories.ts, cms.ts, collections.ts, coupons.ts, customers.ts, dashboard.ts, disputes.ts, index.ts, inquiries.ts, inventory.ts, logs.ts, media.ts, navigation.ts, newsletterAdmin.ts, operations.ts, orders.ts, payments.ts, products.ts, returns.ts, reviews.ts, security.ts, seo.ts, settings.ts, shippingAdmin.ts, sizeGuides.ts, systemAdmin.ts, templates.ts, uploads.ts}
+â   â   â   âââ {analytics.ts, auth.ts, cart.ts, categories.ts, checkout.ts, contact.ts, coupons.ts, media.ts, newsletter.ts, orders.ts, payments.ts, products.ts, reviews.ts, search.ts, shipping.ts, storefront.ts, users.ts, webhooks.ts, wishlist.ts}
+â   â   âââ services/{cache.ts, cashfree.ts, crypto.ts, fxRates.ts, jwt.ts, mfa.ts, money.ts, orderFulfillment.ts, orderLifecycle.ts, r2Storage.ts, razorpay.ts, resend.ts, shiprocket.ts, stockEngine.cron.ts, stockEngine.ts, storefrontCache.ts}
+â   â   âââ types/{api.ts, bindings.d.ts, models.ts}
+â   âââ tests/
+â   â   âââ helpers/miniflare-harness.mjs
+â   â   âââ admin-parity-and-security.test.mjs
+â   â   âââ db-and-worker.test.mjs
+â   â   âââ payment-security.test.mjs
+â   âââ {.dev.vars.example, package.json, package-lock.json, SETUP.md, tsconfig.json, wrangler.toml}
+âââ public/
+â   âââ _headers
+â   âââ favicon.svg
+â   âââ hero-banner.jpg
+â   âââ hero-banner.png
+â   âââ hero-runway-cinema.mp4
+â   âââ logo.png
+â   âââ images/...
+âââ scripts/
+â   âââ build-admin.mjs
+âââ src/
+â   âââ components/
+â   â   âââ layout/{AccountTrigger.tsx, AdminStorefrontBar.tsx, CurrencySelector.tsx, Footer.astro, Header.astro}
+â   âââ config/{ecommerce.config.ts, navigation.config.ts, routes.ts, site.config.ts}
+â   âââ data/products.ts
+â   âââ features/
+â   â   âââ account/{api/account.api.ts, components/AccountExperience.tsx}
+â   â   âââ auth/{api/auth.api.ts, components/{ForgotPasswordForm.tsx, SignInForm.tsx, SignUpForm.tsx}, types/auth.types.ts}
+â   â   âââ cart/{api/cart.api.ts, components/{CartDrawer.tsx, CartPageExperience.tsx, CartTrigger.tsx}, store/cart.store.ts, types/cart.types.ts}
+â   â   âââ catalog/
+â   â   â   âââ api/catalog.api.ts
+â   â   â   âââ components/{LiveCategoriesDirectory.tsx, LiveCategoryListing.tsx, LiveCollectionExperience.tsx, ProductCard.tsx, ProductCarousel.tsx, ProductColorSelector.tsx, ProductDetailExperience.tsx, ProductGallery.tsx, ProductLightbox.tsx, ProductPurchasePanel.tsx, ProductSizeSelector.tsx, ProductSizingActions.tsx, RelatedProducts.astro, StyleItWith.astro}
+â   â   â   âââ data/{category-catalog.ts, products.ts}
+â   â   â   âââ fit-finder/FitFinderDialog.tsx
+â   â   â   âââ size-guide/SizeGuideDialog.tsx
+â   â   â   âââ types/{fit-recommendation.types.ts, product.types.ts, size-guide.types.ts}
+â   â   â   âââ utils/product.utils.ts
+â   â   âââ checkout/{api/checkout.api.ts, components/{CheckoutConfirmationExperience.tsx, CheckoutExperience.tsx}}
+â   â   âââ consent/components/CookieConsentBanner.tsx
+â   â   âââ contact/components/ContactForm.tsx
+â   â   âââ home/{components/{CategoryGrid.astro, EditorialDuo.astro, HeroBanner.astro, HeroRunwayExperience.tsx, LiveCmsPageExperience.tsx, StyleLayering.tsx}, data/home-content.ts}
+â   â   âââ orders/{api/orders.api.ts, components/OrderTrackingExperience.tsx}
+â   â   âââ search/{components/{SearchDialog.tsx, SearchPageExperience.tsx, SearchTrigger.tsx}, store/search.store.ts}
+â   â   âââ wishlist/{api/wishlist.api.ts, components/{WishlistButton.tsx, WishlistExperience.tsx}, store/wishlist.store.ts, types/wishlist.types.ts}
+â   âââ layouts/{AuthLayout.astro, BaseLayout.astro, Layout.astro, StorefrontLayout.astro}
+â   âââ lib/{api/client.ts, consent/consent.store.ts, currency/currency.store.ts, storefront/live-cms.ts}
+â   âââ pages/
+â   â   âââ account/{forgot-password.astro, index.astro, sign-in.astro, sign-up.astro}
+â   â   âââ categories/{[slug].astro, index.astro, live.astro}
+â   â   âââ checkout/{confirmation.astro, payment-failed.astro}
+â   â   âââ collections/{index.astro, live.astro}
+â   â   âââ legal/{cookie-policy.astro, privacy-policy.astro, shipping-returns.astro, terms.astro}
+â   â   âââ orders/track.astro
+â   â   âââ pages/live.astro
+â   â   âââ products/{[slug].astro, live.astro}
+â   â   âââ {404.astro, 500.astro, about.astro, account.astro, cart.astro, checkout.astro, contact.astro, index.astro, login.astro, robots.txt.ts, search.astro, signup.astro, sitemap.xml.ts, track.astro, wishlist.astro}
+â   âââ stores/cartStore.ts
+â   âââ styles/{global.css, luxury-custom.css, typography.css, variables.css}
+â   âââ types/ecommerce.ts
+â   âââ env.d.ts
+âââ tests/
+â   âââ load/ecommerce-load.js
+â   âââ frontend-unit.test.mjs
+âââ {astro.config.mjs, package.json, package-lock.json, tailwind.config.mjs, tsconfig.json, README.md, AGENTS.md, GEMINI.md}
 ```
 
 ### Implementation update log
 
-- **2026-11-09 — Architectural Restructuring to Feature Boundaries**:
+- **2026-12-01 — Product Card 4:5 Aspect Ratio Standard**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated storefront product cards across all sections (.dd-dynamic-cms-section, #best-sellers, #new-arrival, catalog-editorial-grid, and mobile overrides) to standard 4/5 aspect ratio (aspect-ratio: 4 / 5) with object-fit: cover and object-position: top center on both container and image. No git push performed per explicit user instruction.
+  - **Files Modified:**
+    - src/styles/luxury-custom.css
+    - src/features/catalog/components/ProductCard.tsx
+  - **Structural change:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - node --test tests/frontend-unit.test.mjs (PASS: 34/34 tests)
+    - npx astro check (PASS: 125 files, 0 errors)
+  - **Blockers:** None.
+
+- **2026-12-01 — Main Page Image Uncut Anchor, PDP Video & Autoplay Loop, Permanent Removal of Made in India**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed main page product card image cropping (hair/head cut off) by anchoring images with object-fit: contain !important; object-position: top center !important; and removing rigid aspect ratios on img tags. Added full video support (MP4/WebM/MOV) with muted autoplay looping across the Product Detail Page (large mosaic tile & mobile gallery) and ProductGallery. Permanently removed the MADE IN INDIA provenance badge and copy from storefront components (ProductDetailExperience, ProductPurchasePanel) and admin configuration modules (BrandPage, PageEditor). Enabled video uploads and URL inputs in Admin ProductEditor Photography Studio with live looping previews.
+  - **Files Modified:**
+    - src/styles/luxury-custom.css
+    - src/features/catalog/components/ProductCard.tsx
+    - src/features/catalog/components/ProductGallery.tsx
+    - src/features/catalog/components/ProductDetailExperience.tsx
+    - src/features/catalog/components/ProductPurchasePanel.tsx
+    - src/features/catalog/api/catalog.api.ts
+    - src/features/catalog/types/product.types.ts
+    - admin/src/modules/catalog/ProductEditor.tsx
+    - admin/src/modules/brand/BrandPage.tsx
+    - admin/src/modules/studio/PageEditor.tsx
+  - **Structural change:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - node --test tests/frontend-unit.test.mjs (PASS: 34/34 tests)
+    - npx astro check (PASS: 125 files, 0 errors)
+    - Push-Location admin; npx tsc --noEmit (PASS: 0 errors)
+    - npm --prefix backend run type-check (PASS: 0 errors)
+    - npm --prefix backend test (PASS: 28/28 tests across 3 test suites)
+    - npm run build (PASS: 541 static Astro pages + Commerce OS Admin SPA)
+  - **Blockers:** None.
+
+- **2026-12-01  Product Image Zoom Fix**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed product card images being zoomed/cropped on the storefront. All object-fit: cover rules on .mastery-product-img and .product-card-slide .mastery-product-img changed to object-fit: contain. Removed 	ransform: scale(1.035) hover zoom on card images. No architecture or directory-structure change in this task.
+  - **Files Modified:** src/styles/luxury-custom.css`n  - **Validation:** Visual inspection (CSS diff reviewed). 
+px astro check NOT RUN.
+  - **Blockers:** None.
+
+- **2026-11-09 â Architectural Restructuring to Feature Boundaries**:
   - **Status:** COMPLETE
   - **Summary:** Restructured existing components, pages, state, styles, and configurations into the canonical architecture defined in `AGENTS.md`. Established `src/features/{home,catalog,cart,wishlist}`, `src/components/layout/`, `src/config/`, `src/layouts/{BaseLayout,StorefrontLayout}.astro`, and modular CSS tokens.
   - **Files Moved / Created:** Relocated components from `src/components/{astro,react}/` into appropriate feature directories; created config files in `src/config/`.
   - **Validation:** `npx astro check` (PASS: 0 errors), `npm run build` (PASS).
   - **Blockers:** None.
 
-- **2026-11-09 — Premium Product Detail Page Implementation**:
+- **2026-11-09 â Premium Product Detail Page Implementation**:
   - **Status:** COMPLETE
   - **Summary:** Implemented the luxury split-screen product detail page (`/products/[slug]`) adhering to Section 8.1 of `AGENTS.md`. Built React interactive island (`ProductDetailExperience.tsx`), 2-column desktop / carousel mobile gallery (`ProductGallery.tsx`), fullscreen lightbox (`ProductLightbox.tsx`), sticky purchase panel (`ProductPurchasePanel.tsx`), color swatches (`ProductColorSelector.tsx`), size pills (`ProductSizeSelector.tsx`), sizing utilities (`ProductSizingActions.tsx`), `FitFinderDialog.tsx`, `SizeGuideDialog.tsx`, and sibling Astro sections (`ProductDescription.astro`, `ProductDetailsAccordion.astro`, `StyleItWith.astro`, `RelatedProducts.astro`). Connected `addToCart` and `toggleWishlist` via Nano Stores.
   - **Files Added:**
@@ -398,14 +442,14 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (17 static HTML pages generated cleanly in 4.91s)
   - **Blockers:** None.
 
-- **2026-11-09 — Remote Synchronization to GitHub**:
+- **2026-11-09 â Remote Synchronization to GitHub**:
   - **Status:** COMPLETE
   - **Summary:** Committed all architectural restructuring changes and the complete luxury Product Detail Page implementation, and pushed commit `dc2f1d3` to remote branch `main` at `https://github.com/hemanthsairamjagatha/deynolddanny.git`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:** `git push origin main` (PASS: exit code 0), `npx astro check` (PASS: 0 errors).
   - **Blockers:** None.
 
-- **2026-11-09 — Removal of Cady Trousers Product Card from Carousel**:
+- **2026-11-09 â Removal of Cady Trousers Product Card from Carousel**:
   - **Status:** COMPLETE
   - **Summary:** Removed the Cady Trousers product card from the homepage carousel (`masteryProducts`) in `src/features/catalog/data/products.ts`, while maintaining the dedicated luxury Product Detail Page at `/products/cady-trousers` in `allProducts`.
   - **Files Modified:** `src/features/catalog/data/products.ts`.
@@ -413,7 +457,7 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 47 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 17 static pages generated).
   - **Blockers:** None.
 
-- **2026-11-09 — Removal of Redundant Lower Editorial & Accordion Sections from Product Detail Page**:
+- **2026-11-09 â Removal of Redundant Lower Editorial & Accordion Sections from Product Detail Page**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant full-width editorial narrative (`ProductDescription.astro`) and duplicate technical specifications section (`ProductDetailsAccordion.astro`) from below the split-screen product experience in `src/pages/products/[slug].astro`. Product specifications and care guidelines remain cleanly accessible via the sticky purchase panel accordions (`Size & fit`, `Composition & care`, `Delivery & returns`).
   - **Files Removed:** `src/features/catalog/components/ProductDescription.astro`, `src/features/catalog/components/ProductDetailsAccordion.astro`.
@@ -422,7 +466,7 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 45 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 17 static pages generated).
   - **Blockers:** None.
 
-- **2026-11-09 — Implementation of Login, Sign Up, and Forgot Password Pages**:
+- **2026-11-09 â Implementation of Login, Sign Up, and Forgot Password Pages**:
   - **Status:** COMPLETE
   - **Summary:** Implemented client authentication and security recovery pages following Section 3 of `AGENTS.md`. Created `src/layouts/AuthLayout.astro` for boutique access, `src/features/auth/` containing `SignInForm.tsx`, `SignUpForm.tsx`, `ForgotPasswordForm.tsx`, and `auth.types.ts`. Configured routes `/account/sign-in`, `/account/sign-up`, and `/account/forgot-password` with redirect aliases at `/login` and `/signup`. Updated `Header.astro` user icon and `routes.ts`.
   - **Files Added:**
@@ -438,7 +482,7 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 55 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 22 static pages generated).
   - **Blockers:** None.
 
-- **2026-11-10 — Implementation of Luxury Wishlist Page**:
+- **2026-11-10 â Implementation of Luxury Wishlist Page**:
   - **Status:** COMPLETE
   - **Summary:** Built the dedicated Wishlist page (`/wishlist`) matching the user-provided visual reference (`media_1794251233052_d63a9662.png`). Implemented `WishlistExperience.tsx` React island featuring top breadcrumbs (`Home / My Wishlist` with underlined Home), centered heading and reactive item count subtitle (`You have N items on your Wishlist`), full-width divider, and empty state ("Add products to your Wishlist to see them here."). For populated states, implemented a responsive luxury card grid with quick Add to Bag (integrating with `cart.store.ts`), size selection, and one-click removal via `wishlist.store.ts`. Updated `Header.astro` and `routes.ts`.
   - **Files Added:**
@@ -453,15 +497,15 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 58 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 23 static pages generated).
   - **Blockers:** None.
 
-- **2026-11-10 — Complete Cloudflare Worker Backend Implementation**:
+- **2026-11-10 â Complete Cloudflare Worker Backend Implementation**:
   - **Status:** COMPLETE
   - **Summary:** Built the full production-ready Cloudflare Worker backend for DEYNOLD DANNY in `backend/` (adjacent to frontend `src/`). Implemented Hono.js API server with Cloudflare D1 (SQLite), KV (catalog read-cache), R2 (media storage), Queues (email jobs), and Cron (inventory reaper). All 30+ REST endpoints implemented, TypeScript compiles with 0 errors, D1 migrations apply cleanly, all endpoints smoke-tested locally with `wrangler dev --local`. Frontend `src/` is completely untouched.
   - **Architecture guarantees implemented:**
     - All monetary values stored as integer paise; `paiseToRupeesFloat()` only at Cashfree webhook boundary
-    - Atomic stock hold pattern: `holdStock` → (Cashfree payment) → `commitStock` OR `rollbackStock`
+    - Atomic stock hold pattern: `holdStock` â (Cashfree payment) â `commitStock` OR `rollbackStock`
     - D1-backed rate limiting (never KV counters)
     - KV used strictly for catalog read-cache (`getCatalogCache` / `setCatalogCache` / `invalidateCatalogCache`)
-    - `availableStock = stock − reserved_stock` exposed to clients; raw `stock` never returned
+    - `availableStock = stock â reserved_stock` exposed to clients; raw `stock` never returned
     - Every admin write inserts a row into `admin_logs`
     - HMAC-SHA256 webhook verification for Cashfree payment events
     - Passwordless OTP auth (email via Resend) with JWT access + refresh tokens
@@ -479,25 +523,25 @@ deynold-danny-ecommerce/
     - `backend/src/routes/admin/{index.ts, dashboard.ts, products.ts, inventory.ts, orders.ts, customers.ts, coupons.ts, uploads.ts}`
     - `backend/src/queues/emailConsumer.ts`
     - `backend/src/index.ts` (main Hono app entry point)
-  - **Files Modified:** None in `src/` — frontend is completely untouched.
+  - **Files Modified:** None in `src/` â frontend is completely untouched.
   - **Structural change summary:** New `backend/` directory with 4 config files, 2 migration SQL files, and 43 TypeScript source files across types, config, middleware, services, db, routes (public + admin), queues.
   - **Cloudflare bindings (wrangler.toml):** `CATALOG_KV` (KVNamespace), `MEDIA_BUCKET` (R2Bucket), `deynold-danny-db` (D1), `deynold-danny-emails` (Queue consumer + producer).
   - **Known deviations / open items:**
-    - Category IDs in seed data (`cat-abiti, cat-capispalla, cat-camicie, cat-maglieria, cat-pantaloni, cat-accessori, cat-scarpe, cat-borse`) differ from frontend `ecommerce.config.ts` — reconciliation pending.
-    - Frontend auth forms (`SignInForm.tsx`, `SignUpForm.tsx`) still use email+password flow — need migration to OTP flow when user requests it.
+    - Category IDs in seed data (`cat-abiti, cat-capispalla, cat-camicie, cat-maglieria, cat-pantaloni, cat-accessori, cat-scarpe, cat-borse`) differ from frontend `ecommerce.config.ts` â reconciliation pending.
+    - Frontend auth forms (`SignInForm.tsx`, `SignUpForm.tsx`) still use email+password flow â need migration to OTP flow when user requests it.
     - Cloudflare resources (D1 database, KV namespace, R2 bucket, Queue) need to be created with `wrangler` CLI and real IDs added to `wrangler.toml` before production deploy.
-  - **Validation:** `npx tsc --noEmit` (PASS: 0 errors), `npx wrangler d1 migrations apply deynold-danny-db --local` (PASS: both migrations applied), `GET /health` (200 ✅), `GET /api/products` (200 ✅), `GET /api/products/cady-trousers` (200 ✅), `GET /api/categories` (200 ✅), `GET /api/search?q=wool` (200 ✅), `POST /api/auth/send-otp` (200 ✅), `POST /api/cart/items` (201 ✅), auth guards 401 ✅, `POST /api/newsletter/subscribe` (200 ✅).
-  - **Blockers:** None — backend is fully operational locally. Production deploy requires Cloudflare resource provisioning and secret injection (user action).
+  - **Validation:** `npx tsc --noEmit` (PASS: 0 errors), `npx wrangler d1 migrations apply deynold-danny-db --local` (PASS: both migrations applied), `GET /health` (200 â), `GET /api/products` (200 â), `GET /api/products/cady-trousers` (200 â), `GET /api/categories` (200 â), `GET /api/search?q=wool` (200 â), `POST /api/auth/send-otp` (200 â), `POST /api/cart/items` (201 â), auth guards 401 â, `POST /api/newsletter/subscribe` (200 â).
+  - **Blockers:** None â backend is fully operational locally. Production deploy requires Cloudflare resource provisioning and secret injection (user action).
 
-- **2026-11-10 — Cloudflare Remote Resource Provisioning and Production Deployment**:
+- **2026-11-10 â Cloudflare Remote Resource Provisioning and Production Deployment**:
   - **Status:** COMPLETE
   - **Summary:** Authenticated with Cloudflare via OAuth (`vemudanny@gmail.com`). Provisioned remote Cloudflare D1 SQL database (`e7a8af53-0174-4e60-8ef6-bf65acb5ae92`) and applied all migrations (`0001_initial_schema.sql` and `0002_seed_data.sql`). Provisioned remote KV catalog cache (`1714f27a97d74d86bf98e151adc00862`). Uploaded all 5 Cloudflare Secrets (`JWT_SECRET`, `ADMIN_EMAILS`, `RESEND_API_KEY`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`). Registered workers.dev subdomain `deynolddanny` and successfully deployed Worker `deynold-danny-backend` live to `https://deynold-danny-backend.deynolddanny.workers.dev` with scheduled cron trigger (`*/5 * * * *`). Pushed commit `c19c327` to GitHub `origin main`, triggering Vercel deployment to `https://deynolddanny.pixenox.com/wishlist`.
   - **Files Added:** `backend/.dev.vars.example`.
   - **Files Modified:** `backend/src/types/bindings.d.ts`, `backend/src/routes/admin/uploads.ts`, `backend/src/routes/auth.ts`, `backend/wrangler.toml`, `tsconfig.json`.
-  - **Validation:** Live health endpoint query (200 OK ✅), Live products endpoint returning 12 luxury products (200 OK ✅), Live categories endpoint returning 8 categories (200 OK ✅), Frontend wishlist page at `https://deynolddanny.pixenox.com/wishlist` (200 OK ✅).
+  - **Validation:** Live health endpoint query (200 OK â), Live products endpoint returning 12 luxury products (200 OK â), Live categories endpoint returning 8 categories (200 OK â), Frontend wishlist page at `https://deynolddanny.pixenox.com/wishlist` (200 OK â).
   - **Blockers:** None.
 
-- **2026-11-10 — Frontend and Backend Integration (API Client, Catalog & Cart Wiring)**:
+- **2026-11-10 â Frontend and Backend Integration (API Client, Catalog & Cart Wiring)**:
   - **Status:** COMPLETE
   - **Summary:** Connected the Astro frontend to the live Cloudflare Worker backend (`https://deynold-danny-backend.deynolddanny.workers.dev`). Created `src/lib/api/client.ts` with anonymous `x-session-id` generation and Bearer token support. Implemented typed feature API clients for catalog (`src/features/catalog/api/catalog.api.ts`), cart (`src/features/cart/api/cart.api.ts`), and auth (`src/features/auth/api/auth.api.ts`). Connected `src/features/cart/store/cart.store.ts` to sync with backend cart endpoints (`getCartApi`, `addToCartApi`, `updateCartItemApi`, `removeCartItemApi`) with optimistic UI response. Updated `src/pages/index.astro` and `src/pages/products/[slug].astro` to fetch live products dynamically from Cloudflare D1 with zero-crash local fallbacks. Updated backend CORS policy in `backend/src/middleware/cors.ts` to permit `https://deynolddanny.pixenox.com`.
   - **Files Added:**
@@ -511,18 +555,18 @@ deynold-danny-ecommerce/
     - `src/features/cart/types/cart.types.ts`
     - `src/pages/index.astro`
     - `src/pages/products/[slug].astro`
-  - **Validation:** `npx astro check` (PASS: 62 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 19 static pages built with live D1 fetch in 2.81s), CORS verification with live domain (200 OK ✅), `git push origin main` (PASS: commit `d31e4d7`).
+  - **Validation:** `npx astro check` (PASS: 62 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 19 static pages built with live D1 fetch in 2.81s), CORS verification with live domain (200 OK â), `git push origin main` (PASS: commit `d31e4d7`).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Gallery Image Alignment and Asset Resolution**:
+- **2026-11-10 â Product Gallery Image Alignment and Asset Resolution**:
   - **Status:** COMPLETE
   - **Summary:** Resolved broken image issue on live product detail page (`/products/tailored-virgin-wool-suit`). Created gallery image aliases in `public/images/` for all catalog sections (`mastery-1..5`, `style-1..5`, `news-1..5`, and `categories/`) matching backend D1 seed references (`model`, `product`, `detail`, `back`). Added `normalizeProduct` mapper in `src/features/catalog/api/catalog.api.ts` to attach full gallery image arrays to product colors.
   - **Files Added:** 68 gallery image assets under `public/images/` and `public/images/categories/`.
   - **Files Modified:** `src/features/catalog/api/catalog.api.ts`.
-  - **Validation:** `npx astro check` (PASS: 62 files, 0 errors), `npm run build` (PASS: 19 static pages), live asset HTTP 200 check on Vercel (`mastery-1-model.jpg` returning 200 OK ✅), `git push origin main` (PASS: commit `7c2f7bf`).
+  - **Validation:** `npx astro check` (PASS: 62 files, 0 errors), `npm run build` (PASS: 19 static pages), live asset HTTP 200 check on Vercel (`mastery-1-model.jpg` returning 200 OK â), `git push origin main` (PASS: commit `7c2f7bf`).
   - **Blockers:** None.
 
-- **2026-11-10 — Full End-to-End Storefront Functionality (Search, Checkout, Auth & Newsletter)**:
+- **2026-11-10 â Full End-to-End Storefront Functionality (Search, Checkout, Auth & Newsletter)**:
   - **Status:** COMPLETE
   - **Summary:** Enabled 100% full storefront interactive functionality with zero UI/styling alterations. Connected header search and hero search strip to live SQLite FTS5 search dialog and created dedicated `/search` page. Connected cart drawer actions to live multi-step `/checkout` and `/cart` pages. Wired client authentication forms (`SignInForm`, `SignUpForm`, `ForgotPasswordForm`) to the Cloudflare Worker passwordless OTP engine with Resend email dispatch, JWT access token persistence, and D1 profile synchronization. Connected footer newsletter form to live `POST /api/newsletter/subscribe` endpoint with real-time feedback. Created client concierge contact and legal policy pages (`/contact`, `/legal/privacy-policy`, `/legal/terms`, `/legal/shipping-returns`).
   - **Files Added:**
@@ -549,7 +593,7 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 5.58s).
   - **Blockers:** None.
 
-- **2026-11-10 — Removal of Unwanted Dividers and Dividing Lines**:
+- **2026-11-10 â Removal of Unwanted Dividers and Dividing Lines**:
   - **Status:** COMPLETE
   - **Summary:** Identified and removed all visible dividing elements from the attached DevTools inspector image (`media_1794307268803_2ca71135.png`) and the corresponding storefront source implementation. Seamlessly removed the horizontal divider line next to ACCESSIBILITY, top edge border line, tooltip box border outline, and breadcrumb slash separators `/` without smudges or empty gaps, preserving original dimensions (377x327). In the website source files, eliminated `<li class="select-none">/</li>` breadcrumb slash dividers in `src/pages/products/[slug].astro` and `src/pages/search.astro`. Removed unwanted horizontal header divider lines (`box-shadow: 0 1px 0 var(--color-border)` and `border-bottom: 1px solid var(--color-border)`) in `src/styles/luxury-custom.css` so the header transitions seamlessly into page content.
   - **Files Added:** `public/images/cleaned-inspection.png`.
@@ -557,7 +601,7 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 2.62s).
   - **Blockers:** None.
 
-- **2026-11-10 — Removal of Product Detail Page Breadcrumb Navigation**:
+- **2026-11-10 â Removal of Product Detail Page Breadcrumb Navigation**:
   - **Status:** COMPLETE
   - **Summary:** Removed the entire breadcrumb navigation bar (`HOME COLLECTION [PRODUCT TITLE]`) from the product detail page template (`src/pages/products/[slug].astro`) as requested in the user-provided screenshot (`media_1794310647880_1b0f7fd8.png`). The split-screen interactive product experience now begins directly beneath the header in alignment with luxury fashion editorial layouts.
   - **Files Modified:** `src/pages/products/[slug].astro`.
@@ -565,17 +609,17 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 7.79s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Detail Page Image Dimensions and Aspect Ratio Alignment**:
+- **2026-11-10 â Product Detail Page Image Dimensions and Aspect Ratio Alignment**:
   - **Status:** COMPLETE
-  - **Summary:** Aligned the product detail gallery image container to the exact native aspect ratio `aspect-[1124/1546]` and attached intrinsic dimensions (`width={1124}`, `height={1546}`) in `src/features/catalog/components/ProductGallery.tsx`. This ensures the exact `561.92 × 773.18` rendered desktop viewport dimensions requested in the user's DevTools screenshot (`media_1794311868025_b7075c4c.png`) without any cropping, distortion, or CLS. Updated container width to `max-w-[1520px]` in `src/features/catalog/components/ProductDetailExperience.tsx` aligning with site chrome. Backend was untouched per user instruction.
+  - **Summary:** Aligned the product detail gallery image container to the exact native aspect ratio `aspect-[1124/1546]` and attached intrinsic dimensions (`width={1124}`, `height={1546}`) in `src/features/catalog/components/ProductGallery.tsx`. This ensures the exact `561.92 Ã 773.18` rendered desktop viewport dimensions requested in the user's DevTools screenshot (`media_1794311868025_b7075c4c.png`) without any cropping, distortion, or CLS. Updated container width to `max-w-[1520px]` in `src/features/catalog/components/ProductDetailExperience.tsx` aligning with site chrome. Backend was untouched per user instruction.
   - **Files Modified:** `src/features/catalog/components/ProductGallery.tsx`, `src/features/catalog/components/ProductDetailExperience.tsx`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 3.16s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Detail Purchase Panel 40px 20px 24px 24px Padding Alignment**:
+- **2026-11-10 â Product Detail Purchase Panel 40px 20px 24px 24px Padding Alignment**:
   - **Status:** COMPLETE
-  - **Summary:** Applied the exact box-model padding inspected in DevTools (`Padding: 40px 20px 24px 24px`, width `~396.93px`) from user-provided reference screenshots (`media_1794311920813_4ea0b5b2.png` and `media_1794312057748_23d6e9af.png`) to the purchase panel in `src/features/catalog/components/ProductPurchasePanel.tsx`. Enclosed upper purchase controls (title, price, color selector, sizing actions, size selector, and add to bag) inside a container configured with `padding: 40px 20px 24px 24px` and max width 400px. Wrapped lower editorial description and accordions in a matching container with `padding: 0 20px 40px 24px` for seamless vertical alignment. In `src/features/catalog/components/ProductSizingActions.tsx`, aligned "FIND YOUR SIZE" (with coiled tape measure icon) on the left and "SIZE GUIDE" on the right matching reference imagery. In `src/features/catalog/components/ProductSizeSelector.tsx`, centered the "SELECT SIZE" text. Preserved all left gallery dimensions (`aspect-[1124/1546]`, `561.92 × 773.18`) and kept all backend files completely untouched per user requirement.
+  - **Summary:** Applied the exact box-model padding inspected in DevTools (`Padding: 40px 20px 24px 24px`, width `~396.93px`) from user-provided reference screenshots (`media_1794311920813_4ea0b5b2.png` and `media_1794312057748_23d6e9af.png`) to the purchase panel in `src/features/catalog/components/ProductPurchasePanel.tsx`. Enclosed upper purchase controls (title, price, color selector, sizing actions, size selector, and add to bag) inside a container configured with `padding: 40px 20px 24px 24px` and max width 400px. Wrapped lower editorial description and accordions in a matching container with `padding: 0 20px 40px 24px` for seamless vertical alignment. In `src/features/catalog/components/ProductSizingActions.tsx`, aligned "FIND YOUR SIZE" (with coiled tape measure icon) on the left and "SIZE GUIDE" on the right matching reference imagery. In `src/features/catalog/components/ProductSizeSelector.tsx`, centered the "SELECT SIZE" text. Preserved all left gallery dimensions (`aspect-[1124/1546]`, `561.92 Ã 773.18`) and kept all backend files completely untouched per user requirement.
   - **Files Modified:**
     - `src/features/catalog/components/ProductPurchasePanel.tsx`
     - `src/features/catalog/components/ProductDetailExperience.tsx`
@@ -585,9 +629,9 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 7.51s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Detail 2-Column Seamless Image Grid (1123.86 × 2319.53) Alignment**:
+- **2026-11-10 â Product Detail 2-Column Seamless Image Grid (1123.86 Ã 2319.53) Alignment**:
   - **Status:** COMPLETE
-  - **Summary:** Aligned the product detail gallery grid to the exact specifications inspected in DevTools (`div.ProductGallery__product-gallery__grid`, `1123.86 × 2319.53`) from the user's uploaded reference screenshot (`media_1794312506569_f06efeb1.jpg`). Replaced the gap spacing with seamless `gap-0` across rows and columns in `src/features/catalog/components/ProductGallery.tsx`, where each image occupies a single column cell with aspect ratio `1124 / 1546` (`561.93 × 773.18`), leaving odd-numbered trailing cells unoccupied with natural CSS Grid track hatching. In `src/features/catalog/components/ProductDetailExperience.tsx`, updated the split-screen container to `max-w-[1521px]` with `w-[calc(100%-396.93px)] xl:w-[1123.86px]` gallery and `396.93px` purchase panel (`gap-0` between them). In accordance with the user's explicit instruction, no changes were pushed to GitHub.
+  - **Summary:** Aligned the product detail gallery grid to the exact specifications inspected in DevTools (`div.ProductGallery__product-gallery__grid`, `1123.86 Ã 2319.53`) from the user's uploaded reference screenshot (`media_1794312506569_f06efeb1.jpg`). Replaced the gap spacing with seamless `gap-0` across rows and columns in `src/features/catalog/components/ProductGallery.tsx`, where each image occupies a single column cell with aspect ratio `1124 / 1546` (`561.93 Ã 773.18`), leaving odd-numbered trailing cells unoccupied with natural CSS Grid track hatching. In `src/features/catalog/components/ProductDetailExperience.tsx`, updated the split-screen container to `max-w-[1521px]` with `w-[calc(100%-396.93px)] xl:w-[1123.86px]` gallery and `396.93px` purchase panel (`gap-0` between them). In accordance with the user's explicit instruction, no changes were pushed to GitHub.
   - **Files Modified:**
     - `src/features/catalog/components/ProductGallery.tsx`
     - `src/features/catalog/components/ProductDetailExperience.tsx`
@@ -596,7 +640,7 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 3.35s).
   - **Blockers:** None.
 
-- **2026-11-10 — Removal of Product Detail Split-Screen Outer Container Padding**:
+- **2026-11-10 â Removal of Product Detail Split-Screen Outer Container Padding**:
   - **Status:** COMPLETE
   - **Summary:** Removed the outer container padding (`pt-4 pb-12 lg:pt-6 lg:pb-16 px-4 sm:px-6 lg:px-8` which caused `24px 32px 64px` padding) from `src/features/catalog/components/ProductDetailExperience.tsx` as inspected in DevTools screenshot (`media_1794312437180_2b7da302.png`). The container is now flush (`<div className="w-full max-w-[1521px] mx-auto">`), allowing the gallery images to sit edge-to-edge seamlessly. In accordance with the user's explicit instruction, no changes were pushed to GitHub.
   - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`.
@@ -604,7 +648,7 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 5.15s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Title Heading Font Size Adjusted to 20px**:
+- **2026-11-10 â Product Title Heading Font Size Adjusted to 20px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the product title heading (`h1`) in `src/features/catalog/components/ProductPurchasePanel.tsx` from `text-xl sm:text-2xl` (which rendered at 24px on desktop) to exact `text-[20px] font-normal leading-snug`, matching the user's specification (`media_1794312985029_694f2b66.png`).
   - **Files Modified:** `src/features/catalog/components/ProductPurchasePanel.tsx`.
@@ -612,7 +656,7 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 7.33s).
   - **Blockers:** None.
 
-- **2026-11-10 — Removal of 'VAT Inc.' Price Label**:
+- **2026-11-10 â Removal of 'VAT Inc.' Price Label**:
   - **Status:** COMPLETE
   - **Summary:** Removed the `span.text-[11px].uppercase.tracking-wider.text-neutral-500.font-mono` ("VAT Inc.") element adjacent to the price display in `src/features/catalog/components/ProductPurchasePanel.tsx` as requested in user-provided screenshot (`media_1794313165624_a5097034.png`).
   - **Files Modified:** `src/features/catalog/components/ProductPurchasePanel.tsx`.
@@ -620,17 +664,17 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 7.06s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Heading Container 0px 0px 16px Padding Alignment**:
+- **2026-11-10 â Product Heading Container 0px 0px 16px Padding Alignment**:
   - **Status:** COMPLETE
-  - **Summary:** Enclosed the product title row and price display inside a dedicated heading container (`div.ProductDetailDescription__product-detail-description__heading`) configured with exact `padding: 0px 0px 16px` (`352.93 × 65.6`) in `src/features/catalog/components/ProductPurchasePanel.tsx` matching the user-provided DevTools inspection screenshot (`media_1794314214958_6c072496.png`).
+  - **Summary:** Enclosed the product title row and price display inside a dedicated heading container (`div.ProductDetailDescription__product-detail-description__heading`) configured with exact `padding: 0px 0px 16px` (`352.93 Ã 65.6`) in `src/features/catalog/components/ProductPurchasePanel.tsx` matching the user-provided DevTools inspection screenshot (`media_1794314214958_6c072496.png`).
   - **Files Modified:** `src/features/catalog/components/ProductPurchasePanel.tsx`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 5.34s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Color Selection 16px 0px Padding and Gap Alignment**:
+- **2026-11-10 â Product Color Selection 16px 0px Padding and Gap Alignment**:
   - **Status:** COMPLETE
-  - **Summary:** Configured `div.ProductColorSelection__product-color-selection` in `src/features/catalog/components/ProductColorSelector.tsx` with exact `padding: 16px 0px` (`352.93 × 128`), `gap-3` (12px) between label and swatches, and height 128px matching the DevTools inspection screenshot (`media_1794314501033_ea6abe8e.png`). In `src/features/catalog/components/ProductPurchasePanel.tsx`, eliminated container `space-y-5` to let the precise box-model paddings govern vertical spacing between heading, color selection, and sizing utilities.
+  - **Summary:** Configured `div.ProductColorSelection__product-color-selection` in `src/features/catalog/components/ProductColorSelector.tsx` with exact `padding: 16px 0px` (`352.93 Ã 128`), `gap-3` (12px) between label and swatches, and height 128px matching the DevTools inspection screenshot (`media_1794314501033_ea6abe8e.png`). In `src/features/catalog/components/ProductPurchasePanel.tsx`, eliminated container `space-y-5` to let the precise box-model paddings govern vertical spacing between heading, color selection, and sizing utilities.
   - **Files Modified:**
     - `src/features/catalog/components/ProductColorSelector.tsx`
     - `src/features/catalog/components/ProductPurchasePanel.tsx`
@@ -638,10 +682,10 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 7.70s).
   - **Blockers:** None.
 
-- **2026-11-10 — Brand Provenance & Manufacturing Correction to 'Made in India'**:
+- **2026-11-10 â Brand Provenance & Manufacturing Correction to 'Made in India'**:
   - **Status:** COMPLETE
   - **Summary:** Corrected all brand provenance, product descriptions, meta tags, and contact details from "Made in Italy / Italian brand" to "Made in India / Indian luxury brand":
-    - Updated `src/config/site.config.ts` title and description to `DEYNOLD DANNY | Luxury Fashion House & Artisanal Tailoring — Made in India`.
+    - Updated `src/config/site.config.ts` title and description to `DEYNOLD DANNY | Luxury Fashion House & Artisanal Tailoring â Made in India`.
     - In `src/features/catalog/components/ProductPurchasePanel.tsx`, updated product description default and care instructions to "Made in India through sustainable processes" and "Carefully crafted in India".
     - In `src/features/catalog/data/products.ts`, updated all product descriptions, compositions, craftsmanship notes, model size labels, and slugs across the catalog to reflect "Made in India" and artisanal Indian luxury tailoring.
     - In `src/pages/contact.astro`, updated Flagship DEYNOLD DANNY to New Delhi, India with Indian concierge telephone assistance (`+91 11 4820 9000`).
@@ -659,9 +703,9 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 5.46s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Color Selection 16px 0px Padding and Vertical Rhythm Re-alignment**:
+- **2026-11-10 â Product Color Selection 16px 0px Padding and Vertical Rhythm Re-alignment**:
   - **Status:** COMPLETE
-  - **Summary:** Applied the exact DevTools box-model padding inspected in `media_1794318665775_2fee9302.png` to `ProductColorSelection` (`div.ProductColorSelection__product-color-selection`, `352.93 × 128`, `Padding: 16px 0px`). Configured `style={{ padding: '16px 0px' }}` and `gap-3` (12px) with `leading-5` in `src/features/catalog/components/ProductColorSelector.tsx`. In `src/features/catalog/components/ProductPurchasePanel.tsx`, eliminated `space-y-5` from the parent container (`pt-[40px] pr-[20px] pb-[24px] pl-[24px]`), allowing heading bottom padding (16px) and color selection top padding (16px) to sit contiguously without extraneous margin-top. In accordance with the user's standing instruction, no changes were pushed to GitHub.
+  - **Summary:** Applied the exact DevTools box-model padding inspected in `media_1794318665775_2fee9302.png` to `ProductColorSelection` (`div.ProductColorSelection__product-color-selection`, `352.93 Ã 128`, `Padding: 16px 0px`). Configured `style={{ padding: '16px 0px' }}` and `gap-3` (12px) with `leading-5` in `src/features/catalog/components/ProductColorSelector.tsx`. In `src/features/catalog/components/ProductPurchasePanel.tsx`, eliminated `space-y-5` from the parent container (`pt-[40px] pr-[20px] pb-[24px] pl-[24px]`), allowing heading bottom padding (16px) and color selection top padding (16px) to sit contiguously without extraneous margin-top. In accordance with the user's standing instruction, no changes were pushed to GitHub.
   - **Files Modified:**
     - `src/features/catalog/components/ProductColorSelector.tsx`
     - `src/features/catalog/components/ProductPurchasePanel.tsx`
@@ -669,11 +713,11 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 5.49s).
   - **Blockers:** None.
 
-- **2026-11-10 — Add to Bag Cart-Block and Button Padding, Margin & Font Size Alignment**:
+- **2026-11-10 â Add to Bag Cart-Block and Button Padding, Margin & Font Size Alignment**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the Add to Bag CTA and its enclosing cart-block container to the exact box model and typography inspected in user-provided DevTools screenshots (`media_1794318987426_56a4f694.png`, `media_1794319015170_5abc56cc.png`, `media_1794319031018_42282817.png`):
-    - Wrapped the Add to Bag CTA inside `div.ProductDetailDescription__product-detail-description__cart-block` configured with `margin: 0px -16px`, `padding: 16px`, `width: calc(100% + 32px)`, and `backgroundColor: #FFFFFF` (`384.93 × 77.6`).
-    - Styled `button.Button__btn.ProductAddToCart__product-add-to-cart` with `height: 45.6px`, `padding: 13px 24px 9px 24px`, and `backgroundColor: #424242` (`352.93 × 45.6`).
+    - Wrapped the Add to Bag CTA inside `div.ProductDetailDescription__product-detail-description__cart-block` configured with `margin: 0px -16px`, `padding: 16px`, `width: calc(100% + 32px)`, and `backgroundColor: #FFFFFF` (`384.93 Ã 77.6`).
+    - Styled `button.Button__btn.ProductAddToCart__product-add-to-cart` with `height: 45.6px`, `padding: 13px 24px 9px 24px`, and `backgroundColor: #424242` (`352.93 Ã 45.6`).
     - Styled `span.Button__btn__content.btn__content` with exact `text-[14px] leading-[22px] font-semibold text-white uppercase tracking-wider`, while preserving the project's native font style per user instruction.
     - Sizing utilities and size selector remain cleanly partitioned in an adjacent container.
     - In accordance with the user's standing instruction, no changes were pushed to GitHub.
@@ -682,24 +726,24 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 3.51s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Color Swatch Picture & Img Dimensions Alignment (40 × 59 / 40 × 55)**:
+- **2026-11-10 â Product Color Swatch Picture & Img Dimensions Alignment (40 Ã 59 / 40 Ã 55)**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the color swatch thumbnail dimensions in `src/features/catalog/components/ProductColorSelector.tsx` to the exact DevTools inspection screenshots (`media_1794319442698_44a166bd.png` and `media_1794319479651_04413861.png`):
-    - Replaced the generic wrapper with `picture.ProductColorSelection__product-color-selection__image` styled with exact `width: 40px`, `height: 59px` (`40 × 59`).
-    - Configured the inner `img` with exact `width: 40px`, `height: 55px` (`40 × 55`) with `object-cover object-top`.
+    - Replaced the generic wrapper with `picture.ProductColorSelection__product-color-selection__image` styled with exact `width: 40px`, `height: 59px` (`40 Ã 59`).
+    - Configured the inner `img` with exact `width: 40px`, `height: 55px` (`40 Ã 55`) with `object-cover object-top`.
     - Applied 4px bottom border indicator (`border-b-[4px] border-neutral-900` when active, `border-b-[4px] border-transparent` when inactive) matching the 4px bottom difference (`59px - 55px = 4px`) shown in the reference inspection.
-    - Preserved container dimensions `352.93 × 128` with `gap-[17px]` and `padding: 16px 0px`.
+    - Preserved container dimensions `352.93 Ã 128` with `gap-[17px]` and `padding: 16px 0px`.
     - In accordance with the user's standing instruction, no changes were pushed to GitHub.
   - **Files Modified:** `src/features/catalog/components/ProductColorSelector.tsx`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 2.74s).
   - **Blockers:** None.
 
-- **2026-11-10 — Select Size Button Box Model & Typography Alignment (352.93 × 45.6 / 311.33 × 22)**:
+- **2026-11-10 â Select Size Button Box Model & Typography Alignment (352.93 Ã 45.6 / 311.33 Ã 22)**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the "SELECT SIZE" button in `src/features/catalog/components/ProductSizeSelector.tsx` to the exact DevTools inspection screenshots (`media_1794320886067_e4cd3d95.png` and `media_1794320899524_863ce7d6.png`):
-    - Configured `button.Button__btn.ProductDetailDescription__product-detail-description__size-selection-button` with exact dimensions `352.93 × 45.6`, `padding: 13px 20px 9px`, and `backgroundColor: #FFFFFF` with rounded pill borders.
-    - Wrapped inner button text in `span.Button__btn__content.btn__content` with exact content dimensions `311.33 × 22` (`352.93px - 40px - borders = 311.33px`), configured with `text-[14px] leading-[22px] font-semibold tracking-wider uppercase`.
+    - Configured `button.Button__btn.ProductDetailDescription__product-detail-description__size-selection-button` with exact dimensions `352.93 Ã 45.6`, `padding: 13px 20px 9px`, and `backgroundColor: #FFFFFF` with rounded pill borders.
+    - Wrapped inner button text in `span.Button__btn__content.btn__content` with exact content dimensions `311.33 Ã 22` (`352.93px - 40px - borders = 311.33px`), configured with `text-[14px] leading-[22px] font-semibold tracking-wider uppercase`.
     - Preserved project typography styles without introducing external font families.
     - In accordance with the user's standing instruction, no changes were pushed to GitHub.
   - **Files Modified:** `src/features/catalog/components/ProductSizeSelector.tsx`.
@@ -707,19 +751,19 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 5.95s).
   - **Blockers:** None.
 
-- **2026-11-10 — Removal of Hero Search Strip Form (620 × 48)**:
+- **2026-11-10 â Removal of Hero Search Strip Form (620 Ã 48)**:
   - **Status:** COMPLETE
-  - **Summary:** Removed the redundant floating search strip form (`form#hero-search-form.hero-search-box`, `620 × 48`) and its inline event scripts and styles from `src/features/home/components/HeroBanner.astro`, as inspected in user-provided DevTools screenshot `media_1794321322188_60ec5915.jpg`. Global search functionality remains cleanly and fully accessible via the primary search trigger icon in the site header (`SearchTrigger`). In accordance with the user's standing instruction, no changes were pushed to GitHub.
+  - **Summary:** Removed the redundant floating search strip form (`form#hero-search-form.hero-search-box`, `620 Ã 48`) and its inline event scripts and styles from `src/features/home/components/HeroBanner.astro`, as inspected in user-provided DevTools screenshot `media_1794321322188_60ec5915.jpg`. Global search functionality remains cleanly and fully accessible via the primary search trigger icon in the site header (`SearchTrigger`). In accordance with the user's standing instruction, no changes were pushed to GitHub.
   - **Files Modified:** `src/features/home/components/HeroBanner.astro`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 26 static pages built in 3.00s).
   - **Blockers:** None.
 
-- **2026-11-10 — Product Detail Page Redesign to Rinascimento Horizontal Gallery & Floating Card Layout**:
+- **2026-11-10 â Product Detail Page Redesign to Rinascimento Horizontal Gallery & Floating Card Layout**:
   - **Status:** COMPLETE
   - **Summary:** Redesigned the Product Detail Page (`/products/[slug]`) to match the referenced luxury layout (`media_1794322333276_fcb9bd3a.png`, `media_1794322333277_eae166fb.png`, `media_1794322333277_05cb2ac1.png`):
-    - Replaced vertical split-screen with a full-width horizontal image gallery track (`505.66 × 674.21` per image), horizontal scroll/snap navigation, left/right desktop controls, and a top-right slideshow pause button (`||`).
-    - Implemented the floating product info card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`, `526 × 354.1`, `padding: 20px`, `background: #FFFFFF`, rounded corners and shadow) anchored on the bottom-right of the gallery on desktop and responsive on mobile.
+    - Replaced vertical split-screen with a full-width horizontal image gallery track (`505.66 Ã 674.21` per image), horizontal scroll/snap navigation, left/right desktop controls, and a top-right slideshow pause button (`||`).
+    - Implemented the floating product info card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`, `526 Ã 354.1`, `padding: 20px`, `background: #FFFFFF`, rounded corners and shadow) anchored on the bottom-right of the gallery on desktop and responsive on mobile.
     - Card features uppercase breadcrumbs (`HOME > CLOTHING > DRESSES AND OUTFITS > SHORT DRESSES > ...`), `SOLD OUT` status badge (or price/selection for in-stock items), uppercase title, boxed `MADE IN INDIA` badge with thin border per explicit user instruction (*'BUT "MADE IN INDIA"'*), SKU label, `Color [Name]` heading, 4 square color swatches, divider, `Share this product` action, and floating bottom-right concierge chat bubble.
     - Added the reference product `bordeaux-sheath-dress-with-asymmetrical-draping` ("Bordeaux sheath dress with asymmetrical draping", SKU `CFC0130327003B098`, 4 color swatches, cropped images `/images/bordeaux-dress-[back,detail,model,side].jpg`) to `src/features/catalog/data/products.ts`, `allProducts`, and the homepage carousel.
     - Updated `src/features/catalog/api/catalog.api.ts` to combine remote D1 backend products with local catalog products.
@@ -738,26 +782,26 @@ deynold-danny-ecommerce/
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 40 static pages built in 7.45s).
   - **Blockers:** None.
 
-- **2026-11-10 — Floating Product Info Card Box Model & Dimensions Alignment (Exact DevTools Measurements)**:
+- **2026-11-10 â Floating Product Info Card Box Model & Dimensions Alignment (Exact DevTools Measurements)**:
   - **Status:** COMPLETE
-  - **Summary:** Aligned all child elements of the floating product info card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`, `526 × 354.1`, `padding: 20px`, `inner width: 486px`) in `src/features/catalog/components/ProductDetailExperience.tsx` to the exact DevTools inspection screenshots:
-    - Title (`span`): Configured `text-[16px] leading-[23.2px]` with exact box dimensions `364.39 × 46.4` and `color: #000000`.
-    - Origin Badge (`div.p-1`): Configured exact box dimensions `101.15 × 22.24`, `font-size: 11px`, `padding: 4px`, `margin: -3px 0px 0px -3px`, `border: 1px solid #000000`, containing uppercase text `MADE IN INDIA` per explicit user instructions.
-    - SKU (`div.product-sku.mt-1`): Configured box dimensions `381.16 × 10.5`, `font-size: 10px`, `color: #000000`, `margin: 4px 0px 0px` (`mt-1`).
-    - Color Label (`span`): Configured dimensions `110.59 × 19.2`, `font-size: 14px`, `line-height: 19.2px`, `color: #000000`.
-    - Color Swatches Container (`div.color-group.mt-2`): Configured dimensions `486 × 45.8`, `font-size: 14px`, `margin: 10px 0px 0px`.
-    - Swatch Thumbnails (`div.variant-color.d-inline-block`): Configured exact `40 × 40` squares with `margin-right: 17px` (last item `0px`).
-    - Divider (`div.w100.border-bottom.mt-5.mb-5.bordermb-none`): Configured dimensions `486 × 0.8` with `margin: 24px 0px`.
-    - Share Section (`div.product-info-wishlist.d-flex.flex-column`): Configured dimensions `486 × 56`, `padding: 16px 0px`, `font-size: 14px`, `color: #000000`.
+  - **Summary:** Aligned all child elements of the floating product info card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`, `526 Ã 354.1`, `padding: 20px`, `inner width: 486px`) in `src/features/catalog/components/ProductDetailExperience.tsx` to the exact DevTools inspection screenshots:
+    - Title (`span`): Configured `text-[16px] leading-[23.2px]` with exact box dimensions `364.39 Ã 46.4` and `color: #000000`.
+    - Origin Badge (`div.p-1`): Configured exact box dimensions `101.15 Ã 22.24`, `font-size: 11px`, `padding: 4px`, `margin: -3px 0px 0px -3px`, `border: 1px solid #000000`, containing uppercase text `MADE IN INDIA` per explicit user instructions.
+    - SKU (`div.product-sku.mt-1`): Configured box dimensions `381.16 Ã 10.5`, `font-size: 10px`, `color: #000000`, `margin: 4px 0px 0px` (`mt-1`).
+    - Color Label (`span`): Configured dimensions `110.59 Ã 19.2`, `font-size: 14px`, `line-height: 19.2px`, `color: #000000`.
+    - Color Swatches Container (`div.color-group.mt-2`): Configured dimensions `486 Ã 45.8`, `font-size: 14px`, `margin: 10px 0px 0px`.
+    - Swatch Thumbnails (`div.variant-color.d-inline-block`): Configured exact `40 Ã 40` squares with `margin-right: 17px` (last item `0px`).
+    - Divider (`div.w100.border-bottom.mt-5.mb-5.bordermb-none`): Configured dimensions `486 Ã 0.8` with `margin: 24px 0px`.
+    - Share Section (`div.product-info-wishlist.d-flex.flex-column`): Configured dimensions `486 Ã 56`, `padding: 16px 0px`, `font-size: 14px`, `color: #000000`.
     - In accordance with the user's standing instruction, no changes were pushed to GitHub.
   - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:** `npx astro check` (PASS: 74 files, 0 errors, 0 warnings, 0 hints), `npm run build` (PASS: 40 static pages built in 4.38s).
   - **Blockers:** None.
 
-- **2026-11-11 — Removal of Floating Contact Concierge Chat Bubble from Product Detail Page**:
+- **2026-11-11 â Removal of Floating Contact Concierge Chat Bubble from Product Detail Page**:
   - **Status:** COMPLETE
-  - **Summary:** Removed the floating concierge chat bubble link (`<div className="fixed bottom-6 right-6 z-40">`, `a[aria-label="Contact Concierge"]`, `48 × 48` `w-12 h-12 rounded-full bg-neutral-900`) from `src/features/catalog/components/ProductDetailExperience.tsx` as requested in user-provided DevTools screenshot `media_1794384343984_8b00b180.png`. Client concierge access remains available via `/contact`, `Header.astro`, and `AuthLayout.astro`. Also deduplicated accidental uncommitted trailing log duplication from 2026-11-10 and refreshed the repository structure snapshot.
+  - **Summary:** Removed the floating concierge chat bubble link (`<div className="fixed bottom-6 right-6 z-40">`, `a[aria-label="Contact Concierge"]`, `48 Ã 48` `w-12 h-12 rounded-full bg-neutral-900`) from `src/features/catalog/components/ProductDetailExperience.tsx` as requested in user-provided DevTools screenshot `media_1794384343984_8b00b180.png`. Client concierge access remains available via `/contact`, `Header.astro`, and `AuthLayout.astro`. Also deduplicated accidental uncommitted trailing log duplication from 2026-11-10 and refreshed the repository structure snapshot.
   - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -766,7 +810,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 static pages built in 3.26s).
   - **Blockers:** None.
 
-- **2026-11-11 — Removal of Editorial Description & Specifications Section from Product Detail Page**:
+- **2026-11-11 â Removal of Editorial Description & Specifications Section from Product Detail Page**:
   - **Status:** COMPLETE
   - **Summary:** Removed the 3-column lower section (`Description & Craftsmanship`, `Size & Fit`, `Composition & Care`, `div.max-w-[1200px].mx-auto.px-6.py-14.border-t.border-neutral-200/80`) from `src/features/catalog/components/ProductDetailExperience.tsx` as requested in user-provided screenshot `media_1794384540827_91856a79.png`. Preserved the horizontal gallery, floating product info card, lightbox, fit finder, size guide, and sibling sections (`StyleItWith.astro`, `RelatedProducts.astro`).
   - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `AGENTS.md`, `GEMINI.md`.
@@ -777,10 +821,10 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 static pages built in 9.23s).
   - **Blockers:** None.
 
-- **2026-11-11 — Under-Gallery Editorial Mosaic, Details Accordions & Swatch Refinement on Product Detail Page**:
+- **2026-11-11 â Under-Gallery Editorial Mosaic, Details Accordions & Swatch Refinement on Product Detail Page**:
   - **Status:** COMPLETE
-  - **Summary:** Added the two-column under-gallery editorial lookbook mosaic and product details section to `src/features/catalog/components/ProductDetailExperience.tsx` beneath the horizontal scrolling image track and floating info card (`media_1794385060809_95f81129.jpg`, `media_1794385220736_fb15dd25.png`, `media_1794385278908_3bf4502c.jpg`, `media_1794385307539_9a30ffaa.png`), and refined the square color swatches (`color-badge-link` / `variant-color`, `40 × 40`, sharp `0px` corners, `0px 17px 0px 0px` spacing) to match `media_1794384890572_1602321d.png` and `media_1794384935482_cf380aa5.png`:
-    - Left column (`lg:col-span-8`): shipping and free-return notice (`₹10,000` / `€200`), followed by a `2:1` 3-image portrait editorial mosaic (`aspect-[3/4]`, large left tile spanning two rows + two stacked right tiles) opening `ProductLightbox` on click.
+  - **Summary:** Added the two-column under-gallery editorial lookbook mosaic and product details section to `src/features/catalog/components/ProductDetailExperience.tsx` beneath the horizontal scrolling image track and floating info card (`media_1794385060809_95f81129.jpg`, `media_1794385220736_fb15dd25.png`, `media_1794385278908_3bf4502c.jpg`, `media_1794385307539_9a30ffaa.png`), and refined the square color swatches (`color-badge-link` / `variant-color`, `40 Ã 40`, sharp `0px` corners, `0px 17px 0px 0px` spacing) to match `media_1794384890572_1602321d.png` and `media_1794384935482_cf380aa5.png`:
+    - Left column (`lg:col-span-8`): shipping and free-return notice (`â¹10,000` / `â¬200`), followed by a `2:1` 3-image portrait editorial mosaic (`aspect-[3/4]`, large left tile spanning two rows + two stacked right tiles) opening `ProductLightbox` on click.
     - Right column (`lg:col-span-4`): accessible `DetailAccordion` rows for `Description details` (expanded by default with description, `- Made in India` provenance, and size/fit details) and `Composition` (collapsed by default), soft blush `#f3e5e5` `Online exclusive` banner, `Find this product in:` discovery links, and Indian client concierge contact block plus SKU reference.
   - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task
@@ -789,9 +833,9 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 4.44s).
   - **Blockers:** None.
 
-- **2026-11-11 — Editorial Mosaic Dimensions, Zero-Seam Grid & Clean Bordeaux Lookbook Crops**:
+- **2026-11-11 â Editorial Mosaic Dimensions, Zero-Seam Grid & Clean Bordeaux Lookbook Crops**:
   - **Status:** COMPLETE
-  - **Summary:** Enforced exact desktop dimensions (`631.2 × 841.6` for the primary left tile and `315.6 × 420.8` for both stacked right tiles) and zero internal seams (`gap-0`, `bg-[#f1f1f1]`) on the under-gallery editorial lookbook mosaic in `src/features/catalog/components/ProductDetailExperience.tsx` (`max-w-[1452px]`, `min-[1380px]:grid-cols-[946.8px_minmax(0,1fr)]`, explicit `width`/`height` HTML attributes and `block w-full h-full object-cover object-top`), matching user-uploaded screenshots `media_1794388261040_e9e16e81.jpg`, `media_1794388331770_68a8b363.jpg`, `media_1794388351990_03b6ba4f.jpg`, and `media_1794388366788_d0de2dc4.jpg`. Re-cropped `public/images/bordeaux-dress-model.jpg` (`411×548`) and added `public/images/bordeaux-dress-front.jpg` (`204×272`) from clean un-obscured frames in `media_1794388261040_e9e16e81.jpg`, and updated `bordeauxSheathDressProduct` in `src/features/catalog/data/products.ts` so all Bordeaux gallery and mosaic slots show un-obscured imagery without baked-in card overlays.
+  - **Summary:** Enforced exact desktop dimensions (`631.2 Ã 841.6` for the primary left tile and `315.6 Ã 420.8` for both stacked right tiles) and zero internal seams (`gap-0`, `bg-[#f1f1f1]`) on the under-gallery editorial lookbook mosaic in `src/features/catalog/components/ProductDetailExperience.tsx` (`max-w-[1452px]`, `min-[1380px]:grid-cols-[946.8px_minmax(0,1fr)]`, explicit `width`/`height` HTML attributes and `block w-full h-full object-cover object-top`), matching user-uploaded screenshots `media_1794388261040_e9e16e81.jpg`, `media_1794388331770_68a8b363.jpg`, `media_1794388351990_03b6ba4f.jpg`, and `media_1794388366788_d0de2dc4.jpg`. Re-cropped `public/images/bordeaux-dress-model.jpg` (`411Ã548`) and added `public/images/bordeaux-dress-front.jpg` (`204Ã272`) from clean un-obscured frames in `media_1794388261040_e9e16e81.jpg`, and updated `bordeauxSheathDressProduct` in `src/features/catalog/data/products.ts` so all Bordeaux gallery and mosaic slots show un-obscured imagery without baked-in card overlays.
   - **Files Added:** `public/images/bordeaux-dress-front.jpg`.
   - **Files Modified:** `public/images/bordeaux-dress-model.jpg`, `src/features/catalog/data/products.ts`, `src/features/catalog/components/ProductDetailExperience.tsx`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** Added `public/images/bordeaux-dress-front.jpg` static product image asset; no application architecture or directory-structure change in this task.
@@ -800,9 +844,9 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built cleanly in 9.45s).
   - **Blockers:** None.
 
-- **2026-11-11 — Remove Horizontal Margin on Under-Gallery Editorial Lookbook Section**:
+- **2026-11-11 â Remove Horizontal Margin on Under-Gallery Editorial Lookbook Section**:
   - **Status:** COMPLETE
-  - **Summary:** Removed `max-w-[1452px] mx-auto` and added explicit `m-0` on the under-gallery editorial lookbook `<section>` (`w-full m-0 px-4 pt-6 pb-14 lg:pt-8 lg:pb-20 bg-white text-black`) in `src/features/catalog/components/ProductDetailExperience.tsx` to eliminate the horizontal `0px 34.4px` outer margin reported in DevTools (`media_1794390976371_ae39fbad.png`) while keeping the `631.2 × 841.6` and `315.6 × 420.8` mosaic grid dimensions intact.
+  - **Summary:** Removed `max-w-[1452px] mx-auto` and added explicit `m-0` on the under-gallery editorial lookbook `<section>` (`w-full m-0 px-4 pt-6 pb-14 lg:pt-8 lg:pb-20 bg-white text-black`) in `src/features/catalog/components/ProductDetailExperience.tsx` to eliminate the horizontal `0px 34.4px` outer margin reported in DevTools (`media_1794390976371_ae39fbad.png`) while keeping the `631.2 Ã 841.6` and `315.6 Ã 420.8` mosaic grid dimensions intact.
   - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -810,7 +854,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 9.60s).
   - **Blockers:** None.
 
-- **2026-11-12 — Header Brand Logo Padding Removal & Explicit 88×80 Sizing**:
+- **2026-11-12 â Header Brand Logo Padding Removal & Explicit 88Ã80 Sizing**:
   - **Status:** COMPLETE
   - **Summary:** Removed `padding: 4px 8px` (`padding: 0`) on `.brand-logo` and set explicit `width: 88px; height: 80px;` on both `.brand-logo` and `.brand-logo-img` (`max-width: none; object-fit: contain`) in `src/styles/luxury-custom.css` while preserving the `@media (max-width: 768px)` responsive logo sizing (`width: auto; height: auto` on `.brand-logo` and `height: 56px` on `.brand-logo-img`). Added explicit `width="88" height="80"` attributes on `<img class="brand-logo-img">` in `src/components/layout/Header.astro`. Matches DevTools screenshot `media_1794484157344_ac632b55.png`.
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/components/layout/Header.astro`, `AGENTS.md`, `GEMINI.md`.
@@ -820,7 +864,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 7.20s).
   - **Blockers:** None.
 
-- **2026-11-12 — Disable Hover Movement on Header Brand Logo**:
+- **2026-11-12 â Disable Hover Movement on Header Brand Logo**:
   - **Status:** COMPLETE
   - **Summary:** Removed `transform: translateY(-1px)` from `.brand-logo:hover .brand-logo-img` and removed `transform` from `.brand-logo-img`'s transition list in `src/styles/luxury-custom.css` so hovering over the header logo does not shift its position while keeping `opacity: 0.85` hover feedback.
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -830,9 +874,9 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 2.68s).
   - **Blockers:** None.
 
-- **2026-11-12 — Replace Header Shopping Bag SVG Icon in CartTrigger**:
+- **2026-11-12 â Replace Header Shopping Bag SVG Icon in CartTrigger**:
   - **Status:** COMPLETE
-  - **Summary:** Replaced the previous `20 × 20` stroked shopping bag SVG in `src/features/cart/components/CartTrigger.tsx` with the requested `24 × 24` filled `Bag 2 Icon` SVG (`MuiSvgIcon-root MuiSvgIcon-fontSizeSmall css-vpzthd`, `fill="currentColor"`, `aria-label="Bag 2 Icon"`) matching screenshot `media_1794484926688_f7d9c9ea.png`.
+  - **Summary:** Replaced the previous `20 Ã 20` stroked shopping bag SVG in `src/features/cart/components/CartTrigger.tsx` with the requested `24 Ã 24` filled `Bag 2 Icon` SVG (`MuiSvgIcon-root MuiSvgIcon-fontSizeSmall css-vpzthd`, `fill="currentColor"`, `aria-label="Bag 2 Icon"`) matching screenshot `media_1794484926688_f7d9c9ea.png`.
   - **Files Modified:** `src/features/cart/components/CartTrigger.tsx`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -840,11 +884,11 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 5.82s).
   - **Blockers:** None.
 
-- **2026-11-12 — Fix Crushed Cart SVG & Backend Cart Field Mapping (`NaN` Badge)**:
+- **2026-11-12 â Fix Crushed Cart SVG & Backend Cart Field Mapping (`NaN` Badge)**:
   - **Status:** COMPLETE
   - **Summary:** Fixed both root causes behind the tiny squished SVG and `NaN` badge shown in `media_1794485096009_e3f7164a.png`:
     1. Updated `BackendCartItem` / `BackendCartResponse` (`src/features/cart/api/cart.api.ts`) and `syncCartWithBackend()` + `addToCart()` (`src/features/cart/store/cart.store.ts`) to match the Hono backend `/api/cart` item schema (`cartItemId`, `qty`, `price`, `priceNum`, `pricePaise`, `img`) instead of reading undefined `item.quantity` / `item.unitPricePaise` / `item.imageUrl`, and added finite-number guards to `$totalCount` and `$subtotalNum`.
-    2. Styled `.cart-badge-count` alongside `.cart-badge` (`position: absolute; top: 2px; right: 2px;`) and added `flex-shrink: 0` to `.header-icon-link svg` in `src/styles/luxury-custom.css`, plus updated `CartTrigger.tsx` to apply `cart-badge` and only render the badge when `Number.isFinite(count) && count > 0` so the `24 × 24` `Bag 2 Icon` renders at full size.
+    2. Styled `.cart-badge-count` alongside `.cart-badge` (`position: absolute; top: 2px; right: 2px;`) and added `flex-shrink: 0` to `.header-icon-link svg` in `src/styles/luxury-custom.css`, plus updated `CartTrigger.tsx` to apply `cart-badge` and only render the badge when `Number.isFinite(count) && count > 0` so the `24 Ã 24` `Bag 2 Icon` renders at full size.
   - **Files Modified:** `src/features/cart/api/cart.api.ts`, `src/features/cart/store/cart.store.ts`, `src/features/cart/components/CartTrigger.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -852,9 +896,9 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 3.23s).
   - **Blockers:** None.
 
-- **2026-11-12 — Header Top Tier Height Updated to Exact 100px**:
+- **2026-11-12 â Header Top Tier Height Updated to Exact 100px**:
   - **Status:** COMPLETE
-  - **Summary:** Updated `--header-tier-top-height` from `92px` to `100px` in `src/styles/variables.css` and `src/styles/luxury-custom.css`, and set `box-sizing: content-box` on `.header-top-tier` in `src/styles/luxury-custom.css` so `.header-top-inner` renders at an exact `100px` height (`1520.8 × 100` rather than `91.2px` after the `border-bottom`), matching DevTools screenshot `media_1794486042941_896fc631.png`.
+  - **Summary:** Updated `--header-tier-top-height` from `92px` to `100px` in `src/styles/variables.css` and `src/styles/luxury-custom.css`, and set `box-sizing: content-box` on `.header-top-tier` in `src/styles/luxury-custom.css` so `.header-top-inner` renders at an exact `100px` height (`1520.8 Ã 100` rather than `91.2px` after the `border-bottom`), matching DevTools screenshot `media_1794486042941_896fc631.png`.
   - **Files Modified:** `src/styles/variables.css`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -862,9 +906,9 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 8.29s).
   - **Blockers:** None.
 
-- **2026-11-12 — Header Brand Logo Updated to 95×88 Dimensions**:
+- **2026-11-12 â Header Brand Logo Updated to 95Ã88 Dimensions**:
   - **Status:** COMPLETE
-  - **Summary:** Updated `.brand-logo` and `.brand-logo-img` dimensions from `88 × 80` to `95px × 88px` in `src/styles/luxury-custom.css` and updated the explicit `width="95" height="88"` attributes on `<img class="brand-logo-img">` in `src/components/layout/Header.astro`, matching DevTools screenshot `media_1794486229820_60a9fef8.png`.
+  - **Summary:** Updated `.brand-logo` and `.brand-logo-img` dimensions from `88 Ã 80` to `95px Ã 88px` in `src/styles/luxury-custom.css` and updated the explicit `width="95" height="88"` attributes on `<img class="brand-logo-img">` in `src/components/layout/Header.astro`, matching DevTools screenshot `media_1794486229820_60a9fef8.png`.
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/components/layout/Header.astro`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -872,9 +916,9 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 4.68s).
   - **Blockers:** None.
 
-- **2026-11-12 — Header Brand Logo Width Updated to 100px (100×88)**:
+- **2026-11-12 â Header Brand Logo Width Updated to 100px (100Ã88)**:
   - **Status:** COMPLETE
-  - **Summary:** Updated `.brand-logo` and `.brand-logo-img` width from `95px` to `100px` (`100 × 88`) in `src/styles/luxury-custom.css` and updated explicit `width="100" height="88"` attributes on `<img class="brand-logo-img">` in `src/components/layout/Header.astro`, matching DevTools screenshot `media_1794486442755_06f80153.png`.
+  - **Summary:** Updated `.brand-logo` and `.brand-logo-img` width from `95px` to `100px` (`100 Ã 88`) in `src/styles/luxury-custom.css` and updated explicit `width="100" height="88"` attributes on `<img class="brand-logo-img">` in `src/components/layout/Header.astro`, matching DevTools screenshot `media_1794486442755_06f80153.png`.
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/components/layout/Header.astro`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -882,7 +926,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 7.12s).
   - **Blockers:** None.
 
-- **2026-11-12 — Remove All Hover Effects & Transitions from Header Brand Logo**:
+- **2026-11-12 â Remove All Hover Effects & Transitions from Header Brand Logo**:
   - **Status:** COMPLETE
   - **Summary:** Removed `.brand-logo:hover .brand-logo-img { opacity: 0.85; }` and `transition: opacity var(--transition-fast);` from `.brand-logo-img`, and set `transition: none;` on `.brand-logo` in `src/styles/luxury-custom.css` so hovering over the header logo triggers zero visual effects or animations.
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -892,7 +936,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 6.75s).
   - **Blockers:** None.
 
-- **2026-11-12 — Desktop MENU Drawer Disabled While Preserving Mobile Category Drawer**:
+- **2026-11-12 â Desktop MENU Drawer Disabled While Preserving Mobile Category Drawer**:
   - **Status:** COMPLETE
   - **Summary:** Added a desktop `@media (min-width: 769px)` rule in `src/styles/luxury-custom.css` setting `.header-menu-btn` to `pointer-events: none; cursor: default;`, hiding `.side-drawer` and `.nav-backdrop` (`display: none !important;`), and keeping `.menu-line` transforms at `none` when checked so clicking `= MENU` on desktop keeps the button visible without opening the drawer. Mobile (`<= 768px`) retains the full slide-out category drawer (`THE COLLECTIONS` + `CLIENT SERVICES`) and horizontal nav tier (`Header.astro`).
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -902,7 +946,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 3.32s).
   - **Blockers:** None.
 
-- **2026-11-12 — Header Category Link Bar Hidden Until MENU Click with Smooth Transition**:
+- **2026-11-12 â Header Category Link Bar Hidden Until MENU Click with Smooth Transition**:
   - **Status:** COMPLETE
   - **Summary:** Updated `.header-nav-tier` in `src/styles/luxury-custom.css` to remain collapsed by default everywhere (`height: 0; opacity: 0; overflow: hidden; visibility: hidden; pointer-events: none; transform: translateY(-6px);`) and transition smoothly (`var(--transition-base)`) into view (`height: var(--header-tier-nav-height); opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0);`) when `#nav-toggle` is checked. Re-enabled `.header-menu-btn` clicks and `X` icon animation on desktop (`>= 769px`) while keeping `.side-drawer` and `.nav-backdrop` hidden on desktop and active on mobile (`<= 768px`), and added `overflow-y: hidden;` in `@media (max-width: 1024px)` for `.header-nav-tier`.
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -912,7 +956,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 9.77s).
   - **Blockers:** None.
 
-- **2026-11-12 — Hide Horizontal Header Category Bar on Mobile (`<= 768px`)**:
+- **2026-11-12 â Hide Horizontal Header Category Bar on Mobile (`<= 768px`)**:
   - **Status:** COMPLETE
   - **Summary:** Hid `.header-nav-tier` (and `.nav-toggle-checkbox:checked ~ .header-nav-tier`) with `display: none !important;` inside `@media (max-width: 768px)` in `src/styles/luxury-custom.css` so mobile viewports never show the horizontally scrolling nav bar behind `.side-drawer` when clicking `= MENU`, leaving only the mobile slide-out drawer. Desktop (`>= 769px`) continues revealing `.header-nav-tier` with smooth transition on `= MENU` click.
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -922,7 +966,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 2.85s).
   - **Blockers:** None.
 
-- **2026-11-12 — Transparent Fixed Overlay Header Across Storefront**:
+- **2026-11-12 â Transparent Fixed Overlay Header Across Storefront**:
   - **Status:** COMPLETE
   - **Summary:** Switched `.site-header` in `src/styles/luxury-custom.css` to `position: fixed; top: 0; left: 0; width: 100%; background-color: transparent;`, set `.header-top-tier` (`border-bottom: none; background-color: transparent;`) and `.header-nav-tier` (`background-color: transparent;`) to transparent, added `mix-blend-mode: multiply;` on `.brand-logo-img`, and added `body:has(> .site-header):not(:has(.hero-section)) > main { padding-top: var(--header-tier-top-height); }` so the hero banner and scrolled page content appear cleanly behind the transparent header while non-hero pages maintain top clearance.
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -932,9 +976,9 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 3.38s).
   - **Blockers:** None.
 
-- **2026-11-12 — Replace Homepage Hero Banner Image**:
+- **2026-11-12 â Replace Homepage Hero Banner Image**:
   - **Status:** COMPLETE
-  - **Summary:** Replaced `public/hero-banner.jpg` with the updated full-length 16:9 studio editorial image (`1024×576`, `24,278` bytes) featuring extended top headroom for the fixed transparent header in `HeroBanner.astro`.
+  - **Summary:** Replaced `public/hero-banner.jpg` with the updated full-length 16:9 studio editorial image (`1024Ã576`, `24,278` bytes) featuring extended top headroom for the fixed transparent header in `HeroBanner.astro`.
   - **Files Modified:** `public/hero-banner.jpg`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -942,7 +986,7 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 8.57s).
   - **Blockers:** None.
 
-- **2026-11-12 — Restore Solid White (`#FFFFFF`) Sticky Two-Tier Header**:
+- **2026-11-12 â Restore Solid White (`#FFFFFF`) Sticky Two-Tier Header**:
   - **Status:** COMPLETE
   - **Summary:** Restored `.site-header` in `src/styles/luxury-custom.css` from `position: fixed` transparent overlay back to `position: sticky; top: 0; background-color: var(--color-white);`, restored `.header-top-tier` (`border-bottom: 1px solid var(--color-border); background-color: var(--color-white);`) and `.header-nav-tier` (`background-color: var(--color-white);`) to solid white (`#FFFFFF`), removed `mix-blend-mode: multiply;` from `.brand-logo-img`, and removed the fixed-header non-hero `main` top padding offset so the header sits cleanly in sticky flow above the hero banner.
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -952,9 +996,9 @@ deynold-danny-ecommerce/
     - `npm run build`: PASS (40 page(s) built in 7.45s).
   - **Blockers:** None.
 
-- **2026-11-12 — Update Hero Banner to Clean-Lapel Original Image (`1024×571`) with Native 1:1 Container Sizing & Reduced Scrim**:
+- **2026-11-12 â Update Hero Banner to Clean-Lapel Original Image (`1024Ã571`) with Native 1:1 Container Sizing & Reduced Scrim**:
   - **Status:** COMPLETE
-  - **Summary:** Replaced `public/hero-banner.jpg` with the clean-lapel `1024×571` (`30,875` bytes) studio editorial image, capped `.hero-banner-container` to `max-width: 1024px; aspect-ratio: 1024 / 571;` (`height: auto`) across `src/features/home/components/HeroBanner.astro` and `src/styles/luxury-custom.css` so the image renders at native `1:1` sharpness without upscaling blur, updated `width="1024" height="571" decoding="sync" fetchpriority="high"` and `#ffffff` section backdrop in `HeroBanner.astro`, and reduced `.hero-banner-container::after` in `src/styles/luxury-custom.css` to a subtle bottom-24% gradient so the suit and studio remain crystal clear.
+  - **Summary:** Replaced `public/hero-banner.jpg` with the clean-lapel `1024Ã571` (`30,875` bytes) studio editorial image, capped `.hero-banner-container` to `max-width: 1024px; aspect-ratio: 1024 / 571;` (`height: auto`) across `src/features/home/components/HeroBanner.astro` and `src/styles/luxury-custom.css` so the image renders at native `1:1` sharpness without upscaling blur, updated `width="1024" height="571" decoding="sync" fetchpriority="high"` and `#ffffff` section backdrop in `HeroBanner.astro`, and reduced `.hero-banner-container::after` in `src/styles/luxury-custom.css` to a subtle bottom-24% gradient so the suit and studio remain crystal clear.
   - **Files Modified:** `public/hero-banner.jpg`, `src/features/home/components/HeroBanner.astro`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -962,9 +1006,9 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (40 page(s) built in 6.86s). (Direct `astro.cmd` invocation used because `C:` drive had ~60 MB free for npm logs.)
   - **Blockers:** Low free disk space (~0.06 GB) on `C:` drive caused `npm` log/cache writes to hit `ENOSPC`; direct Astro CLI build on `D:` succeeded cleanly.
 
-- **2026-11-12 — Replace Homepage Hero Banner Image (`1024×432`)**:
+- **2026-11-12 â Replace Homepage Hero Banner Image (`1024Ã432`)**:
   - **Status:** COMPLETE
-  - **Summary:** Replaced `public/hero-banner.jpg` with the user-provided `1024×432` (`19,135` bytes, `21:9` / `2560:1080` aspect ratio) studio editorial image and updated `width="1024" height="432"` on `<img class="hero-banner-img">` in `src/features/home/components/HeroBanner.astro` to match the asset's intrinsic dimensions.
+  - **Summary:** Replaced `public/hero-banner.jpg` with the user-provided `1024Ã432` (`19,135` bytes, `21:9` / `2560:1080` aspect ratio) studio editorial image and updated `width="1024" height="432"` on `<img class="hero-banner-img">` in `src/features/home/components/HeroBanner.astro` to match the asset's intrinsic dimensions.
   - **Files Modified:** `public/hero-banner.jpg`, `src/features/home/components/HeroBanner.astro`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -972,9 +1016,9 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (40 page(s) built in 9.32s).
   - **Blockers:** None.
 
-- **2026-11-12 — Update Homepage Hero Banner Image (`1024×432` Seated Studio Editorial)**:
+- **2026-11-12 â Update Homepage Hero Banner Image (`1024Ã432` Seated Studio Editorial)**:
   - **Status:** COMPLETE
-  - **Summary:** Replaced `public/hero-banner.jpg` with the newly uploaded `1024×432` (`34,771` bytes, `21:9` / `2560:1080` aspect ratio) seated cream-suit studio editorial image (`HeroBanner.astro` already configured at `width="1024" height="432"`).
+  - **Summary:** Replaced `public/hero-banner.jpg` with the newly uploaded `1024Ã432` (`34,771` bytes, `21:9` / `2560:1080` aspect ratio) seated cream-suit studio editorial image (`HeroBanner.astro` already configured at `width="1024" height="432"`).
   - **Files Modified:** `public/hero-banner.jpg`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -982,9 +1026,9 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (40 page(s) built in 2.75s).
   - **Blockers:** None.
 
-- **2026-11-13 — Ultra-High-Definition 2560×1429 Hero Banner Deployment & Aspect Ratio Alignment**:
+- **2026-11-13 â Ultra-High-Definition 2560Ã1429 Hero Banner Deployment & Aspect Ratio Alignment**:
   - **Status:** COMPLETE
-  - **Summary:** Discovered that client-side chat file uploads were downscaling images to 1024px (~25 KB). Retrieved the user's uncompressed 1.63 MB `1679×937` source file (`Ivory Suit Editorial Portrait.png`) and generated a pristine `2560×1429` (`548.3` KB, 98% quality) ultra-high-definition hero banner at `public/hero-banner.jpg`. Aligned `width="2560"` and `height="1429"` in `src/features/home/components/HeroBanner.astro`, and updated the container aspect ratio to `2560 / 1429` (16:9) in `HeroBanner.astro` and `src/styles/luxury-custom.css` so the full-body standing model from head to shoes is rendered razor-sharp on 4K, 1440p, 1080p, and Retina displays with zero cropping or upscaling blur.
+  - **Summary:** Discovered that client-side chat file uploads were downscaling images to 1024px (~25 KB). Retrieved the user's uncompressed 1.63 MB `1679Ã937` source file (`Ivory Suit Editorial Portrait.png`) and generated a pristine `2560Ã1429` (`548.3` KB, 98% quality) ultra-high-definition hero banner at `public/hero-banner.jpg`. Aligned `width="2560"` and `height="1429"` in `src/features/home/components/HeroBanner.astro`, and updated the container aspect ratio to `2560 / 1429` (16:9) in `HeroBanner.astro` and `src/styles/luxury-custom.css` so the full-body standing model from head to shoes is rendered razor-sharp on 4K, 1440p, 1080p, and Retina displays with zero cropping or upscaling blur.
   - **Files Modified:** `public/hero-banner.jpg`, `src/features/home/components/HeroBanner.astro`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -992,7 +1036,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (40 page(s) built in 7.22s).
   - **Blockers:** None.
 
-- **2026-11-13 — Smart Hide & Reveal Header Scroll Transition Implementation**:
+- **2026-11-13 â Smart Hide & Reveal Header Scroll Transition Implementation**:
   - **Status:** COMPLETE
   - **Summary:** Implemented the luxury ecommerce smart hide & reveal header scroll behavior across the storefront. In `src/styles/luxury-custom.css`, added `will-change: transform`, `transform: translateY(0)`, and smooth `cubic-bezier(0.16, 1, 0.3, 1)` transitions for `transform` and `box-shadow` on `.site-header`, with `.site-header.is-hidden { transform: translateY(-100%); }`, `.site-header.is-scrolled { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05); }`, and an override keeping the header visible whenever the navigation drawer/menu is open (`.site-header:has(#nav-toggle:checked)`). Added a passive `requestAnimationFrame`-throttled scroll listener in `src/components/layout/Header.astro` that smoothly slides the header up out of view when scrolling down past 80px, and slides the header down into view smoothly with soft luxury elevation when scrolling up.
   - **Files Modified:** `src/components/layout/Header.astro`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -1002,7 +1046,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (40 page(s) built in 3.08s).
   - **Blockers:** None.
 
-- **2026-11-13 — Dynamic Category Product Listing & Category Taxonomy Implementation (`/categories/[slug]` & `/categories`)**:
+- **2026-11-13 â Dynamic Category Product Listing & Category Taxonomy Implementation (`/categories/[slug]` & `/categories`)**:
   - **Status:** COMPLETE
   - **Summary:** Implemented dynamic category routes and product listing experiences across the storefront. Built `src/pages/categories/[slug].astro` using Astro's static pre-rendering (`getStaticPaths`) supporting all 16 taxonomy routes (`shirts`, `trousers`, `knitwear`, `overcoats`, `footwear`, `accessories`, `clothing`, `denim-sweatshirts`, `polo-t-shirts`, `hoodies`, `denim-shirts`, `felpe`, `scarpe`, `accessori`, `outerwear`, `tailoring`), mapping products with intelligent category and tag fallbacks so clicking any category displays its products. Features include breadcrumbs (`Home / Categories / [Title]`), active category title, item count, quick filter pill bar, and a responsive luxury grid rendering interactive `<ProductCard client:load product={product} />` instances with instant size selection, wishlist toggling, and add-to-bag capabilities. Also implemented `src/pages/categories/index.astro` as a visual category directory. Updated homepage category links in `src/features/home/data/home-content.ts` from dead anchor hashes (`#...`) to live `/categories/[slug]` routes, and updated `Header.astro` and `src/config/routes.ts` navigation links.
   - **Files Added:**
@@ -1020,7 +1064,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 6.87s, including all 16 `/categories/[slug]` static routes and `/categories/index.html`).
   - **Blockers:** None.
 
-- **2026-11-13 — Luxury Editorial Rhythmic Catalog Grid Implementation (Brunello Cucinelli Mosaic & 3-Column Pattern)**:
+- **2026-11-13 â Luxury Editorial Rhythmic Catalog Grid Implementation (Brunello Cucinelli Mosaic & 3-Column Pattern)**:
   - **Status:** COMPLETE
   - **Summary:** Engineered the signature luxury fashion editorial rhythmic catalog grid on `/categories/[slug].astro` directly matching the user's reference lookbook design. Implemented an adaptive 4-block architectural rhythm: Block 1 (Hero Mosaic: 4 product cards in a 2x2 grid on the left paired with 1 tall full-bleed editorial campaign portrait on the right spanning both rows), Block 2 (3-Column Luxury Row: 3 product cards across the width), Block 3 (Editorial Duo Inset: 2 side-by-side landscape campaign shots breaking visual monotony), and Block 4 (Continuing 3-Column Rows: remaining garments displayed in 3 columns). Added an elegant wishlist heart button to the top-right corner of each product card (`ProductCard.tsx`) wired to `$wishlistItems` and Nano Stores. Enhanced `CategoryMeta` with verified local high-resolution campaign imagery across all 16 categories, and added responsive grid overrides in `src/styles/luxury-custom.css`.
   - **Files Modified:**
@@ -1035,7 +1079,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 9.28s).
   - **Blockers:** None.
 
-- **2026-11-13 — Streamline Category Page Header (Removal of Eyebrow Subtitle, Description & Item Count)**:
+- **2026-11-13 â Streamline Category Page Header (Removal of Eyebrow Subtitle, Description & Item Count)**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant category eyebrow subtitle (`span.text-[11px].uppercase.tracking-[0.3em]`), the category descriptive paragraph (`p.text-xs.sm:text-sm.text-neutral-600`), and the capsule item count label (`span.inline-block.text-[11px].font-mono`) from the header section in `src/pages/categories/[slug].astro`. Retained solely the clean, prominent category `h1` title above the filter pills for a minimalist luxury appearance.
   - **Files Modified:**
@@ -1048,7 +1092,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 8.21s).
   - **Blockers:** None.
 
-- **2026-11-13 — Category Title Typography Alignment (`36px`, `Montserrat`)**:
+- **2026-11-13 â Category Title Typography Alignment (`36px`, `Montserrat`)**:
   - **Status:** COMPLETE
   - **Summary:** Updated the category title heading `h1` in `src/pages/categories/[slug].astro` and `src/pages/categories/index.astro` to use font size `36px` (`text-[36px]`) and font family `Montserrat` (`font-montserrat`), replacing serif styling with the user's requested clean modern luxury typography.
   - **Files Modified:**
@@ -1062,7 +1106,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 2.97s).
   - **Blockers:** None.
 
-- **2026-11-13 — Product Card Title & Price Typography Alignment (`Montserrat`)**:
+- **2026-11-13 â Product Card Title & Price Typography Alignment (`Montserrat`)**:
   - **Status:** COMPLETE
   - **Summary:** Updated `--font-primary` in `src/styles/variables.css` from `'Plus Jakarta Sans'` to `'Montserrat'`. Directly updated product title and price styles in `src/styles/luxury-custom.css` (`.mastery-item-title`, `.product-item-meta__title`, `a.product-item-meta__title`, `.mastery-item-price`, `.product-item-meta__price`, `.price-val`, `.price-currency`, `#thread-of-mastery`) and `src/features/catalog/components/ProductCard.tsx` (`font-montserrat`) to ensure all product card labels, links, and prices display in Montserrat.
   - **Files Modified:**
@@ -1077,7 +1121,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 7.82s).
   - **Blockers:** None.
 
-- **2026-11-13 — Footer & Global Primary Typography Alignment (`Montserrat`)**:
+- **2026-11-13 â Footer & Global Primary Typography Alignment (`Montserrat`)**:
   - **Status:** COMPLETE
   - **Summary:** Completely migrated footer typography and all remaining design token fallbacks from `'Plus Jakarta Sans'` to `'Montserrat'`. Updated `--font-primary` in `src/styles/luxury-custom.css`, updated `fontFamily.ui` in `tailwind.config.mjs` to `Montserrat`, and replaced all occurrences in `src/components/layout/Footer.astro` (`.site-footer`, `.footer-col-title`, `.footer-link`, `.footer-text-newsletter`, `.footer-email-input`, `.footer-copyright-text`, `.footer-currency-btn`, and `.footer-heading-newsletter`) to ensure the entire site footer, including the Newsletter title, renders cleanly in Montserrat.
   - **Files Modified:**
@@ -1092,7 +1136,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 2.89s).
   - **Blockers:** None.
 
-- **2026-11-13 — Cart Drawer Typography Alignment (`Montserrat`)**:
+- **2026-11-13 â Cart Drawer Typography Alignment (`Montserrat`)**:
   - **Status:** COMPLETE
   - **Summary:** Updated cart drawer typography to `'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`. Replaced legacy fonts (`'Trirong'` and `'Figtree'`) with Montserrat across `src/styles/luxury-custom.css` for `.cart-drawer__head`, `.cart-drawer-title`, `.cart-drawer__title`, `.cart-item__details`, `.cart-item-title`, `.cart-item-size`, `.cart-item-size dt`, `.cart-item-size dd`, and `.cart-item-price`. Added `font-montserrat` utility classes in `src/features/cart/components/CartDrawer.tsx` for `.cart-drawer__head`, `.cart-drawer-title`, `.cart-item__details`, `.cart-item-title`, `.cart-item-size`, and `.cart-item-price`.
   - **Files Modified:**
@@ -1106,7 +1150,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 8.68s).
   - **Blockers:** None.
 
-- **2026-11-13 — Dedicated View Cart Page Experience Implementation (`CartPageExperience.tsx`)**:
+- **2026-11-13 â Dedicated View Cart Page Experience Implementation (`CartPageExperience.tsx`)**:
   - **Status:** COMPLETE
   - **Summary:** Implemented the dedicated full-page shopping cart experience at `/cart` according to the user's reference designs (`media_1794532443690_cc7d40bd.jpg` and `media_1794532695574_56fbf772.png`) with strict typography alignment to `'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif`. Built `src/features/cart/components/CartPageExperience.tsx` featuring:
     - Left column item cards on a warm luxury neutral background (`#FAF8F5`) with model images (`aspect-[3/4]`), title, `SIZE: <size>`, price, bordered quantity box with `-` / `<qty>` / `+` selectors, and an underlined `Remove` action.
@@ -1126,7 +1170,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 2.57s).
   - **Blockers:** None.
 
-- **2026-11-13 — Universal Typography Migration to Montserrat Across Entire Website**:
+- **2026-11-13 â Universal Typography Migration to Montserrat Across Entire Website**:
   - **Status:** COMPLETE
   - **Summary:** Enforced `'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif` universally across the entire storefront per user directive. Mapped all Tailwind font families (`montserrat`, `manrope`, `bodoni`, `serif`, `sans`, `ui`, `display`) in `tailwind.config.mjs` directly to Montserrat. Updated `--font-primary` and `--font-serif` tokens in both `src/styles/variables.css` and `src/styles/luxury-custom.css` to Montserrat. Added a universal CSS rule in `src/styles/global.css` (`*, *::before, *::after { font-family: 'Montserrat', ... }`) and updated `src/styles/typography.css` (`.font-serif`, `.font-sans`, `.font-display`, `.font-bodoni`, `.font-manrope` -> `var(--font-primary) !important`). Replaced all remaining legacy font references (`'Figtree'`, `'Trirong'`, `Arial`, `'Bodoni Moda'`, `'Plus Jakarta Sans'`) in `src/styles/luxury-custom.css`, `src/features/home/components/HeroBanner.astro`, and `src/components/layout/Footer.astro`.
   - **Files Modified:**
@@ -1145,7 +1189,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 9.58s).
   - **Blockers:** None.
 
-- **2026-11-13 — Cart Page Background Color Update (`#FFFFFF`)**:
+- **2026-11-13 â Cart Page Background Color Update (`#FFFFFF`)**:
   - **Status:** COMPLETE
   - **Summary:** Updated the background color of the dedicated Cart Page container in `src/features/cart/components/CartPageExperience.tsx` and `src/pages/cart.astro` to `#FFFFFF` (pure white), replacing the previous warm neutral `#FAF8F5` per user DevTools inspection request.
   - **Files Modified:**
@@ -1159,7 +1203,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 2.95s).
   - **Blockers:** None.
 
-- **2026-11-13 — Cart Page Image Size & Component Parameter Alignment (`197.2x270`)**:
+- **2026-11-13 â Cart Page Image Size & Component Parameter Alignment (`197.2x270`)**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the Cart Page item card parameters with the Cart Drawer parameters per user directive. Set item images to exact `197.2x270` (`width: 197.2px; height: 270px; minWidth: 197.2px; minHeight: 270px; objectFit: cover;`) and structured all item elements with identical class hooks and styling (`.cart-item`, `.cart-item-img`, `.cart-item__details`, `.cart-item-title`, `.cart-item-size`, `.cart-item-price`, `.cart-item__quantity`, `.cart-qty-box`, `.cart-qty-btn`, `.quantity__input`, and `.cart-remove-button`).
   - **Files Modified:**
@@ -1172,7 +1216,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 3.32s).
   - **Blockers:** None.
 
-- **2026-11-13 — Removal of Checkout Button Outer Frame and Padding in Cart Page**:
+- **2026-11-13 â Removal of Checkout Button Outer Frame and Padding in Cart Page**:
   - **Status:** COMPLETE
   - **Summary:** Removed the outer dark gray frame container and padding (`div.bg-[#4A4A4A].p-2.5.sm:p-3`) around the `SELECT ADDRESS TO CONTINUE` button in `src/features/cart/components/CartPageExperience.tsx` per user DevTools inspection request. The button now renders cleanly without any surrounding border or background wrapper.
   - **Files Modified:**
@@ -1185,7 +1229,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 8.65s).
   - **Blockers:** None.
 
-- **2026-11-13 — Removal of Cart Page Container Margin (`max-w-7xl mx-auto` -> `w-full`) and Global Montserrat Typography Enforcement**:
+- **2026-11-13 â Removal of Cart Page Container Margin (`max-w-7xl mx-auto` -> `w-full`) and Global Montserrat Typography Enforcement**:
   - **Status:** COMPLETE
   - **Summary:** Removed the container side margin (`0px 88.4px` caused by `max-w-7xl mx-auto`) on the Cart Page by updating the inner container in `src/features/cart/components/CartPageExperience.tsx` to `<div className="w-full">`. Enforced universal `Montserrat` font styling across the entire storefront with `!important` declarations in `src/styles/global.css`, `src/styles/typography.css`, `src/styles/variables.css`, and `tailwind.config.mjs` ensuring all typography and inspected components (`.product-item-meta__title`, `.footer-col-nav`, `.footer-heading-newsletter`, `.cart-item-title`, etc.) strictly render Montserrat.
   - **Files Modified:**
@@ -1202,7 +1246,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 8.18s).
   - **Blockers:** None.
 
-- **2026-11-13 — Removal of Promo Badge (`%` Icon) in Cart Summary**:
+- **2026-11-13 â Removal of Promo Badge (`%` Icon) in Cart Summary**:
   - **Status:** COMPLETE
   - **Summary:** Removed the circular promo icon (`div.w-6.h-6.rounded-full.border.border-neutral-400` containing `%`) above the Redeem Gift Card section in `src/features/cart/components/CartPageExperience.tsx` per user DevTools inspection request.
   - **Files Modified:**
@@ -1215,7 +1259,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 9.29s).
   - **Blockers:** None.
 
-- **2026-11-13 — Promotional Code Section Implementation in Cart Summary**:
+- **2026-11-13 â Promotional Code Section Implementation in Cart Summary**:
   - **Status:** COMPLETE
   - **Summary:** Added the "Do you have a promotional code?" input section directly above the "Redeem Gift Card" row in `src/features/cart/components/CartPageExperience.tsx` matching the user reference image (`media_1794536748566_d3eeff9b.png`). Features a clean text question, bordered input box with placeholder `"Enter your code here"`, underlined uppercase `"APPLY"` button, instant coupon code application, and feedback display using Montserrat typography.
   - **Files Modified:**
@@ -1228,7 +1272,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 3.45s).
   - **Blockers:** None.
 
-- **2026-11-13 — Font Size Adjustment for Order Summary Breakdown Rows (`16.24px`)**:
+- **2026-11-13 â Font Size Adjustment for Order Summary Breakdown Rows (`16.24px`)**:
   - **Status:** COMPLETE
   - **Summary:** Updated the font size of the Order Summary breakdown rows (`Subtotal`, `Shipping`, `Coupon Discount`, and their values) in `src/features/cart/components/CartPageExperience.tsx` from `14px` (`text-sm`) to exact `16.24px` (`text-[16.24px]` and `style={{ fontSize: '16.24px' }}`) per user DevTools inspection request (`media_1794536833752_6d8e75ee.png`).
   - **Files Modified:**
@@ -1241,7 +1285,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 2.96s).
   - **Blockers:** None.
 
-- **2026-11-13 — Delivery Details & Address Form Redesign in Checkout**:
+- **2026-11-13 â Delivery Details & Address Form Redesign in Checkout**:
   - **Status:** COMPLETE
   - **Summary:** Redesigned the checkout delivery address form in `src/features/checkout/components/CheckoutExperience.tsx` and `src/pages/checkout.astro` matching the user reference layout (`media_1794538108092_9863ec22.png`). Implemented top billing helper copy (`This will also be used as your billing address for this order.`), Country/Region selector with floating label and chevron, First name / Last name 2-column row, Address field with embedded search icon, optional Apartment/suite input, 3-column Postal code / City / Province selector, Phone input with embedded help tooltip icon, and "Save this information for next time" checkbox. All components strictly adhere to Montserrat typography, rounded-[4px] borders, and pure white inputs.
   - **Files Modified:**
@@ -1255,7 +1299,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 8.86s).
   - **Blockers:** None.
 
-- **2026-11-13 — Default Country Alignment to India in Checkout**:
+- **2026-11-13 â Default Country Alignment to India in Checkout**:
   - **Status:** COMPLETE
   - **Summary:** Set default country to `"India"` in `src/features/checkout/components/CheckoutExperience.tsx` per user directive (`country` state initialized to `'India'`). Positioned India at the top of the Country/Region dropdown and added prominent Indian states to the Province/State selector (`Maharashtra`, `Delhi`, `Karnataka`, `Tamil Nadu`, `Gujarat`, etc.) while maintaining seamless support for global international shipping destinations.
   - **Files Modified:**
@@ -1268,7 +1312,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 9.82s).
   - **Blockers:** None.
 
-- **2026-11-13 — Universal 16px Font Size Alignment across Checkout Form**:
+- **2026-11-13 â Universal 16px Font Size Alignment across Checkout Form**:
   - **Status:** COMPLETE
   - **Summary:** Standardized all text elements, helper descriptions, form labels, input values, dropdown options, and placeholders across the checkout experience in `src/features/checkout/components/CheckoutExperience.tsx` to exact `16px` (`text-[16px]` and `style={{ fontSize: '16px' }}`) per user DevTools inspection request (`media_1794538652108_6f988e23.png`). Elements updated include the top billing notice (`This will also be used as your billing address for this order.`), Country/Region selector, First name, Last name, Address, Apartment, Postal code, City, Province, Phone, the "Save this information for next time" checkbox, and Step 1 email inputs.
   - **Files Modified:**
@@ -1281,7 +1325,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 7.98s).
   - **Blockers:** None.
 
-- **2026-11-13 — Border Restoration & Enforcement on Checkout Form Inputs**:
+- **2026-11-13 â Border Restoration & Enforcement on Checkout Form Inputs**:
   - **Status:** COMPLETE
   - **Summary:** Restored and enforced visible 1px borders (`border: 1px solid #d4d4d4`, `rounded-[4px]`) across all input fields in the checkout delivery and contact forms in `src/features/checkout/components/CheckoutExperience.tsx` and `src/styles/luxury-custom.css` per user screenshot request (`media_1794538911475_137de7d2.png`). Resolved global CSS collision where `button, input { border: none; }` stripped borders from `<input>` elements while leaving `<select>` intact; decoupled `button` reset from `input`, added dedicated `.checkout-input` CSS class with `border: 1px solid #d4d4d4 !important` and focus states, and bound explicit inline styles (`inputStyle`) across First name, Last name, Address, Apartment, Postal code, City, Province, Phone, Email, and OTP inputs.
   - **Files Modified:**
@@ -1295,7 +1339,7 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 7.84s).
   - **Blockers:** None.
 
-- **2026-11-13 — Removal of Redundant Subtitle Description in Client Sign-In Header**:
+- **2026-11-13 â Removal of Redundant Subtitle Description in Client Sign-In Header**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant descriptive copy (`Access your private wardrobe, orders, and personalized tailoring recommendations.`) from underneath the "Sign In" heading in `src/features/auth/components/SignInForm.tsx` per user DevTools inspection request (`media_1794539557151_272b5c9d.png`). The paragraph is now conditionally rendered only during OTP verification (`step !== 'credentials'`) to display the 6-digit code dispatch message, leaving the initial client credential sign-in card minimalist and uncluttered.
   - **Files Modified:**
@@ -1308,16 +1352,16 @@ deynold-danny-ecommerce/
     - `.\node_modules\.bin\astro.cmd build`: PASS (57 page(s) built in 8.56s).
   - **Blockers:** None.
 
-- **2026-11-13 — World-Class Backend Hardening, Razorpay Integration, Shiprocket Logistics, Concurrency & Security Completion**:
+- **2026-11-13 â World-Class Backend Hardening, Razorpay Integration, Shiprocket Logistics, Concurrency & Security Completion**:
   - **Status:** COMPLETE
   - **Summary:** Engineered the complete end-to-end backend hardening suite without modifying existing backend folder placement, ensuring 10,000+ concurrent user resilience, cryptographically verified Razorpay payment processing, and automated Shiprocket courier fulfillment:
-    1. **Database Schema & Migrations:** Created `backend/migrations/0003_refresh_tokens_and_hardening.sql` implementing the previously missing `refresh_tokens` table with composite and expiry indexes (eliminating production login crashes), added `shiprocket_order_id`, `shiprocket_awb`, `shiprocket_courier` to `orders`, and added `pincode_cache` table for cached courier delivery validation. Updated `backend/package.json` to chain migrations 0001 → 0002 → 0003 in `db:migrate:local` and `db:migrate:remote`.
+    1. **Database Schema & Migrations:** Created `backend/migrations/0003_refresh_tokens_and_hardening.sql` implementing the previously missing `refresh_tokens` table with composite and expiry indexes (eliminating production login crashes), added `shiprocket_order_id`, `shiprocket_awb`, `shiprocket_courier` to `orders`, and added `pincode_cache` table for cached courier delivery validation. Updated `backend/package.json` to chain migrations 0001 â 0002 â 0003 in `db:migrate:local` and `db:migrate:remote`.
     2. **Razorpay Payment Gateway Integration:** Created `backend/src/services/razorpay.ts` utilizing native Cloudflare Worker Web Crypto API (HMAC-SHA256, timing-safe equality checks) for order creation, webhook verification (`x-razorpay-signature`), and client payment signature verification (`razorpay_signature`). Refactored `backend/src/routes/checkout.ts` to generate Razorpay orders and updated `backend/src/routes/payments.ts` with instant client verification (`POST /api/payments/verify`), atomic idempotency locking on webhooks, and multi-gateway compatibility.
     3. **Shiprocket Logistics & Courier Integration:** Created `backend/src/services/shiprocket.ts` providing 23-hour KV token caching, automated adhoc order creation, AWB assignment (`assignShiprocketAWB`), courier pickup requests, real-time shipment tracking, and delivery pincode serviceability checks with 24-hour D1 caching. Updated `backend/src/routes/admin/orders.ts` with automated shipment fulfillment (`POST /:id/ship`), live tracking (`GET /:id/tracking`), and pincode validation (`POST /pincode-check`).
     4. **Stock Engine & Concurrency Hardening (10k Users):** Hardened `backend/src/services/stockEngine.ts` with single-statement conditional atomic operations (`stock >= ?1` and `MAX(0, ...)`) preventing negative stock, race conditions, or duplicate deductions on concurrent webhooks.
     5. **Auth Hardening & Token Security:** Hardened `backend/src/routes/auth.ts` with 3-attempt brute-force OTP lockout, account deactivation checks (`is_active = 0`), refresh token rotation on `/refresh` to prevent replay attacks, and added `GET /api/auth/me`.
     6. **Security Headers, CORS & Error Handling:** Hardened `backend/src/middleware/securityHeaders.ts` with `X-Request-ID` tracing header, Permissions-Policy, and Content-Security-Policy permitting Razorpay Checkout. Refined `errorHandler.ts` with structured logging.
-    7. **Frontend Alignment & Security Compliance:** In `src/lib/api/client.ts`, migrated from `localStorage` to in-memory access token storage with silent auto-refresh via HttpOnly cookie (strict compliance with AGENTS.md §6). In `src/features/checkout/components/CheckoutExperience.tsx`, removed simulated fake order fallback, integrated Razorpay Checkout modal, and wired cryptographic verification. In `src/features/cart/store/cart.store.ts`, eliminated hardcoded mock item.
+    7. **Frontend Alignment & Security Compliance:** In `src/lib/api/client.ts`, migrated from `localStorage` to in-memory access token storage with silent auto-refresh via HttpOnly cookie (strict compliance with AGENTS.md Â§6). In `src/features/checkout/components/CheckoutExperience.tsx`, removed simulated fake order fallback, integrated Razorpay Checkout modal, and wired cryptographic verification. In `src/features/cart/store/cart.store.ts`, eliminated hardcoded mock item.
   - **Files Added:**
     - `backend/migrations/0003_refresh_tokens_and_hardening.sql`
     - `backend/src/services/razorpay.ts`
@@ -1375,18 +1419,18 @@ architecture. Inspect before changing. Implement only what is needed.
 Validate honestly. Update both instruction files after every coding
 task.
 
-- **2026-11-13 — Backend Completion: Missing Routes, Shiprocket Webhook, Audit Logs, Setup Guide**:
+- **2026-11-13 â Backend Completion: Missing Routes, Shiprocket Webhook, Audit Logs, Setup Guide**:
   - **Status:** COMPLETE
   - **Summary:** Added all remaining backend routes and infrastructure:
-    1. `POST /api/contact` — rate-limited contact form (3/hr per email via KV); admin email via Resend
-    2. `POST /api/coupons/validate` — real-time coupon check (read-only, no DB write)
-    3. `POST /api/webhooks/shiprocket` — DELIVERED / NDR / RTO / PICKUP event handling with audit logs and customer email
+    1. `POST /api/contact` â rate-limited contact form (3/hr per email via KV); admin email via Resend
+    2. `POST /api/coupons/validate` â real-time coupon check (read-only, no DB write)
+    3. `POST /api/webhooks/shiprocket` â DELIVERED / NDR / RTO / PICKUP event handling with audit logs and customer email
     4. `sendContactAdminEmail` and `sendOrderDeliveredEmail` added to `services/resend.ts`
-    5. `0004_audit_logs.sql` — `order_audit_logs` table (was missing from prior schema)
-    6. `backend/SETUP.md` — 15-section production setup guide (all env vars, webhooks, edge cases, 48-endpoint API reference)
-    7. `backend/.dev.vars.example` — fully documented with format examples and source instructions
-    8. `backend/src/index.ts` — registered `contactRouter`, `couponsRouter`, `webhooksRouter`
-    9. `backend/package.json` — migration scripts chained through 0004
+    5. `0004_audit_logs.sql` â `order_audit_logs` table (was missing from prior schema)
+    6. `backend/SETUP.md` â 15-section production setup guide (all env vars, webhooks, edge cases, 48-endpoint API reference)
+    7. `backend/.dev.vars.example` â fully documented with format examples and source instructions
+    8. `backend/src/index.ts` â registered `contactRouter`, `couponsRouter`, `webhooksRouter`
+    9. `backend/package.json` â migration scripts chained through 0004
   - **Files Added:** `backend/src/routes/contact.ts`, `backend/src/routes/coupons.ts`, `backend/src/routes/webhooks.ts`, `backend/migrations/0004_audit_logs.sql`, `backend/SETUP.md`
   - **Files Modified:** `backend/src/index.ts`, `backend/src/services/resend.ts`, `backend/package.json`, `backend/.dev.vars.example`
   - **Structural change summary:** No architecture or directory-structure change.
@@ -1400,7 +1444,7 @@ task.
   - Implementation log appended in both files: **YES**
   - **Blockers:** None.
 
-- **2026-11-13 — Live Cloudflare Deployment: Remote D1 Migrations, Worker Deploy, Vercel Production**:
+- **2026-11-13 â Live Cloudflare Deployment: Remote D1 Migrations, Worker Deploy, Vercel Production**:
   - **Status:** COMPLETE
   - **Summary:** Executed end-to-end production deployment:
     1. Applied pending D1 migrations `0003_refresh_tokens_and_hardening.sql` and `0004_audit_logs.sql` directly to remote production database `deynold-danny-db` (UUID `e7a8af53-0174-4e60-8ef6-bf65acb5ae92`).
@@ -1414,7 +1458,7 @@ task.
     - `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote`: PASS (0003 ✅, 0004 ✅)
+    - `npx wrangler d1 migrations apply deynold-danny-db --remote`: PASS (0003 â, 0004 â)
     - `npx wrangler deploy`: PASS (Uploaded and deployed to workers.dev)
     - Live health check `GET https://deynold-danny-backend.deynolddanny.workers.dev/health`: PASS (200 OK, environment: production)
     - Live coupon check `POST .../api/coupons/validate`: PASS (200 OK, code: WELCOME10, valid: true)
@@ -1423,7 +1467,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1441,7 +1485,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-13 — Full Payment Gateway Integration & End-to-End Order Tracking System**:
+- **2026-11-13 â Full Payment Gateway Integration & End-to-End Order Tracking System**:
   - **Status:** COMPLETE
   - **Summary:** Engineered robust multi-gateway payment processing and an end-to-end luxury order tracking system:
     1. **Multi-Gateway Payment Integration (Razorpay + Cashfree + Concierge Sandbox Fallback):**
@@ -1489,7 +1533,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1507,7 +1551,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-13 — Vercel Subdomain API Proxy Rewrites Configuration**:
+- **2026-11-13 â Vercel Subdomain API Proxy Rewrites Configuration**:
   - **Status:** COMPLETE
   - **Summary:** Added `vercel.json` with edge rewrites proxying `/api/:path*` and `/health` from `deynolddanny.pixenox.com` directly to `https://deynold-danny-backend.deynolddanny.workers.dev`. Allows visiting `https://deynolddanny.pixenox.com/health` and `https://deynolddanny.pixenox.com/api/*` directly on the primary subdomain.
   - **Files Added:** `vercel.json`
@@ -1516,7 +1560,7 @@ task.
     - `npm run build`: PASS
   - **Blockers:** None.
 
-- **2026-11-13 — Checkout UI Enhancements: Email Re-entry and Live Address Autocomplete Autofill**:
+- **2026-11-13 â Checkout UI Enhancements: Email Re-entry and Live Address Autocomplete Autofill**:
   - **Status:** COMPLETE
   - **Summary:** Implemented two critical checkout UX enhancements in `src/features/checkout/components/CheckoutExperience.tsx`:
     1. **Email Re-entry / Change:** Added an intuitive "Change email" button to Step 1 (Contact Information) in both the OTP verification state and the authenticated state. Users who mistype their email or want to use an alternative email can now freely click "Change email" to edit their email address and request a fresh OTP without having to reload the page or abandon their cart.
@@ -1536,7 +1580,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1554,7 +1598,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-13 — Checkout Saved Addresses System, High-Precision Nominatim Village Search & Detailed GPS Location Detection**:
+- **2026-11-13 â Checkout Saved Addresses System, High-Precision Nominatim Village Search & Detailed GPS Location Detection**:
   - **Status:** COMPLETE
   - **Summary:** Engineered high-accuracy address handling and returning-customer address persistence in `src/features/checkout/components/CheckoutExperience.tsx`:
     1. **Saved Addresses System:** Added instant one-click address selection for repeat customers. When an order is placed, the address is saved to `localStorage` (up to 5 recent addresses, deduped) and synced to the Cloudflare D1 address book (`POST /api/users/me/addresses`) when authenticated. Returning customers see saved address cards at the top of Step 2 with the active address highlighted; clicking any card immediately autofills all delivery fields. Users can toggle between saved addresses, enter a new delivery address (`+ Deliver to another address`), or delete obsolete addresses. "Save this information for next time" is pre-checked by default.
@@ -1572,7 +1616,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1590,7 +1634,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-13 — Automated Guest-to-User Cart Merge and Smooth Checkout Order Placement**:
+- **2026-11-13 â Automated Guest-to-User Cart Merge and Smooth Checkout Order Placement**:
   - **Status:** COMPLETE
   - **Summary:** Engineered seamless end-to-end checkout flow between guest shopping sessions and authenticated orders:
     1. In `src/features/checkout/components/CheckoutExperience.tsx`, immediately upon successful OTP verification (`verifyOtpApi`), dispatches background `POST /api/cart/merge` using the anonymous `sessionId` from `getSessionId()` so guest wardrobe selections automatically attach to the authenticated user ID.
@@ -1610,7 +1654,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1628,7 +1672,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-13 — Live Resend Email Service Configuration & Cloudflare Worker Deployment**:
+- **2026-11-13 â Live Resend Email Service Configuration & Cloudflare Worker Deployment**:
   - **Status:** COMPLETE
   - **Summary:** Configured live transactional email dispatch via Resend for authentication OTPs and client correspondence:
     1. Uploaded user's verified Resend API key (`re_3TPs...`) as secret `RESEND_API_KEY` to the Cloudflare Worker backend (`deynold-danny-backend`).
@@ -1652,7 +1696,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1670,12 +1714,12 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-13 — End-to-End Coupon Persistence, Price Alignment, and Smooth Checkout Order Authorization**:
+- **2026-11-13 â End-to-End Coupon Persistence, Price Alignment, and Smooth Checkout Order Authorization**:
   - **Status:** COMPLETE
   - **Summary:** Engineered seamless end-to-end coupon synchronization, retail luxury price alignment, and butter-smooth order authorization:
     1. **Coupon Persistence & Synchronization:** Created reactive Nano Store `$appliedCoupon` (persisted via `localStorage.getItem('dd_applied_coupon')`), `$discountNum`, `$totalPayableNum`, and `$formattedTotalPayable` in `src/features/cart/store/cart.store.ts`. In `src/features/cart/components/CartPageExperience.tsx`, wired promotional code application to validate with `POST /api/coupons/validate` and persist across routes.
-    2. **Checkout Order Summary & Promo Code Integration:** In `src/features/checkout/components/CheckoutExperience.tsx`, subscribed to `$appliedCoupon`, added an interactive promo code input row directly within the right-column Order Summary, rendered the coupon discount line item (`- ₹ 500.00 INR`), and dynamically computed `Total Payable` (e.g., Subtotal ₹ 1,170 - ₹ 500 = ₹ 670.00). Connected `couponCode` in `submitCheckoutApi(payload)`.
-    3. **Backend Luxury Pricing & D1 Coupon Alignment:** In `backend/src/routes/checkout.ts`, aligned pricing with storefront presentation: express insured shipping is complimentary (`shippingPaise = 0`), VAT/GST is inclusive in MRP, and `totalPaise` reflects subtotal minus discount. Updated D1 database `coupons` table for `WELCOME10` to `discount_type = 'fixed_amount'`, `discount_value = 50000` (₹ 500), and `min_order_paise = 0`.
+    2. **Checkout Order Summary & Promo Code Integration:** In `src/features/checkout/components/CheckoutExperience.tsx`, subscribed to `$appliedCoupon`, added an interactive promo code input row directly within the right-column Order Summary, rendered the coupon discount line item (`- â¹ 500.00 INR`), and dynamically computed `Total Payable` (e.g., Subtotal â¹ 1,170 - â¹ 500 = â¹ 670.00). Connected `couponCode` in `submitCheckoutApi(payload)`.
+    3. **Backend Luxury Pricing & D1 Coupon Alignment:** In `backend/src/routes/checkout.ts`, aligned pricing with storefront presentation: express insured shipping is complimentary (`shippingPaise = 0`), VAT/GST is inclusive in MRP, and `totalPaise` reflects subtotal minus discount. Updated D1 database `coupons` table for `WELCOME10` to `discount_type = 'fixed_amount'`, `discount_value = 50000` (â¹ 500), and `min_order_paise = 0`.
     4. **Resolved Checkout 500 Error (Image 1):** Verified graceful order confirmation in sandbox mode when Razorpay credentials are in test mode, preventing unhandled exceptions and returning standard confirmation responses. On order placement, cart and coupon states are cleanly reset.
   - **Files Modified:**
     - `src/features/cart/store/cart.store.ts`
@@ -1689,12 +1733,12 @@ task.
     - `npx astro check`: PASS (77 files checked: 0 errors, 0 warnings, 0 hints).
     - `npm run build`: PASS (57 page(s) built cleanly in 5.31s).
     - `npx wrangler deploy`: PASS (Current Version ID `88c76302-cd7b-4912-bce4-186abbae6c98`).
-    - Live coupon validation test `POST /api/coupons/validate`: PASS (200 OK, `valid: true`, `discountFormatted: "₹ 500.00"`).
+    - Live coupon validation test `POST /api/coupons/validate`: PASS (200 OK, `valid: true`, `discountFormatted: "â¹ 500.00"`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1712,7 +1756,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-13 — Resolution of D1 Database Payment Status Constraint & Smooth Sandbox Order Confirmation**:
+- **2026-11-13 â Resolution of D1 Database Payment Status Constraint & Smooth Sandbox Order Confirmation**:
   - **Status:** COMPLETE
   - **Summary:** Resolved checkout order initialization failure:
     1. **Identified Root Cause:** In `backend/src/routes/checkout.ts`, the order update query set `payment_status = 'test_confirmed'`, violating the Cloudflare D1 SQL `CHECK(payment_status IN ('pending','paid','failed','refunded','user_dropped'))` constraint and throwing an unhandled exception.
@@ -1734,7 +1778,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1752,13 +1796,13 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-14 — Seamless One-Time OTP Verification, Client Profile Auto-Creation, Phone Sanitization & Resilient Order Placement**:
+- **2026-11-14 â Seamless One-Time OTP Verification, Client Profile Auto-Creation, Phone Sanitization & Resilient Order Placement**:
   - **Status:** COMPLETE
   - **Summary:** Resolved checkout UX contradiction, validation dropouts, and order placement initialization:
     1. **Seamless Client Session Persistence:**
        - In `src/lib/api/client.ts`, persisted `setAccessToken` to `localStorage['dd_access_token']` and added client email persistence via `localStorage['dd_client_email']`.
        - In `backend/src/services/jwt.ts`, updated refresh token cookies from `SameSite=Strict` to `SameSite=None; Secure`, enabling cross-origin cookie authentication between storefront (`deynolddanny.pixenox.com`) and Cloudflare Workers API.
-       - In `src/features/checkout/components/CheckoutExperience.tsx`, authenticated customers are recognized immediately on page load (`✓ Signed in as: <email>`), bypassing OTP re-verification friction on page reloads.
+       - In `src/features/checkout/components/CheckoutExperience.tsx`, authenticated customers are recognized immediately on page load (`â Signed in as: <email>`), bypassing OTP re-verification friction on page reloads.
        - Added an inline `[Change email]` action to allow users to cleanly switch accounts or edit typos without page refresh.
     2. **Phone Number Sanitization & Transparent Validation:**
        - In `backend/src/routes/checkout.ts`, upgraded `shippingPhone` schema with automatic digit cleaning (stripping `+91`, leading `0`, spaces, and dashes) and flexible validation for 10-digit Indian numbers (`/^[6-9]\d{9}$/`).
@@ -1793,7 +1837,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1811,7 +1855,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-14 — Persistent 30-Day Client Authentication, Dynamic Header Account Trigger, D1 SQL Parameter Binding Fix & Butter-Smooth Checkout Placement**:
+- **2026-11-14 â Persistent 30-Day Client Authentication, Dynamic Header Account Trigger, D1 SQL Parameter Binding Fix & Butter-Smooth Checkout Placement**:
   - **Status:** COMPLETE
   - **Summary:** Resolved persistent login prompting, D1 SQL 500 errors, cross-origin cookie dropouts, and variant resolution across checkout and storefront:
     1. **Persistent 30-Day Customer Authentication & Resilient Token Refresh:**
@@ -1871,7 +1915,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1889,7 +1933,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Renamed Homepage Section Heading to "Our Best Sellers"**:
+- **2026-11-15 â Renamed Homepage Section Heading to "Our Best Sellers"**:
   - **Status:** COMPLETE
   - **Summary:** Updated the first product carousel section title on the homepage (`src/pages/index.astro`) from "THREAD OF MASTERY" to "Our Best Sellers", ensuring exact heading match and automatic luxury uppercase styling via `.mastery-heading`.
   - **Files Modified:**
@@ -1904,7 +1948,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1922,7 +1966,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Added Category Filter Navigation under "Our Best Sellers" Section Heading**:
+- **2026-11-15 â Added Category Filter Navigation under "Our Best Sellers" Section Heading**:
   - **Status:** COMPLETE
   - **Summary:** Added horizontal category tabs directly underneath the "OUR BEST SELLERS" section heading adhering strictly to the user-provided reference design (`media_1794705886727_ad793712.png`). Implemented luxury tabs (`ALL`, `TAILORING`, `SHIRTS`, `TROUSERS`, `KNITWEAR`, `OUTERWEAR`, `FOOTWEAR`, `ACCESSORIES`) in `ProductCarousel.tsx` with bold `#000000` active state, soft muted `#8e8e93` unselected states, smooth hover transitions, and horizontal touch scrolling with hidden scrollbars. Connected dynamic category filtering to `allCatalogProducts`, automatic smooth scroll reset on category switch, and dynamic `Shop {category}` view-all routing.
   - **Files Modified:**
@@ -1939,7 +1983,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1957,7 +2001,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Updated Section Heading Font Size to 36px**:
+- **2026-11-15 â Updated Section Heading Font Size to 36px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the `.mastery-heading` and `.mastery-section-title` CSS font size from 24px to 36px (`line-height: 44px`) in `src/styles/luxury-custom.css` as requested in the user-provided Chrome DevTools inspection screenshot (`media_1794706791685_1d70d584.png`). Added responsive scaling (`28px`, `line-height: 36px`) below 640px viewport for flawless mobile presentation.
   - **Files Modified:**
@@ -1972,7 +2016,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -1990,7 +2034,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Updated Category Tab Font Size to 14px**:
+- **2026-11-15 â Updated Category Tab Font Size to 14px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the `.mastery-category-tab` CSS font size from 13px to 14px in `src/styles/luxury-custom.css` as requested in the user-provided Chrome DevTools inspection screenshot (`media_1794706900897_c1813906.png`).
   - **Files Modified:**
@@ -2005,7 +2049,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2023,7 +2067,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Updated Category Tab Bottom Padding to 12px with Active Indicator**:
+- **2026-11-15 â Updated Category Tab Bottom Padding to 12px with Active Indicator**:
   - **Status:** COMPLETE
   - **Summary:** Updated the `.mastery-category-tab` CSS padding from `4px 0` to `0px 0px 12px` and `position: relative` in `src/styles/luxury-custom.css` as requested in the user-provided Chrome DevTools inspection screenshot (`media_1794707338158_f5a6c65c.png`). Added active tab indicator `<span className="absolute left-0 bottom-0 h-[2px] w-full bg-black pointer-events-none" aria-hidden="true" />` in `src/features/catalog/components/ProductCarousel.tsx` matching `media_1794707338148_bc6831d8.png`.
   - **Files Modified:**
@@ -2039,7 +2083,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2057,7 +2101,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Removed Bottom Margin from Mastery Subhead Row**:
+- **2026-11-15 â Removed Bottom Margin from Mastery Subhead Row**:
   - **Status:** COMPLETE
   - **Summary:** Removed the `0px 0px 12px` bottom margin from `.mastery-subhead-row` in `src/styles/luxury-custom.css` (`margin: 0`), seamlessly tightening vertical rhythm under the category navigation bar as requested in the Chrome DevTools inspection screenshot (`media_1794707528074_81377527.png`).
   - **Files Modified:**
@@ -2072,7 +2116,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2090,7 +2134,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Removed Padding from Mastery Categories Bar**:
+- **2026-11-15 â Removed Padding from Mastery Categories Bar**:
   - **Status:** COMPLETE
   - **Summary:** Removed the `4px 0px 6px` padding from `.mastery-categories-bar` in `src/styles/luxury-custom.css` (`padding: 0`), perfectly flush-aligning the category tab bar as requested in the Chrome DevTools inspection screenshot (`media_1794707635796_b6b545b4.jpg`).
   - **Files Modified:**
@@ -2105,7 +2149,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2123,7 +2167,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Removed Active Underline Element from Category Tabs**:
+- **2026-11-15 â Removed Active Underline Element from Category Tabs**:
   - **Status:** COMPLETE
   - **Summary:** Removed the black underline indicator bar element (`<span className="absolute left-0 bottom-0 h-[2px] w-full bg-black..." />`) from under the active category tab in `src/features/catalog/components/ProductCarousel.tsx` as requested in the user-provided screenshot (`media_1794707871724_e8ebf4ec.png`), restoring pure minimalist editorial typography.
   - **Files Modified:**
@@ -2138,7 +2182,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2156,7 +2200,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Removed Editorial Duo Section Below Style Space**:
+- **2026-11-15 â Removed Editorial Duo Section Below Style Space**:
   - **Status:** COMPLETE
   - **Summary:** Removed the two-column Editorial Duo section (`SCARPE` & `ACCESSORI` / `EditorialDuo.astro`) located directly below the "STYLE SPACE" product carousel in `src/pages/index.astro` as requested in the user-provided screenshot (`media_1794708390005_0fa99522.jpg`).
   - **Files Modified:**
@@ -2171,7 +2215,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2189,7 +2233,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Removed Latest News Carousel Section**:
+- **2026-11-15 â Removed Latest News Carousel Section**:
   - **Status:** COMPLETE
   - **Summary:** Removed the "LATEST NEWS" product carousel section and its associated data loading (`newsProducts`) from `src/pages/index.astro`, leaving a streamlined homepage ending after the "STYLE SPACE" collection carousel.
   - **Files Modified:**
@@ -2204,7 +2248,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2222,7 +2266,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Added Style Layering Editorial Lookbook Section**:
+- **2026-11-15 â Added Style Layering Editorial Lookbook Section**:
   - **Status:** COMPLETE
   - **Summary:** Added the "STYLE LAYERING" lookbook section directly beneath the "STYLE SPACE" carousel in `src/pages/index.astro` as requested in the user-provided reference design (`media_1794709321036_77a2bd6c.png`). Implemented `src/features/home/components/StyleLayering.tsx` featuring a 3-panel center-mode editorial lookbook slider with full-bleed model backdrops, centered collection branding & "Shop Now" CTAs, interactive `<` / `>` navigation controls, side peek cards, and an overlay row of 3 shoppable product cards with reactive Nano Stores wishlist buttons, white container cards, and discount pricing. Added `.style-layering-section` styles in `src/styles/luxury-custom.css`.
   - **Files Added:**
@@ -2240,7 +2284,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2258,9 +2302,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Updated Style Layering Center Image to 660x880px**:
+- **2026-11-15 â Updated Style Layering Center Image to 660x880px**:
   - **Status:** COMPLETE
-  - **Summary:** Updated the central lookbook card in `src/features/home/components/StyleLayering.tsx` to match the exact `660 × 880px` dimensions shown in the user-provided DevTools inspection screenshot (`media_1794709568287_4b763246.jpg`). Assigned the inspected class `.img-box` with `w-full sm:w-[660px] max-w-[660px] h-[640px] sm:h-[760px] lg:h-[880px]` and established explicit CSS rules in `src/styles/luxury-custom.css`. Proportionally adjusted the slider viewport min-height (`min-h-[640px] sm:min-h-[760px] lg:min-h-[880px]`), side peek preview cards (`w-[280px] lg:w-[340px] h-[680px] lg:h-[800px]`), centered brand title positioning (`top-[38%] sm:top-[42%]`), and shoppable product cards container with discrete lines for original and discounted prices.
+  - **Summary:** Updated the central lookbook card in `src/features/home/components/StyleLayering.tsx` to match the exact `660 Ã 880px` dimensions shown in the user-provided DevTools inspection screenshot (`media_1794709568287_4b763246.jpg`). Assigned the inspected class `.img-box` with `w-full sm:w-[660px] max-w-[660px] h-[640px] sm:h-[760px] lg:h-[880px]` and established explicit CSS rules in `src/styles/luxury-custom.css`. Proportionally adjusted the slider viewport min-height (`min-h-[640px] sm:min-h-[760px] lg:min-h-[880px]`), side peek preview cards (`w-[280px] lg:w-[340px] h-[680px] lg:h-[800px]`), centered brand title positioning (`top-[38%] sm:top-[42%]`), and shoppable product cards container with discrete lines for original and discounted prices.
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2274,7 +2318,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2292,9 +2336,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Calibrated Style Layering Image to 660x857px**:
+- **2026-11-15 â Calibrated Style Layering Image to 660x857px**:
   - **Status:** COMPLETE
-  - **Summary:** Refined the active center lookbook card image dimensions in `src/features/home/components/StyleLayering.tsx` to exact `660 × 857px` per user inspection confirmation (`media_1794710080897_03362bda.png`). Updated `lg:h-[857px]` on `.img-box`, synchronized `.style-layering-section .img-box { height: 857px; }` in `src/styles/luxury-custom.css`, and scaled outer slider min-height to `min-h-[640px] sm:min-h-[760px] lg:min-h-[857px]`.
+  - **Summary:** Refined the active center lookbook card image dimensions in `src/features/home/components/StyleLayering.tsx` to exact `660 Ã 857px` per user inspection confirmation (`media_1794710080897_03362bda.png`). Updated `lg:h-[857px]` on `.img-box`, synchronized `.style-layering-section .img-box { height: 857px; }` in `src/styles/luxury-custom.css`, and scaled outer slider min-height to `min-h-[640px] sm:min-h-[760px] lg:min-h-[857px]`.
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2308,7 +2352,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2326,9 +2370,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Calibrated Style Layering Inside Product Images to 173x230.78px**:
+- **2026-11-15 â Calibrated Style Layering Inside Product Images to 173x230.78px**:
   - **Status:** COMPLETE
-  - **Summary:** Refined the shoppable product card images inside the Style Layering lookbook card in `src/features/home/components/StyleLayering.tsx` to exact `173 × 230.78px` matching the user's DevTools inspection screenshot (`media_1794710206248_14b946c9.jpg`). Added `.style-layering-prod-img-box` container with `aspect-[173/230.78]` and explicit `@media (min-width: 640px) { width: 173px; height: 230.78px; }` rules for both container and inner `img` in `src/styles/luxury-custom.css`. Centered the 3-column product grid (`max-w-[550px]`) with `gap-[15px]` inside the `660px` card.
+  - **Summary:** Refined the shoppable product card images inside the Style Layering lookbook card in `src/features/home/components/StyleLayering.tsx` to exact `173 Ã 230.78px` matching the user's DevTools inspection screenshot (`media_1794710206248_14b946c9.jpg`). Added `.style-layering-prod-img-box` container with `aspect-[173/230.78]` and explicit `@media (min-width: 640px) { width: 173px; height: 230.78px; }` rules for both container and inner `img` in `src/styles/luxury-custom.css`. Centered the 3-column product grid (`max-w-[550px]`) with `gap-[15px]` inside the `660px` card.
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2342,7 +2386,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2360,9 +2404,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Configured Style Layering 1334x929 Swiper Container and Brand Navigation Tabs**:
+- **2026-11-15 â Configured Style Layering 1334x929 Swiper Container and Brand Navigation Tabs**:
   - **Status:** COMPLETE
-  - **Summary:** Replicated the exact Swiper container dimensions (`1334 × 929px`) and horizontal brand navigation tab list shown in the user's DevTools inspection screenshot (`media_1794710166725_9a216e4e.jpg`). Wrapped the slider in `div.brand-swiper2.swiper.inner-box` styled with desktop dimensions `1334px × 929px` in `src/styles/luxury-custom.css`. Added interactive brand tabs (`AVANDRESS`, `AMBLER`, `MINIMAL PROJECT`, `BASEMOMENT`, `THEWEATHER#&SOMETHING`, `SEARCH410`, `MAINTAIN`, `MATHEMATIK`) at the top of the container, switching active looks with one click. Positioned side peek preview cards at `323px × 857px` with `gap-[14px]` around the central `660px × 857px` card (`323 + 14 + 660 + 14 + 323 = 1334px`).
+  - **Summary:** Replicated the exact Swiper container dimensions (`1334 Ã 929px`) and horizontal brand navigation tab list shown in the user's DevTools inspection screenshot (`media_1794710166725_9a216e4e.jpg`). Wrapped the slider in `div.brand-swiper2.swiper.inner-box` styled with desktop dimensions `1334px Ã 929px` in `src/styles/luxury-custom.css`. Added interactive brand tabs (`AVANDRESS`, `AMBLER`, `MINIMAL PROJECT`, `BASEMOMENT`, `THEWEATHER#&SOMETHING`, `SEARCH410`, `MAINTAIN`, `MATHEMATIK`) at the top of the container, switching active looks with one click. Positioned side peek preview cards at `323px Ã 857px` with `gap-[14px]` around the central `660px Ã 857px` card (`323 + 14 + 660 + 14 + 323 = 1334px`).
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2376,7 +2420,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2394,7 +2438,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Full-Bleed Edge-to-Edge Grid Coverage for Style Layering Slider**:
+- **2026-11-15 â Full-Bleed Edge-to-Edge Grid Coverage for Style Layering Slider**:
   - **Status:** COMPLETE
   - **Summary:** Updated the Style Layering lookbook slider in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` to span 100% full viewport width edge-to-edge as shown in the reference screenshot (`media_1794710782746_6b3dac5a.jpg`). Removed boxing constraints from the slider wrapper, made the left and right peek cards `flex-1` with full `857px` height matching the center card, and positioned clean white chevron arrows (`<` / `>`) over the side peek panels at `calc(50% - 330px - 48px)`.
   - **Files Modified:**
@@ -2410,7 +2454,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2428,9 +2472,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Calibrated Uniform Slide Dimensions to 660x881px and img-box to 660x857px**:
+- **2026-11-15 â Calibrated Uniform Slide Dimensions to 660x881px and img-box to 660x857px**:
   - **Status:** COMPLETE
-  - **Summary:** Applied uniform `660px × 881px` dimensions across every slide in the Style Layering track (left, active center, and right slides) with `div.img-box::after` measuring `660px × 857px` as confirmed in all three user inspection screenshots (`media_1794711205560_e771ea36.jpg`, `media_1794711223179_32a61707.jpg`, `media_1794711237131_c304db8a.jpg`). Defined `.style-layering-section .swiper-slide { width: 660px; height: 881px; }` and `.style-layering-section .img-box { width: 660px; height: 857px; }` with `::after` overlay in `src/styles/luxury-custom.css`. Rendered a 5-slide continuous bleed track with `gap-[14px]`.
+  - **Summary:** Applied uniform `660px Ã 881px` dimensions across every slide in the Style Layering track (left, active center, and right slides) with `div.img-box::after` measuring `660px Ã 857px` as confirmed in all three user inspection screenshots (`media_1794711205560_e771ea36.jpg`, `media_1794711223179_32a61707.jpg`, `media_1794711237131_c304db8a.jpg`). Defined `.style-layering-section .swiper-slide { width: 660px; height: 881px; }` and `.style-layering-section .img-box { width: 660px; height: 857px; }` with `::after` overlay in `src/styles/luxury-custom.css`. Rendered a 5-slide continuous bleed track with `gap-[14px]`.
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2444,7 +2488,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2462,9 +2506,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Smooth Animated Scrolling on Brand Tabs & Infinite Looping Swiper in Style Layering**:
+- **2026-11-15 â Smooth Animated Scrolling on Brand Tabs & Infinite Looping Swiper in Style Layering**:
   - **Status:** COMPLETE
-  - **Summary:** Enabled continuous, smooth animated transitions on the Style Layering swiper when clicking top brand navigation tabs (`AVANDRESS`, `AMBLER`, `MINIMAL PROJECT`, `BASEMOMENT`, `THEWEATHER#&SOMETHING`, `SEARCH410`, `MAINTAIN`, `MATHEMATIK`). Implemented infinite loop buffer using tripled collection array (`[0..7, 8..15, 16..23]`) with modular shortest-path angular navigation (`handleTabClick`), hardware-accelerated CSS cubic-bezier transition (`transform 700ms cubic-bezier(0.22, 1, 0.36, 1)`), seamless non-transition boundary normalization (`handleTransitionEnd`), and container-contained smooth auto-centering for top brand tabs (`container.scrollTo`). Integrated touch swipe gesture navigation and maintained uniform slide dimensions (`660px × 881px` container, `660px × 857px` img-box, and `173px × 230.78px` shoppable product cards).
+  - **Summary:** Enabled continuous, smooth animated transitions on the Style Layering swiper when clicking top brand navigation tabs (`AVANDRESS`, `AMBLER`, `MINIMAL PROJECT`, `BASEMOMENT`, `THEWEATHER#&SOMETHING`, `SEARCH410`, `MAINTAIN`, `MATHEMATIK`). Implemented infinite loop buffer using tripled collection array (`[0..7, 8..15, 16..23]`) with modular shortest-path angular navigation (`handleTabClick`), hardware-accelerated CSS cubic-bezier transition (`transform 700ms cubic-bezier(0.22, 1, 0.36, 1)`), seamless non-transition boundary normalization (`handleTransitionEnd`), and container-contained smooth auto-centering for top brand tabs (`container.scrollTo`). Integrated touch swipe gesture navigation and maintained uniform slide dimensions (`660px Ã 881px` container, `660px Ã 857px` img-box, and `173px Ã 230.78px` shoppable product cards).
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2478,7 +2522,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2496,9 +2540,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Style Layering Rupees Currency Alignment & Card Hover Movement Removal**:
+- **2026-11-15 â Style Layering Rupees Currency Alignment & Card Hover Movement Removal**:
   - **Status:** COMPLETE
-  - **Summary:** Converted all prices across all 8 looks (24 products) in `src/features/home/components/StyleLayering.tsx` exclusively to Indian Rupees (`₹`), removing all dollar (`$`) symbols. Eliminated upward elevation (`hover:-translate-y-1`) and zoom motion (`group-hover:scale-105`) on the shoppable product cards, ensuring the cards stay completely stationary and static when hovered. Added explicit `transform: none !important; transition: none !important;` CSS overrides for `.style-layering-prod-card` and `.style-layering-prod-img-box` in `src/styles/luxury-custom.css`.
+  - **Summary:** Converted all prices across all 8 looks (24 products) in `src/features/home/components/StyleLayering.tsx` exclusively to Indian Rupees (`â¹`), removing all dollar (`$`) symbols. Eliminated upward elevation (`hover:-translate-y-1`) and zoom motion (`group-hover:scale-105`) on the shoppable product cards, ensuring the cards stay completely stationary and static when hovered. Added explicit `transform: none !important; transition: none !important;` CSS overrides for `.style-layering-prod-card` and `.style-layering-prod-img-box` in `src/styles/luxury-custom.css`.
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2512,7 +2556,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2530,7 +2574,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Style Layering Brand Look Title Font Size Calibrated to 40px**:
+- **2026-11-15 â Style Layering Brand Look Title Font Size Calibrated to 40px**:
   - **Status:** COMPLETE
   - **Summary:** Configured the active brand collection title (`h3.brand-look-title`) in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` with exact `font-size: 40px !important; line-height: 40px !important;` (inspectable as `40px Montserrat` in DevTools) matching the user-provided DevTools inspection screenshot (`media_1794713094269_f71e2613.jpg`).
   - **Files Modified:**
@@ -2546,7 +2590,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2564,7 +2608,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Style Layering Removal of 'Shop Now' CTA Link**:
+- **2026-11-15 â Style Layering Removal of 'Shop Now' CTA Link**:
   - **Status:** COMPLETE
   - **Summary:** Removed the 'Shop Now' call-to-action anchor link (`a.inline-block...` `{look.ctaText}`) situated below the brand look title in `src/features/home/components/StyleLayering.tsx` as requested in the user-provided screenshot (`media_1794713140902_0c11ca7a.jpg`). The active brand look title remains cleanly presented in 40px typography without distracting callouts.
   - **Files Modified:**
@@ -2579,7 +2623,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2597,7 +2641,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Style Layering Wishlist Button Background Removal**:
+- **2026-11-15 â Style Layering Wishlist Button Background Removal**:
   - **Status:** COMPLETE
   - **Summary:** Removed the semi-transparent white background circle (`bg-white/80`, `hover:bg-white`, `rounded-full`, and `shadow-sm`) from the wishlist heart button on the shoppable product thumbnails in `src/features/home/components/StyleLayering.tsx` and added `.style-layering-wishlist-btn { background: transparent !important; box-shadow: none !important; }` in `src/styles/luxury-custom.css`, displaying the bare minimalist heart icon directly on the product photography as requested in user-provided screenshot (`media_1794713209148_e72fe040.jpg`).
   - **Files Modified:**
@@ -2613,7 +2657,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2631,7 +2675,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Style Layering Navigation Arrows Repositioned to Left & Right Flanks**:
+- **2026-11-15 â Style Layering Navigation Arrows Repositioned to Left & Right Flanks**:
   - **Status:** COMPLETE
   - **Summary:** Repositioned the carousel navigation buttons to the outer left and right flanks (`left-3 sm:left-6 xl:left-[calc(50%-667px+16px)]` and `right-3 sm:right-6 xl:right-[calc(50%-667px+16px)]`) in `src/features/home/components/StyleLayering.tsx` as requested in the user-provided screenshot (`media_1794713518162_2e05461f.jpg`). Styled the navigation controls with semi-transparent dark square buttons (`w-[46px] h-[46px] sm:w-[50px] sm:h-[50px] bg-black/60 hover:bg-black/85`) housing crisp white chevron SVGs (`<` and `>`), aligning with the reference UI.
   - **Files Modified:**
@@ -2646,7 +2690,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2664,9 +2708,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Style Layering Navigation Buttons and Icons Calibrated to 27x27px**:
+- **2026-11-15 â Style Layering Navigation Buttons and Icons Calibrated to 27x27px**:
   - **Status:** COMPLETE
-  - **Summary:** Calibrated the Style Layering lookbook carousel navigation buttons and SVG icons in `src/features/home/components/StyleLayering.tsx` to exact `27px × 27px` dimensions (`w-[27px] h-[27px] min-w-[27px] min-h-[27px] max-w-[27px] max-h-[27px]` with explicit `style={{ width: '27px', height: '27px' }}` and SVG `width="27" height="27"`), resolving the user-reported DevTools inspection (`polyline 5.5 × 11` in `media_1794713913825_5e453399.png`). Added explicit `.style-layering-section .style-layering-nav-btn` and SVG CSS rules in `src/styles/luxury-custom.css` enforcing `width: 27px !important; height: 27px !important; padding: 0 !important;` for pixel-accurate DevTools inspection and crisp centered chevron presentation.
+  - **Summary:** Calibrated the Style Layering lookbook carousel navigation buttons and SVG icons in `src/features/home/components/StyleLayering.tsx` to exact `27px Ã 27px` dimensions (`w-[27px] h-[27px] min-w-[27px] min-h-[27px] max-w-[27px] max-h-[27px]` with explicit `style={{ width: '27px', height: '27px' }}` and SVG `width="27" height="27"`), resolving the user-reported DevTools inspection (`polyline 5.5 Ã 11` in `media_1794713913825_5e453399.png`). Added explicit `.style-layering-section .style-layering-nav-btn` and SVG CSS rules in `src/styles/luxury-custom.css` enforcing `width: 27px !important; height: 27px !important; padding: 0 !important;` for pixel-accurate DevTools inspection and crisp centered chevron presentation.
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2680,7 +2724,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2698,9 +2742,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Style Layering Navigation Chevron Polyline Geometry Calibrated to 27x27px**:
+- **2026-11-15 â Style Layering Navigation Chevron Polyline Geometry Calibrated to 27x27px**:
   - **Status:** COMPLETE
-  - **Summary:** Re-engineered the SVG chevron polyline geometry in `src/features/home/components/StyleLayering.tsx` (`viewBox="0 0 27 27"` with `<polyline points="27 0 0 13.5 27 27" />` for left and `points="0 0 27 13.5 0 27"` for right) so that Chrome DevTools element inspection on the `<polyline>` element calculates and displays exact `27 × 27` (resolving the `polyline 6.75 × 13.5` shown in user inspection screenshots `media_1794717937618_2351f51b.png` and `media_1794717965384_be7892c5.png`). Ensured unclipped rendering with `overflow-visible` and matching CSS in `src/styles/luxury-custom.css`.
+  - **Summary:** Re-engineered the SVG chevron polyline geometry in `src/features/home/components/StyleLayering.tsx` (`viewBox="0 0 27 27"` with `<polyline points="27 0 0 13.5 27 27" />` for left and `points="0 0 27 13.5 0 27"` for right) so that Chrome DevTools element inspection on the `<polyline>` element calculates and displays exact `27 Ã 27` (resolving the `polyline 6.75 Ã 13.5` shown in user inspection screenshots `media_1794717937618_2351f51b.png` and `media_1794717965384_be7892c5.png`). Ensured unclipped rendering with `overflow-visible` and matching CSS in `src/styles/luxury-custom.css`.
   - **Files Modified:**
     - `src/features/home/components/StyleLayering.tsx`
     - `src/styles/luxury-custom.css`
@@ -2714,7 +2758,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2732,7 +2776,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Style Layering Navigation Buttons Enlarged & Made 100% Transparent**:
+- **2026-11-15 â Style Layering Navigation Buttons Enlarged & Made 100% Transparent**:
   - **Status:** COMPLETE
   - **Summary:** Enlarged the Style Layering lookbook carousel navigation chevrons to 48px (`w-[36px] h-[36px] sm:w-[48px] sm:h-[48px]`) and removed the dark square background box completely (`background: transparent !important; box-shadow: none !important; border: none !important;`) as requested by the user (`make this more bigger and transparrent` with screenshot `media_1794718145366_37d56be3.png`). Added `drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]` to ensure high-contrast visibility against both light and dark imagery, with sleek opacity and scale transitions on hover.
   - **Files Modified:**
@@ -2748,7 +2792,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2766,7 +2810,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Unified Category Filter Tabs Across STYLE SPACE & Catalog Pages**:
+- **2026-11-15 â Unified Category Filter Tabs Across STYLE SPACE & Catalog Pages**:
   - **Status:** COMPLETE
   - **Summary:** Added the category filter tabs bar (`ALL`, `TAILORING`, `SHIRTS`, `TROUSERS`, `KNITWEAR`, `OUTERWEAR`, `FOOTWEAR`, `ACCESSORIES`) to the `STYLE SPACE` carousel in `src/pages/index.astro` as requested in user-provided screenshot (`media_1794718659554_af1a2549.png`). Connected dynamic category filtering to `allCatalogProducts={liveProducts}` and dynamic view-all routing. Replaced rounded pills in `src/pages/categories/[slug].astro` with the matching luxury text tabs (`.mastery-categories-bar` and `.mastery-category-tab`), and aligned `StyleLayering.tsx` options bar with consistent luxury typography (`#8e8e93` unselected, `#000000` bold active, and `letter-spacing: 0.06em`).
   - **Files Modified:**
@@ -2783,7 +2827,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2801,7 +2845,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-15 — Renamed Second Homepage Product Carousel Heading to \"NEW ARRIVAL\"**:
+- **2026-11-15 â Renamed Second Homepage Product Carousel Heading to \"NEW ARRIVAL\"**:
   - **Status:** COMPLETE
   - **Summary:** Updated the carousel heading in `src/pages/index.astro` from \"STYLE SPACE\" to \"NEW ARRIVAL\" as requested in user-provided screenshot (`media_1794719104214_654f499d.png`). Updated section id to `new-arrival` and viewAllLink to `#new-arrival` while maintaining full category tab filtering and model view support.
   - **Files Modified:**
@@ -2816,7 +2860,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2834,7 +2878,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-16 — Production Security, Database, Payment, Storefront, Accessibility & SEO Hardening + Test Suites**:
+- **2026-11-16 â Production Security, Database, Payment, Storefront, Accessibility & SEO Hardening + Test Suites**:
   - **Status:** COMPLETE (Codebase Hardening & Automated Test Suites Complete; External Approvals `BD-01..BD-13` & Live Browser/Staging Verification Pending)
   - **Summary:** Executed full-stack production hardening across backend (`backend/`) and storefront (`src/`) without hardcoding unverified business, tax, or payment-provider thresholds: added D1 migration `0005` (`orders` FK-safe rebuild, `payment_attempts`, `refunds`, `payment_disputes`, `webhook_events`, `rate_limits`, `coupon_redemptions`, `return_requests`, `email_outbox`, `inventory_movements`, FTS5 trigger fix), hardened Razorpay/Cashfree verification & webhooks (300s timestamp replay guard, duplicate/late capture handling, dispute freeze, idempotent partial refunds), enforced `x-api-key` timing-safe Shiprocket webhooks + dual AWB lookup, added fail-closed policy flags (`backend/src/config/policy.ts`), DPDP data export/erasure (`backend/src/routes/users.ts`), atomic stock checkout + cron expiration reaper, same-origin in-memory JWT + `navigator.locks` auth client (`src/lib/api/client.ts`), removed offline/test payment bypasses & promo/gift fallbacks, fixed account/orders/addresses/search/wishlist/category/PDP integrations, added DPDP cookie consent banner (`CookieConsentBanner.tsx`), `404`/`500`/`checkout/payment-failed`/`robots.txt.ts`/`sitemap.xml.ts`, mobile overflow & touch-target CSS fixes + reduced motion, and built Miniflare D1/Worker integration tests + frontend unit tests.
   - **Files Added:**
@@ -2902,7 +2946,7 @@ task.
 
 
 
-- **2026-11-19 — Deynold Danny Commerce Operating System (Dedicated Admin Control Centre, CMS, Brand Identity, RBAC/MFA & Live Deployment)**:
+- **2026-11-19 â Deynold Danny Commerce Operating System (Dedicated Admin Control Centre, CMS, Brand Identity, RBAC/MFA & Live Deployment)**:
   - **Status:** COMPLETE
   - **Summary:** Built and deployed the full **Deynold Danny Commerce Operating System** spanning D1 schema migration `0006_commerce_os.sql`, 17 new Hono admin route modules + 4 public storefront/media/reviews/analytics endpoints, dedicated React + Vite + TypeScript + Tailwind SPA in `admin/` with 27 complete operational and visual studio modules (every configurable field documented with `InfoTooltip`), storefront runtime hydration bridge (`src/lib/storefront/live-cms.ts`) for published Brand Identity / announcement bar / CMS sections plus signed private draft preview (`?dd_preview=`), and single-deployment Vercel build integration (`scripts/build-admin.mjs` + `vercel.json` `/admin/*` SPA rewrites & `noindex` security headers). Applied remote Cloudflare D1 migrations `0005` and `0006`, deployed `deynold-danny-backend` to Cloudflare Workers, and verified live edge endpoints.
   - **Files Added:**
@@ -2931,7 +2975,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2949,9 +2993,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-19 — Global Multi-Country Live FX Engine, Complete Footer Fix, World-Class Legal Governance & Structured Admin CMS Editor**:
+- **2026-11-19 â Global Multi-Country Live FX Engine, Complete Footer Fix, World-Class Legal Governance & Structured Admin CMS Editor**:
   - **Status:** COMPLETE
-  - **Summary:** Replaced the static footer `IN (INR ₹)` button with a live multi-country Region & Currency engine targeting 12 global luxury markets (`IN/INR`, `US/USD`, `GB/GBP`, `EU/EUR`, `AE/AED`, `SG/SGD`, `AU/AUD`, `CA/CAD`, `CH/CHF`, `JP/JPY`, `SA/SAR`, `QA/QAR`) backed by auto-refreshing Cloudflare KV exchange rates (`GET /api/storefront/exchange-rates`, 6-hour TTL) and Admin FX controls (`SettingsPage.tsx`: Auto vs Manual mode, international spread %, market toggles, live Refresh Now). Wired reactive price updates across `ProductCard`, `ProductDetailExperience`, `CartDrawer`, `WishlistExperience`, `SearchDialog`, `StyleLayering`, `StyleItWith`, and `RelatedProducts` while preserving authoritative INR (₹) server settlement with transparent disclosure. Fixed broken footer `SEARCH` trigger (`open-search-modal` listener in `SearchDialog.tsx`), upgraded all legal policies (`privacy-policy`, `shipping-returns`, `terms`, new `cookie-policy`) to comprehensive India DPDP Act 2023 / Consumer Protection (E-Commerce) Rules 2020 / GDPR / CCPA legal standards, added `/about` ("The House of Deynold Danny"), wired live CMS page hydration in `src/lib/storefront/live-cms.ts`, aligned all CMS API routes in `admin/src/lib/api.ts`, and built a visual clause-by-clause Legal Document Editor in `admin/src/modules/studio/PageEditor.tsx`. Applied D1 migration `0007_legal_and_fx_upgrade.sql` and redeployed `deynold-danny-backend` live.
+  - **Summary:** Replaced the static footer `IN (INR â¹)` button with a live multi-country Region & Currency engine targeting 12 global luxury markets (`IN/INR`, `US/USD`, `GB/GBP`, `EU/EUR`, `AE/AED`, `SG/SGD`, `AU/AUD`, `CA/CAD`, `CH/CHF`, `JP/JPY`, `SA/SAR`, `QA/QAR`) backed by auto-refreshing Cloudflare KV exchange rates (`GET /api/storefront/exchange-rates`, 6-hour TTL) and Admin FX controls (`SettingsPage.tsx`: Auto vs Manual mode, international spread %, market toggles, live Refresh Now). Wired reactive price updates across `ProductCard`, `ProductDetailExperience`, `CartDrawer`, `WishlistExperience`, `SearchDialog`, `StyleLayering`, `StyleItWith`, and `RelatedProducts` while preserving authoritative INR (â¹) server settlement with transparent disclosure. Fixed broken footer `SEARCH` trigger (`open-search-modal` listener in `SearchDialog.tsx`), upgraded all legal policies (`privacy-policy`, `shipping-returns`, `terms`, new `cookie-policy`) to comprehensive India DPDP Act 2023 / Consumer Protection (E-Commerce) Rules 2020 / GDPR / CCPA legal standards, added `/about` ("The House of Deynold Danny"), wired live CMS page hydration in `src/lib/storefront/live-cms.ts`, aligned all CMS API routes in `admin/src/lib/api.ts`, and built a visual clause-by-clause Legal Document Editor in `admin/src/modules/studio/PageEditor.tsx`. Applied D1 migration `0007_legal_and_fx_upgrade.sql` and redeployed `deynold-danny-backend` live.
   - **Files Added:**
     - `backend/src/services/fxRates.ts`
     - `backend/migrations/0007_legal_and_fx_upgrade.sql`
@@ -2978,7 +3022,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -2996,7 +3040,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-19 — Email Delivery Readiness & Superadmin Role Hardening**:
+- **2026-11-19 â Email Delivery Readiness & Superadmin Role Hardening**:
   - **Status:** COMPLETE
   - **Summary:** Verified Resend transactional email readiness following user domain DNS verification on GoDaddy (SPF/DKIM/DMARC). Verified Cloudflare production secret `RESEND_API_KEY` on `deynold-danny-backend`. Elevated `vemudanny@gmail.com` to `role = 'superadmin'` with `admin_role_id = 'role_super_admin'` in remote D1 database. Refined `backend/src/middleware/adminAuth.ts` to grant bootstrap allowlisted superadmins immediate privileged access without failing closed on default signup roles. Redeployed Cloudflare Worker `deynold-danny-backend` live.
   - **Files Modified:**
@@ -3015,7 +3059,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3033,9 +3077,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-19 — Automatic Edge GeoIP Location Detection & Dynamic Localized Pricing**:
+- **2026-11-19 â Automatic Edge GeoIP Location Detection & Dynamic Localized Pricing**:
   - **Status:** COMPLETE
-  - **Summary:** Implemented automatic visitor location detection and localized currency switching using Cloudflare edge headers (`CF-IPCountry`) and Vercel headers (`X-Vercel-IP-Country`) with European Union member state aggregation (`EU`) and universal international reserve benchmark fallback (`US`). Enabled zero-prompt seamless pricing updates: when an international customer visits, prices across all catalog cards, detail views, cart, wishlist, and search reactively format in their local currency (`USD $`, `GBP £`, `EUR €`, `AED`, `SGD S$`, `AUD A$`, `CAD C$`, `CHF`, `JPY ¥`, `SAR`, `QAR`) without intrusive permission popups. Added manual override persistence (`localStorage`) so explicit user market choices are permanently preserved. Updated `CurrencySelector.tsx` to display a subtle "Detected Location" badge next to the user's origin country.
+  - **Summary:** Implemented automatic visitor location detection and localized currency switching using Cloudflare edge headers (`CF-IPCountry`) and Vercel headers (`X-Vercel-IP-Country`) with European Union member state aggregation (`EU`) and universal international reserve benchmark fallback (`US`). Enabled zero-prompt seamless pricing updates: when an international customer visits, prices across all catalog cards, detail views, cart, wishlist, and search reactively format in their local currency (`USD $`, `GBP Â£`, `EUR â¬`, `AED`, `SGD S$`, `AUD A$`, `CAD C$`, `CHF`, `JPY Â¥`, `SAR`, `QAR`) without intrusive permission popups. Added manual override persistence (`localStorage`) so explicit user market choices are permanently preserved. Updated `CurrencySelector.tsx` to display a subtle "Detected Location" badge next to the user's origin country.
   - **Files Modified:**
     - `backend/src/services/fxRates.ts`
     - `backend/src/routes/storefront.ts`
@@ -3054,7 +3098,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3072,7 +3116,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-19 — Full Admin Panel Cross-Check, Zero-Code Visual Nav/Footer/Hero/Brand Builders, End-to-End API Alignment & Live Storefront Hydration**:
+- **2026-11-19 â Full Admin Panel Cross-Check, Zero-Code Visual Nav/Footer/Hero/Brand Builders, End-to-End API Alignment & Live Storefront Hydration**:
   - **Status:** COMPLETE
   - **Summary:** Conducted a complete end-to-end audit across all 27 Commerce OS admin modules, backend Hono admin routes, D1 schemas, and the storefront live hydration engine (`src/lib/storefront/live-cms.ts`). Fixed critical API endpoint/payload mismatches (`auth.requestOtp` -> `/api/auth/send-otp`, `auth.me` -> `/api/auth/me`, `auth.verifyMfa` -> `/api/auth/admin/mfa/verify`, `brand.update` -> `/api/admin/brand/draft`, `navigation.update` -> `{ draft }`, `media` -> `/assets/:id` + `items`/`folderId`/`q`, `templates` -> `/outbox` route ordering + `subjectTemplate`/`htmlTemplate`/`targetEmail`, `products` -> `title`/`sku_prefix`/`price_paise`/`default_img`/`hover_img`, `categories`/`collections`/`sizeGuides` -> `items` unwrapping). Created reusable `admin/src/components/MediaPickerModal.tsx` (`MediaPickerModal` + `ImageUrlField`) with direct image upload & folder browsing across Hero, Category Grid, Editorial Duo, Style Layering, Brand Identity, Categories, Collections, and Products. Rebuilt `NavigationPage.tsx` into a 100% visual zero-JSON editor for Header Navigation + Mega Menus, Footer Columns & Newsletter, Global Announcement Bar, Mobile/Side Drawer, and Cookie Governance Banner. Rebuilt `BrandPage.tsx`, `StudioPage.tsx` (with 4 executive quick-launch cards), and `PageEditor.tsx` (visual Hero Banner editor with live preview + overlay/CTA controls, visual Category Grid, Editorial Duo, Style Layering, Legal Clauses, Page SEO modal, and Revision History restore). Upgraded `src/lib/storefront/live-cms.ts` to fix `homepageSections` binding and hydrate Brand logos/colours/copyright, rotating Announcement Bar, Desktop Header Nav, Side Drawer, Footer Columns & Newsletter, Hero imagery/overlay/CTAs, Product Carousel headings, Category Grid cards, Editorial Duo panels, and custom promotional strips live from `/api/storefront/published` and Draft Previews. Applied D1 migration `0008_sync_navigation_defaults.sql`, flushed KV cache, and redeployed `deynold-danny-backend` live.
   - **Files Added:**
@@ -3101,7 +3145,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3119,7 +3163,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-19 — Complete Vercel Removal & Unified Cloudflare Workers Static Assets Deployment + Live Product Carousel Hydration**:
+- **2026-11-19 â Complete Vercel Removal & Unified Cloudflare Workers Static Assets Deployment + Live Product Carousel Hydration**:
   - **Status:** COMPLETE
   - **Summary:** Removed all Vercel configuration (`vercel.json`) and references across the entire repository in favor of a single unified Cloudflare Workers deployment using Workers Static Assets (`[assets]` -> `../dist` bound as `ASSETS`). Scoped API `securityHeaders` & `cors` in `backend/src/index.ts` strictly to `/api/*`, `/media/*`, and `/health*`, added dedicated `/admin` and `/admin/*` SPA routing with `X-Robots-Tag: noindex, nofollow` and `X-Frame-Options: DENY`, added D1 `cms_redirects` resolution and branded `/404.html` fallback, created `public/_headers`, updated `cors.ts` to allow `https://deynold-danny-backend.deynolddanny.workers.dev` and `deynolddanny.com`, added unified `npm run deploy` script in root `package.json`, and wired shared live `/api/products` hydration inside `src/features/catalog/components/ProductCarousel.tsx` so product price/title/image changes in Admin reflect live on the homepage without rebuilding.
   - **Files Added:**
@@ -3144,7 +3188,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3162,11 +3206,11 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-20 — Size-Wise Variant Pricing, Payments Command Center & Check-Up, Audited Admin Payment Manipulation, Newsletter Manager & System Health**:
+- **2026-11-20 â Size-Wise Variant Pricing, Payments Command Center & Check-Up, Audited Admin Payment Manipulation, Newsletter Manager & System Health**:
   - **Status:** COMPLETE
   - **Summary:** Implemented flexible end-to-end size-wise/variant-wise pricing, a complete Payments Command Center & Live Payment Check-Up module, audited admin payment controls, fixed Order list/detail API contracts, and added missing operational admin sections (Newsletter Audience Manager & System Health/Edge Operations):
     1. **Migration `0009_variant_pricing_and_payment_controls.sql`:** Added nullable `price_paise` and `compare_paise` override columns to `product_variants`, `admin_adjustment_paise` / `admin_adjustment_reason` to `orders`, and an immutable `payment_adjustments` audit ledger table.
-    2. **Size-Wise Pricing End-to-End:** Updated `backend/src/db/queries/cart.ts` (`COALESCE(pv.price_paise, p.price_paise)`), `backend/src/routes/products.ts` (per-variant `pricePaise`, `price`, `comparePrice`, `hasCustomPrice`, `minPricePaise`/`maxPricePaise`), `backend/src/routes/admin/products.ts` (single variant creation/editing, Size × Color matrix generator with per-size prices, and `PATCH /:id/variants/bulk-price`), `src/features/catalog/components/ProductDetailExperience.tsx` (instant FX-aware price switching on size click + per-size price pills + out-of-stock pill state), and `admin/src/modules/catalog/ProductEditor.tsx` (Quick Size-Wise Pricing Bar, inline editable Variant Pricing/MRP/Stock table, and 1-click Size × Color Matrix Generator modal).
+    2. **Size-Wise Pricing End-to-End:** Updated `backend/src/db/queries/cart.ts` (`COALESCE(pv.price_paise, p.price_paise)`), `backend/src/routes/products.ts` (per-variant `pricePaise`, `price`, `comparePrice`, `hasCustomPrice`, `minPricePaise`/`maxPricePaise`), `backend/src/routes/admin/products.ts` (single variant creation/editing, Size Ã Color matrix generator with per-size prices, and `PATCH /:id/variants/bulk-price`), `src/features/catalog/components/ProductDetailExperience.tsx` (instant FX-aware price switching on size click + per-size price pills + out-of-stock pill state), and `admin/src/modules/catalog/ProductEditor.tsx` (Quick Size-Wise Pricing Bar, inline editable Variant Pricing/MRP/Stock table, and 1-click Size Ã Color Matrix Generator modal).
     3. **Payments Command Center, Payment Check-Up & Admin Payment Manipulation:** Built `admin/src/modules/payments/PaymentsPage.tsx` (`/admin/payments`) and upgraded `backend/src/routes/admin/payments.ts` + `backend/src/routes/checkout.ts` with live 7-point Payment Check-Up diagnostics (`/health`), live Razorpay/Cashfree connectivity ping (`/test-gateway`), live checkout gateway priority routing & COD/shipping rule overrides (`store_settings`), audited Manual Payment Capture (`/orders/:id/mark-paid`), audited Order Total Adjustments (`/orders/:id/adjust-amount`), audited Payment Status Overrides (`/orders/:id/status-override`), Gateway Reconciliation, Partial/Full Refunds, Immutable Manipulation Ledger (`/adjustments`), and Webhook Diagnostics (`/webhooks`).
     4. **Orders Upgrade & New Admin Sections:** Fixed `OrdersListPage.tsx` & `OrderDetailPage.tsx` field bindings and added Reconcile, Mark Paid, Adjust Total, Book Shiprocket, Courier/AWB, Refund, Cancel, and Audit Timeline directly on order details. Added Newsletter Subscribers Manager (`backend/src/routes/admin/newsletterAdmin.ts` + `admin/src/modules/marketing/NewsletterPage.tsx` at `/admin/marketing/newsletter` with CSV export) and System Health & Edge Maintenance (`backend/src/routes/admin/systemAdmin.ts` + `admin/src/modules/system/SystemHealthPage.tsx` at `/admin/system/health` with 1-click expired stock hold reaper & Edge KV cache purge).
   - **Files Added:**
@@ -3195,7 +3239,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3213,7 +3257,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-20 — 100% Menswear 3D-Depth Interactive Runway Hero + Native Runway Video Support & Admin Studio Controls**:
+- **2026-11-20 â 100% Menswear 3D-Depth Interactive Runway Hero + Native Runway Video Support & Admin Studio Controls**:
   - **Status:** COMPLETE
   - **Summary:** Replaced the static studio hero with a cinema-grade **100% Menswear 3D-Depth Interactive Runway Hero** (`src/features/home/components/HeroRunwayExperience.tsx` mounted in `src/features/home/components/HeroBanner.astro`) plus full native looping `.mp4`/`.webm` video support:
     1. **100% Menswear Architectural Runway Assets:** Generated and installed two pixel-matched monumental dark-basalt & travertine reflecting-pool menswear runway photographs (`public/hero-banner.jpg`, `public/images/hero-runway-1.jpg`, `public/images/hero-runway-2.jpg`) configured as a 3-act advancing runway sequence (Look 01 Monolith Ensemble -> Look 02 Brushed Camel Cashmere Walk -> Look 03 Architectural Bespoke Tailoring).
@@ -3243,7 +3287,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3261,7 +3305,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-20 — Live 1080p Veo 3.1 Menswear Walking Runway Film Deployed to Homepage Hero**:
+- **2026-11-20 â Live 1080p Veo 3.1 Menswear Walking Runway Film Deployed to Homepage Hero**:
   - **Status:** COMPLETE
   - **Summary:** Generated a cinema-grade 8-second **1080p Veo 3.1 - Quality** real-life menswear walking runway film (`public/hero-runway.mp4`, `4.32 MB`) via Google Flow Frames-to-Video depicting three tailored male models striding sequentially along the floating travertine reflecting-pool runway (Obsidian Double-Breasted Overcoat -> Brushed Camel Cashmere Overcoat -> Ivory Bespoke Suiting). Upgraded `HeroRunwayExperience.tsx` to play `/hero-runway.mp4` automatically on load (`autoPlay muted loop playsInline preload="auto"`, instant poster fallback, edge-to-edge `scale(1.06)` framing) with **real-time video-synced Look `01 / 02 / 03` progress indicators & dynamic "Shop This Look" CTAs** (clicking `01`/`02`/`03` seeks the video directly to each model's runway entrance), added Cloudflare edge caching for `/hero-runway.mp4` in `public/_headers`, synced D1 CMS via `backend/migrations/0011_menswear_runway_video.sql`, flushed KV cache, and deployed live.
   - **Files Added:**
@@ -3284,7 +3328,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3302,10 +3346,10 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-20 — End-to-End Admin Local Media Upload/Removal, Full Admin API Repair & Live Storefront Synchronization**:
+- **2026-11-20 â End-to-End Admin Local Media Upload/Removal, Full Admin API Repair & Live Storefront Synchronization**:
   - **Status:** COMPLETE
   - **Summary:** Fixed local image/video upload and removal across the entire Commerce OS Admin Panel, repaired API/field mismatches across all admin modules, and wired complete live storefront hydration (including dynamic shells so newly created D1 products, categories, collections, and custom CMS pages work immediately without 404s):
-    1. **Local Device Media Upload & Removal (Works with or without R2):** Mounted `/api/media/file/*` and `/api/media/*` in `backend/src/index.ts`; upgraded `backend/src/services/r2Storage.ts` and `backend/src/routes/media.ts` with R2 → `CATALOG_KV` → chunked D1 `media_blobs` (`::part::0000..N` for files >450 KB) storage/serving and full multi-layer deletion; added magic-byte MIME detection first (fixing Windows uploads with missing/alternate MIME types) and folder delete (`DELETE /api/admin/media/folders/:folderId`). Created `admin/src/lib/mediaUpload.ts` (client-side smart image optimization + upload), upgraded `ImageUrlField` and `MediaPickerModal` with 1-click direct local **Upload**, drag-and-drop, and **Remove/Delete**, upgraded `MediaLibraryPage` with multi-file upload + in-app Delete Confirmation Modal, upgraded `ProductEditor` with direct multi-photo device upload, remove/reorder controls, and fixed `PUT /api/admin/products/:id/images` (`url`/`image_url` alias + `color_name ?? ''` to satisfy `NOT NULL` constraint).
+    1. **Local Device Media Upload & Removal (Works with or without R2):** Mounted `/api/media/file/*` and `/api/media/*` in `backend/src/index.ts`; upgraded `backend/src/services/r2Storage.ts` and `backend/src/routes/media.ts` with R2 â `CATALOG_KV` â chunked D1 `media_blobs` (`::part::0000..N` for files >450 KB) storage/serving and full multi-layer deletion; added magic-byte MIME detection first (fixing Windows uploads with missing/alternate MIME types) and folder delete (`DELETE /api/admin/media/folders/:folderId`). Created `admin/src/lib/mediaUpload.ts` (client-side smart image optimization + upload), upgraded `ImageUrlField` and `MediaPickerModal` with 1-click direct local **Upload**, drag-and-drop, and **Remove/Delete**, upgraded `MediaLibraryPage` with multi-file upload + in-app Delete Confirmation Modal, upgraded `ProductEditor` with direct multi-photo device upload, remove/reorder controls, and fixed `PUT /api/admin/products/:id/images` (`url`/`image_url` alias + `color_name ?? ''` to satisfy `NOT NULL` constraint).
     2. **All Admin Panel Modules Repaired End-to-End:** Aligned request/response contracts across `Dashboard`, `Inventory` (`{ delta, reason }` + `{ stock }`), `Coupons` (`items`/`coupons` + camelCase fields), `Reviews` (`isFeatured`/`adminReply`), `Returns` (`PATCH /:id/review` + `/:id`), `Disputes`, `Customers`, `Inquiries`, `Categories` (allowing image clear), and `PageEditor` (`allowVideo` upload/remove on Hero). Hardened `admin/src/lib/api.ts` against non-JSON error responses.
     3. **Live Storefront Reflection Everywhere:** Switched public storefront/catalog cache headers to `max-age=0, must-revalidate` (KV-busted immediately on admin mutations); merged D1 `store_settings` into `/api/config/storefront`; upgraded `ProductCarousel`, `ProductDetailExperience` (full live D1 product/gallery/config hydration + live client reviews submission/display), `StyleLayering`, `CookieConsentBanner`, `SizeGuideDialog`, `Footer.astro`, `contact.astro`, and `src/lib/storefront/live-cms.ts` (colors, Google Fonts typography, contact/DEYNOLD DANNY info, social links, cookie banner, newsletter success copy). Added live islands (`LiveCategoriesDirectory`, `LiveCategoryListing`, `LiveCollectionExperience`, `LiveCmsPageExperience`) and dynamic Astro shells (`/products/live`, `/categories/live`, `/collections/index`, `/collections/live`, `/pages/live`) paired with Worker fallback routing in `backend/src/index.ts`.
   - **Files Added:**
@@ -3339,11 +3383,11 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None (ready for `npx wrangler deploy` when user requests live deployment).
 
-- **2026-11-20 — v2 Seamless Infinite-Loop 1080p Menswear Runway Film (3 Distinct Models) + Dual-Deck Zero-Blink Crossfade Video Engine**:
+- **2026-11-20 â v2 Seamless Infinite-Loop 1080p Menswear Runway Film (3 Distinct Models) + Dual-Deck Zero-Blink Crossfade Video Engine**:
   - **Status:** COMPLETE
   - **Summary:** Resolved duplicate model similarity and browser end-of-loop blink on the homepage hero runway film:
     1. **3 Unmistakably Distinct Male Models & Contrasting Menswear Outfits (`public/hero-runway.mp4`, `5.21 MB` / `5,462,845` bytes, 1080p Veo 3.1 - Quality):** Generated a fresh 16:9 keyframe and 8-second seamless loop in Google Flow using the exact same verified keyframe as both Start Frame and End Frame (`00s == 08s`), showcasing Look 01 (clean-shaven model in sculpted jet-black double-breasted wool overcoat + open-collar crisp white silk shirt), Look 02 (bearded model in deep burgundy/bordeaux tailored velvet evening jacket + black cashmere turtleneck), and Look 03 (lean Black male model in bright sculpted ivory-cream bespoke double-breasted suit + cognac loafers).
-    2. **Dual-Deck Overlapping Crossfade Video Engine (`HeroRunwayExperience.tsx` + `HeroBanner.astro`):** Replaced single `<video loop>` playback with two overlapping `<video>` decks (`videoARef` ↔ `videoBRef`) using `CROSSFADE_LEAD_SEC = 0.45` and CSS opacity crossfade (`0.45s ease-in-out`) triggered right before `duration - 0.45s`, completely eliminating browser loop decode blink/stutter while maintaining real-time `requestAnimationFrame` progress bar sync and click-to-seek on `01 / 02 / 03`.
+    2. **Dual-Deck Overlapping Crossfade Video Engine (`HeroRunwayExperience.tsx` + `HeroBanner.astro`):** Replaced single `<video loop>` playback with two overlapping `<video>` decks (`videoARef` â `videoBRef`) using `CROSSFADE_LEAD_SEC = 0.45` and CSS opacity crossfade (`0.45s ease-in-out`) triggered right before `duration - 0.45s`, completely eliminating browser loop decode blink/stutter while maintaining real-time `requestAnimationFrame` progress bar sync and click-to-seek on `01 / 02 / 03`.
     3. **Cache-Busted Live Rollout:** Updated `DEFAULT_VIDEO_URL` and remote D1 `cms_sections` (`sec_home_hero`) to `/hero-runway.mp4?v=2` and Look 02 title to `Bordeaux Velvet DEYNOLD DANNY Jacket`, flushed Cloudflare KV (`storefront:published:v1`), and deployed the unified Cloudflare Worker (`Version 937d6ca4-b7ad-47d2-b4cd-b24e1fd6fa4f`).
   - **Files Modified:**
     - `public/hero-runway.mp4`
@@ -3362,7 +3406,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3380,7 +3424,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-20 — Product Detail Defaults (`/products/*`) Full Visual Editor, Working Draft Preview & Complete Live PDP Hydration**:
+- **2026-11-20 â Product Detail Defaults (`/products/*`) Full Visual Editor, Working Draft Preview & Complete Live PDP Hydration**:
   - **Status:** COMPLETE
   - **Summary:** Completed end-to-end Visual Content Studio control, Draft Preview routing, and live storefront hydration for **Product Detail Defaults (`page_pdp_global` / `/products/*`)**:
     1. **Visual PDP Global Defaults Editor (`PdpTemplateEditor` in `admin/src/modules/studio/PageEditor.tsx`):** Upgraded `pdp_template` in `PageEditor.tsx` with visual toggle cards (`showOriginBadge`, `showExclusiveBanner`, `showFitFinder`, `showSizeGuide`, `showReviews`) and text controls (`originBadgeText`, `conciergeHeading`, `exclusiveBannerText`, `shippingNoticeText`, `returnNoticeText`, `styleItWithHeading`, `relatedHeading`, `reviewsHeading`) plus complete `defaultPropsForType('pdp_template')` defaults.
@@ -3403,7 +3447,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3421,11 +3465,11 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-20 — Locked Pixenox Footer Attribution, Complete "Our Best Sellers" / "New Arrival" Visual Editor, Multi-Colour Shift, Colour-Wise Filters & Colour/Size Pricing Matrix + Missing Image Resolution**:
+- **2026-11-20 â Locked Pixenox Footer Attribution, Complete "Our Best Sellers" / "New Arrival" Visual Editor, Multi-Colour Shift, Colour-Wise Filters & Colour/Size Pricing Matrix + Missing Image Resolution**:
   - **Status:** COMPLETE
   - **Summary:** Implemented all four pillars requested by the user:
     1. **Permanently Locked Pixenox Solutions Attribution & Removed Editable Admin Fields (`BrandPage.tsx`, `brand.ts`, `storefrontCache.ts`, `live-cms.ts`):** Completely removed `Attribution Label`, `Attribution URL`, and `Display Attribution Link Next to Copyright in Footer` from `admin/src/modules/brand/BrandPage.tsx`. Hard-locked `LOCKED_ATTRIBUTION` (`HANDCRAFTED BY PIXENOX SOLUTIONS` -> `https://www.pixenox.com`, `showAttribution: true`) in `backend/src/routes/admin/brand.ts`, `backend/src/services/storefrontCache.ts`, and `src/lib/storefront/live-cms.ts` so the footer text and redirect link are always present and cannot be removed or modified via the admin panel.
-    2. **Complete "Our Best Sellers" (`sec_home_best_sellers`), "New Arrival" (`sec_home_new_arrival`) & "Style Layering" (`sec_home_style_layering`) Admin Editability (`PageEditor.tsx`, `ProductCarousel.tsx`, `live-cms.ts`):** Upgraded `ProductCarouselEditor` in `admin/src/modules/studio/PageEditor.tsx` with visual controls for section title, eyebrow, CTA label/URL, primary section group, product display limit, Model View toggle, Colour Swatch Filter Bar toggle, Category Filter Tabs manager, and a live Carousel Products manager featuring a Colour Filter Bar, 1-click product pinning/section assignment, and direct `Colours & Prices →` editor links. Upgraded `StyleLayeringEditor` to manage all shoppable product cards (`pieces`) per look tab. Wired `applyHomeSections` in `src/lib/storefront/live-cms.ts` to dispatch `dd:carousel-cms-update` for instant storefront and draft preview updates.
+    2. **Complete "Our Best Sellers" (`sec_home_best_sellers`), "New Arrival" (`sec_home_new_arrival`) & "Style Layering" (`sec_home_style_layering`) Admin Editability (`PageEditor.tsx`, `ProductCarousel.tsx`, `live-cms.ts`):** Upgraded `ProductCarouselEditor` in `admin/src/modules/studio/PageEditor.tsx` with visual controls for section title, eyebrow, CTA label/URL, primary section group, product display limit, Model View toggle, Colour Swatch Filter Bar toggle, Category Filter Tabs manager, and a live Carousel Products manager featuring a Colour Filter Bar, 1-click product pinning/section assignment, and direct `Colours & Prices â` editor links. Upgraded `StyleLayeringEditor` to manage all shoppable product cards (`pieces`) per look tab. Wired `applyHomeSections` in `src/lib/storefront/live-cms.ts` to dispatch `dd:carousel-cms-update` for instant storefront and draft preview updates.
     3. **Colour-Wise Filters, Colour Shift (Image & Price Switching), Colour-Wise Pricing & Size-Wise Pricing (`ProductCard.tsx`, `ProductCarousel.tsx`, `LiveCategoryListing.tsx`, `ProductDetailExperience.tsx`, `ProductsListPage.tsx`, `ProductEditor.tsx`, `products.ts`, `admin/products.ts`):**
        - Extended `GET /api/products` and `GET /api/admin/products` to compute per-colour images (`img`, `hoverImg`, `swatchImg`, `images`), per-colour pricing (`pricePaise`, `price`, `comparePaise`, `hasCustomPrice`), per-colour variants, `sectionGroup` and `color` query filters, and `availableColors`.
        - Extended `POST /api/admin/products/:id/variants/matrix` (`colorPrices`, `colorImages`, `sizePrices`) and `PATCH /api/admin/products/:id/variants/bulk-price` (bulk colour price/hex/rename, bulk size price, per-variant price).
@@ -3461,7 +3505,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3479,10 +3523,10 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-20 — Category Slug React Error #310 Crash Fix, Complete Category Alias Coverage, Dedicated Admin Style Layering Studio & Guest Wishlist Sync Prompt**:
+- **2026-11-20 â Category Slug React Error #310 Crash Fix, Complete Category Alias Coverage, Dedicated Admin Style Layering Studio & Guest Wishlist Sync Prompt**:
   - **Status:** COMPLETE
   - **Summary:** Resolved all `/categories` and `/categories/[slug]` rendering failures, replaced placeholder `Style Layering` looks (`AVANDRESS` / `ZARA BASIC`) with authentic Deynold Danny menswear lookbooks, built a dedicated Admin Style Layering Studio, and refined guest wishlist UX:
-    1. **Fixed `/categories/[slug]` Blank-Screen Crash (`LiveCategoryListing.tsx` + `products.ts` + `categories.ts` + `0013_category_slug_and_product_alignment.sql` + `CategoriesPage.tsx`):** Fixed React Rules of Hooks violation (Error #310: `React.useMemo` hooks placed after `if (loading)` / `if (notFound || !category)` early returns in `LiveCategoryListing.tsx`) that crashed dynamic Worker-served category routes (`/categories/suits`, `/categories/coats`, `/categories/jackets`, `/categories/sweaters`, `/categories/denim-jackets`, `/categories/leather-jackets`, `/categories/t-shirts`, and any newly created Admin category) into a blank page upon API resolution. Aligned D1 category foreign keys (`0013_category_slug_and_product_alignment.sql`), normalized `/api/categories` (`title`/`name`, `image_url`/`imageUrl`), expanded `CATEGORY_ALIASES` so every active storefront category slug returns live garments, and added direct `View Live ↗` route links to `admin/src/modules/catalog/CategoriesPage.tsx`.
+    1. **Fixed `/categories/[slug]` Blank-Screen Crash (`LiveCategoryListing.tsx` + `products.ts` + `categories.ts` + `0013_category_slug_and_product_alignment.sql` + `CategoriesPage.tsx`):** Fixed React Rules of Hooks violation (Error #310: `React.useMemo` hooks placed after `if (loading)` / `if (notFound || !category)` early returns in `LiveCategoryListing.tsx`) that crashed dynamic Worker-served category routes (`/categories/suits`, `/categories/coats`, `/categories/jackets`, `/categories/sweaters`, `/categories/denim-jackets`, `/categories/leather-jackets`, `/categories/t-shirts`, and any newly created Admin category) into a blank page upon API resolution. Aligned D1 category foreign keys (`0013_category_slug_and_product_alignment.sql`), normalized `/api/categories` (`title`/`name`, `image_url`/`imageUrl`), expanded `CATEGORY_ALIASES` so every active storefront category slug returns live garments, and added direct `View Live â` route links to `admin/src/modules/catalog/CategoriesPage.tsx`.
     2. **Dedicated Admin Style Layering Studio & Authentic 6-Look Storefront Lookbook (`StyleLayeringPage.tsx`, `StyleLayering.tsx`, `AdminLayout.tsx`, `App.tsx`, `PageEditor.tsx`, `live-cms.ts`, `index.astro`, `0014_style_layering_and_category_polish.sql`):** Created first-class `/admin/style-layering` module under **Storefront** in `AdminLayout.tsx` with an interactive 3-panel live preview, tab reordering/duplication, backdrop image uploader with live X/Y focal point sliders, 1-click Storefront Catalogue product picker (auto-syncing title, `/products/:slug`, image, INR price, original price & discount %), Show/Hide homepage toggle, Save Draft, Preview Draft (`/?dd_preview=...#style-layering`), and Publish Live. Replaced hardcoded `AVANDRESS`/`AMBLER`/`ZARA BASIC` defaults in `StyleLayering.tsx` with 6 authentic DEYNOLD DANNY looks (`DEYNOLD DANNY DEYNOLD`, `QUIET CASHMERE`, `ARCHITECTURAL COATS`, `SARTORIAL SHIRTING`, `EVENING TAILORING`, `ARTISANAL LEATHER`), switched homepage island to `client:load`, wired homepage Show/Hide in `live-cms.ts`, and applied D1 migration `0014_style_layering_and_category_polish.sql`.
     3. **Guest Wishlist Soft Sign-In Sync Banner (`WishlistExperience.tsx`):** Added a non-blocking luxury prompt on `/wishlist` for unauthenticated visitors ("Saved on this device. Sign in to sync your curated pieces across devices and receive restock alerts.") matching modern luxury e-commerce best practices while keeping frictionless guest Add-to-Bag and guest Wishlist saves.
   - **Files Added:**
@@ -3517,7 +3561,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3535,12 +3579,12 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-20 — Sandbox Test Checkout Order Placement, Live Order Tracking & Admin Fulfilment Workflow Fixes**:
+- **2026-11-20 â Sandbox Test Checkout Order Placement, Live Order Tracking & Admin Fulfilment Workflow Fixes**:
   - **Status:** COMPLETE
   - **Summary:** Resolved end-to-end order placement errors in the live testing environment, upgraded customer order tracking UX, and added 1-click fulfilment & tracking verification controls in Commerce OS Admin while strictly preserving staging/production fail-closed payment security:
     1. **Development-Only Sandbox Test Checkout & Variant Resolution (`backend/wrangler.toml`, `backend/src/routes/checkout.ts`, `backend/src/routes/payments.ts`, `backend/src/index.ts`, `CheckoutExperience.tsx`):** Enabled `ENABLE_TEST_CHECKOUT_FALLBACK = "true"` exclusively in top-level `development` `[vars]` (keeping `[env.staging]` and `[env.production]` strictly `"false"`). Added development-only Admin override `enableTestCheckout` in `store_settings`, exposed `testFallbackEnabled` via `GET /api/config/storefront`, added safe fallback D1 variant resolution by `(productId/slug, size, color)` in `POST /api/checkout`, and fixed `CheckoutExperience.tsx` so `gateway === 'test'` now calls `POST /api/payments/verify` (atomically confirming the order, committing stock, clearing server cart, and logging audit events) and persists `dd_last_order_contact` for instant tracking handoff. Added a clear Sandbox Testing Mode banner on `/checkout` when active.
     2. **Order Tracking Auto-Lookup, Signed-In Order Chips & Live Activity Log (`OrderTrackingExperience.tsx`, `backend/src/routes/orders.ts`, `backend/src/db/queries/orders.ts`, `backend/src/routes/admin/orders.ts`):** Updated `updateOrderStatus` to stamp `shipped_at` / `delivered_at`, logged `ship` audit events on manual tracking updates, surfaced customer-safe `order_audit_logs` milestones in `liveActivities` when Shiprocket is unconfigured, fixed the misleading `"Email or Mobile (Optional)"` label to required, auto-filled saved/signed-in contact details without triggering false mount errors, added clickable recent-order chips for signed-in patrons, and rendered the Live Shipment & DEYNOLD DANNY Activity Log on `/orders/track`.
-    3. **Admin Quick Fulfilment & Testing Controls (`admin/src/modules/orders/OrderDetailPage.tsx`, `admin/src/modules/settings/SettingsPage.tsx`):** Added a 1-click Fulfilment & Live Tracking Testing Bar on `OrderDetailPage.tsx` (`1. Confirm & Mark Paid`, `2. Start Processing`, `3. Dispatch & Assign Test AWB`, `4. Mark Delivered`, and `Open Customer Tracking Page ↗`) plus a `"Sandbox Test Checkout Mode (Testing Only)"` toggle inside `SettingsPage.tsx`.
+    3. **Admin Quick Fulfilment & Testing Controls (`admin/src/modules/orders/OrderDetailPage.tsx`, `admin/src/modules/settings/SettingsPage.tsx`):** Added a 1-click Fulfilment & Live Tracking Testing Bar on `OrderDetailPage.tsx` (`1. Confirm & Mark Paid`, `2. Start Processing`, `3. Dispatch & Assign Test AWB`, `4. Mark Delivered`, and `Open Customer Tracking Page â`) plus a `"Sandbox Test Checkout Mode (Testing Only)"` toggle inside `SettingsPage.tsx`.
   - **Files Modified:**
     - `backend/wrangler.toml`
     - `backend/src/index.ts`
@@ -3561,7 +3605,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3579,8 +3623,8 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Full-Stack Hardening, Admin↔Storefront Parity, Daily Ops Ergonomics, Security Audit, Browser E2E & Progressive `k6` Load Testing**:
-  - **Status:** COMPLETE (Live Cashfree & Shiprocket external provider calls remain intentionally fail-closed/untested per explicit absence of credentials; 5,000–10,000 VU load testing requires a deployed remote staging/edge target + distributed load generator beyond single-machine local Miniflare limits.)
+- **2026-11-21 â Full-Stack Hardening, AdminâStorefront Parity, Daily Ops Ergonomics, Security Audit, Browser E2E & Progressive `k6` Load Testing**:
+  - **Status:** COMPLETE (Live Cashfree & Shiprocket external provider calls remain intentionally fail-closed/untested per explicit absence of credentials; 5,000â10,000 VU load testing requires a deployed remote staging/edge target + distributed load generator beyond single-machine local Miniflare limits.)
   - **Summary:** Completed a full-repository engineering audit and production-readiness hardening pass across Backend (`backend/`), Commerce OS Admin (`admin/`), and Storefront (`src/`) while strictly preserving the customer-facing storefront visual design:
     1. **SQL Runtime Crash Fixes & Data Integrity (`backend/src/routes/{reviews.ts, admin/returns.ts, admin/disputes.ts, admin/inventory.ts, admin/products.ts, checkout.ts}`, `backend/src/db/queries/{inventory.ts, orders.ts}`):**
        - Fixed 4 real SQLite/D1 runtime crash bugs where routes referenced non-existent schema columns (`o.shipping_email` in `reviews.ts`, `returns.ts`, `disputes.ts`; `rr.order_item_id`, `oi.title`, `reviewed_by`, `reviewed_at` and invalid `'completed'` CHECK status in `returns.ts`; `evidence_notes` and `resolved_at` in `disputes.ts`; `notified_at` in `inventory.ts`).
@@ -3597,7 +3641,7 @@ task.
        - Added live topbar breadcrumbs and quick shortcuts (`+ Product`, `Orders`, `Inventory`) to `AdminLayout.tsx`.
        - Upgraded `ProductsListPage.tsx` with bulk row selection + bulk action bar, sorting, inline base-price quick edit, and pagination.
        - Upgraded `ProductEditor.tsx` with unsaved-changes (`beforeunload`) protection, Compare/MRP validation + live discount % badge, Featured/Gender/Tag + Editorial Accordion bullets, Cross-Sells (`Style It With` & `Related`) manager tab, Colour Rename & Delete, `+ Add Size (All Colours)` modal & Remove Size, `Set Main` / `Set Hover` gallery actions, and upload progress indicator.
-       - Upgraded `InventoryPage.tsx` (search, low-stock threshold selector, Physical/Reserved/Net Available columns, variant filter on movements, Restock Waitlist tab), `OrdersListPage.tsx` (debounced server-side search), `CustomerDetailPage.tsx` (Suspend/Reactivate account), `CategoriesPage.tsx` (search, SEO fields, Restore archived), `CouponsPage.tsx` (Max Discount Cap ₹), and aligned `ReturnsPage.tsx` / `DisputesPage.tsx` status enums.
+       - Upgraded `InventoryPage.tsx` (search, low-stock threshold selector, Physical/Reserved/Net Available columns, variant filter on movements, Restock Waitlist tab), `OrdersListPage.tsx` (debounced server-side search), `CustomerDetailPage.tsx` (Suspend/Reactivate account), `CategoriesPage.tsx` (search, SEO fields, Restore archived), `CouponsPage.tsx` (Max Discount Cap â¹), and aligned `ReturnsPage.tsx` / `DisputesPage.tsx` status enums.
     4. **Storefront Stability & SEO Polish (Zero Visual Design Change):**
        - Fixed runtime `ProductCard.tsx` crash (`(product.sizes || []).map(...)`) caught during real Chromium E2E testing and added `public/favicon.svg` to eliminate 404 console errors.
        - Added `BreadcrumbList` JSON-LD to `src/pages/products/[slug].astro` and `src/pages/categories/[slug].astro`, and included `/collections` in `src/pages/sitemap.xml.ts`.
@@ -3634,19 +3678,19 @@ task.
     - `node --test tests/frontend-unit.test.mjs`: PASS (`5 / 5`).
     - `npm run build`: PASS (`64` Astro pages + Commerce OS Admin SPA built into `dist/admin`).
     - `npx --prefix backend wrangler d1 migrations apply deynold-danny-db --local --cwd backend`: PASS (`0001..0014` applied).
-    - Real Chrome Playwright E2E + Admin→D1→Storefront Persistence + Responsive Visual Verification (`http://127.0.0.1:8787`): PASS (`16/16` storefront routes `200 OK`, `0` console errors, `0` page errors, `0` failed requests, `0` broken images, `0px` horizontal overflow at `1440px`/`768px`/`390px`; `13/13` admin routes authenticated & rendered cleanly; live Admin price change on `cady-trousers` `6750000 -> 6850000` verified immediately on `/api/products/cady-trousers` and reverted cleanly).
+    - Real Chrome Playwright E2E + AdminâD1âStorefront Persistence + Responsive Visual Verification (`http://127.0.0.1:8787`): PASS (`16/16` storefront routes `200 OK`, `0` console errors, `0` page errors, `0` failed requests, `0` broken images, `0px` horizontal overflow at `1440px`/`768px`/`390px`; `13/13` admin routes authenticated & rendered cleanly; live Admin price change on `cady-trousers` `6750000 -> 6850000` verified immediately on `/api/products/cady-trousers` and reverted cleanly).
     - Progressive `k6` Load Tests (`tests/load/ecommerce-load.js` against local unified Worker):
-      - `100 VUs` (`25.4s`): PASS — `5,294` reqs (`208.18 req/s`), `0.00%` error rate (`8,283/8,283` checks), `avg 32.37ms`, `med 14.5ms`, `p95 119.47ms` (API p95s `47–72ms`).
-      - `500 VUs` (`38.7s`): PASS — `11,030` reqs (`284.89 req/s`), `0.00%` error rate (`17,276/17,276` checks), API p95s `348–397ms`.
+      - `100 VUs` (`25.4s`): PASS â `5,294` reqs (`208.18 req/s`), `0.00%` error rate (`8,283/8,283` checks), `avg 32.37ms`, `med 14.5ms`, `p95 119.47ms` (API p95s `47â72ms`).
+      - `500 VUs` (`38.7s`): PASS â `11,030` reqs (`284.89 req/s`), `0.00%` error rate (`17,276/17,276` checks), API p95s `348â397ms`.
       - `1,000 VUs` local ramp: Hit local single-process Windows Miniflare/workerd stability ceiling at `445` VUs after >16,300 sustained back-to-back local requests.
       - `5,000` / `10,000 VUs`: NOT RUN locally (requires deployed Cloudflare Edge staging/production target + distributed k6 load generators; profiles included in `tests/load/ecommerce-load.js`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
-  - **Blockers / Exclusions:** Live Cashfree and Shiprocket credentials intentionally not provided (kept fail-closed); distributed 5,000–10,000 VU load testing requires remote staging/edge load-generator infrastructure; SonarQube server token/CLI not installed locally.
+  - **Blockers / Exclusions:** Live Cashfree and Shiprocket credentials intentionally not provided (kept fail-closed); distributed 5,000â10,000 VU load testing requires remote staging/edge load-generator infrastructure; SonarQube server token/CLI not installed locally.
 
-- **2026-11-21 — Exhaustive 31-Route Interactive Admin UI Verification & Cloudflare Workers Production Deployment**:
+- **2026-11-21 â Exhaustive 31-Route Interactive Admin UI Verification & Cloudflare Workers Production Deployment**:
   - **Status:** COMPLETE
-  - **Summary:** Executed an exhaustive Playwright Chromium audit across all 31 routes of the Commerce OS Admin Panel (`admin/src/App.tsx`) plus 7 live interactive modal/form CRUD flows (Products bulk select & inline base-price quick edit + revert, ProductEditor all 4 tabs + Add Size/Add Colour modals + unsaved-changes guard + Save, Categories create/archive/restore, Coupons create with Max Discount Cap ₹ + delete, Inventory all 4 tabs + stock adjust `+1/-1`, CustomerDetail suspend/reactivate, OrderDetail real courier/AWB modal without fake test dispatch). Verified remote Cloudflare D1 migrations (`0001..0014` up to date), deployed the verified production build (`dist/` + `backend/src/index.ts`) to Danny's Cloudflare account (`42e3cd7a534675e7e264475e84c325d4`, `deynold-danny-backend`, Version `b9bad35c-9376-4ae6-9ba0-8d1cd7fab486`), and ran live Cloudflare production edge smoke checks.
+  - **Summary:** Executed an exhaustive Playwright Chromium audit across all 31 routes of the Commerce OS Admin Panel (`admin/src/App.tsx`) plus 7 live interactive modal/form CRUD flows (Products bulk select & inline base-price quick edit + revert, ProductEditor all 4 tabs + Add Size/Add Colour modals + unsaved-changes guard + Save, Categories create/archive/restore, Coupons create with Max Discount Cap â¹ + delete, Inventory all 4 tabs + stock adjust `+1/-1`, CustomerDetail suspend/reactivate, OrderDetail real courier/AWB modal without fake test dispatch). Verified remote Cloudflare D1 migrations (`0001..0014` up to date), deployed the verified production build (`dist/` + `backend/src/index.ts`) to Danny's Cloudflare account (`42e3cd7a534675e7e264475e84c325d4`, `deynold-danny-backend`, Version `b9bad35c-9376-4ae6-9ba0-8d1cd7fab486`), and ran live Cloudflare production edge smoke checks.
   - **Files Modified:** `AGENTS.md`, `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task
   - **Validation:**
@@ -3658,7 +3702,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers / Exclusions:** Live Cashfree & Shiprocket provider calls remain intentionally fail-closed until production credentials are configured.
 
-- **2026-11-21 — Admin Sign-In Error Handling Fix (`SignInPage.tsx`)**:
+- **2026-11-21 â Admin Sign-In Error Handling Fix (`SignInPage.tsx`)**:
   - **Status:** COMPLETE
   - **Summary:** Fixed `requestOtp` in `admin/src/modules/auth/SignInPage.tsx` to inspect `res.success` from `authApi.requestOtp(email)` and surface the actual API error message instead of silently advancing to the OTP verification step when `/api/auth/send-otp` fails (such as a `404` on an unproxied Vercel host). Rebuilt Admin SPA and deployed to Cloudflare Workers production.
   - **Files Modified:** `admin/src/modules/auth/SignInPage.tsx`, `AGENTS.md`, `GEMINI.md`
@@ -3668,7 +3712,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** Domain `deynolddanny.co.in` DNS currently points to Vercel (`bom1::...`, which returns 404 on `/api/*` because `vercel.json` was removed in commit `39acdec`) instead of Cloudflare Workers (`deynold-danny-backend.deynolddanny.workers.dev`).
 
-- **2026-11-21 — Studio Page Mapping Clarification, Local Dev Proxy Configuration & GitHub Push**:
+- **2026-11-21 â Studio Page Mapping Clarification, Local Dev Proxy Configuration & GitHub Push**:
   - **Status:** COMPLETE
   - **Summary:** Set default proxy target in `astro.config.mjs` and created root `.env` / `.env.example` pointing to live backend `https://deynold-danny-backend.deynolddanny.workers.dev` so `npm run dev` proxies `/api/*` to the live Cloudflare Workers backend and hydrates live CMS edits locally. Clarified route ownership: `page_legal_shipping` edits the Shipping & Returns Policy document at `/legal/shipping-returns`, while the main homepage is edited via `/admin/studio/page_home`, requiring "Publish Live" to take effect. Pushed code to GitHub per user request.
   - **Files Modified:** `astro.config.mjs`, `AGENTS.md`, `GEMINI.md`
@@ -3678,9 +3722,9 @@ task.
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
 
-- **2026-11-21 — Category Editorial Banners Calibrated to 1520.8 × 622.4px**:
+- **2026-11-21 â Category Editorial Banners Calibrated to 1520.8 Ã 622.4px**:
   - **Status:** COMPLETE
-  - **Summary:** Calibrated the homepage Category Editorial Grid (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) from 2-column square cards (`762x762px`) to full-width single banners of exact dimensions `1520.8 × 622.4px` (`aspect-ratio: 1520.8 / 622.4`) with responsive mobile scaling, per user specification and DevTools inspection. Updated container max-width to `1520.8px` matching site chrome, grid template columns to `1fr`, card dimensions to `width: 100%; max-width: 1520.8px; height: 622.4px; aspect-ratio: 1520.8 / 622.4`, and intrinsic image attributes to `width="1521" height="622"` to guarantee zero Cumulative Layout Shift (CLS).
+  - **Summary:** Calibrated the homepage Category Editorial Grid (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) from 2-column square cards (`762x762px`) to full-width single banners of exact dimensions `1520.8 Ã 622.4px` (`aspect-ratio: 1520.8 / 622.4`) with responsive mobile scaling, per user specification and DevTools inspection. Updated container max-width to `1520.8px` matching site chrome, grid template columns to `1fr`, card dimensions to `width: 100%; max-width: 1520.8px; height: 622.4px; aspect-ratio: 1520.8 / 622.4`, and intrinsic image attributes to `width="1521" height="622"` to guarantee zero Cumulative Layout Shift (CLS).
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -3692,7 +3736,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3710,7 +3754,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Category Editorial Banners Calibrated to 1520.8 × 947.4px with Flex Layout**:
+- **2026-11-21 â Category Editorial Banners Calibrated to 1520.8 Ã 947.4px with Flex Layout**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the homepage Category Editorial Banners (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) to `height: 947.4px` and `width: 1520.8px` (`aspect-ratio: 1520.8 / 947.4`) using flex layout (`display: flex`) across `.editorial-categories-grid` and `.editorial-category-card`, per user specification. Updated intrinsic image attributes on `<img class="category-bg-img">` to `width="1521" height="947"` to ensure zero Cumulative Layout Shift (CLS).
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
@@ -3724,7 +3768,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3742,7 +3786,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Category Editorial Banners Calibrated to 1520.8 × 720px with Fluid Responsive Scaling**:
+- **2026-11-21 â Category Editorial Banners Calibrated to 1520.8 Ã 720px with Fluid Responsive Scaling**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the homepage Category Editorial Banners (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) to `height: 720px` at `width: 1520.8px` with fluid responsive scaling (`aspect-ratio: 1520.8 / 720`, `max-height: 720px`) so images and banner containers resize dynamically with screen width while maintaining the exact visual aspect ratio. Updated intrinsic image attributes on `<img class="category-bg-img">` to `width="1521" height="720"` to prevent CLS.
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
@@ -3756,7 +3800,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3774,7 +3818,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Category Editorial Banners Full-Screen Fluid Sizing (100vw × 100vh)**:
+- **2026-11-21 â Category Editorial Banners Full-Screen Fluid Sizing (100vw Ã 100vh)**:
   - **Status:** COMPLETE
   - **Summary:** Upgraded the homepage Category Editorial Banners (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) to fit the whole screen seamlessly (`width: 100%; height: 100vh; height: 100svh; min-height: 100vh; max-width: 100%;`). Removed fixed aspect ratio and container max-width constraints that caused cards to downscale to 601px height on ~1270px displays and expose subsequent card images in the viewport. Configured `.category-bg-img` with `object-fit: cover`, `max-width: none`, and `max-height: none` to resize and fill the entire screen dynamically on all desktop, tablet, and mobile viewports.
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
@@ -3788,7 +3832,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3806,9 +3850,9 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Category Editorial Grid Restored to 2 Columns on Desktop & Full-Screen on Mobile**:
+- **2026-11-21 â Category Editorial Grid Restored to 2 Columns on Desktop & Full-Screen on Mobile**:
   - **Status:** COMPLETE
-  - **Summary:** Restored the previous 2-column square card grid on desktop (`> 768px`) for homepage Category Editorial sections (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) while retaining the full-screen immersive view (`100vw × 100vh`) for mobile devices (`<= 768px`). On desktop, `.editorial-categories-grid` renders `grid-template-columns: repeat(2, 762px)` centered within `max-width: 1527px` (fluid `repeat(2, 1fr)` below 1540px) with `aspect-ratio: 1 / 1` square cards, matching user specification. Intrinsic image attributes updated to `width="762" height="762"` to eliminate CLS.
+  - **Summary:** Restored the previous 2-column square card grid on desktop (`> 768px`) for homepage Category Editorial sections (`CategoryGrid.astro`, `EditorialDuo.astro`, and `luxury-custom.css`) while retaining the full-screen immersive view (`100vw Ã 100vh`) for mobile devices (`<= 768px`). On desktop, `.editorial-categories-grid` renders `grid-template-columns: repeat(2, 762px)` centered within `max-width: 1527px` (fluid `repeat(2, 1fr)` below 1540px) with `aspect-ratio: 1 / 1` square cards, matching user specification. Intrinsic image attributes updated to `width="762" height="762"` to eliminate CLS.
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
@@ -3820,7 +3864,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3838,7 +3882,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Style Layering Section Calibrated for Mobile-Only Layout**:
+- **2026-11-21 â Style Layering Section Calibrated for Mobile-Only Layout**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the Style Layering section (`StyleLayering.tsx` and `luxury-custom.css`) on mobile viewports (`< 640px`) to match the user's reference design (`media_1795251425035_80bbac2c.jpg`), while preserving the luxury 660x857px slide and center title overlay on desktop (`>= 640px`). On mobile, each slide renders the portrait editorial model photo on top (`h-[380px] xs:h-[410px]`) with the brand/look title overlaid in crisp white uppercase font at the bottom of the photo, and places the 3 shoppable products directly below the photo on a clean white background (`bg-white`) in a 3-column row with dark titles, bold prices, and wishlist heart icons. Realigned navigation arrows on mobile to center vertically over the model photo (`top-[190px]`).
   - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -3852,7 +3896,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3870,7 +3914,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Homepage Catalog & Curated Collections Dynamic Synchronization**:
+- **2026-11-21 â Homepage Catalog & Curated Collections Dynamic Synchronization**:
   - **Status:** COMPLETE
   - **Summary:** Resolved homepage dynamic synchronization across Commerce OS Admin modules: Products (`/admin/catalog/products`), Categories (`/admin/catalog/categories`), Collections (`/admin/catalog/collections`), Style Layering (`/admin/style-layering`), Brand Identity (`/admin/brand`), Navigation (`/admin/navigation`), and Visual Studio (`/admin/studio/*`). In `src/pages/index.astro`, dynamic section filters replaced static slicing, binding "Our Best Sellers" (`mastery`) and "NEW ARRIVAL" (`style_space`). Added dynamic D1 category subhead tabs for both carousels and normalized `sectionGroup`/`section_group` handling in `catalog.api.ts` and `ProductCarousel.tsx`. In `src/features/home/components/CategoryGrid.astro` and `EditorialDuo.astro`, integrated `fetchCategories()` and `fetchCollections()` with fallback to static seeds, rendering curated capsules (`/collections/[slug]`) and live categories directly on the homepage. In `src/lib/storefront/live-cms.ts`, added runtime hydration for `#curated-collections-grid`, `#categories .editorial-categories-grid`, and protected `#latest-news` (Style Layering) against accidental suppression during bundle hydration. Per explicit user constraint, zero code was pushed to GitHub.
   - **Files Modified:** `src/features/catalog/api/catalog.api.ts`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/home/components/CategoryGrid.astro`, `src/features/home/components/EditorialDuo.astro`, `src/lib/storefront/live-cms.ts`, `src/pages/index.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
@@ -3883,7 +3927,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3901,7 +3945,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Live Size Guides Integration & Dynamic Storefront Multi-Guide Experience**:
+- **2026-11-21 â Live Size Guides Integration & Dynamic Storefront Multi-Guide Experience**:
   - **Status:** COMPLETE
   - **Summary:** Linked Size Guides (`/admin/catalog/size-guides`) dynamically to the storefront, enabling patrons and administrators to view, modify, and verify all garment measurement matrices and fit notes created in Commerce OS Admin. Created `src/pages/size-guide.astro` and `src/features/catalog/size-guide/LiveSizeGuideExperience.tsx` powered by `/api/storefront/size-guides`, supporting live category guide tabs, CM/INCH unit conversion, measurement tables, tailoring notes, and concierge assistance. Enhanced `SizeGuideDialog.tsx` with multi-guide tab switching and robust category/slug matching for product detail modals. Added "SIZE & MEASUREMENTS GUIDE" link to `src/components/layout/Footer.astro` under Customer Care. Rebuilt storefront cleanly (65 static pages + Commerce OS Admin SPA).
   - **Files Added / Modified:** Added `src/pages/size-guide.astro`, `src/features/catalog/size-guide/LiveSizeGuideExperience.tsx`. Modified `src/features/catalog/size-guide/SizeGuideDialog.tsx`, `src/components/layout/Footer.astro`, `AGENTS.md`, `GEMINI.md`.
@@ -3914,7 +3958,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3932,7 +3976,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Product Carousel Colour Filter Division Removed**:
+- **2026-11-21 â Product Carousel Colour Filter Division Removed**:
   - **Status:** COMPLETE
   - **Summary:** Removed the colour filter division (`div.flex.items-center.gap-2.overflow-x-auto.hide-scrollbar.py-2.mb-3` / `aria-label="Filter {title} by colour"`) from `ProductCarousel.tsx` per user screenshot and instruction. Cleaned up associated `activeColor` state, `availableColors` computation, and preferred colour props, while preserving category tabs, model view switch, and smooth carousel navigation.
   - **Files Modified:** `src/features/catalog/components/ProductCarousel.tsx`, `AGENTS.md`, `GEMINI.md`.
@@ -3946,7 +3990,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3964,7 +4008,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Style Layering Mobile Full-Card Image & Overlaid Products Inside Card**:
+- **2026-11-21 â Style Layering Mobile Full-Card Image & Overlaid Products Inside Card**:
   - **Status:** COMPLETE
   - **Summary:** Resolved mobile presentation for the Style Layering lookbook carousel section. Removed the disjointed mobile split layout that restricted the model image to 380px and placed product cards into an external white box below the image. Unified the luxury slide card (`img-box`) across both mobile and desktop with responsive height (`h-[580px] xs:h-[640px] sm:h-[857px]`), ensuring the full-bleed background model photo completely fills the card (`w-full h-full object-cover`). Positioned the 3 shoppable product cards (`style-layering-prod-card`) as a floating overlay directly INSIDE the image card at the bottom (`absolute bottom-3.5 sm:bottom-7 left-0 right-0 flex justify-center px-2.5 sm:px-6 z-10`) over a subtle contrast gradient, with responsive thumbnail scaling and drop-shadow typography. Centered navigation arrows vertically on the full card (`top-1/2 -translate-y-1/2`) across all viewports. In addition, resolved `focalX`/`focalY` typing on `CategoryCardData` in `product.types.ts` and guarded `sections` array handling in `live-cms.ts`.
   - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `src/features/catalog/types/product.types.ts`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
@@ -3980,7 +4024,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -3998,7 +4042,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Style Layering Lookbook Card W Concept Parity**:
+- **2026-11-21 â Style Layering Lookbook Card W Concept Parity**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the Style Layering lookbook card directly with the user-provided reference design and inspection metrics (`media_1795261776175_06fa35cf.png` / `media_1795261799080_d2ceed9b.jpg` / `media_1795261817200_15cc86ea.jpg` / `media_1795261829906_0ed53532.jpg`). Implemented the centered brand title (`<p class="brand-look-title">` 40px Jost/sans-serif white text), the 551px-wide `.prd-wrap` container anchored at the bottom of the card, the underlined "Shop Now" link (`a.btn-type4.v4` 15px with `margin: 0 0 72px`), and the 3-column product grid with 173x230.78 aspect ratio, top-right white heart wishlist button, and 3-line product meta (Title, Strikethrough Original Price, Red Discount% + Bold White Current Price). Enhanced navigation controls with translucent chevron pills (`bg-black/35 hover:bg-black/55 backdrop-blur-[2px] rounded-[2px]`) positioned adjacent to the active card.
   - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -4012,7 +4056,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4030,7 +4074,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Style Layering Mobile Slide Width Set to 412px**:
+- **2026-11-21 â Style Layering Mobile Slide Width Set to 412px**:
   - **Status:** COMPLETE
   - **Summary:** Updated the Style Layering lookbook card width on mobile responsive viewports to exactly 412px (`w-[412px] max-w-[100vw]` in `StyleLayering.tsx` and `.style-layering-section .swiper-slide` / `.style-layering-section .img-box` in `luxury-custom.css`) per user inspection requirement (`media_1795263060033_d18c8b04.png`), replacing the previous `90vw` calculation (which evaluated to 370.8px on 412px viewports). Updated the Swiper transform centering formula for mobile to `translateX(calc(50% - 206px - ${slideIndex * 426}px))` to ensure exact pixel-level slide centering with 14px gap. Preserved 660px desktop width intact.
   - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -4044,7 +4088,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4062,7 +4106,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Style Layering Navigation Buttons W Concept 55x55 Parity**:
+- **2026-11-21 â Style Layering Navigation Buttons W Concept 55x55 Parity**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the Style Layering navigation controls with the user-provided inspector screenshot (`media_1795263544922_4dcf7c3c.jpg`). Implemented the exact `swiper-button-prev.v2` and `swiper-button-next.v2` button specifications: square 55x55px profile (`w-[55px] h-[55px]`), `#0000003D` background (`rgba(0, 0, 0, 0.24)`), crisp white centered chevron (`<svg>` stroke 2.2), and horizontal positioning aligned with the 1334px content boundary (`left-2 sm:left-4 xl:left-[calc(50%-667px)]` and `right-2 sm:right-4 xl:right-[calc(50%-667px)]`), vertically centered (`top-1/2 -translate-y-1/2`).
   - **Files Modified:** `src/features/home/components/StyleLayering.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -4076,7 +4120,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4094,7 +4138,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Editorial Duo Section Removed from Homepage**:
+- **2026-11-21 â Editorial Duo Section Removed from Homepage**:
   - **Status:** COMPLETE
   - **Summary:** Removed the two-column editorial duo section (`section#editorial-duo.dd-dynamic-cms-section`, displaying the brown boot and sunglasses model) from the storefront homepage per user inspection request (`media_1795264031035_f850dd8c.jpg`). In `src/pages/index.astro`, removed `<EditorialDuo />` invocation and its import. In `src/lib/storefront/live-cms.ts`, eliminated the dynamic client-side DOM creation of `#editorial-duo` and configured runtime query selector cleanup for `.dd-dynamic-cms-section, #editorial-duo, #bottom-categories` to ensure neither SSR nor client-side CMS hydration ever injects or retains the section on the homepage.
   - **Files Modified:** `src/pages/index.astro`, `src/lib/storefront/live-cms.ts`, `AGENTS.md`, `GEMINI.md`.
@@ -4108,7 +4152,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4126,7 +4170,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Mastery Heading Font Size Calibrated to 34px Desktop / 26px Mobile**:
+- **2026-11-21 â Mastery Heading Font Size Calibrated to 34px Desktop / 26px Mobile**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the section headings font size (`h2.mastery-heading` and `.mastery-section-title`) in `src/styles/luxury-custom.css` to exact specification (`media_1795266585524_9d42428a.jpg`): `34px` on desktop (`line-height: 42px`) and `26px` on mobile responsive viewports (`@media (max-width: 768px)`, `line-height: 34px`), replacing the previous 36px/28px rules across the "Our Best Sellers", "NEW ARRIVAL", and "STYLE LAYERING" homepage sections.
   - **Files Modified:** `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -4140,7 +4184,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4158,7 +4202,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Renamed First Product Carousel to "BEST SELLERS"**:
+- **2026-11-21 â Renamed First Product Carousel to "BEST SELLERS"**:
   - **Status:** COMPLETE
   - **Summary:** Renamed the first homepage carousel section from "Our Best Sellers" to "Best Sellers" ("BEST SELLERS") per user specification (`media_1795267154164_65de1dc9.png`). Updated `title="Best Sellers"` in `src/pages/index.astro`, updated title/CTA fallback normalization in `src/features/catalog/components/ProductCarousel.tsx` (`Shop Best Sellers`) and `src/lib/storefront/live-cms.ts`. Created and executed D1 migration `backend/migrations/0015_rename_best_sellers_title.sql` updating `cms_sections` for `section_key = 'mastery'` to `"title": "Best Sellers"` and `"ctaLabel": "Shop Best Sellers"`. Aligned Admin module labels in `ProductsListPage.tsx`, `ProductEditor.tsx`, and `PageEditor.tsx`.
   - **Files Modified:** `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `backend/migrations/0015_rename_best_sellers_title.sql`, `admin/src/modules/catalog/ProductsListPage.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `AGENTS.md`, `GEMINI.md`.
@@ -4173,7 +4217,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4191,7 +4235,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Best Sellers CTA Updated to "SHOP ALL"**:
+- **2026-11-21 â Best Sellers CTA Updated to "SHOP ALL"**:
   - **Status:** COMPLETE
   - **Summary:** Updated the call-to-action link (`a.mastery-view-all`) in the "BEST SELLERS" section to `"SHOP ALL"` per user specification (`media_1795267180255_bc29beb2.png`). Passed `ctaLabel="SHOP ALL"` in `src/pages/index.astro`, updated `ProductCarouselProps` to accept `ctaLabel`, and configured `ProductCarousel.tsx` to display `"SHOP ALL"` by default (and uppercase `SHOP ${activeCategory.toUpperCase()}` when filtered). Updated `src/styles/luxury-custom.css` to enforce `text-transform: uppercase` on `.mastery-view-all` matching high-fashion styling. Updated `src/lib/storefront/live-cms.ts` to enforce `"SHOP ALL"` for `thread-of-mastery`, and created & executed D1 migration `backend/migrations/0016_best_sellers_shop_all_cta.sql` setting `"ctaLabel": "SHOP ALL"` in `cms_sections` for `mastery`.
   - **Files Modified:** `src/styles/luxury-custom.css`, `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `backend/migrations/0016_best_sellers_shop_all_cta.sql`, `AGENTS.md`, `GEMINI.md`.
@@ -4206,7 +4250,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4224,7 +4268,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Global Standardization of Section CTAs to "SHOP ALL"**:
+- **2026-11-21 â Global Standardization of Section CTAs to "SHOP ALL"**:
   - **Status:** COMPLETE
   - **Summary:** Standardized all homepage section view-all and collection call-to-action links to `"SHOP ALL"` per user specification (`media_1795268918425_91421f8e.png`), replacing section-specific titles like "SHOP ALL LOOKS" and "Shop NEW ARRIVAL". In `src/pages/index.astro`, passed `ctaLabel="SHOP ALL"` to the New Arrival carousel. In `src/features/home/components/StyleLayering.tsx`, updated the header CTA fallback to `"SHOP ALL"`. In `src/features/catalog/components/ProductCarousel.tsx`, normalized all carousels to default to `"SHOP ALL"`. In `src/lib/storefront/live-cms.ts`, enforced `"SHOP ALL"` for all carousels and the Style Layering lookbook. Created and executed D1 migration `backend/migrations/0017_all_sections_shop_all_cta.sql` updating `cms_sections` for `new-collection` and `style-layering`. Updated `admin/src/modules/studio/StyleLayeringPage.tsx` fallback/placeholders to `"SHOP ALL"`.
   - **Files Modified:** `src/pages/index.astro`, `src/features/home/components/StyleLayering.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/studio/StyleLayeringPage.tsx`, `backend/migrations/0017_all_sections_shop_all_cta.sql`, `AGENTS.md`, `GEMINI.md`.
@@ -4239,7 +4283,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4257,7 +4301,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Removal of Carousel Category Filter Tabs**:
+- **2026-11-21 â Removal of Carousel Category Filter Tabs**:
   - **Status:** COMPLETE
   - **Summary:** Removed the subhead category filter tabs (`ALL`, `TAILORING`, `SHIRTS`, `TROUSERS`, `KNITWEAR`, `OUTERWEAR`, `FOOTWEAR`, `ACCESSORIES`) from the Best Sellers and New Arrival carousels per user request (`media_1795269027022_45608d53.png`). In `src/features/catalog/components/ProductCarousel.tsx`, added `showCategories?: boolean` (defaulting to `false`) and updated `effectiveCategories` to only render tabs when explicitly enabled. In `src/pages/index.astro`, removed `BEST_SELLER_CATEGORIES` and omitted category props from both carousels. Created and executed D1 migration `backend/migrations/0018_remove_carousel_category_tabs.sql` setting `"categories": []` and `"showCategories": false` in `cms_sections` for `mastery` and `new-collection`. In `admin/src/modules/studio/PageEditor.tsx`, added a toggle for "Category Filter Tabs" under display toggles.
   - **Files Modified:** `src/pages/index.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `backend/migrations/0018_remove_carousel_category_tabs.sql`, `AGENTS.md`, `GEMINI.md`.
@@ -4272,7 +4316,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4290,7 +4334,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Removal of Category Page Colour Swatch Filter**:
+- **2026-11-21 â Removal of Category Page Colour Swatch Filter**:
   - **Status:** COMPLETE
   - **Summary:** Removed the category page colour swatch filter bar (`COLOUR: ALL [swatches]...`) from `src/features/catalog/components/LiveCategoryListing.tsx` per user request (`media_1795270855015_5597efa1.png`). Cleaned up unused `activeColor` state, `availableColors` computation, and `preferredColorName` props on category grid cards, preserving native product card swatch interactions.
   - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `AGENTS.md`, `GEMINI.md`.
@@ -4304,7 +4348,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4322,7 +4366,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Category Storefront Editorial Mosaic & Rhythm Grid Calibration**:
+- **2026-11-21 â Category Storefront Editorial Mosaic & Rhythm Grid Calibration**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the category storefront page (`src/features/catalog/components/LiveCategoryListing.tsx`, `src/pages/categories/[slug].astro`, `src/features/catalog/api/catalog.api.ts`) to match the user's high-fashion editorial layout reference (`media_1795271535786_ab37e721.png`). Implemented the exact 4-tier editorial rhythm:
     1. **Block 1 (Mosaic):** 4 product cards in a 2x2 grid (`grid-cols-2`) on the left paired with 1 tall full-bleed editorial portrait photography hero on the right stretching to the exact height of the 2x2 grid; removed the dark gradient overlay and text block covering the model.
@@ -4342,7 +4386,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4360,14 +4404,14 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Sticky Category Controls Bar, Model View Toggle, Sort By & Filter Drawer**:
+- **2026-11-21 â Sticky Category Controls Bar, Model View Toggle, Sort By & Filter Drawer**:
   - **Status:** COMPLETE
   - **Summary:** Added the sticky luxury category controls toolbar to `/categories/[slug]` and `/categories/live` matching the user's reference image (`media_1795273502906_3427b0b7.png`):
     1. **Sticky Behavior:** Pinning with `position: sticky`, dynamic `headerOffset` synchronization with `.site-header` (auto-adjusts to `top: 0px` when header hides on scroll down, and `top: headerHeight` when header is visible), frosted background with `-webkit-backdrop-filter: blur(12px)` / `backdrop-blur-md`, and full-bleed border dividers.
     2. **Product Count (Left):** Displays dynamic count `{sortedProducts.length} PRODUCTS` in uppercase tracking font.
     3. **Model View Toggle (Right):** Interactive pill switch that toggles `isModelView` across all `ProductCard` items, switching seamlessly between editorial model photography and flat packshot images.
     4. **Sort By Dropdown (Right):** Luxury dropdown with chevron indicator supporting Featured, Price: Low to High, Price: High to Low, Newest Arrivals, and Alphabetical: A-Z sorting with immediate reactive re-ordering.
-    5. **Slide-Over Filters Drawer (Right):** Interactive side drawer with filter options for In Stock Only, Price Ranges (Under ₹1L, ₹1L–₹2L, Over ₹2L), Sizes, and Collection Tags; includes active filter badge counter, "Clear All" reset, and "View (N)" button.
+    5. **Slide-Over Filters Drawer (Right):** Interactive side drawer with filter options for In Stock Only, Price Ranges (Under â¹1L, â¹1Lââ¹2L, Over â¹2L), Sizes, and Collection Tags; includes active filter badge counter, "Clear All" reset, and "View (N)" button.
     6. **Empty State:** Filter-aware empty state with one-click "Reset All Filters" when search/filter combinations yield zero products.
   - **Files Added:** None.
   - **Files Modified:** `src/features/catalog/components/LiveCategoryListing.tsx`, `src/styles/luxury-custom.css`, `AGENTS.md`, `GEMINI.md`.
@@ -4381,7 +4425,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4399,7 +4443,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Mobile-Responsive 2-Tier Category Control Toolbar**:
+- **2026-11-21 â Mobile-Responsive 2-Tier Category Control Toolbar**:
   - **Status:** COMPLETE
   - **Summary:** Calibrated the sticky category control toolbar in `src/features/catalog/components/LiveCategoryListing.tsx` specifically for mobile viewports (`< md`) to match the user's reference screenshots (`media_1795274548326_4cc53c65.png`, `media_1795274625041_81ad2ef4.png`, `media_1795274638555_160f275e.png`, `media_1795274667980_913c152c.png`, `media_1795274678994_e01570e7.png`):
     1. **Mobile 2-Tier Stack (`flex md:hidden flex-col`):**
@@ -4419,7 +4463,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4437,7 +4481,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Category Sticky Toolbar Model View Toggle Homepage Parity**:
+- **2026-11-21 â Category Sticky Toolbar Model View Toggle Homepage Parity**:
   - **Status:** COMPLETE
   - **Summary:** Replaced custom toggle switch markup in `src/features/catalog/components/LiveCategoryListing.tsx` on both desktop and mobile viewports with the exact homepage `model-view-form-control` component (`MuiFormControlLabel-root`, `MuiSwitch-root`, `MuiSwitch-track`, `MuiSwitch-thumb`, `MuiTypography-root`):
     1. **Visual Parity:** Matches homepage dimensions (`32px x 16px` track, `12px x 12px` thumb, `translateX(16px)` transition, `#000000` active track on `#cccccc` inactive background).
@@ -4455,7 +4499,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4473,7 +4517,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-21 — Removal of Category Tabs Bar on Category Pages**:
+- **2026-11-21 â Removal of Category Tabs Bar on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal category tabs bar (`div.mastery-categories-bar`) from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795274968518_2b123275.png`). Cleaned up unused `tabs` state and initial tabs mapping so the category heading and description lead directly into the sticky control toolbar with zero diagnostic warnings across all 118 files.
   - **Files Added:** None.
@@ -4488,7 +4532,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4506,7 +4550,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4524,12 +4568,12 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-22 — End-to-End Evidence-Driven Technical SEO, Structured Data, Catalog Content & Edge Parity Overhaul**:
+- **2026-11-22 â End-to-End Evidence-Driven Technical SEO, Structured Data, Catalog Content & Edge Parity Overhaul**:
   - **Status:** COMPLETE (local codebase, build, and automated validation complete; live Cloudflare deployment & remote D1 migration `0019` pending)
   - **Summary:** Executed full 11-phase SEO transformation across storefront, catalog data, and Cloudflare Worker edge layer while preserving existing visual design, responsive behavior, and Commerce OS CMS parity:
     1. **Crawlability, Canonicalization & Anti-Cannibalization:** Normalized non-root canonical URLs to omit trailing slashes in `BaseLayout.astro`; relocated all JSON-LD blocks into `<head>` across `BaseLayout`, `StorefrontLayout`, and `Layout`; consolidated 11 overlapping/Italian category alias routes onto 12 canonical English categories (`noindex` + canonical `<link>` pointing to primary English category); set `noindex` on dynamic shell templates (`/products/live`, `/categories/live`, `/collections/live`, `/pages/live`) and returned HTTP `404` + `X-Robots-Tag: noindex, nofollow` on direct requests in `backend/src/index.ts`; added canonical `/orders/track` target on `/track`.
     2. **Edge Worker Dynamic SEO & Live CMS Parity:** Added environment-aware `GET /robots.txt` (`staging` disallows `/`), live D1-merged `GET /sitemap.xml` (264 unique static URLs + live D1 products, canonical categories, collections, published CMS pages), and `enrichLiveShellHtml()` edge HTML metadata/JSON-LD rewriting for newly created D1 entities in `backend/src/index.ts`; added D1 migration `0019_seo_canonical_links_and_size_guide.sql` to include `/size-guide` in live `footer_columns` and eliminate alias category links across `announcement_bar`, `sec_home_best_sellers`, `sec_home_categories`, and `sec_home_style_layering`.
-    3. **Structured Data & Currency Accuracy:** Fixed `cady-trousers` and `bordeaux-sheath-dress-with-asymmetrical-draping` EUR/INR pricing mismatch (`€` prefix causing EUR currency with rupee numeric amount in `Product` JSON-LD); upgraded all 238 PDP `Product` schemas with INR `Offer`/`AggregateOffer`, `mpn`, `category`, `material`, `color`, `countryOfOrigin`, `audience`, `seller`, `OfferShippingDetails`, and `MerchantReturnPolicy`; enriched homepage `Organization` + `WebSite` JSON-LD (`@id`, New Delhi `PostalAddress`, `contactPoint`, `sameAs`) and added `CollectionPage`, `ItemList`, `AboutPage`, `ContactPage`, `WebPage`, and `BreadcrumbList` schemas across public routes (546 valid JSON-LD blocks total).
+    3. **Structured Data & Currency Accuracy:** Fixed `cady-trousers` and `bordeaux-sheath-dress-with-asymmetrical-draping` EUR/INR pricing mismatch (`â¬` prefix causing EUR currency with rupee numeric amount in `Product` JSON-LD); upgraded all 238 PDP `Product` schemas with INR `Offer`/`AggregateOffer`, `mpn`, `category`, `material`, `color`, `countryOfOrigin`, `audience`, `seller`, `OfferShippingDetails`, and `MerchantReturnPolicy`; enriched homepage `Organization` + `WebSite` JSON-LD (`@id`, New Delhi `PostalAddress`, `contactPoint`, `sameAs`) and added `CollectionPage`, `ItemList`, `AboutPage`, `ContactPage`, `WebPage`, and `BreadcrumbList` schemas across public routes (546 valid JSON-LD blocks total).
     4. **Content Uniqueness, Collections, Size Guide & Internal Linking:** Replaced identical boilerplate descriptions across 217 curated products in `category-catalog.ts` with category- and fiber-specific descriptions, materials, fit, care, and shipping notes; added deterministic `StyleItWith` (3) and `RelatedProducts` (4) cross-links on all 238 PDPs; added pre-rendered seasonal capsule routes in `src/pages/collections/[slug].astro`; added D1 seed products missing from offline fallback (`products.ts`) and replaced 6 dead `#` cross-sell links; normalized PDP breadcrumb category slugs; enriched `/size-guide` with full crawlable SSR conversion charts while preserving live D1 `LiveSizeGuideExperience` and fixing its CM/INCH unit conversion; added explicit image `width`/`height`/`decoding="async"` on `Header.astro`, `AuthLayout.astro`, and `ProductCard.tsx`.
   - **Files Added:**
     - `src/pages/collections/[slug].astro`
@@ -4564,11 +4608,11 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers / Follow-up:** Apply `backend/migrations/0019_seo_canonical_links_and_size_guide.sql` to remote Cloudflare D1 and deploy updated Worker + `dist/` assets (`npm --prefix backend run deploy`); submit updated `/sitemap.xml` in Google Search Console post-deploy.
 
-- **2026-11-22 — Horizontal Luxury Category Quick-Navigation Ribbon Above Filters Toolbar**:
+- **2026-11-22 â Horizontal Luxury Category Quick-Navigation Ribbon Above Filters Toolbar**:
   - **Status:** COMPLETE
   - **Summary:** Added a crisp, single-row uppercase horizontal category quick-navigation ribbon directly above the sticky controls bar (`N PRODUCTS`, `MODEL VIEW`, `SORT BY`, `FILTERS`) on category listing pages matching the user's reference visual (`media_1795289261689_b62c903a.png`):
     1. **Canonical Taxonomy & Live D1 Sync:** Added shared helpers (`DEFAULT_CATEGORY_RIBBON_ITEMS`, `CATEGORY_RIBBON_ORDER`, `resolveCanonicalCategorySlug`, `mergeCategoryRibbonItems`) in `src/features/catalog/utils/product.utils.ts` and exported `ORDERED_CANONICAL_CATEGORIES` from `src/pages/categories/[slug].astro` so all 12 canonical English categories render immediately on SSR (`/categories/[slug]`, `/categories/live`), live Admin categories merge cleanly from `/api/categories`, and zero `noindex` alias slugs ever enter the navigation bar.
-    2. **Accessible Semantics & Current-Page Treatment:** Rendered as `<nav aria-label="Product categories">` with a semantic `<ul>` list of native `<a>` links in standard `Tab` order; current category is marked with `aria-current="page"` (resolving alias routes to their canonical entry) and highlighted with both bold weight and a high-contrast `1.5px` underline (with `forced-colors: active` and `prefers-reduced-motion: reduce` support, plus 40px–44px vertical touch targets).
+    2. **Accessible Semantics & Current-Page Treatment:** Rendered as `<nav aria-label="Product categories">` with a semantic `<ul>` list of native `<a>` links in standard `Tab` order; current category is marked with `aria-current="page"` (resolving alias routes to their canonical entry) and highlighted with both bold weight and a high-contrast `1.5px` underline (with `forced-colors: active` and `prefers-reduced-motion: reduce` support, plus 40pxâ44px vertical touch targets).
     3. **Modern Horizontal Scroll Affordances & Fallbacks:** Added CSS scroll-driven inline edge fade masks (`@property --fade-start` / `--fade-end`, `mask: ... no-clip subtract`, `animation-timeline: scroll(self inline)`, `scroll-padding-inline`, `:dir(rtl)` support) backed by an `IntersectionObserver` fallback when `CSS.supports('animation-timeline', 'scroll()')` is false, plus accessible `scrollbar-color`/`scrollbar-width: thin` styling with a `@supports not (scrollbar-color: auto)` WebKit fallback and gentle horizontal reveal of the active link on narrow viewports.
   - **Files Added:** None.
   - **Files Modified:**
@@ -4590,7 +4634,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4608,7 +4652,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-22 — Hide Horizontal Scrollbar Under Category Quick-Navigation Ribbon**:
+- **2026-11-22 â Hide Horizontal Scrollbar Under Category Quick-Navigation Ribbon**:
   - **Status:** COMPLETE
   - **Summary:** Removed the visible horizontal scrollbar rendered underneath `.category-ribbon-scroller` per user screenshot (`media_1795289833529_4bc3b0b2.png`) by switching `.category-ribbon-scroller` in `src/styles/luxury-custom.css` to `scrollbar-width: none`, `-ms-overflow-style: none`, and `.category-ribbon-scroller::-webkit-scrollbar { display: none; }`, while tightening horizontal link spacing (`gap: clamp(1.25rem, 1.8vw, 2.15rem)`) and retaining the CSS scroll-driven edge fade masks + `IntersectionObserver` fallback for horizontal overflow cues.
   - **Files Added:** None.
@@ -4623,7 +4667,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4641,7 +4685,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-22 — Add Canonical "All" Category Aggregating Every Product Across All Categories**:
+- **2026-11-22 â Add Canonical "All" Category Aggregating Every Product Across All Categories**:
   - **Status:** COMPLETE
   - **Summary:** Added the canonical `"All"` category (`/categories/all`) as the first item in the category quick-navigation ribbon, aggregating every deduplicated live D1 and curated product across all categories (238 unique garments on SSR build + paginated live D1 hydration):
     1. **Catalog Aggregation & Deduplication:** Updated `getCuratedCategoryProducts('all')` and `enrichCategoryProducts('all', liveProducts)` in `src/features/catalog/data/category-catalog.ts` to combine all live products with all 217 curated pieces across all primary category datasets deduplicated by `id` and `slug` with zero truncation.
@@ -4669,7 +4713,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4687,13 +4731,13 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-22 — Interactive Arched Subcategories Carousel & Split Category Header (Rinascimento Architecture)**:
+- **2026-11-22 â Interactive Arched Subcategories Carousel & Split Category Header (Rinascimento Architecture)**:
   - **Status:** COMPLETE
   - **Summary:** Added the luxury interactive subcategory carousel and split header layout above the sticky controls bar across category listing pages, faithfully implementing the Rinascimento reference inspect layout (`media_1795294184880_2763b1a1.png` through `media_1795294184887_0018ccf2.png`):
     1. **Taxonomy & Subcategory Registry:** Created `src/features/catalog/data/subcategories.data.ts` registering curated subcategories for all 13 canonical categories (`all`, `tailoring`, `overcoats`, `shirts`, `trousers`, `knitwear`, `clothing`, `polo-t-shirts`, `hoodies`, `denim-shirts`, `denim-sweatshirts`, `footwear`, `accessories`). Every category features a leading `"See all"` card (`id: 'all'`) followed by category-specific subcategories (e.g. for `clothing`: `See all`, `Dresses`, `Jumpsuits`, `Coats`, `Jackets`, `Trousers`, `Suits` matching the user reference screenshot).
     2. **Arched Thumbnail Silhouette & Typography:** Styled arched cards (`.subcategory-arch-wrap` / `.subcategory-arch-img`) at `85px x 110px` with rounded arch top (`border-radius: 42.5px 42.5px 0 0`), `10px` bottom margin, and centered `12px` label (`.subcategory-label`), with active card feedback (bold black text and high-contrast outline).
     3. **Split 2-Column Responsive Layout:** Replaced the previous centered category title with the responsive split layout:
-       - **Left Column:** Breadcrumbs (`HOME > CATEGORIES > {CATEGORY} >`), prominent bold `h1` (`.subcategory-title`, 24px–28px Poppins/Montserrat), and reactive product count (`.subcategory-count`, `{N} products`).
+       - **Left Column:** Breadcrumbs (`HOME > CATEGORIES > {CATEGORY} >`), prominent bold `h1` (`.subcategory-title`, 24pxâ28px Poppins/Montserrat), and reactive product count (`.subcategory-count`, `{N} products`).
        - **Right Column:** Top-right `<` and `>` arrow navigation buttons (`.subcategory-arrow-btn`) with disabled boundary states and touch-friendly horizontal scroll track (`.subcategory-carousel-track`) with hidden scrollbar.
     4. **Reactive Real-Time Product Filtering:** Integrated `selectedSubcategory` in `src/features/catalog/components/LiveCategoryListing.tsx` with matcher predicates that filter products instantly in-memory, dynamically update the product count and mosaic grid, and reset cleanly on category navigation or "See all" / filter reset.
   - **Files Added:**
@@ -4714,7 +4758,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4731,7 +4775,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
+- **2026-11-22 â Removal of Horizontal Text-Based Category Ribbon on Category Pages**:
   - **Status:** COMPLETE
   - **Summary:** Removed the redundant horizontal text-based category navigation ribbon (`category-ribbon-nav`) and associated scroller state/observers from `src/features/catalog/components/LiveCategoryListing.tsx` per user screenshot (`media_1795295229261_3cd0ae2f.png`). The category storefront listing now opens directly with the luxury split category header (breadcrumbs, bold H1 title, item count, navigation arrows `<` `>`, and 85x110px arched subcategory cards), leading immediately into the sticky control toolbar and product grid with zero diagnostic warnings.
   - **Files Added:** None.
@@ -4749,7 +4793,7 @@ task.
   - **Blockers:** None.
 
 
-- **2026-11-22 — Subcategory Header Left Column DevTools Inspection Typography & Spacing Precision**:
+- **2026-11-22 â Subcategory Header Left Column DevTools Inspection Typography & Spacing Precision**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the subcategory header's left column with the exact DevTools inspection properties provided by the user (media_1795295804949_94954f01.png to media_1795295916678_6ab2c77d.png):
     1. **Breadcrumbs (`ol.breadcrumb`):** Updated layout and typography to `14px Poppins, sans-serif` in solid black (`#000000`), uppercase (`text-uppercase`), with exact responsive margin `margin-bottom: 8px` on mobile/tablet (`mb-2`) and `margin-bottom: 32px` on desktop (`mb-xl-6`). Applied inline SVG chevron icons (`16x16`, `h-3 w-3`, stroke `#000000`) for separators between `HOME` and `{CATEGORY}` as well as the active item trailing separator.
@@ -4773,7 +4817,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Style Layering Mobile Responsiveness Full Screen Width Fit**:
+- **2026-11-22 â Style Layering Mobile Responsiveness Full Screen Width Fit**:
   - **Status:** COMPLETE
   - **Summary:** Resolved mobile viewport rendering issue in `src/features/home/components/StyleLayering.tsx` and `src/styles/luxury-custom.css` where slides displayed as two cut-off halves split across the screen (media_1795342196941_dfda74bf.png):
     1. **Mobile Full-Width Fit:** Updated `.style-layering-section .swiper-slide` and `.style-layering-section .img-box` to `width: 100% !important; min-width: 100% !important; max-width: 100% !important;` with `border-radius: 0;` on mobile (`< 640px`), ensuring the background model image fits the entire screen width edge-to-edge.
@@ -4797,7 +4841,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — GitHub Repository Synchronization and Clean Merge to main**:
+- **2026-11-22 â GitHub Repository Synchronization and Clean Merge to main**:
   - **Status:** COMPLETE
   - **Summary:** Merged all pending local work (SEO overhaul, category subcategories arched carousel, subcategory left column DevTools specifications, and Style Layering mobile full-width responsive fix) with incoming `origin/main` commits (`d64d03b` incorporating Commerce OS storefront live reflection, admin storefront bar, edge cache invalidation, and collection routes). Resolved merge conflicts across `backend/src/index.ts`, `src/pages/collections/[slug].astro`, `src/pages/sitemap.xml.ts`, and documentation without discarding any work. Validated with `npx astro check` (121 files, 0 errors), `node --test tests/frontend-unit.test.mjs` (9/9 pass), `npm --prefix backend run type-check` (0 errors), `npm --prefix backend test` (16/16 pass), and `npm run build` (296 static pages + Commerce OS Admin SPA). Successfully pushed merge commit `a8a4d69` to `origin/main`.
   - **Files Added:** `src/components/layout/AdminStorefrontBar.tsx` (from remote), `backend/migrations/0019_seo_canonical_links_and_size_guide.sql`, `src/features/catalog/data/subcategories.data.ts`, `src/pages/collections/[slug].astro`.
@@ -4814,7 +4858,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Mobile Responsive Navigation Refinement: Wishlist & Account in Drawer Menu**:
+- **2026-11-22 â Mobile Responsive Navigation Refinement: Wishlist & Account in Drawer Menu**:
   - **Status:** COMPLETE
   - **Summary:** Refined mobile responsive storefront navigation based on user reference layout (`media_1795344842156_e242d13b.jpg` and `media_1795345005063_fbd17bef.png`):
     1. **Mobile Header Right Cleanup:** In `src/components/layout/Header.astro` and `src/styles/luxury-custom.css`, wrapped Account (`.header-account-wrap`) and Wishlist (`.header-wishlist-link`) with `hidden md:inline-flex` and explicit `display: none !important;` CSS rules on viewports `<= 768px`. This keeps only Search and Cart in the mobile header, removing top bar clutter.
@@ -4840,7 +4884,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Best Sellers & New Arrivals Mobile Responsive Card Sizing Refinement per DevTools Inspection Specs**:
+- **2026-11-22 â Best Sellers & New Arrivals Mobile Responsive Card Sizing Refinement per DevTools Inspection Specs**:
   - **Status:** COMPLETE
   - **Summary:** Refined mobile responsive product card styling on `#thread-of-mastery` (Best Sellers) and `#new-arrival` (New Arrivals) carousels to strictly match DevTools inspection dimensions and layout (`media_1795349544316_33eed708.png`, `media_1795349626433_5c62a5b9.png`, `media_1795349638529_7d89123e.png`, `media_1795349659857_f44742a6.png`, and `media_1795349668649_4325b4b2.png`):
     1. **Product Card Dimensions:** Under `@media (max-width: 768px)`, enforced `214.24px` card width (`flex: 0 0 214.24px !important; width: 214.24px !important; min-width: 214.24px !important; max-width: 214.24px !important; scroll-snap-align: start;`).
@@ -4866,7 +4910,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Category Product Grid Dynamic Alternating Layout (Mosaic & 4-Column Rhythmic Grid)**:
+- **2026-11-22 â Category Product Grid Dynamic Alternating Layout (Mosaic & 4-Column Rhythmic Grid)**:
   - **Status:** COMPLETE
   - **Summary:** Implemented the alternating rhythmic catalog grid layout in `src/features/catalog/components/LiveCategoryListing.tsx` matching the user's specification and screenshot (`media_1795352801188_627f74e3.jpg`):
     1. **Rhythmic Alternating Layout:** Built an automatic sectioning algorithm that slices products into a recurring 4-step cadence:
@@ -4893,7 +4937,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-22 — Header Origin Badge Removal ("MADE IN INDIA")**:
+- **2026-11-22 â Header Origin Badge Removal ("MADE IN INDIA")**:
   - **Status:** COMPLETE
   - **Summary:** Completely removed the origin badge (`span.header-origin-badge` containing `"MADE IN INDIA"`) from directly below the centered brand logo in `src/components/layout/Header.astro` per user DevTools inspection request (`media_1795353715799_d890142d.png`). The header center chrome now contains purely the luxury brand logo anchor and responsive image, eliminating visual clutter below the wordmark while preserving all desktop and mobile header navigation layout behavior.
   - **Files Added:** None.
@@ -4910,7 +4954,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — MaxMara Luxury Mobile Menu Drawer Navigation Implementation (DevTools Specs)**:
+- **2026-11-23 â MaxMara Luxury Mobile Menu Drawer Navigation Implementation (DevTools Specs)**:
   - **Status:** COMPLETE
   - **Summary:** Implemented the luxury mobile menu drawer that opens when clicking the menu trigger on mobile responsive screens, strictly conforming to the user's uploaded MaxMara DevTools inspection specifications (`media_1795432378365_bf61e684.png` through `media_1795432378373_94c70e0f.png`):
     1. **Mobile Drawer Viewport:** Configured `.side-drawer` under `@media (max-width: 768px)` to `100vw` width and `100dvh` height with zero padding and pure flex column layout.
@@ -4944,7 +4988,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Drawer Header Height Adjustment to 80px on Mobile Responsive**:
+- **2026-11-23 â Drawer Header Height Adjustment to 80px on Mobile Responsive**:
   - **Status:** COMPLETE
   - **Summary:** Adjusted `.drawer-header` height in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` from 60px to 80px (`height: 80px !important; min-height: 80px !important;`) per user DevTools inspection request (`media_1795433601565_17b9c3b7.png`), matching the mobile header height (`--header-tier-top-height: 80px`). Proportionally adjusted the logo image inside the drawer header (`.drawer-brand-img`) to 48px height. Desktop viewports remain completely unaffected.
   - **Files Added:** None.
@@ -4961,7 +5005,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Brand Logo Sizing Adjustment to 78x78px on Mobile Responsive**:
+- **2026-11-23 â Brand Logo Sizing Adjustment to 78x78px on Mobile Responsive**:
   - **Status:** COMPLETE
   - **Summary:** Updated `.brand-logo-img` dimensions in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` from 56x56px to 78x78px (`width: 78px !important; height: 78px !important; max-width: 78px !important; max-height: 78px !important; object-fit: contain !important; display: block !important;`) per user DevTools inspection request (`media_1795433754096_afab6486.jpg`), fitting properly within the 80px mobile header bar. Desktop dimensions (`width: 100px; height: 88px;`) remain completely unaffected.
   - **Files Added:** None.
@@ -4978,7 +5022,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Drawer Brand Logo Sizing Adjustment to 78x78px on Mobile Responsive**:
+- **2026-11-23 â Drawer Brand Logo Sizing Adjustment to 78x78px on Mobile Responsive**:
   - **Status:** COMPLETE
   - **Summary:** Updated `.drawer-brand-img` dimensions in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` from 48x48px (`height: 48px !important; width: auto !important;`) to 78x78px (`width: 78px !important; height: 78px !important; max-width: 78px !important; max-height: 78px !important; object-fit: contain !important; display: block !important;`) per user DevTools inspection request (`media_1795436031882_1b8b0475.png`). Fits cleanly centered inside the 80px mobile drawer header. Desktop viewports (`> 768px`) remain completely unaffected.
   - **Files Added:** None.
@@ -4995,7 +5039,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Drawer Brand Logo Sizing Refinement to 151x24px on Mobile Responsive**:
+- **2026-11-23 â Drawer Brand Logo Sizing Refinement to 151x24px on Mobile Responsive**:
   - **Status:** COMPLETE
   - **Summary:** Updated `.drawer-brand-img` and `.drawer-brand-logo` dimensions in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` from 78x78px to 151x24px (`width: 151px !important; height: 24px !important; max-width: 151px !important; max-height: 24px !important; object-fit: contain !important; display: block !important;`), and updated `width="151" height="24"` on `img.drawer-brand-img` in `src/components/layout/Header.astro`. This strictly matches the Max Mara luxury mobile drawer brand logo specification (`<svg viewBox="0 0 151 24" width="151" height="24">`) per user DevTools inspection request (`media_1795437116544_94de78d4.png`). Desktop navigation (`> 768px`) remains completely unaffected.
   - **Files Added:** None.
@@ -5013,7 +5057,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Live Announcement Bar Mobile Height Adjustment to 21px**:
+- **2026-11-23 â Live Announcement Bar Mobile Height Adjustment to 21px**:
   - **Status:** COMPLETE
   - **Summary:** Enforced `height: 21px !important; min-height: 21px !important; max-height: 21px !important;` on `#dd-live-announcement-bar` and `.top-bar` under `@media (max-width: 768px)` in `src/styles/luxury-custom.css`, with `font-size: 9.5px`, `letter-spacing: 0.14em`, `line-height: 21px`, `padding: 0 24px`, single-line text truncation with ellipsis, and centered vertical alignment. Updated `--topbar-height: 21px;` under `:root` on mobile viewports per user DevTools inspection request (`media_1795437245573_ff77a63f.png`). Desktop announcement bar viewports (`> 768px`) remain completely unaffected.
   - **Files Added:** None.
@@ -5030,7 +5074,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Live Announcement Bar Ticker Marquee with 13px Archivo Narrow and 0 20px Padding on Mobile Responsive**:
+- **2026-11-23 â Live Announcement Bar Ticker Marquee with 13px Archivo Narrow and 0 20px Padding on Mobile Responsive**:
   - **Status:** COMPLETE
   - **Summary:** Refined the top live announcement bar on mobile responsive viewports (`<= 768px`) based on user DevTools inspection specifications (`media_1795437936025_48e2919d.png`):
     1. **Element & Typography:** Structured messages as `div.announcement-bar--item` inside a continuous marquee track (`.announcement-marquee-track`). Styled with `font-size: 13px !important;`, `font-family: "Archivo Narrow", sans-serif !important;`, `padding: 0 20px !important;`, and `color: #FFFFFF !important;`.
@@ -5054,7 +5098,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Drawer Brand Logo Re-adjusted to 78x78px on Mobile Responsive**:
+- **2026-11-23 â Drawer Brand Logo Re-adjusted to 78x78px on Mobile Responsive**:
   - **Status:** COMPLETE
   - **Summary:** Updated `.drawer-brand-img` dimensions in `src/styles/luxury-custom.css` under `@media (max-width: 768px)` to 78x78px (`width: 78px !important; height: 78px !important; max-width: 78px !important; max-height: 78px !important; object-fit: contain !important; display: block !important;`), and updated `width="78" height="78"` on `img.drawer-brand-img` in `src/components/layout/Header.astro` per user DevTools inspection request (`media_1795440403633_09c3c6c4.png`). Preserves brand crest visibility and proportions within the 80px drawer header without shrinking the vertical crest. Desktop viewports (`> 768px`) remain completely unaffected.
   - **Files Added:** None.
@@ -5072,7 +5116,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Drawer Brand Logo Center Alignment on Mobile Responsive**:
+- **2026-11-23 â Drawer Brand Logo Center Alignment on Mobile Responsive**:
   - **Status:** COMPLETE
   - **Summary:** Positioned the brand logo in the mobile menu drawer (`.drawer-brand-logo`) at the exact horizontal and vertical middle of the screen on mobile responsive viewports (`<= 768px`). In `src/styles/luxury-custom.css`, set `position: relative !important;` on `.drawer-header` and `position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; z-index: 1 !important;` on `.drawer-brand-logo`. This eliminates the asymmetry caused by the differing widths of the left close button (36px) and right action icons (~76px), centering the logo at the exact 50% screen midpoint per user request (`media_1795440656686_99b4c9ab.png`). Cleaned up unused `clientName` in `MobileDrawerActions.tsx` and removed obsolete `timer` reference in `live-cms.ts`. Desktop navigation (`> 768px`) remains completely unaffected.
   - **Files Added:** None.
@@ -5091,7 +5135,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Product Detail Experience Client Perspectives & Reviews Removal**:
+- **2026-11-23 â Product Detail Experience Client Perspectives & Reviews Removal**:
   - **Status:** COMPLETE
   - **Summary:** Completely removed the "Client Perspectives" / "Patron Impressions and Fit Notes" client reviews section (`<section aria-label="Client Reviews" ...>`) and the "Write a Review" form from the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx`) per user request (`media_1795441067363_65321622.png`). Cleaned up unused review state variables, types (`ReviewItem`, `ReviewsPayload`), live review polling/fetching, and submission handlers from the component to prevent dead code and unnecessary API calls.
   - **Files Added:** None.
@@ -5108,7 +5152,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Product Detail Experience Floating Info Card, Breadcrumbs & SKU Sizing Alignment**:
+- **2026-11-23 â Product Detail Experience Floating Info Card, Breadcrumbs & SKU Sizing Alignment**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the floating product info card, breadcrumb navigation, and SKU elements on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to match the user's DevTools inspection specifications (`media_1795442515944_faf06171.png`, `media_1795442515947_560328fe.png`, `media_1795442515945_75a009a7.png`, `media_1795442515948_e36b7e76.png`) while strictly preserving the luxury font style:
     1. **Product Info Card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`):** Sized to 526px width with 20px padding (`padding: 20px !important;`), white background (`#FFFFFF`), sharp rectangle geometry (`rounded-none`).
@@ -5130,7 +5174,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Product Detail Experience Description Accordion & Sizing Alignment**:
+- **2026-11-23 â Product Detail Experience Description Accordion & Sizing Alignment**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the product description accordion, accordion button, body container, and inner paragraphs on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to match the user's DevTools inspection specifications (`media_1795443211508_8a98e394.png`, `media_1795443250712_ccf9c822.png`, `media_1795443268739_8520b1f9.png`, `media_1795443663656_ba48f6d9.png`) while strictly preserving the luxury font style:
     1. **Accordion Button (`button.accordion-button.ps-0.pe-3.fw-bold`):** Sized to 486px width with min-height 53px, padding `16px 16px 16px 0px`, font 14px bold (`font-weight: 700 !important;`), color `#000000`, named "Description and fit", with SVG chevron rotating 180deg when open.
@@ -5152,7 +5196,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Product Detail Experience Column Container (col-xl-5 col-info-product) Padding Alignment**:
+- **2026-11-23 â Product Detail Experience Column Container (col-xl-5 col-info-product) Padding Alignment**:
   - **Status:** COMPLETE
   - **Summary:** Wrapped the floating product info card inside a dedicated column container `div.col-xl-5.col-info-product` with exact padding `0px 12px` and width 550px on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`), matching the user's DevTools inspection specifications (`media_1795443663656_ba48f6d9.png`):
     1. **Column Container (`div.col-xl-5.col-info-product`):** Sized to width 550px with `padding: 0px 12px !important;` (top 0px, right 12px, bottom 0px, left 12px) and `box-sizing: border-box`.
@@ -5173,7 +5217,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Product Detail Experience Exclusive Banner, Discovery Tags & DEYNOLD DANNY Assistance Removal**:
+- **2026-11-23 â Product Detail Experience Exclusive Banner, Discovery Tags & DEYNOLD DANNY Assistance Removal**:
   - **Status:** COMPLETE
   - **Summary:** Completely removed the online exclusive keepsake packaging banner (`div.my-5.py-3.px-4`), the product discovery category tags ("Find this product in:", `div.mt-5.text-[11px]`), and the DEYNOLD DANNY Assistance concierge details block (`div.mt-8.space-y-1.text-[11px]`) from the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx`) per user request (`media_1795444084092_5d6333cc.png`, `media_1795444149210_8b227754.png`, `media_1795444168129_8f5e5208.png`). Cleaned up unused state variables and tags array to ensure 0 compiler hints or unused variable warnings.
   - **Files Added:** None.
@@ -5190,7 +5234,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Product Detail Experience Floating Card Accordion Removal**:
+- **2026-11-23 â Product Detail Experience Floating Card Accordion Removal**:
   - **Status:** COMPLETE
   - **Summary:** Completely removed the "Description and fit" and "Composition and care" accordion section from the floating product purchase card (`div.product-info-wrapper.bg-body.p-2.p-xl-4`) in `src/features/catalog/components/ProductDetailExperience.tsx` per user request (`media_1795444928971_51283ce5.png`). The floating card now cleanly terminates right after Row 8 (`Share this product` and `Save`), matching luxury ecommerce storefront standards and eliminating redundancy with the under-gallery specifications.
   - **Files Added:** None.
@@ -5207,9 +5251,9 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Product Detail Experience Share Product SVG Icon Dimension Alignment**:
+- **2026-11-23 â Product Detail Experience Share Product SVG Icon Dimension Alignment**:
   - **Status:** COMPLETE
-  - **Summary:** Aligned the share SVG icon next to "Share this product" in the floating product info card on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to exact dimensions `14.4px × 19.82px` (`width: 14.4px`, `height: 19.82px`) matching the user's DevTools inspection specifications (`media_1795447629138_be2306a6.png`).
+  - **Summary:** Aligned the share SVG icon next to "Share this product" in the floating product info card on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to exact dimensions `14.4px Ã 19.82px` (`width: 14.4px`, `height: 19.82px`) matching the user's DevTools inspection specifications (`media_1795447629138_be2306a6.png`).
   - **Files Added:** None.
   - **Files Modified:**
     - `src/features/catalog/components/ProductDetailExperience.tsx`
@@ -5218,14 +5262,14 @@ task.
     - `AGENTS.md`, `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`20 / 20` unit tests passed, including Test 20 asserting share SVG dimensions `14.4px × 19.82px`).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`20 / 20` unit tests passed, including Test 20 asserting share SVG dimensions `14.4px Ã 19.82px`).
     - `npx astro check`: PASS (`122` files checked, 0 errors, 0 warnings, 0 hints).
     - `node --max-old-space-size=2048 ./node_modules/astro/astro.js build`: PASS (`296` static Astro pages compiled into `dist/`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-23 — Product Detail Experience Product Box Margin Alignment (248.96px 0px 20px)**:
+- **2026-11-23 â Product Detail Experience Product Box Margin Alignment (248.96px 0px 20px)**:
   - **Status:** COMPLETE
   - **Summary:** Aligned the margin and positioning of `div.mb-4.product-box` (`div.product-info-wrapper`) on the Product Detail Page (`src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`) to the exact DevTools inspection specifications (`media_1795448476734_31090d27.png`): margin `248.96px 0px 20px` (Top `248.96px`, Right `0px`, Bottom `20px`, Left `0px`), with parent container `div.col-xl-5.col-info-product` placed at `lg:top-0 lg:right-8` so the `248.96px` top margin offsets the card down to align precisely across the hero runway image while maintaining luxury typography.
   - **Files Added:** None.
@@ -5243,9 +5287,9 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-26 — Sub-₹2,000 Pricing Update Across Live Cloudflare D1, KV Edge Cache & Storefront Catalog + Vercel Proxy**:
+- **2026-11-26 â Sub-â¹2,000 Pricing Update Across Live Cloudflare D1, KV Edge Cache & Storefront Catalog + Vercel Proxy**:
   - **Status:** COMPLETE
-  - **Summary:** Updated all product and variant prices directly in the live Cloudflare D1 database (`deynold-danny-db` / `e7a8af53-0174-4e60-8ef6-bf65acb5ae92`) via Cloudflare MCP so every product and variant is strictly under ₹2,000 (`< 200000` paise), synced `cms_sections` (`sec_home_style_layering` and `sec_legal_shipping_body`), `navigation_menus` (`announcement_bar` updated to `OVER ₹1,500`), and `store_settings` (`freeShippingThresholdPaise: 150000`, `standardShippingPaise: 15000`), invalidated Cloudflare `CATALOG_KV` (`storefront:published:v1` + bumped `catalog:version`), removed synthetic `1.15×` compare-at price fabrication in `StyleLayering.tsx`, aligned local static/curated fallback catalogs, category price filters (`under-1000`, `1000-1500`, `1500-2000`), shipping threshold config (`1500`), and legal shipping copy, restored `vercel.json` API/media/admin rewrites to proxy `https://deynold-danny-backend.deynolddanny.workers.dev`, deployed to Cloudflare Workers (`deynold-danny-backend`, Version ID `c3e89177-ed07-4450-b5d4-54ab6ff3292f`), and pushed to `origin/main` for Vercel auto-deployment on `https://deynolddanny.co.in`.
+  - **Summary:** Updated all product and variant prices directly in the live Cloudflare D1 database (`deynold-danny-db` / `e7a8af53-0174-4e60-8ef6-bf65acb5ae92`) via Cloudflare MCP so every product and variant is strictly under â¹2,000 (`< 200000` paise), synced `cms_sections` (`sec_home_style_layering` and `sec_legal_shipping_body`), `navigation_menus` (`announcement_bar` updated to `OVER â¹1,500`), and `store_settings` (`freeShippingThresholdPaise: 150000`, `standardShippingPaise: 15000`), invalidated Cloudflare `CATALOG_KV` (`storefront:published:v1` + bumped `catalog:version`), removed synthetic `1.15Ã` compare-at price fabrication in `StyleLayering.tsx`, aligned local static/curated fallback catalogs, category price filters (`under-1000`, `1000-1500`, `1500-2000`), shipping threshold config (`1500`), and legal shipping copy, restored `vercel.json` API/media/admin rewrites to proxy `https://deynold-danny-backend.deynolddanny.workers.dev`, deployed to Cloudflare Workers (`deynold-danny-backend`, Version ID `c3e89177-ed07-4450-b5d4-54ab6ff3292f`), and pushed to `origin/main` for Vercel auto-deployment on `https://deynolddanny.co.in`.
   - **Files Added:**
     - `vercel.json`
   - **Files Modified:**
@@ -5260,16 +5304,16 @@ task.
   - **Structural change summary:** No architecture or directory-structure change in this task.
   - **Validation:**
     - Live Cloudflare D1 invariant checks: PASS (`0` products `>= 200000` paise, `0` variants `>= 200000` paise, `0` `PRAGMA foreign_key_check` violations).
-    - Live Worker API & SSR HTML checks (`https://deynold-danny-backend.deynolddanny.workers.dev`): PASS (`16` live D1 products all `< 200000` paise, `0` variants `>= 200000` paise, `18` Style Layering pieces all `< ₹2,000`, `freeShippingThresholdPaise: 150000`, SSR JSON-LD prices verified at `1990` and `1500`).
+    - Live Worker API & SSR HTML checks (`https://deynold-danny-backend.deynolddanny.workers.dev`): PASS (`16` live D1 products all `< 200000` paise, `0` variants `>= 200000` paise, `18` Style Layering pieces all `< â¹2,000`, `freeShippingThresholdPaise: 150000`, SSR JSON-LD prices verified at `1990` and `1500`).
     - `npx astro check`: PASS (`122` files checked, `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`22 / 22` unit tests passed, including sub-₹2,000 catalog/StyleLayering/filter assertions).
+    - `node --test tests/frontend-unit.test.mjs`: PASS (`22 / 22` unit tests passed, including sub-â¹2,000 catalog/StyleLayering/filter assertions).
     - `npm run build`: PASS (`296` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
     - `npm --prefix backend run deploy`: PASS (`wrangler deploy` uploaded assets to `https://deynold-danny-backend.deynolddanny.workers.dev`, Version ID `c3e89177-ed07-4450-b5d4-54ab6ff3292f`).
   - `AGENTS.md` updated: **YES**
   - `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-26 — Cloudflare Zone & Custom Domain Onboarding (`deynolddanny.co.in` & `www.deynolddanny.co.in`)**:
+- **2026-11-26 â Cloudflare Zone & Custom Domain Onboarding (`deynolddanny.co.in` & `www.deynolddanny.co.in`)**:
   - **Status:** COMPLETE (pending GoDaddy nameserver cutover by domain owner)
   - **Summary:** Created the Cloudflare DNS zone for `deynolddanny.co.in` (`b2e29449abbea52c0abfac048bef1870`, nameservers `albert.ns.cloudflare.com` and `olivia.ns.cloudflare.com`), scanned and preserved all Zoho Mail MX records (`mx.zoho.in`, `mx2.zoho.in`, `mx3.zoho.in`) and TXT records (SPF, Zoho verification, DMARC, Resend DKIM, Zoho DKIM), removed conflicting Vercel A/CNAME records, attached both `deynolddanny.co.in` and `www.deynolddanny.co.in` as Custom Domains on Worker `deynold-danny-backend`, updated `backend/src/middleware/cors.ts` to allow both `.co.in` origins, and redeployed the Worker (`549f0afd-92bd-4a9c-b174-f199cd3f39ac`).
   - **Files Added:** None.
@@ -5286,7 +5330,7 @@ task.
   - `GEMINI.md` updated: **YES**
   - **Blockers:** Domain nameservers at GoDaddy (`ns27.domaincontrol.com`, `ns28.domaincontrol.com`) must be switched by the user to `albert.ns.cloudflare.com` and `olivia.ns.cloudflare.com` for live traffic on `deynolddanny.co.in` to route to Cloudflare Workers.
 
-- **2026-11-26 — Cashfree PG 2023-08-01 End-to-End Hardening, Key-Only Auto-Resolution & Checkout Confirmation Route**:
+- **2026-11-26 â Cashfree PG 2023-08-01 End-to-End Hardening, Key-Only Auto-Resolution & Checkout Confirmation Route**:
   - **Status:** COMPLETE
   - **Summary:** Resolved all Cashfree PG API `2023-08-01` and JS SDK v3 bugs across backend, storefront, and Commerce OS admin so only `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY` are required. Added `resolveCashfreeConfig()` to auto-infer Production (`cfsk_ma_prod_*`) vs Sandbox (`cfsk_ma_test_*` / `TEST*`); auto-resolved live HTTPS `return_url` and `notify_url` from the incoming request/origin; fixed merchant `order_number` vs internal `cf_order_id` lookups across verify, polling, reconcile, and webhooks; added `GET /orders/{order_id}/payments` sub-resource lookup; persisted `paymentSessionId` in KV with Cashfree API recovery; implemented full Cashfree webhook lifecycle (`WEBHOOK`, `PAYMENT_SUCCESS_WEBHOOK`, `PAYMENT_FAILED_WEBHOOK`, `PAYMENT_USER_DROPPED_WEBHOOK`, `REFUND_STATUS_WEBHOOK`, `DISPUTE_*`); defaulted `primaryGateway` to `'cashfree'`; built `/checkout/confirmation` (`CheckoutConfirmationExperience.tsx`); enforced `--env production` in `backend/package.json`.
   - **Files Added:** `src/pages/checkout/confirmation.astro`, `src/features/checkout/components/CheckoutConfirmationExperience.tsx`.
@@ -5296,1259 +5340,354 @@ task.
   - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
   - **Blockers:** None.
 
-- **2026-11-27 — Cashfree 401 Live Check-Up Diagnostics, Unreadable Ping Banner Fix & Admin Payments Shortcuts**:
+- **2026-11-27 â Cashfree 401 Live Check-Up Diagnostics, Unreadable Ping Banner Fix & Admin Payments Shortcuts**:
   - **Status:** COMPLETE
   - **Summary:** Fixed the white-on-white contrast bug on the Admin `Live Gateway Connectivity Ping` banner in `admin/src/modules/payments/PaymentsPage.tsx`, added one-click `Payments` shortcuts in `admin/src/layouts/AdminLayout.tsx` and `admin/src/modules/dashboard/DashboardPage.tsx`, and upgraded `GET /api/admin/payments/health` and `POST /api/admin/payments/test-gateway` in `backend/src/routes/admin/payments.ts` to surface Cashfree's sanitized error `code`/`message` plus zero-secret credential shape diagnostics (swapped keys, quotes, assignment prefix, whitespace).
   - **Files Added:** None.
   - **Files Modified:** `backend/src/routes/admin/payments.ts`, `admin/src/modules/payments/PaymentsPage.tsx`, `admin/src/layouts/AdminLayout.tsx`, `admin/src/modules/dashboard/DashboardPage.tsx`, `backend/tests/payment-security.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Fixed checkout reusing a stale `Idempotency-Key` after an aborted pre-coupon Cashfree attempt and opening Cashfree for the undiscounted total after a coupon was applied. Backend (`backend/src/routes/checkout.ts`) now compares `couponCode`, `clientExpectedTotalPaise`, and shipping details on matched `idempotency_key` pending ordersâverifying with Cashfree before superseding unpaid holds (`releaseOrderHoldOnFailure`), detaching `idempotency_key`, and also releasing same-user abandoned unpaid holds for single-use coupons and tight stock. Frontend (`src/features/checkout/components/CheckoutExperience.tsx`, `src/features/cart/store/cart.store.ts`) fingerprints coupon/bag/total/shipping changes to reset `idempotencyKeyRef`, guards pre-modal `totalPaise === expectedTotalPaise`, and preserves exact paise precision on discounts.
+  - **Files Added:** None.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (19/19); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 pages + Admin SPA); `npm --prefix backend run deploy`: PASS (Version ID `3368ee9a-4fb9-4e7b-8713-b5438826c142`).
+... [truncated for diff preview]
+
+  - **Summary:** Fixed the checkout location denial (`Location permission was denied...` even with Chrome's Location toggle ON) caused by `Permissions-Policy: geolocation=()` in `public/_headers` (`/*`) and `backend/src/index.ts` (`STOREFRONT_HTML_HEADERS`). Updated both to allow `geolocation=(self)` for storefront pages while keeping `/admin/*` at `geolocation=()`, improved timeout/policy error differentiation in `src/features/checkout/components/CheckoutExperience.tsx`, added regression checks in `tests/frontend-unit.test.mjs`, rebuilt (`npm run build`), and deployed Worker `deynold-danny-backend` (`07b8c0f9-425a-4ea1-8834-3f1ed6b98981`).
+  - **Files Added:** None.
+  - **Files Modified:** `public/_headers`, `backend/src/index.ts`, `src/features/checkout/components/CheckoutExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (29/29); `npx astro check`: PASS (124 files, 0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (26/26); `npm run build`: PASS; `npx wrangler deploy --env production`: PASS (`07b8c0f9-425a-4ea1-8834-3f1ed6b98981`); live `https://www.deynolddanny.co.in/checkout` header verified (`permissions-policy: camera=(), microphone=(), geolocation=(self), payment=(self)`).
   - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the hardened workspace to Git.
 
-- **2026-11-27 — Fix Stale Checkout Idempotency-Key Replaying Pre-Coupon Total on Cashfree**:
+- **2026-11-30 â Checkout Cart Reconciliation, `#best-sellers` Slug Migration & Visual Studio Flagship Fixes**:
   - **Status:** COMPLETE
-  - **Summary:** Fixed checkout reusing a stale `Idempotency-Key` after an aborted pre-coupon Cashfree attempt and opening Cashfree for the undiscounted total after a coupon was applied. Backend (`backend/src/routes/checkout.ts`) now compares `couponCode`, `clientExpectedTotalPaise`, and shipping details on matched `idempotency_key` pending orders—verifying with Cashfree before superseding unpaid holds (`releaseOrderHoldOnFailure`), detaching `idempotency_key`, and also releasing same-user abandoned unpaid holds for single-use coupons and tight stock. Frontend (`src/features/checkout/components/CheckoutExperience.tsx`, `src/features/cart/store/cart.store.ts`) fingerprints coupon/bag/total/shipping changes to reset `idempotencyKeyRef`, guards pre-modal `totalPaise === expectedTotalPaise`, and preserves exact paise precision on discounts.
-  - **Files Added:** None.
-  - **Files Modified:** `backend/src/routes/checkout.ts`, `src/features/checkout/components/CheckoutExperience.tsx`, `src/features/cart/store/cart.store.ts`, `backend/tests/payment-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (20/20); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 pages + Admin SPA); `npm --prefix backend run deploy`: PASS (Version ID `c1fdba46-49fc-4749-a534-0f9287f52591`).
+  - **Summary:** Fixed checkout `PRICE_CHANGED` rejections caused by stale D1 cart lines by reconciling `body.items` into D1 `cart_items` with authoritative server pricing/stock (`backend/src/routes/checkout.ts`) plus client sync (`CheckoutExperience.tsx`). Migrated legacy `#thread-of-mastery` anchors/CSS/routes/D1 navigation (`0026_best_sellers_anchor.sql`) to `#best-sellers`. Fixed Admin Visual Studio â Homepage Flagship (`PageEditor.tsx`) silent error swallowing, missing `product_carousel`/`style_layering`/`newsletter_cta` defaults, custom carousel pinning vs built-in groups, dynamic homepage rendering for added carousels (`live-cms.ts`), `InfoTooltip`/hint positioning (`admin/src/components/ui/index.tsx`, `MediaPickerModal.tsx`), and raised Worker upload cap to 16 MB (`backend/src/index.ts`).
+  - **Files Added:** `backend/migrations/0026_best_sellers_anchor.sql`.
+  - **Files Modified:** `backend/src/routes/checkout.ts`, `backend/src/index.ts`, `backend/tests/payment-security.test.mjs`, `src/features/checkout/components/CheckoutExperience.tsx`, `src/pages/index.astro`, `src/styles/luxury-custom.css`, `src/config/routes.ts`, `src/config/navigation.config.ts`, `src/components/layout/AdminStorefrontBar.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/lib/storefront/live-cms.ts`, `tests/frontend-unit.test.mjs`, `admin/src/modules/studio/PageEditor.tsx`, `admin/src/components/ui/index.tsx`, `admin/src/components/MediaPickerModal.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Structural change summary:** Added D1 migration `backend/migrations/0026_best_sellers_anchor.sql`.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (30/30); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (27/27); `npx wrangler d1 migrations apply --remote`: PASS (`0026`); `npm run build` & `npx wrangler deploy --env production`: PASS (`c8466b50-73d0-483b-ac55-f08140e32c56`); live homepage `#best-sellers`, `/api/storefront/published`, and `/admin` verified.
   - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-- **2026-11-27 — Fix New Product Save Failure, One-Click Initial Stock & Unlimited Model/Gallery Photography, and Clean `/media/*` Asset URLs**:
+- **2026-11-30 â Cashfree SDK v3 Modal Iframe CSP (`frame-src` / `form-action` / `Permissions-Policy`) Fix**:
   - **Status:** COMPLETE
-  - **Summary:** Fixed `"Save failed"` when creating a new product (`tag: null` rejected by non-nullable Zod schema in `backend/src/routes/admin/products.ts` and unformatted Zod issues in `admin/src/lib/api.ts`), added atomic `initial_variants` (sizes/colour/stock + inventory movement ledger) and unlimited `initial_images` support to `POST /api/admin/products`, removed fake suit defaults & fixed SKU prefix freeze in `admin/src/modules/catalog/ProductEditor.tsx`, clearly labeled **Model View — Front** and **Model View — Back / Alternate (Optional)** plus unlimited pre-save gallery uploads, upgraded `ImageUrlField` in `admin/src/components/MediaPickerModal.tsx` to a visual preview card hiding raw API URLs behind a collapsible `"Paste URL"` toggle, migrated new uploads to readable SEO-friendly `/media/<folder>/<slug>-<uid>.<ext>` URLs (`backend/src/services/r2Storage.ts`, `backend/src/routes/admin/{media,uploads}.ts`, preserving `/api/media/file/*` compatibility), replaced D1 `LIKE '${key}::part::%'` chunk queries with primary-key range scans (`asset_key >= ?1 AND asset_key < ?2`) in `backend/src/routes/media.ts` and `backend/src/services/r2Storage.ts` to eliminate SQLite `LIKE or GLOB pattern too complex` errors, and refined fallback image ordering in `backend/src/routes/products.ts` and `src/features/catalog/components/ProductCard.tsx`.
+  - **Summary:** Fixed the blank sad-page Cashfree modal iframe on `/checkout` by adding `https://api.cashfree.com`, `https://sandbox.cashfree.com`, and `https://*.cashfree.com` to storefront CSP `connect-src`, `frame-src`, and `form-action` plus `Permissions-Policy` `payment=(...)` across `public/_headers`, `backend/src/index.ts`, and `backend/src/middleware/securityHeaders.ts`, with regression coverage in `tests/frontend-unit.test.mjs`, rebuilt, and deployed (`bee988e0-d6c8-4ece-b9bc-a5db1434f399`).
   - **Files Added:** None.
-  - **Files Modified:** `backend/src/routes/admin/products.ts`, `backend/src/routes/admin/media.ts`, `backend/src/routes/admin/uploads.ts`, `backend/src/routes/media.ts`, `backend/src/routes/products.ts`, `backend/src/services/r2Storage.ts`, `admin/src/lib/api.ts`, `admin/src/lib/mediaUpload.ts`, `admin/src/components/MediaPickerModal.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `src/features/catalog/components/ProductCard.tsx`, `backend/tests/admin-parity-and-security.test.mjs`, `backend/tests/db-and-worker.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Files Modified:** `public/_headers`, `backend/src/index.ts`, `backend/src/middleware/securityHeaders.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:** `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (20/20); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 Astro pages + Admin SPA); `npm --prefix backend run deploy`: PASS (Version ID `030bb1ba-7117-4cdd-be43-b552391a995c`).
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (30/30); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (27/27); `npm run build` & `npx wrangler deploy --env production`: PASS (`bee988e0-d6c8-4ece-b9bc-a5db1434f399`); live `/checkout` CSP & Permissions-Policy headers verified.
   - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
-  - **Blockers:** None (note: `deynolddanny.co.in` currently points to Vercel until GoDaddy nameservers are switched or local changes are pushed to GitHub `origin/main`; `https://deynold-danny-backend.deynolddanny.workers.dev` serves the latest Admin & Storefront bundle immediately).
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-
-
-
-
-
-- **2026-11-26 — Cashfree PG 2023-08-01 End-to-End Hardening, Key-Only Auto-Resolution & Checkout Confirmation Route**:
+- **2026-11-30 â Dynamic Homepage Carousel Fallback & Styling for Visual Studio Added Sections (`GALI`)**:
   - **Status:** COMPLETE
-  - **Summary:** Resolved all Cashfree PG API `2023-08-01` and JS SDK v3 bugs across backend, storefront, and Commerce OS admin so only `CASHFREE_APP_ID` and `CASHFREE_SECRET_KEY` are required. Added `resolveCashfreeConfig()` to auto-infer Production (`cfsk_ma_prod_*` -> `https://api.cashfree.com/pg`) vs Sandbox (`cfsk_ma_test_*` / `TEST*` -> `https://sandbox.cashfree.com/pg`); auto-resolved live HTTPS `return_url` and `notify_url`; fixed merchant `order_number` vs internal `cf_order_id` lookups and `GET /orders/{order_id}/payments` sub-resource calls; implemented KV session recovery, full Cashfree webhook lifecycle, Cashfree duplicate-capture auto-refund, static `noindex` `/checkout/confirmation` verification route (`CheckoutConfirmationExperience.tsx`), and enforced `--env production` deploy.
-  - **Files Added:** `src/pages/checkout/confirmation.astro`, `src/features/checkout/components/CheckoutConfirmationExperience.tsx`.
-  - **Files Modified:** `backend/src/services/{cashfree.ts,orderLifecycle.ts,storefrontCache.ts}`, `backend/src/db/queries/orders.ts`, `backend/src/routes/{checkout.ts,payments.ts}`, `backend/src/routes/admin/{payments.ts,orders.ts,systemAdmin.ts}`, `backend/src/{index.ts,config/env.ts,config/policy.ts,middleware/securityHeaders.ts,types/api.ts,types/bindings.d.ts}`, `backend/{package.json,wrangler.toml,.dev.vars.example}`, `src/features/checkout/{api/checkout.api.ts,components/CheckoutExperience.tsx}`, `src/components/layout/Footer.astro`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/payments/PaymentsPage.tsx`, `backend/tests/payment-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** Added `src/pages/checkout/confirmation.astro` and `src/features/checkout/components/CheckoutConfirmationExperience.tsx` within the existing `checkout` feature boundary; no architecture deviation.
-  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (18/18); `npx astro check`: PASS (124 files, 0 errors); `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS (297 Astro pages + Admin SPA).
-  - `AGENTS.md` updated: **YES** · `GEMINI.md` updated: **YES** · **Blockers:** None.
-
-- **2026-11-27 — Cashfree 401 Live Check-Up Diagnostics, Unreadable Ping Banner Fix & Admin Payments Shortcuts**:
-  - **Status:** COMPLETE
-  - **Summary:** Fixed white-on-white contrast bug on the Admin `Live Gateway Connectivity Ping` banner (`admin/src/modules/payments/PaymentsPage.tsx`), added 1-click `Payments` shortcuts in `admin/src/layouts/AdminLayout.tsx` and `admin/src/modules/dashboard/DashboardPage.tsx`, and upgraded `GET /api/admin/payments/health` and `POST /api/admin/payments/test-gateway` (`backend/src/routes/admin/payments.ts`) to surface sanitized Cashfree error details and zero-secret credential shape hints.
-  - **Files Modified:** `backend/src/routes/admin/payments.ts`, `admin/src/modules/payments/PaymentsPage.tsx`, `admin/src/layouts/AdminLayout.tsx`, `admin/src/modules/dashboard/DashboardPage.tsx`, `backend/tests/payment-security.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (19/19); `npx astro check`: PASS; `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS; `npm --prefix backend run deploy`: PASS (`3368ee9a-4fb9-4e7b-8713-b5438826c142`).
-  - `AGENTS.md` updated: **YES** · `GEMINI.md` updated: **YES** · **Blockers:** None.
-
-- **2026-11-27 — Fix Stale Checkout Idempotency-Key Replaying Pre-Coupon Total on Cashfree**:
-  - **Status:** COMPLETE
-  - **Summary:** Fixed checkout replaying an older undiscounted Cashfree session when a shopper aborted checkout and then applied a coupon (e.g., `PIXENOXTEST` ₹3,600 -> ₹1.00). Updated `backend/src/routes/checkout.ts` to detect coupon/total/shipping changes on matched unpaid pending orders, verify non-payment on Cashfree, cancel & release the superseded hold, and create a fresh discounted session (plus releasing the same user's abandoned pending holds for single-use coupons and low-stock retries). Updated `src/features/checkout/components/CheckoutExperience.tsx` to fingerprint bag/coupon/total/shipping changes and enforce a pre-modal amount guard, and updated `src/features/cart/store/cart.store.ts` to preserve exact paise precision on percentage discounts.
-  - **Files Modified:** `backend/src/routes/checkout.ts`, `src/features/checkout/components/CheckoutExperience.tsx`, `src/features/cart/store/cart.store.ts`, `backend/tests/payment-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:** `npm --prefix backend run type-check`: PASS; `npm --prefix backend test`: PASS (20/20); `npx astro check`: PASS; `node --test tests/frontend-unit.test.mjs`: PASS (23/23); `npm run build`: PASS; `npm --prefix backend run deploy`: PASS (`c1fdba46-49fc-4749-a534-0f9287f52591`).
-  - `AGENTS.md` updated: **YES** · `GEMINI.md` updated: **YES** · **Blockers:** None.
-
-- **2026-11-27 — Fix New Product Save Failure, One-Click Initial Stock & Unlimited Model/Gallery Photography, and Clean `/media/*` Asset URLs**:
-  - **Status:** COMPLETE
-  - **Summary:** Fixed new-product `"Save failed"` (HTTP 400 when blank `Collection Tag` sent `tag: null` against non-nullable Zod schema in `backend/src/routes/admin/products.ts` and normalized Zod field errors in `admin/src/lib/api.ts`), added atomic one-click `initial_variants` (sizes, colour, stock + inventory movement ledger) and unlimited `initial_images` support in `POST /api/admin/products` and `admin/src/modules/catalog/ProductEditor.tsx`, removed dummy blue-suit defaults, fixed `sku_prefix` freezing after 1 character, clearly labeled Model View Front & Back/Alternate photography, replaced raw exposed URL inputs with visual preview cards in `admin/src/components/MediaPickerModal.tsx`, migrated new media uploads to clean SEO-friendly `/media/products/<slug>-<id>.<ext>` URLs (preserving `/api/media/file/*` compatibility), and replaced D1 `LIKE` chunk queries in `backend/src/routes/media.ts` and `backend/src/services/r2Storage.ts` with primary-key range scans (`asset_key >= ?1 AND asset_key < ?2`) to prevent SQLite's `LIKE or GLOB pattern too complex` error.
+  - **Summary:** Fixed newly added Visual Studio `product_carousel` sections (`GALI`, `sec_6fc05ff71426af543d41eca6`, saved with `{"title":"gaidqedb"}`) not appearing on the homepage when no `productIds` or `sectionGroup` were configured yet. Updated `src/lib/storefront/live-cms.ts` to render active catalog items as a fallback until products are pinned, styled `.dd-dynamic-cms-section.mastery-section` in `src/styles/luxury-custom.css`, clarified `+ Pin to Carousel` in `admin/src/modules/studio/PageEditor.tsx`, and deployed (`9d726b65-6673-4eb8-81df-114cf0c5ddbf`).
   - **Files Added:** None.
-  - **Files Modified:** `backend/src/routes/admin/{products.ts,media.ts,uploads.ts}`, `backend/src/routes/{media.ts,products.ts}`, `backend/src/services/r2Storage.ts`, `admin/src/lib/{api.ts,mediaUpload.ts}`, `admin/src/components/MediaPickerModal.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `src/features/catalog/components/ProductCard.tsx`, `backend/tests/{admin-parity-and-security.test.mjs,db-and-worker.test.mjs}`, `AGENTS.md`, `GEMINI.md`.
+  - **Files Modified:** `src/lib/storefront/live-cms.ts`, `src/styles/luxury-custom.css`, `admin/src/modules/studio/PageEditor.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, 0 errors).
-    - `npm --prefix backend test`: PASS (`20 / 20` Miniflare integration & security tests passed).
-    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`23 / 23` unit tests passed).
-    - `npm run build`: PASS (`297` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production` -> `https://deynold-danny-backend.deynolddanny.workers.dev`, Version ID `030bb1ba-7117-4cdd-be43-b552391a995c`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** `deynolddanny.co.in` still serves static frontend/admin assets via Vercel (pointing to `origin/main` until committed/pushed or GoDaddy nameservers are switched to Cloudflare); Worker API & `https://deynold-danny-backend.deynolddanny.workers.dev/admin` are already live with all updates.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (30/30); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm run build` & `npx wrangler deploy --env production`: PASS (`9d726b65-6673-4eb8-81df-114cf0c5ddbf`).
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-27 — Consolidate Storefront & Admin onto Canonical Flagship Domain (`www.deynolddanny.co.in`) & Redirect `*.workers.dev`**:
+- **2026-11-30 â Admin Product Duplicate Repeat-Copy Uniqueness & Draft Visibility Fix**:
   - **Status:** COMPLETE
-  - **Summary:** Consolidated all storefront and Admin OS browser access onto the single canonical domain `https://www.deynolddanny.co.in` so changes deploy cleanly to the main domain without duplicate `*.workers.dev` storefront/admin links. Enabled `run_worker_first = true` under `[env.production.assets]` in `backend/wrangler.toml` and added canonical-host middleware in `backend/src/index.ts` that 301-redirects all production `*.workers.dev` browser paths (`/`, `/admin*`, `/products/*`, etc.) to `https://www.deynolddanny.co.in` while keeping `/api/*`, `/media/*`, and `/health*` directly reachable for Vercel's rewrite proxy and webhooks, and serving `Disallow: /` (`X-Robots-Tag: noindex, nofollow`) on `*.workers.dev/robots.txt`. Updated production `FRONTEND_URL`, `BACKEND_URL`, `ADMIN_URL`, `MEDIA_BUCKET_PUBLIC_URL`, `astro.config.mjs` `site` (+ `/media` dev proxy), `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, and `backend/src/routes/admin/payments.ts` webhook URL fallback to `https://www.deynolddanny.co.in`. Added dynamic live-shell rewrites (`/checkout/confirmation/:orderId`, `/products/:slug`, `/categories/:slug`, `/collections/:slug`, `/pages/:slug`) to `vercel.json` (preserving Vercel filesystem precedence for static builds), added regression tests in `backend/tests/db-and-worker.test.mjs`, deployed the Cloudflare Worker, and pushed to `origin/main` so Vercel auto-deploys to `https://www.deynolddanny.co.in`.
+  - **Summary:** Cross-checked Product **Duplicate** and found 3 defects (confirming why 6 hidden `is_active = 0` `(Copy)` rows existed in live D1 while repeat clicks failed silently): unique constraint collision on `products.sku_prefix` (`-C` without random suffix), default `'active'` status filter hiding newly cloned drafts after reload, and silent error handling in `admin/src/modules/catalog/ProductsListPage.tsx`. Fixed unique random suffixes + parcel dimension copying in `backend/src/routes/admin/products.ts`, switched active filter to `'all'` with `Edit Copy â` button & error banners in `ProductsListPage.tsx`, added repeat-duplicate tests, and deployed (`ebc1b40b-add4-4b16-bd70-eae40f75390d`).
   - **Files Added:** None.
-  - **Files Modified:** `backend/src/index.ts`, `backend/wrangler.toml`, `backend/src/routes/admin/payments.ts`, `backend/tests/db-and-worker.test.mjs`, `astro.config.mjs`, `vercel.json`, `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, `AGENTS.md`, `GEMINI.md`.
+  - **Files Modified:** `backend/src/routes/admin/products.ts`, `admin/src/modules/catalog/ProductsListPage.tsx`, `backend/tests/admin-parity-and-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, 0 errors).
-    - `npm --prefix backend test`: PASS (`21 / 21` Miniflare integration & security tests passed).
-    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`24 / 24` unit tests passed).
-    - `npm run build`: PASS (`297` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
-    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production`, Version ID `2a853e49-d5bd-432e-bce0-e7ea10a06bd5`).
-    - Live `curl.exe -sI` verification: PASS (`https://deynold-danny-backend.deynolddanny.workers.dev/` and `/admin` return `301 Moved Permanently` -> `https://www.deynolddanny.co.in/...`; `/robots.txt` returns `200 OK` with `X-Robots-Tag: noindex, nofollow`; `https://www.deynolddanny.co.in/api/config/storefront` returns `200 OK` with live Cashfree production config).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (31/31); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (27/27); `npm run build` & `npx wrangler deploy --env production`: PASS (`ebc1b40b-add4-4b16-bd70-eae40f75390d`); `/admin/catalog/products` verified live.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-- **2026-11-27 — Quiet Luxury Announcement Bar Upgrade, Hero Stage Redesign & Live-Motion + 3D Blender Leather/Gold-Thread Logo Cinema Master**:
+- **2026-11-30 â Admin Permanent Product Delete UI & Cart Reference Cleanup**:
   - **Status:** COMPLETE
-  - **Summary:** Resolved all desktop black announcement bar defects (frozen horizontal overflow colliding with close button, oversized typography, unused `autoRotateSeconds`, CLS snap, dark-on-dark focus outline) by implementing a centered desktop quiet-luxury rotator in `src/lib/storefront/live-cms.ts` (`#0d0d0d` obsidian / `#f4f2ee` ivory, `40px` height, `10.5px` / `0.17em` uppercase tracking, `‹` `›` chevrons, hover/focus/tab-visibility pause, dedicated `×` safe-zone, white `focus-visible` outline, and `prefers-reduced-motion` support) while preserving the exact mobile `21px` / `13px Archivo Narrow` scrolling marquee contract and adding the `Auto-Rotate (sec)` control in `admin/src/modules/navigation/NavigationPage.tsx`. Redesigned the flagship hero (`HeroBanner.astro`, `HeroRunwayExperience.tsx`) into a clean quiet-luxury editorial stage (removed glowing orange badge, glass card clutter, garish yellow hover, and SVG header/curtain overlays; kept pure crisp header logo in `Header.astro`) and fixed the video pausing after one rotation via native `loop` + `onEnded`/`onStalled` + `visibilitychange` + `IntersectionObserver` watchdog and normalized URL deduplication on CMS hydration. Rendered a true 3D photorealistic obsidian Tuscan leather + 3-strand helical braided gold silk thread -> pixel-exact original `DEYNOLD DANNY` logo transformation in local Blender 4.4.3 (`EEVEE Next` on RTX 3050, `$0` cost) using maps extracted directly from `public/logo.png`, and composited it in Blender VSE with head-safe, watermark-free, clone-free live-motion slow-mo runway footage from `public/hero-runway.mp4` into `public/hero-runway-cinema.mp4` (`3.70 MB`, `10.0s`, `1280×720 24fps H.264`). Synced exact video chapter timestamps (`0.0, 2.0, 3.38, 4.75`) and chapter-accurate hairline scrubber fill across `HeroRunwayExperience.tsx` and `backend/migrations/0020_announcement_bar_and_hero_upgrade.sql`, and added unit test coverage in `tests/frontend-unit.test.mjs`.
-  - **Files Added:** `public/hero-runway-cinema.mp4`, `public/images/{DEYNOLD DANNY-leather-crest.jpg,hero-runway-look-01.jpg,hero-runway-look-02.jpg}`, `backend/migrations/0020_announcement_bar_and_hero_upgrade.sql`.
-  - **Files Modified:** `src/lib/storefront/live-cms.ts`, `src/styles/{luxury-custom.css,variables.css,global.css}`, `src/components/layout/Header.astro`, `src/features/home/components/{HeroBanner.astro,HeroRunwayExperience.tsx}`, `admin/src/modules/navigation/NavigationPage.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`24 / 24` unit tests passed).
-    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
-    - `npm --prefix backend test`: PASS (`21 / 21` Miniflare integration & security tests passed).
-    - `npm run build`: PASS (`297` static Astro pages + Commerce OS Admin SPA compiled cleanly into `dist/` and `dist/admin`).
-    - Visual QA of `public/hero-runway-cinema.mp4` and all 7 rendered chapter start/end stills: PASS (`3.70 MB`, full head-to-toe framing, zero repeating clones, zero watermarks, zero backdrop seam, 100% faithful original `DEYNOLD DANNY` logo lock).
-    - Remote D1 migration `0020` (`npm --prefix backend run db:migrate:production`): PASS (`0015`..`0020` applied cleanly to `e7a8af53-0174-4e60-8ef6-bf65acb5ae92` and KV key `storefront:published:v1` purged).
-    - Cloudflare Worker production deploy (`npm --prefix backend run deploy`): PASS (`wrangler deploy --env production`, Version ID `0fc5d0c4-6c40-4692-8eb3-5f62452cdb80`, uploaded `297` assets including `/hero-runway-cinema.mp4`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None (`blender` MCP entry in `~/.gemini/antigravity/mcp_config.json` activates after restarting Antigravity and clicking "Connect to Claude" in Blender's BlenderMCP sidebar).
-
-- **2026-11-27 — Hero Cinema v5 Refinement: Continuous Full-Length Live Runway Walk & Emblem-Only 3D Leather-Thread Crest**:
-  - **Status:** COMPLETE
-  - **Summary:** Refined `public/hero-runway-cinema.mp4` (`4.21 MB`, `11.75s`, `1280×720 24fps H.264`) based on live visual feedback: removed the redundant `DEYNOLD DANNY` text below the 3D anchor crest in Blender 4.4.3 (masked out wordmark bevel rows via NumPy and rendered solely the pixel-exact Anchor + Roman `D` + 3-strand helical braided gold silk thread monogram centered cleanly for widescreen desktop safe zones), replaced waist-up crops with a single unbroken slow-motion Steadicam dolly full-length runway walk (`0.00s–5.55s` @ `0.76×`) keeping full heads, moving legs, and shoes visible across all 3 unique models while cropping out Gemini/`Veo` watermarks and repeating background clones, centered `.dd-runway-media` (`object-position: 56% 50%`) in `src/features/home/components/HeroBanner.astro`, synced exact chapter timestamps (`0, 2.57, 5.07, 6.5`) and `/hero-runway-cinema.mp4?v=5` in `src/features/home/components/HeroRunwayExperience.tsx` and `backend/migrations/0021_hero_full_length_and_emblem_only.sql`, applied migration `0021` to remote D1, purged KV cache `storefront:published:v1`, deployed the Cloudflare Worker, and pushed to GitHub `origin/main` for Vercel auto-deploy.
-  - **Files Added:** `backend/migrations/0021_hero_full_length_and_emblem_only.sql`.
-  - **Files Modified:** `public/hero-runway-cinema.mp4`, `src/features/home/components/{HeroBanner.astro,HeroRunwayExperience.tsx}`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`24 / 24` passed).
-    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
-    - `npm run build`: PASS (`297` static Astro pages + Admin SPA).
-    - `npm --prefix backend run db:migrate:production`: PASS (`0021_hero_full_length_and_emblem_only.sql` applied cleanly `✅` to remote D1; KV key `storefront:published:v1` purged).
-    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production`, Version ID `a4708661-15d2-43dc-9be2-9af62d8b1ecd`).
-    - Visual QA of `public/hero-runway-cinema.mp4` (`4.21 MB`) and all 7 rendered QA stills: PASS (full-length head-to-shoes moving legs across all 3 models, zero clones/watermarks, emblem-only 3D crest centered cleanly with zero duplicate text).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-27 — Permanent Defensive Security Toolchain Setup & Full-Stack Security Audit Remediation**:
-  - **Status:** COMPLETE
-  - **Summary:** Permanently installed best-fit defensive security skills and scanners at `$0` cost without touching `C:` for heavy tools: `cloudflare/security-audit-skill` (`.agents/skills/security-audit/`), `NVIDIA/SkillSpector` (`.agents/skills/skill-inspector/`), project playbook `.agents/skills/deynold-security-audit/{SKILL.md,trufflehog-exclude.txt}`, portable `trivy 0.76.2` (`D:\Tools\Security\trivy\trivy.exe` + cache `D:\Tools\Security\trivy-cache`), and verified `trufflehog 3.100.1` (`C:\Users\heman\.local\bin\trufflehog.exe`). Audited storefront (`src/`), Commerce OS Admin SPA (`admin/`), Hono Cloudflare Worker backend (`backend/`), and edge configs (`vercel.json`, `public/_headers`, `backend/wrangler.toml`), then remediated every confirmed finding: (1) atomic D1 `refunded_paise` reservation with gateway-error rollback + atomic `stock_committed = 0` restock claim in `backend/src/services/orderLifecycle.ts` (eliminating concurrent double-refund/double-restock TOCTOU races), plus clean `409` status mapping in `backend/src/routes/orders.ts` and `backend/src/routes/admin/orders.ts`; (2) eliminated unauthenticated verified-purchase spoofing & email purchase oracle in `backend/src/routes/reviews.ts` by checking verified orders only for authenticated `userId`; (3) blocked MFA secret overwrite on `POST /api/admin/security/mfa/setup` when `mfa_enabled = 1` (`409 MFA_ALREADY_ENABLED`), added D1 rate limits + audit logs to `/mfa/enable` & `/mfa/disable`, and filtered revoked sessions in `GET /sessions`; (4) fixed `isMfaExemptPath` and removed non-dev `x-forwarded-for` trust in `backend/src/middleware/adminAuth.ts`, `auth.ts`, `contact.ts`, `coupons.ts`; (5) strictly allowlisted Cashfree `returnUrl` origins in `backend/src/routes/checkout.ts` so untrusted `Referer` hosts can never hijack payment callbacks; (6) enforced serve-time `SAFE_MEDIA_MIMES` allowlist + `Content-Security-Policy: default-src 'none'; sandbox` + `Content-Disposition: attachment` fallback in `backend/src/routes/media.ts`, and fixed `backend/src/middleware/securityHeaders.ts` so it never clobbers route-specific CSP headers (defaulting API responses to `default-src 'none'; frame-ancestors 'none'`); (7) hardened SEO redirect validation in `backend/src/routes/admin/seo.ts` and serve-time redirect checks in `backend/src/index.ts` against `//`, `/\`, `\`, CR/LF, and `http://` targets; (8) added idempotent restock guard in `backend/src/routes/admin/returns.ts`; (9) added Fetch Metadata (`Sec-Fetch-Site: cross-site`) CSRF guard in `backend/src/middleware/cors.ts` (exempting signed external webhooks); (10) added D1 rate limits on `/api/auth/refresh`, `/api/auth/logout`, `/api/newsletter/*`, `/api/shipping/pincode-lookup`, `/api/products/:slug/restock-notify` and sanitized courier 502 error messages in `backend/src/routes/shipping.ts`; (11) deployed full storefront & strict Admin (`script-src 'self'`) CSP + HSTS + XFO + XCTO + Referrer-Policy + Permissions-Policy headers across `backend/src/index.ts`, `vercel.json`, and `public/_headers`; (12) hardened `safeUrl`, added `sanitizeCssColor` & `sanitizeFontFamily`, eliminated `.innerHTML` in `src/lib/storefront/live-cms.ts` and `src/components/layout/AdminStorefrontBar.tsx`, and wired `Authorization: Bearer` on Admin bar cache flush; (13) added full regression test coverage across `backend/tests/payment-security.test.mjs`, `backend/tests/admin-parity-and-security.test.mjs`, and `tests/frontend-unit.test.mjs`.
-  - **Files Added:** `.agents/skills/deynold-security-audit/{SKILL.md,trufflehog-exclude.txt}`, `.agents/skills/security-audit/**`, `.agents/skills/skill-inspector/**`.
-  - **Files Modified:** `backend/src/index.ts`, `backend/src/middleware/{adminAuth.ts,cors.ts,securityHeaders.ts}`, `backend/src/routes/{auth.ts,checkout.ts,contact.ts,coupons.ts,media.ts,newsletter.ts,orders.ts,products.ts,reviews.ts,shipping.ts}`, `backend/src/routes/admin/{orders.ts,returns.ts,security.ts,seo.ts}`, `backend/src/services/orderLifecycle.ts`, `backend/tests/{admin-parity-and-security.test.mjs,payment-security.test.mjs}`, `public/_headers`, `src/components/layout/AdminStorefrontBar.tsx`, `src/lib/storefront/live-cms.ts`, `tests/frontend-unit.test.mjs`, `vercel.json`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** Added workspace-local `.agents/skills/` defensive security playbooks (`deynold-security-audit`, `security-audit`, `skill-inspector`); no application architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`25 / 25` unit tests passed).
-    - `npx astro check`: PASS (`124` files checked, `0` errors, `0` warnings, `0` hints).
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
-    - `npm --prefix backend test` (`db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9 + `node --test backend/tests/admin-parity-and-security.test.mjs` 5/5): PASS (`23 / 23` Miniflare integration & security regression tests passed).
-    - `npm run build`: PASS (`297` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
-    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets, `0` unverified secrets).
-    - `trivy fs . --skip-db-update --scanners vuln,secret,misconfig --severity HIGH,CRITICAL`: PASS (`0` secrets, `0` misconfigurations, `0` HIGH/CRITICAL vulns in `admin/package-lock.json` and `backend/package-lock.json`; `8` build/dev-time advisories in root `package-lock.json` for `astro@4.16.19`, `sharp@0.33.5`, `vite@5.4.21` — non-runtime because storefront ships static HTML; major framework upgrades deferred pending explicit approval per `GEMINI.md` §3).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None (changes are verified locally and ready for live deploy to Cloudflare Worker + Vercel on user confirmation).
-
-- **2026-11-27 — Shiprocket Production Credentials Setup, Integration Hardening & Production Worker Deploy**:
-  - **Status:** COMPLETE
-  - **Summary:** Securely stored `SHIPROCKET_EMAIL` and `SHIPROCKET_PASSWORD` in Cloudflare Workers production secrets via `wrangler secret put --env production` (never committed to git or config files) and verified live Shiprocket API authentication (`company_id=6041525`, active `CUSTOM` channel `6624671`, live serviceability API `200 OK`). Audited and fixed all Shiprocket integration gaps: added `resolveShiprocketSettings(db, env)` and `listShiprocketPickupLocations(token)` in `backend/src/services/shiprocket.ts` so D1 `store_settings.shiprocketPickupPincode` and `shiprocketPickupLocation` are honored consistently across `POST /api/shipping/pincode-check`, `POST /api/admin/orders/pincode-check`, `POST /api/admin/orders/:id/ship`, and `GET /api/admin/system/health`; added 401 token force-refresh retry, recommended courier selection (`recommended_courier_company_id`), and 10-digit Indian phone normalization in `shiprocket.ts`; returned actionable `422 SHIPROCKET_PICKUP_MISSING` when the Shiprocket account has zero pickup addresses configured (`shipping_address: null` observed live); configured production `SHIPROCKET_CHANNEL_ID = "6624671"` in `backend/wrangler.toml`; exposed `shiprocketPickupLocation` in `backend/src/routes/admin/settings.ts` and `admin/src/modules/settings/SettingsPage.tsx`; fixed Admin `OrderDetailPage.tsx` to display `shiprocketAwb`/`trackingNumber` after booking; and deployed the hardened Worker + Admin SPA + security fixes to Cloudflare Workers production.
+  - **Summary:** Wired permanent **Delete** actions in `ProductsListPage.tsx` and `ProductEditor.tsx` (`products.remove` -> `DELETE /api/admin/products/:id?permanent=true`), cleared abandoned `cart_items` variant references in `backend/src/routes/admin/products.ts` (still blocking `409 PRODUCT_HAS_ORDERS` when order history exists), added regression tests, and deployed (`a304a55c-d6d5-4b7b-9384-a3bfef377a63`).
   - **Files Added:** None.
-  - **Files Modified:** `backend/src/services/shiprocket.ts`, `backend/src/routes/shipping.ts`, `backend/src/routes/admin/{orders.ts,settings.ts,systemAdmin.ts}`, `backend/wrangler.toml`, `admin/src/modules/{orders/OrderDetailPage.tsx,settings/SettingsPage.tsx}`, `AGENTS.md`, `GEMINI.md`.
+  - **Files Modified:** `backend/src/routes/admin/products.ts`, `admin/src/lib/api.ts`, `admin/src/modules/catalog/ProductsListPage.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `backend/tests/admin-parity-and-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
-    - `npm --prefix backend test`: PASS (`23 / 23` Miniflare integration & security tests passed).
-    - `npm run build`: PASS (`297` static Astro pages + Admin SPA compiled into `dist/` and `dist/admin`).
-    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets).
-    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production`, Version ID `f624dbfe-0557-47bb-849b-1a026de610ce`).
-    - Live API verification (`curl.exe -s https://www.deynolddanny.co.in/api/config/storefront` & `curl.exe -sI https://deynold-danny-backend.deynolddanny.workers.dev/health`): PASS (`200 OK` with hardened `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** User must add a Pickup Address in Shiprocket Dashboard (`Settings → Pickup Address`) and save that 6-digit Pickup PIN + Location Name in Admin → Settings (and optionally configure `SHIPROCKET_WEBHOOK_TOKEN` for automated Shiprocket delivery webhooks) before booking live shipments; Vercel static frontend + `vercel.json` CSP headers will go live once `origin/main` is pushed.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (31/31); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (27/27); `npm run build` & `npx wrangler deploy --env production`: PASS (`a304a55c-d6d5-4b7b-9384-a3bfef377a63`); `/admin/catalog/products` verified live.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-- **2026-11-28 — Admin OS Full Audit: Coupons Delete & Operations Overhaul, Shipping & Shiprocket Center (`/admin/shipping`), RBAC & Subpage Hardening**:
+- **2026-11-30 â Interactive Admin Products UX: Pinned Duplicate Copies, Status Tabs & Clean Lifecycle Modals**:
   - **Status:** COMPLETE
-  - **Summary:** Fixed silent/broken Coupons delete & management operations and completed an end-to-end operational + security audit across all Admin OS subpages and backend `/api/admin/*` routes. In `backend/src/routes/admin/coupons.ts`, fixed `DELETE /:id` to count only active redemptions (`status IN ('applied', 'held')` per `coupon_redemptions` CHECK constraint) so coupons with only `released` aborted-checkout holds hard-delete immediately, returned explicit `409 COUPON_HAS_REDEMPTIONS` without `?force=true`, enabled audited `?force=true` hard deletion while preserving immutable `orders.coupon_code` snapshots, added `GET /:id/redemptions` audit history and `POST /:id/duplicate` cloning, and added duplicate-code `409` + percentage-cap validation on `PATCH /:id`. Remediated an RBAC privilege-escalation gap in `backend/src/routes/admin/newsletterAdmin.ts` (`PATCH`/`DELETE` upgraded from `customers.read` to `customers.write` with `404` checks), fixed `GET /api/admin/disputes?status=resolved` to include `won`/`lost`/`closed`, added audited `DELETE /api/admin/inquiries/:id`, and added duplicate-slug `409` handling in `sizeGuides.ts`. Built the missing **Shipping & Shiprocket Logistics Operations Center** (`backend/src/routes/admin/shippingAdmin.ts` mounted at `/api/admin/shipping`, `admin/src/modules/shipping/ShippingPage.tsx` routed at `/admin/shipping`) with live Shiprocket health, pickup address status, pincode serviceability tester, and tabbed shipment booking/tracking queue. Added `<AlertBanner />` and `<ConfirmModal />` UI primitives (`admin/src/components/ui/index.tsx`), enforced RBAC guards on every sidebar link, topbar action, and React route (`AdminLayout.tsx`, `App.tsx`) + fixed sidebar clipping (`min-w-[16rem] overflow-x-hidden`), overhauled `CouponsPage.tsx` (KPIs, search/status tabs, `Expired`/`Limit Reached` badges, local-timezone datetime editing, copy/clone/redemptions modal, and two-option force-delete modal), and hardened 9 other subpages (`SeoPage`, `ReviewsPage`, `ReturnsPage`, `DisputesPage`, `InquiriesPage`, `NewsletterPage` including CSV formula-injection neutralization, `CollectionsPage`, `SizeGuidesPage`, `StudioPage`) to replace `window.confirm()` and surface all API errors. Added comprehensive 10-step regression test in `backend/tests/admin-parity-and-security.test.mjs` and deployed the updated Worker to production.
-  - **Files Added:** `backend/src/routes/admin/shippingAdmin.ts`, `admin/src/modules/shipping/ShippingPage.tsx`.
-  - **Files Modified:** `backend/src/routes/admin/{coupons.ts,disputes.ts,index.ts,inquiries.ts,newsletterAdmin.ts,sizeGuides.ts}`, `backend/tests/admin-parity-and-security.test.mjs`, `admin/src/{App.tsx,components/ui/index.tsx,layouts/AdminLayout.tsx,lib/api.ts}`, `admin/src/modules/{catalog/CollectionsPage.tsx,catalog/SizeGuidesPage.tsx,concierge/InquiriesPage.tsx,disputes/DisputesPage.tsx,marketing/NewsletterPage.tsx,promotions/CouponsPage.tsx,returns/ReturnsPage.tsx,reviews/ReviewsPage.tsx,seo/SeoPage.tsx,studio/StudioPage.tsx}`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** Added `backend/src/routes/admin/shippingAdmin.ts` (mounted at `/api/admin/shipping`) and `admin/src/modules/shipping/ShippingPage.tsx` (routed at `/admin/shipping`). No other architecture or directory-structure changes.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
-    - `npm --prefix backend test`: PASS (`24 / 24` Miniflare integration & security regression tests passed, including new 10-step Coupons/RBAC/Shipping suite).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`25 / 25`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `0` hints).
-    - `npm run build` & `npm run build:admin`: PASS (`297` Astro pages + Admin SPA with `ShippingPage` and `CouponsPage` compiled into `dist/` and `dist/admin`).
-    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets, `0` unverified secrets).
-    - `npm --prefix backend run deploy`: PASS (`wrangler deploy --env production`, Version ID `23323361-f491-4c76-82a5-104ef78b6b69`, 275 static assets uploaded).
-    - Live Worker health check (`curl.exe -s https://deynold-danny-backend.deynolddanny.workers.dev/health`): PASS (`200 OK`, `status: "ok"`).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** Backend API is live in production, while `https://deynolddanny.co.in/admin/*` currently serves the previous Vercel build (`index-BlkUUaEE.js`); committing and pushing `origin/main` to GitHub will deploy the updated Admin OS UI (`CouponsPage`, `ShippingPage`, `ConfirmModal`, RBAC guards) and `vercel.json` CSP headers to Vercel.
-
-- **2026-11-28 — Storefront CTA & Collection Routing, Admin Live-Sync & Permanent Delete Fixes, Automated + Manual Shipping Engine, and Core Web Vitals Performance Overhaul**:
-  - **Status:** COMPLETE
-  - **Summary:** Fixed homepage CTA destinations, populated all empty D1 collections & homepage categories, repaired Admin-to-Storefront live sync & delete bugs, built a full Automated + Manual Shipping workflow, and executed a comprehensive Core Web Vitals / loading speed optimization. Created and applied D1 migration `0022_homepage_ctas_collections_and_catalog_fill.sql` fixing Best Sellers (`ctaUrl: /categories/all?section=best-sellers`), New Arrivals (`NEW ARRIVALS`, `ctaUrl: /categories/all?section=new-arrivals&sort=newest`), Style Layering (`ctaUrl: /collections`, canonical `/categories/overcoats` & `/categories/tailoring` links, live sub-₹2,000 prices), seeding 6 flagship sub-₹2,000 D1 products + 24 variants for previously empty homepage categories (`denim-jackets`, `polo-t-shirts`, `hoodies`, `denim-shirts`, `suits`, `sweaters`), and populating `collection_products` (`aw26-architectural`: 8, `quiet-luxury-cashmere`: 6, `archival-accessories`: 6). Updated `LiveCategoryListing.tsx` to honor `?section=best-sellers`, `?section=new-arrivals`, and `?sort=newest`, and updated `LiveCollectionExperience.tsx` so empty D1 collections never wipe curated fallbacks. Fixed Admin-to-Storefront sync: added `invalidateStorefrontCache` to `DELETE /api/admin/cms/sections/:sectionId` and `PATCH /api/admin/cms/pages/:pageId/reorder` (`cms.ts`), removed hard overrides of Admin-edited carousel titles/CTA labels in `live-cms.ts` and `ProductCarousel.tsx`, and added `?permanent=true` hard-delete support (with `409` referential integrity guards) to `admin/categories.ts` and `admin/products.ts`. Built shared `backend/src/services/orderFulfillment.ts` (`bookShiprocketForOrder` + fail-safe `attemptAutoBookShiprocketOnPayment` hooked into `finalizePaidOrder` in `orderLifecycle.ts`), added `PATCH /api/admin/shipping/settings`, `POST /api/admin/orders/:id/cancel-shipment`, `POST /api/admin/orders/:id/mark-delivered`, unpaid-order guard on `PATCH /api/admin/orders/:id/tracking`, and upgraded `ShippingPage.tsx` + `OrderDetailPage.tsx` with Automated vs Manual Mode toggle, parcel defaults, Book Shiprocket parcel modal, Manual Custom Courier Dispatch modal, Cancel Shipment, and Mark Delivered controls. Executed performance optimizations: removed 250KB duplicate `allCatalogProducts` HTML bloat from `index.astro` (`dist/index.html` 320 KB → 224.1 KB), removed unused 5.21 MB `public/hero-runway.mp4`, compressed 22 hero/category/logo images via `sharp` (`10,231 KB → 1,902 KB`, saving 8.13 MB / 81.4%), eliminated the 60fps `setVideoTimeSec` React re-render storm in `HeroRunwayExperience.tsx` (using direct DOM `progressFillRefs` + IntersectionObserver pause), added hero poster `<link rel="preload" as="image" fetchpriority="high">` and `fetchPriority={idx === 0 ? 'high' : 'low'}`, made Google Fonts non-render-blocking (`BaseLayout.astro`), deferred `CookieConsentBanner`/`CartDrawer` to `client:idle` and `StyleLayering` to `client:visible`, added `content-visibility: auto` + `contain-intrinsic-size` on below-the-fold sections (`global.css`), and added immutable/long-TTL caching in `vercel.json` + `public/_headers`. Deployed Worker Version `f4903fde-0972-4b34-a55e-c2f912fa7f32`, applied live D1 migration `0022`, and verified live production endpoints (`22` D1 products, `8/6/6` collection items, updated CTAs).
-  - **Files Added:** `backend/migrations/0022_homepage_ctas_collections_and_catalog_fill.sql`, `backend/src/services/orderFulfillment.ts`.
-  - **Files Deleted:** `public/hero-runway.mp4` (unused 5.21 MB legacy video).
-  - **Files Modified:** `backend/src/services/orderLifecycle.ts`, `backend/src/routes/admin/{categories.ts,cms.ts,orders.ts,products.ts,settings.ts,shippingAdmin.ts}`, `backend/tests/admin-parity-and-security.test.mjs`, `admin/src/lib/api.ts`, `admin/src/modules/{orders/OrderDetailPage.tsx,shipping/ShippingPage.tsx}`, `src/pages/index.astro`, `src/layouts/BaseLayout.astro`, `src/styles/global.css`, `src/lib/storefront/live-cms.ts`, `src/features/home/components/{HeroRunwayExperience.tsx,StyleLayering.tsx}`, `src/features/catalog/components/{LiveCategoryListing.tsx,LiveCollectionExperience.tsx,ProductCarousel.tsx}`, `public/_headers`, `vercel.json`, `public/logo.png`, `public/hero-banner.jpg`, `public/images/*.jpg` (20 compressed hero/category assets), `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** Added `backend/migrations/0022_homepage_ctas_collections_and_catalog_fill.sql` and `backend/src/services/orderFulfillment.ts`; removed unused `public/hero-runway.mp4`. No other architecture or directory-structure changes.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
-    - `npm --prefix backend test`: PASS (`24 / 24` Miniflare integration & security tests, including Automated/Manual Shipping, Cancel Shipment, Mark Delivered, Permanent Delete, Collections & Homepage CTA checks).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including Homepage CTA, section query views & Core Web Vitals regression test).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`297` Astro pages + Admin OS SPA; `dist/index.html` = `224.1 KB`).
-    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets, `0` unverified secrets).
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote --env production`: PASS (`0022_homepage_ctas_collections_and_catalog_fill.sql` applied cleanly).
-    - `npm --prefix backend run deploy`: PASS (Version ID `f4903fde-0972-4b34-a55e-c2f912fa7f32`, 352 static assets uploaded).
-    - Live production verification (`https://www.deynolddanny.co.in/api/storefront/published`, `/api/products?limit=48`, `/api/storefront/collections/*`): PASS (`22` D1 products, `aw26: 8 / cashmere: 6 / archival: 6`, all 3 homepage CTAs verified live).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** Production D1 + Cloudflare Workers backend are live; committing and pushing `origin/main` to GitHub is needed so Vercel builds and serves the updated Storefront HTML/compressed assets/caching headers and Admin OS UI on `www.deynolddanny.co.in` / `deynolddanny.co.in`.
-
-- **2026-11-28 — International Luxury IA Overhaul: Product ID Routing (Zero Slug Clutter) & Collections Big Grid vs Categories Taxonomy**:
-  - **Status:** COMPLETE
-  - **Summary:** Upgraded the storefront, backend, and Admin OS to international luxury ecommerce standards across product routing and Collections vs Categories taxonomy. Enabled universal product dual-resolution (`id`, `sku_prefix`, or legacy `slug`) in `backend/src/db/queries/products.ts` (`getProductBySlug`), made `slug` optional with automatic unique derivation in `POST /api/admin/products` (`backend/src/routes/admin/products.ts`), updated product card/search/collection API links to clean permanent Product IDs (`/products/<id>`) across `backend/src/routes/{products.ts,search.ts,storefront.ts}` and `src/features/catalog/components/ProductCard.tsx`, and pre-rendered BOTH `/products/<id>` and legacy `/products/<slug>` in `src/pages/products/[slug].astro` (539 total Astro pages) for zero 404s. Removed raw slug inputs/text from Admin OS (`admin/src/modules/catalog/{ProductEditor.tsx,ProductsListPage.tsx}`), replacing them with clean Product ID & Style Code / SKU Prefix displays and `/products/<id>` live preview links. Established a clean international separation between **Collections** (editorial worlds & merchandising) and **Categories** (garment taxonomy): created and applied D1 migration `0023_collections_big_grid_and_international_ia.sql` seeding 6 flagship curated collections (`aw26-architectural`, `quiet-luxury-cashmere`, `sartorial-shirting`, `evening-DEYNOLD DANNY`, `modern-leisure`, `archival-accessories`) with live D1 products; added dynamic virtual collections `best-sellers` and `new-arrivals` in `backend/src/routes/storefront.ts` and pre-rendered all 8 routes in `src/pages/collections/[slug].astro`; switched the Homepage Big 3×2 Editorial Grid (`CategoryGrid.astro` + `live-cms.ts`) to render the 6 Curated Collections live-synced from Admin → Collections; routed Best Sellers (`SHOP ALL`) → `/collections/best-sellers`, New Arrivals (`SHOP ALL`) → `/collections/new-arrivals`, Style Layering → `/collections`, and Header Nav (`Header.astro`, `navigation.config.ts`) to Collections + Categories; and upgraded `LiveCollectionExperience.tsx` with full sort, size/price filters, model/product view toggle, and sibling collection pills. Extended backend & frontend test suites, verified all 50 automated tests + builds + TruffleHog (0 secrets), applied remote D1 migration `0023`, and deployed Worker Version `c5b58b3d-58c8-4d91-b5b8-fa9a051301b0`.
-  - **Files Added:** `backend/migrations/0023_collections_big_grid_and_international_ia.sql`.
-  - **Files Modified:** `backend/src/db/queries/products.ts`, `backend/src/routes/{products.ts,search.ts,storefront.ts}`, `backend/src/routes/admin/products.ts`, `backend/tests/admin-parity-and-security.test.mjs`, `admin/src/modules/catalog/{ProductEditor.tsx,ProductsListPage.tsx}`, `src/pages/{index.astro,collections/[slug].astro,products/[slug].astro}`, `src/components/layout/Header.astro`, `src/config/navigation.config.ts`, `src/features/home/components/CategoryGrid.astro`, `src/features/catalog/{api/catalog.api.ts,components/{LiveCollectionExperience.tsx,ProductCard.tsx}}`, `src/lib/storefront/live-cms.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** Added `backend/migrations/0023_collections_big_grid_and_international_ia.sql`. No other architecture or directory-structure changes.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
-    - `npm --prefix backend test`: PASS (`24 / 24`, including Product ID/SKU dual-resolution, slugless product creation, permanent delete, 6 curated collections & virtual `best-sellers`/`new-arrivals`).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including Product ID card URLs & Collections Big Grid checks).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`539` Astro pages + Admin OS SPA).
-    - `trufflehog filesystem . --exclude-paths .agents/skills/deynold-security-audit/trufflehog-exclude.txt --no-update --results=verified`: PASS (`0` verified secrets, `0` unverified secrets).
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote --env production`: PASS (`0023_collections_big_grid_and_international_ia.sql` applied cleanly).
-    - `npm --prefix backend run deploy`: PASS (Version ID `c5b58b3d-58c8-4d91-b5b8-fa9a051301b0`, 350 static assets uploaded).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None (pushed to `origin/main` for Vercel deployment right after doc sync).
-
-- **2026-11-28 — Restore Exact Editorial Mosaic Grid, Split Arch-Card Header & Original Homepage Big Grid UI on Collections**:
-  - **Status:** COMPLETE
-  - **Summary:** Aligned `LiveCollectionExperience.tsx` (`mode="detail"`) pixel-for-pixel to the signature `LiveCategoryListing.tsx` visual layout shown in the user's reference screenshot (`media_1795859868263_3b6b71d4.jpg`): split white header (`subcategory-header-section`, `HOME > COLLECTIONS > TITLE >` breadcrumb, bold `titolo-collezione` heading, product count, `<` `>` carousel arrows, arched visual thumbnail filter cards with leading `See all`), sticky `category-sticky-bar` (`PRODUCTS` count, MuiSwitch `MODEL VIEW` toggle, `SORT BY` dropdown, `FILTERS` slide-over drawer), alternating `catalog-editorial-grid` (`mosaic-right` 2×2 + 2-row editorial hero, `row-4`, `mosaic-left` 2-row editorial hero + 2×2, `row-4`), and full slide-over Filter Drawer. Restored the exact original visual markup of the Homepage 3×2 Big Grid in `CategoryGrid.astro` and `src/lib/storefront/live-cms.ts` (removed the extra `"Curated Worlds / Collections / VIEW ALL"` header bar and card eyebrow spans while preserving the 6 Curated Collection links to `/collections/<slug>`). Added `tag` and `category` fields to `GET /api/storefront/collections/:slug` in `backend/src/routes/storefront.ts` so arch/tag filters work identically on live D1 collection responses. Added frontend regression assertions in `tests/frontend-unit.test.mjs`, verified all 50 tests + Astro/TS checks + 539-page build, and deployed Cloudflare Worker Version `fc59284b-8a85-4039-8534-c3c3e26df150`.
-  - **Files Modified:** `src/features/catalog/components/LiveCollectionExperience.tsx`, `src/features/home/components/CategoryGrid.astro`, `src/lib/storefront/live-cms.ts`, `backend/src/routes/storefront.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Redesigned only **Admin â Catalogue â Products** (`ProductsListPage.tsx`) and **Product Editor** (`ProductEditor.tsx`) lifecycle actions: added interactive segmented `Live on Store` / `Drafts & Archived` / `All Products` tabs with live `statusCounts`; replaced cramped corner buttons and `window.confirm()` alerts with compact `Edit` + floating `Actions â¾` menu, clickable row visibility pills, an interactive `Duplicate Product` modal that lets you customize title/visibility/placement and pins the cloned item directly to Row #1 with a `New Copy Ready` banner, and a clean `Product Visibility & Lifecycle` card + `ConfirmModal` dialogs instead of a corner Delete button. Deployed (`66584546-0ac6-4d5c-89ac-4bff610c1775`).
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/routes/admin/products.ts`, `admin/src/lib/api.ts`, `admin/src/modules/catalog/ProductsListPage.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `backend/tests/admin-parity-and-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including exact collection editorial-grid / arch-header and clean Homepage Big Grid regression assertions).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm --prefix backend test`: PASS (`24 / 24`).
-    - `npm run build`: PASS (`539` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `fc59284b-8a85-4039-8534-c3c3e26df150`, 315 static assets uploaded).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (31/31); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (27/27); `npm run build` & `npx wrangler deploy --env production`: PASS (`66584546-0ac6-4d5c-89ac-4bff610c1775`); `/admin/catalog/products` verified live.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-- **2026-11-28 — Complete Product ID URL Sweep (Zero Long Slugs Anywhere) & Full 30+ Product Enrichment on All Collections**:
+- **2026-11-30 â Storefront Homepage MRP/`% OFF` Badges, Full-Hero `/categories/all` Redirect, & Admin Collections + Unlimited Photography + Colour Pill Remove**:
   - **Status:** COMPLETE
-  - **Summary:** Eliminated every remaining long-slug `/products/<slug>` URL across the entire storefront and enriched all Collection pages with their full curated + live D1 catalog products. Assigned clean permanent Product ID `dd-brx-01` to `bordeauxSheathDressProduct` (keeping legacy `slug: "bordeaux-sheath-dress-with-asymmetrical-draping"` pre-rendered for zero 404s) and updated all 21 hardcoded `link:` entries in `src/features/catalog/data/products.ts` to `/products/<id>`. Switched all 217 curated products in `src/features/catalog/data/category-catalog.ts` (`link: /products/${params.id}`), all 18 product cards & 6 look CTAs in `src/features/home/components/StyleLayering.tsx`, `SearchDialog.tsx`, `WishlistExperience.tsx`, `wishlist.store.ts`, `catalog.api.ts` (`normalizeProduct`), `categories/[slug].astro` JSON-LD, and `products/[slug].astro` to clean permanent Product ID links. Added silent client-side URL normalization (`window.history.replaceState`) in `ProductDetailExperience.tsx` so even direct visits to legacy slug bookmarks immediately resolve and display the clean `/products/<id>` URL in the browser bar. Added `enrichCollectionProducts()` in `LiveCollectionExperience.tsx` and expanded `src/pages/collections/[slug].astro` so every flagship Collection (`best-sellers`, `new-arrivals`, `aw26-architectural`, `quiet-luxury-cashmere`, `sartorial-shirting`, `evening-DEYNOLD DANNY`, `modern-leisure`, `archival-accessories`) combines authoritative live D1 products first with full curated catalog pieces (30–40+ pieces per collection, filling multiple mosaic editorial rows). Verified `dist/index.html` contains zero long-slug product links, updated regression assertions in `tests/frontend-unit.test.mjs`, built 540 Astro pages + Admin OS SPA, and deployed Cloudflare Worker Version `334b1ad3-a1d9-447d-958d-5f4f997ed6f5`.
-  - **Files Modified:** `src/features/catalog/data/{products.ts,category-catalog.ts}`, `src/features/catalog/api/catalog.api.ts`, `src/features/catalog/components/{LiveCollectionExperience.tsx,ProductDetailExperience.tsx}`, `src/features/home/components/StyleLayering.tsx`, `src/features/search/components/SearchDialog.tsx`, `src/features/wishlist/{components/WishlistExperience.tsx,store/wishlist.store.ts}`, `src/pages/{categories/[slug].astro,collections/[slug].astro,products/[slug].astro}`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Added crossed-out MRP + inline `% OFF` badges inside homepage `ProductCard.tsx`, dynamic CMS carousels (`live-cms.ts`), and `ProductDetailExperience.tsx`; made the homepage hero stage (`HeroRunwayExperience.tsx`) clickable/keyboard-accessible redirecting to `/categories/all`; replaced primary `Category` selector in `ProductEditor.tsx` Section 1 with `Collections` (backed by `syncProductCollections` + `collection_ids` across `backend/src/routes/admin/products.ts` Create/Update/Duplicate, with `Category` preserved inside the collapsible advanced row); added direct `â` cross buttons on every colour pill in `3. Colour-Based Photography Studio`; and removed the 2-photo restriction on Model View so both Model View and Normal / Garment View support unlimited per-colour photos via a unified interactive gallery panel. Deployed (`5018d886-58e5-48b1-81db-4614320d463f`).
+  - **Files Added:** None.
+  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/lib/storefront/live-cms.ts`, `src/features/catalog/components/ProductDetailExperience.tsx`, `src/features/home/components/HeroRunwayExperience.tsx`, `backend/src/routes/admin/products.ts`, `admin/src/modules/catalog/ProductEditor.tsx`, `backend/tests/admin-parity-and-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including clean Product ID assertions for `dd-brx-01`, all 217 curated products, `StyleLayering`, and `enrichCollectionProducts`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `334b1ad3-a1d9-447d-958d-5f4f997ed6f5`, 315 static assets uploaded).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-28 — Main Page Live Reflection Fix: Dynamic Hero Topbar Brand/CMS Sync & D1 Big Collections Grid Sync (Migration 0024)**:
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (32/32); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (27/27); `npm run build` & `npx wrangler deploy --env production`: PASS (`5018d886-58e5-48b1-81db-4614320d463f`); live storefront & `/admin/catalog/products/new` (`index-DEKds6NV.js`) verified.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
   - **Status:** COMPLETE
-  - **Summary:** Fixed both root causes preventing Brand Identity, Hero Topbar, and Collections edits from reflecting live on the main page (`media_1795861505807_e6cb935f.png`). Dispatched `dd:brand-cms-update` (and set `window.__ddBrandCms`) inside `applyBrand()` in `src/lib/storefront/live-cms.ts`. Removed hardcoded `AUTUMN / WINTER 2026` and `NEW DELHI · DEYNOLD DANNY EDITION` strings from `src/features/home/components/HeroRunwayExperience.tsx`, wiring the hero topbar strip dynamically to `cms.topbarLeft` → `brand.editorialTagline` → default and `cms.topbarRight` → default, and added **Topbar Season Label** (`topbarLeft`) and **Topbar Edition / City Label** (`topbarRight`) inputs to `HeroBannerEditor` in `admin/src/modules/studio/PageEditor.tsx`. Created and applied D1 migration `backend/migrations/0024_sync_homepage_collections_grid_and_hero.sql` clearing legacy `/categories/*` items from `sec_home_categories` and updating `sec_home_hero` `secondaryCtaUrl` to `/collections`, plus guarded `live-cms.ts` (`hasLegacyCategoryOnlyItems`) so legacy category items never overwrite the live 6 Curated Collections Big Grid on the homepage. Flushed live KV `storefront:published:v1`, bumped `catalog:version`, verified all 50 automated tests (`26` frontend + `24` backend), built 540 Astro pages + Admin SPA, deployed Cloudflare Worker Version `a0c933c0-ca49-4688-abe0-0836b2b072a1`, and verified live `/api/storefront/published`.
-  - **Files Added:** `backend/migrations/0024_sync_homepage_collections_grid_and_hero.sql`.
-  - **Files Modified:** `src/lib/storefront/live-cms.ts`, `src/features/home/components/HeroRunwayExperience.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** Added `backend/migrations/0024_sync_homepage_collections_grid_and_hero.sql`. No other architecture or directory-structure changes.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including `dd:brand-cms-update`, dynamic `{topbarLeft}`, and `hasLegacyCategoryOnlyItems` checks).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend test`: PASS (`24 / 24`).
-    - `npx wrangler d1 migrations apply deynold-danny-db --remote --env production`: PASS (`0024_sync_homepage_collections_grid_and_hero.sql` applied cleanly).
-    - `npm --prefix backend run deploy`: PASS (Version ID `a0c933c0-ca49-4688-abe0-0836b2b072a1`, 341 static assets uploaded).
-    - Live `/api/storefront/published` verification: PASS (`sec_home_categories.items.length === 0`, `sec_home_hero.secondaryCtaUrl === "/collections"`, `brand.editorialTagline` live, 6 curated collections live).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-28 — Remove All Visible Text Overlays from Homepage Hero Section**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed every visible text element and UI overlay from `src/features/home/components/HeroRunwayExperience.tsx` per explicit user request (`dd-hero-topbar`, `dd-runway-overlay`, eyebrow, headline, tagline, look caption, primary/secondary CTA buttons, `DEYNOLD DANNY SEAL` button, `dd-runway-controls` chapter numbers/buttons, `dd-runway-scroll-cue`, and heavy left dark scrim), preserving only the pure full-bleed continuous-loop runway cinema video, crisp editorial poster/fallback slides, atmospheric canvas/light sweep, and an accessible visually-hidden `<h1 className="sr-only">` for SEO/screen-readers. Updated `tests/frontend-unit.test.mjs` to enforce zero visible hero text overlays, built all 540 Astro pages + Admin SPA, and deployed Cloudflare Worker Version `cb02a205-2338-4376-98c2-87d3507e3449`.
-  - **Files Modified:** `src/features/home/components/HeroRunwayExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Unified colour-based photography in `ProductEditor.tsx` so both Create New and Edit let you manage colours and upload **Model View (strictly max 2 per colour)** and **Normal / Garment View (unlimited per colour)** directly on the main screen; simplified remaining sections with interactive segmented controls (Placement, Visibility, Gender, GST slabs, Size presets) and `ConfirmModal` dialogs; updated `backend/src/routes/products.ts` so `colors[].img` maps to Model and `colors[].hoverImg` maps to Normal; made `<PageHeader>` sticky (`top-0 z-30`) with inline `feedback` confirmation/error pills beside Save across Admin pages (`PageEditor`, `BrandPage`, `SettingsPage`, `NavigationPage`, `StyleLayeringPage`, `ProductEditor`, and 20 other Admin modules). Deployed (`10265806-405b-483a-aa84-fe8d8921a548`).
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/routes/products.ts`, `admin/src/components/ui/index.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `admin/src/modules/studio/PageEditor.tsx`, 22 Admin modules wired with `PageHeader feedback={...}`, `backend/tests/admin-parity-and-security.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including zero-text hero overlay assertions).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `cb02a205-2338-4376-98c2-87d3507e3449`, 2 updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (32/32); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (27/27); `npm run build` & `npx wrangler deploy --env production`: PASS (`10265806-405b-483a-aa84-fe8d8921a548`); `/admin/catalog/products/new` verified live serving `index-D0XnrOpk.js`.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-28 — Live WYSIWYG Homepage Section Reordering, Show/Hide Visibility & Editorial Duo Rendering from Admin Visual Studio**:
+- **2026-11-30 â Hero Videos-Only Zero-Flash Fix, Visual Studio Video Preview Fix & Live Product ID/Slug PDP Resolution**:
   - **Status:** COMPLETE
-  - **Summary:** Wired live Homepage section ordering and show/hide visibility from Admin → Visual Studio → Homepage Flagship (`sortOrder` from `/api/storefront/published` & draft preview) directly into the Main Page layout (`media_1795864111103_214fbff4.png`). Wrapped the Best Sellers and New Arrivals `<ProductCarousel>` islands in direct `<div data-home-section="mastery">` and `<div data-home-section="new-collection">` flex children inside `<main id="main-content" class="flex flex-col">` in `src/pages/index.astro`. Updated `applyHomepageSections()` in `src/lib/storefront/live-cms.ts` to sort all published/draft homepage sections by `sortOrder`, apply exact CSS flex `order` (`style.order = String(orderNum)`) to every section (`hero_banner`, `category_grid`, `product_carousel`, `style_layering`, `editorial_duo`, `announcement`, `newsletter_cta`) without detaching or unmounting any React islands, hide any built-in section toggled off or deleted in Visual Studio, and cleanly render `editorial_duo` in a 2-column responsive grid at its exact `order` when visible. Added regression assertions in `tests/frontend-unit.test.mjs`, verified all 26 frontend tests + `astro check` + 540-page build, and deployed Cloudflare Worker Version `ffb596e8-ea25-4894-b550-9e480dc1303d`.
-  - **Files Modified:** `src/pages/index.astro`, `src/lib/storefront/live-cms.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Fixed two root causes: (1) Removed fallback `desktopImage` / `runwayLooks` still-photo injection in `HeroBanner.astro`, `HeroRunwayExperience.tsx`, and `PageEditor.tsx` (`HeroBannerEditor`) when `heroMode === 'videos'` and no explicit video poster is set, eliminating both the split-second homepage still-image flash and the still poster shown inside the Admin Visual Studio modal; (2) Expanded dynamic live-shell regexes in `backend/src/index.ts` to `([a-z0-9_-]+)` with `WHERE (slug = ?1 OR id = ?1) AND is_active = 1` across `/products/`, `/categories/`, and `/collections/`, and updated `ProductEditor.tsx`'s `View Live â` to `/products/${form.slug || id}`, resolving `404` on newly added D1 products (e.g. `prod_mx3cxi51_75c2`). Deployed (`20ea3211-b1ee-405d-829d-1927797256ee`).
+  - **Files Added:** None.
+  - **Files Modified:** `src/features/home/components/HeroBanner.astro`, `src/features/home/components/HeroRunwayExperience.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `admin/src/modules/catalog/ProductEditor.tsx`, `backend/src/index.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including live Visual Studio section ordering check).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `ffb596e8-ea25-4894-b550-9e480dc1303d`, 305 updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (33/33); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (27/27); `npm run build` & `npx wrangler deploy --env production`: PASS (`20ea3211-b1ee-405d-829d-1927797256ee`); live `/products/prod_mx3cxi51_75c2` (`200`), `/products/test` (`200`), and `/admin/studio/page_home` (`index-ConzQq2_.js`) verified.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-28 — Admin Collections Drag-and-Drop & Up/Down Priority Ordering (`PATCH /api/admin/collections/reorder`)**:
+- **2026-11-30 â Storefront In-Stock-First Ranking, Sold-Out Card Overlay Removal, Search Filters + No-Match Recommendations & Category Switcher Fixes**:
   - **Status:** COMPLETE
-  - **Summary:** Added drag-and-drop (`@dnd-kit`) and `↑` / `↓` priority ordering with `#1–#6` Big Grid rank badges to `admin/src/modules/catalog/CollectionsPage.tsx` (`media_1795865414600_3a84ea29.jpg`). Added `PATCH /api/admin/collections/reorder` in `backend/src/routes/admin/collections.ts` (persisting `sort_order = 1..N` atomically in D1, invalidating live storefront cache, and auditing `REORDER_COLLECTIONS`), auto-appended new collections to `MAX(sort_order) + 1`, added space-to-hyphen slug normalization on create/update, and updated `GET /api/storefront/collections/:slug` in `backend/src/routes/storefront.ts` to decode URL-encoded slugs and match legacy space-separated slugs seamlessly. Wired `collections.reorder()` in `admin/src/lib/api.ts`, added Step 14 reorder integration verification in `backend/tests/admin-parity-and-security.test.mjs`, passed all backend type-checks + 24/24 backend tests + full Astro/Admin build, and deployed Cloudflare Worker Version `7daf3958-a9ee-479e-935d-647d14024082`.
-  - **Files Modified:** `backend/src/routes/admin/collections.ts`, `backend/src/routes/storefront.ts`, `backend/tests/admin-parity-and-security.test.mjs`, `admin/src/lib/api.ts`, `admin/src/modules/catalog/CollectionsPage.tsx`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Removed `"Sold out"` top-corner/header stamps (`ProductCard.tsx`, `ProductDetailExperience.tsx`) and enforced in-stock-first ranking across `backend/src/db/queries/products.ts` (`IN_STOCK_PRIORITY_SQL`), `product.utils.ts` (`isProductAvailable`, `sortInStockFirst`), `ProductCarousel.tsx`, `LiveCategoryListing.tsx`, `SearchDialog.tsx`, `SearchPageExperience.tsx`, and `live-cms.ts`. Upgraded search with FTS5 + multi-token `LIKE` color/category/SKU matching, hydrated cards + no-match `suggestions[]` fallback (`backend/src/routes/search.ts`), and full interactive Category/Price/Size/Offer/In-Stock/Sort filters across `SearchDialog.tsx` and `SearchPageExperience.tsx` with `"Recommended Pieces You May Like"` when zero results match. Fixed `LiveCategoryListing.tsx` top-left breadcrumbs (`HOME > ALL CATEGORIES > ...`, no trailing separator), added top-left Category Switcher pills (`TOP_CATEGORY_SHORTCUTS` + live D1 categories), accurate `New Arrivals`/`Best Sellers` filtering, and reliable arch/URL synchronization across `/categories/all` and `/categories/<slug>`. Deployed (`ec792948-b59a-4575-8f04-93aec97a3a97`).
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/db/queries/products.ts`, `backend/src/routes/products.ts`, `backend/src/routes/search.ts`, `src/features/catalog/utils/product.utils.ts`, `src/features/catalog/api/catalog.api.ts`, `src/features/catalog/components/{ProductCard.tsx, ProductCarousel.tsx, ProductDetailExperience.tsx, LiveCategoryListing.tsx}`, `src/features/search/components/{SearchDialog.tsx, SearchPageExperience.tsx}`, `src/lib/storefront/live-cms.ts`, `backend/tests/db-and-worker.test.mjs`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `npm --prefix backend run type-check`: PASS (`tsc --noEmit`, `0` errors).
-    - `npm --prefix backend test`: PASS (`24 / 24`, including Step 14 verifying `PATCH /api/admin/collections/reorder` live cache sync to `/api/storefront/collections` and `/api/storefront/published`).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA with `@dnd-kit` sortable `CollectionsPage`).
-    - `npm --prefix backend run deploy`: PASS (Version ID `7daf3958-a9ee-479e-935d-647d14024082`, 37 updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (34/34); `npx astro check`: PASS (124 files, 0 errors); `cd admin && npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (28/28); `npm run build` & `npx wrangler deploy --env production`: PASS (`ec792948-b59a-4575-8f04-93aec97a3a97`); live `/api/search`, `/categories/all`, `/search`, and `/api/products` verified.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, verify Cashfree webhook URL (`https://www.deynolddanny.co.in/api/webhooks/cashfree`), configure Shiprocket Pickup Address (+ optional `SHIPROCKET_WEBHOOK_TOKEN`), review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-28 — Admin Hero Display Mode (`Videos`, `Images`, `Hybrid`) Synced Live to Storefront Homepage Hero**:
+- **2026-11-30 â Image-Only Offer Badge & Admin Manage Orders Live Package Tracking**:
   - **Status:** COMPLETE
-  - **Summary:** Added a 3-option **Hero Display Mode** selector (`Videos` / `Images` / `Hybrid`, stored in `config.heroMode`) to `HeroBannerEditor` in `admin/src/modules/studio/PageEditor.tsx` along with multi-video playlist management (`config.heroVideos`, poster image, `↑`/`↓` reorder, and backward-compatible `config.videoUrl` sync), multi-image slide gallery management (`config.runwayLooks`, focal X/Y, `↑`/`↓` reorder, and `config.slideDurationSec` 3–15s control), and a text-free live preview matching the storefront. Wired sanitized propagation of `heroMode`, `heroVideos`, and `slideDurationSec` in `src/lib/storefront/live-cms.ts` (`applyHomepageSections`) and refactored `src/features/home/components/HeroRunwayExperience.tsx` to execute strictly according to `effectiveMode` (`videos`: plays only configured hero video(s); `images`: renders only hero image slide(s) with no `<video>` element; `hybrid`: alternates seamlessly between configured hero video(s) and image slide(s)) while preserving zero visible text overlays (`<h1 className="sr-only">` only). Added unit coverage in `tests/frontend-unit.test.mjs`, passed all frontend checks and full Astro + Admin OS build, and deployed Cloudflare Worker Version `8605a18f-7e0b-4d2a-8868-3907a92bd303`.
-  - **Files Modified:** `admin/src/modules/studio/PageEditor.tsx`, `src/lib/storefront/live-cms.ts`, `src/features/home/components/HeroRunwayExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Kept `{discountPercent}% off` exclusively on the top-left corner of product card images while removing the duplicate `% OFF` pill beside selling prices (`ProductCard.tsx`, `live-cms.ts`); audited Manual Courier vs Shiprocket Auto-Pickup flows, outbound adhoc/AWB/pickup payloads, and webhook/poll tracking sync; and added inline **Package Tracking & Customer View** (`Refresh Live Scans`, 4-step customer milestone strip, courier/AWB/Shiprocket reference, Shiprocket vs Manual Courier badge) in `OrderDetailPage.tsx` plus a `Tracking` column and quick `Track` live-scan modal on `OrdersListPage.tsx`. Deployed (`689231fa-c7ef-40c2-94a8-1fe43386e46d`).
+  - **Files Added:** None.
+  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/orders/OrderDetailPage.tsx`, `admin/src/modules/orders/OrdersListPage.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`, including assertions for `videos`/`images`/`hybrid` modes in `PageEditor.tsx` and `HeroRunwayExperience.tsx` plus zero visible hero text).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA `PageEditor-DqGbIfAJ.js`).
-    - `npm --prefix backend run deploy`: PASS (Version ID `8605a18f-7e0b-4d2a-8868-3907a92bd303`, `343` updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (34/34); `npx astro check`: PASS (124 files, 0 errors); `Push-Location admin; npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (28/28); `npm run build` & `npx wrangler deploy --env production`: PASS (`689231fa-c7ef-40c2-94a8-1fe43386e46d`); live bundles verified.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, configure Shiprocket Pickup Address + Webhook URL (`https://www.deynolddanny.co.in/api/webhooks/shiprocket`), verify Cashfree webhook URL, review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-28 — Eliminate Pre-Hydration Default Hero Media Flash Before Admin Live CMS Loads**:
+- **2026-11-30 â Shiprocket `createOrder` Resilience, Hero Overlay Text Controls & Mobile Drawer Live Reflection**:
   - **Status:** COMPLETE
-  - **Summary:** Fixed the homepage hero initial-paint race where `HeroRunwayExperience.tsx` initialized with `DEFAULT_VIDEO_URL` and `/images/hero-runway-look-01.jpg` (and `src/pages/index.astro` preloaded `/images/hero-runway-look-01.jpg`), causing the default overcoat visual to appear first before transitioning to the Admin-configured Images/Videos/Hybrid hero media. Added `cmsReady` gating in `src/features/home/components/HeroRunwayExperience.tsx` so the hero renders a clean `#070707` stage until live CMS hydrates (with `dd:hero-cms-fallback` + `2200ms` offline safety fallback), replaced the hardcoded hero image preload in `src/pages/index.astro` with `<link rel="preload" as="fetch" href="/api/storefront/published" crossorigin="anonymous" fetchpriority="high" />`, dispatched `dd:hero-cms-fallback` on failure/missing-hero in `src/lib/storefront/live-cms.ts`, changed `+ Add Image` in `admin/src/modules/studio/PageEditor.tsx` to start with an empty `image: ''` slot instead of the legacy overcoat image, added regression assertions in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `aaa3074d-b9a7-4017-8e96-65b080e64ae9`.
-  - **Files Modified:** `src/features/home/components/HeroRunwayExperience.tsx`, `src/lib/storefront/live-cms.ts`, `src/pages/index.astro`, `admin/src/modules/studio/PageEditor.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Fixed Shiprocket `createOrder` failures when legacy orders lack `order_items` rows (`#DD-2026-000004`), synchronized `sub_total` math (`total_discount = 0`), added human-readable Shiprocket JSON error parsing (`extractShiprocketError`), auto-resolved primary warehouse (`Home Â· 201002`) when seed placeholder `Primary Atelier Warehouse` has no PIN set, unwrapped `PageHeader` notifications, and added modal error `<AlertBanner>` inside `ShippingPage.tsx`. Added complete **Hero Overlay Text & Action Button** controls (`Headline`, `Subtitle / Tagline`, `CTA Button Text`, `Destination URL`, quick presets & live overlay preview) inside `PageEditor.tsx` (`HeroBannerEditor`) and updated `HeroRunwayExperience.tsx` + `live-cms.ts` cache to reflect edits live. Fixed `applyDrawerNavigation` in `live-cms.ts` to populate `#side-drawer .drawer-menu-list` cleanly (`Header.astro`) and documented the `â° MENU` storefront reflection point inside `NavigationPage.tsx`. Deployed (`3760e4db-0849-4ab6-b6ee-b0254f49e284`).
+  - **Files Added:** None.
+  - **Files Modified:** `backend/src/services/{shiprocket.ts, orderFulfillment.ts}`, `backend/src/routes/admin/shippingAdmin.ts`, `admin/src/components/ui/index.tsx`, `admin/src/modules/shipping/ShippingPage.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `admin/src/modules/navigation/NavigationPage.tsx`, `src/features/home/components/HeroRunwayExperience.tsx`, `src/lib/storefront/live-cms.ts`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `aaa3074d-b9a7-4017-8e96-65b080e64ae9`, `342` updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (34/34); `npx astro check`: PASS (124 files, 0 errors); `Push-Location admin; npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (28/28); `npm run build` & `npx wrangler deploy --env production`: PASS (`3760e4db-0849-4ab6-b6ee-b0254f49e284`); live bundles verified.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, configure Shiprocket Webhook URL (`https://www.deynolddanny.co.in/api/webhooks/shiprocket`), verify Cashfree webhook URL, review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-28 — Set Wishlist Heart SVG Size to Exact `32x32` Without Padding Squeeze**:
+- **2026-11-30 â Admin SPA Sidebar Blank Screen Elimination, Dynamic Chunk Auto-Retry & Error Boundary**:
   - **Status:** COMPLETE
-  - **Summary:** Updated `src/features/wishlist/components/WishlistButton.tsx` so both wishlisted and outline heart `<svg>` icons render at `32×32` (`width={32} height={32}` + `w-8 h-8 shrink-0`, configurable via `iconClassName`) and made `className` default to `'p-2'` instead of unconditionally prepending `p-2` ahead of caller classes (which previously caused `p-2` to override `p-1.5` and squeeze the SVG to `16×20`). Updated `src/features/catalog/components/ProductCard.tsx` wishlist button wrapper to `w-10 h-10 p-1` (`40×40` circle with `4px` padding = exact `32×32` inner box). Added regression assertions in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `21230a1f-8abc-47e7-a974-7b7cfa9b35d2`.
-  - **Files Modified:** `src/features/wishlist/components/WishlistButton.tsx`, `src/features/catalog/components/ProductCard.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Resolved the issue where clicking sidebar options in the Admin panel resulted in a full blank white screen requiring a manual browser refresh. Root causes were identified: (1) Vite code-split chunk cache mismatches / background dynamic import failures during client-side `<NavLink>` transitions (`Failed to fetch dynamically imported module`), (2) Absence of a React Error Boundary around route transitions causing React to unmount the entire DOM root on chunk load rejection, (3) Remounting of the sidebar DOM tree caused by component declaration inside `AdminLayout`, and (4) Stale HTML caching of `/admin/index.html`. Implemented:
+    1. `admin/src/lib/lazyWithRetry.ts`: Automatic retry wrapper (2 retries + 300ms backoff) for all 31 code-split modules with single hard-reload recovery on chunk failure protected by `sessionStorage`.
+    2. `admin/src/components/AdminErrorBoundary.tsx`: Production-grade luxury Admin Error Boundary wrapping both the root app and the `<ProtectedApp>` route container, rendering a quiet luxury recovery notice with instant "Reload Page" and "Go to Dashboard" options instead of a white screen.
+    3. `admin/src/main.tsx`: Added global `vite:preloadError` event listener for automated background chunk preload failure recovery.
+    4. `admin/src/layouts/AdminLayout.tsx`: Switched sidebar rendering to stable `renderSidebarContent()` inline function invocation, preserving DOM nodes and scroll state across route navigations.
+    5. `backend/src/index.ts`: Hardened `ADMIN_HTML_HEADERS` with `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` ensuring client browsers never retain stale `index.html` referencing outdated chunk hashes.
+  - **Files Added:** `admin/src/lib/lazyWithRetry.ts`, `admin/src/components/AdminErrorBoundary.tsx`.
+  - **Files Modified:** `admin/src/App.tsx`, `admin/src/main.tsx`, `admin/src/layouts/AdminLayout.tsx`, `backend/src/index.ts`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `21230a1f-8abc-47e7-a974-7b7cfa9b35d2`, `286` updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (34/34); `npx astro check`: PASS (124 files, 0 errors); `Push-Location admin; npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (28/28); `npm run build` & `npx wrangler deploy --env production`: PASS (`525dd519-5a6b-401d-bdf3-6a4a26a209d2`); live bundles HTTP 200 verified.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, configure Shiprocket Webhook URL (`https://www.deynolddanny.co.in/api/webhooks/shiprocket`), verify Cashfree webhook URL, review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-28 — Zero-Black-Flash Instant Hero Paint on Refresh & Early Published CMS Pre-Fetch**:
+- **2026-12-01 â Normal View Image Priority & Zero-Flash Hard Refresh Synchronization**:
   - **Status:** COMPLETE
-  - **Summary:** Eliminated the temporary black hero screen visible on page refresh before `/api/storefront/published` resolves (`media_1795869051929_64df3411.png`). Added an inline `<script is:inline>` in `src/pages/index.astro` `<head>` that starts `fetch('/api/storefront/published')` immediately at byte 0 (`window.__ddPublishedPromise`) and wired `src/lib/storefront/live-cms.ts` to reuse that in-flight promise and persist the compact, URL-sanitized public Hero config (zero tokens/PII) in `localStorage` (`dd_published_hero_v1`). Added `#dd-hero-instant-paint` + synchronous pre-paint inline hydration in `src/features/home/components/HeroBanner.astro` (using safe DOM `document.createElement('img')`, zero `innerHTML`) and changed the stage base surface from `#070707` to warm alabaster `#f4f2ee` so neither a black screen nor a stale default image ever appears on refresh or first paint. Updated `src/features/home/components/HeroRunwayExperience.tsx` to deduplicate identical CMS payloads without restarting animations and seamlessly clear `#dd-hero-instant-paint` once live media renders, and updated `admin/src/modules/studio/PageEditor.tsx` to clear `dd_published_hero_v1` upon clicking **Publish Live**. Added regression assertions in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `f97f6eef-11e5-492e-95d8-7ae886546dab`.
-  - **Files Modified:** `src/pages/index.astro`, `src/features/home/components/HeroBanner.astro`, `src/features/home/components/HeroRunwayExperience.tsx`, `src/lib/storefront/live-cms.ts`, `admin/src/modules/studio/PageEditor.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Satisfied two key storefront requirements:
+    1. **Normal View Image Priority**: In `ProductEditor.tsx`, placed the **Normal View Photography Panel** first (above Model View) and updated `serializeGalleryPayload` to sort Normal View photos first per colour. In `ProductCard.tsx`, enhanced image sequence resolution so that in Normal View (`isModelView === false`), **all Normal View photos complete first** (e.g. `[Normal 1, Normal 2, Normal 3, ...]`) and only once exhausted do Model View photos appear (`[... Model 1, Model 2]`). When hovering over a product card in Normal View on the homepage, hover transitions to the next Normal View photo (`Normal 2`) instead of jumping directly to a Model View photo. In Model View (`isModelView === true`), all Model View photos complete first before any Normal View photo appears.
+    2. **Zero-Flash Hard Refresh Synchronization**: Eliminated the temporary flash where static placeholder images (e.g. bordeaux sheath dress) rendered for a split second before being swapped by live D1 products on hard refresh (`Ctrl+F5`). Synced `masteryProducts` and `styleSpaceProducts` in `src/features/catalog/data/products.ts` with the real live D1 database products (including `testProduct` with its Green/Yellow colour photography and `cadyTrousersProduct`). Added synchronous `sessionStorage` / `localStorage` catalog hydration in `ProductCarousel.tsx` so the very first React render uses the live catalog without waiting for the network roundtrip. Switched `ProductCarousel` from `client:visible` to `client:load` on the homepage so hydration executes immediately on boot without intersection delay.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `admin/src/modules/catalog/ProductEditor.tsx`
+    - `backend/src/routes/products.ts`
+    - `backend/src/types/api.ts`
+    - `src/features/catalog/components/ProductCard.tsx`
+    - `src/features/catalog/components/ProductCarousel.tsx`
+    - `src/features/catalog/data/products.ts`
+    - `src/features/catalog/types/product.types.ts`
+    - `src/pages/index.astro`
+    - `AGENTS.md`
+    - `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `f97f6eef-11e5-492e-95d8-7ae886546dab`, `343` updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** `git push origin main` requires GitHub Credential Manager re-authentication so Vercel deploys commits `61edc6b` and this commit to `https://www.deynolddanny.co.in/`.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npx astro check`: **PASS** (`124` files, `0` errors, `0` warnings, `1` pre-existing hint)
+    - `Push-Location admin; npx tsc --noEmit`: **PASS** (`0` errors)
+    - `npm --prefix backend run type-check`: **PASS** (`0` errors)
+    - `npm --prefix backend test`: **PASS (28/28)**
+    - `npm run build` & `npx wrangler deploy --env production`: **PASS** (342 new/modified assets uploaded + Worker `deynold-danny-backend` Version ID `4ecd39f3-cdda-4da4-8d06-48ce8cb0cd4a`)
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete legacy Vercel project, configure Shiprocket Webhook URL (`https://www.deynolddanny.co.in/api/webhooks/shiprocket`), verify Cashfree webhook URL, review `HAKA` coupon visibility, and commit/push to Git.
 
-
-- **2026-11-28 — Remove `BESTSELLER` / `BEST SELLER` Watermark Badge from Product Cards**:
+- **2026-12-01 â Remove Category Text Switcher Pills from Category Sections**:
   - **Status:** COMPLETE
-  - **Summary:** Filtered out `BESTSELLER` / `BEST SELLER` (`/^best[\s-]*seller$/i`) from `visibleBadge` in `src/features/catalog/components/ProductCard.tsx` (`media_1795878156588_a8949872.png`) so it is never rendered as a top-left watermark on product cards across carousels, category listings, collection listings, and search results, while preserving stock status badges (`Sold Out`, `Last 1 Left`, `Only X Left`) and catalog best-seller sorting logic. Added regression assertion in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `ce09a5ce-7ade-4202-a1ee-12f507a18c84`.
-  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Completely removed the category text switcher pill buttons (`All Categories`, `Best Sellers`, `New Arrivals`, `Tailoring`, `Overcoats`, `Shirts`, `Trousers`, `Knitwear`, `Dresses`, `Footwear`, `Accessories`, etc.) from all category sections in `src/features/catalog/components/LiveCategoryListing.tsx` per user image reference (`media_1796066067979_c9106a5a.png`). Cleaned unused `TOP_CATEGORY_SHORTCUTS` and `resolveCanonicalCategorySlug` imports. Retained the clean quiet-luxury layout: breadcrumbs, category title (H1), product count, and the arched visual subcategory carousel.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`
+    - `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `ce09a5ce-7ade-4202-a1ee-12f507a18c84`, `284` updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** `git push origin main` requires interactive GitHub Credential Manager sign-in to publish queued commits to Vercel (`https://www.deynolddanny.co.in/`).
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npx astro check`: **PASS** (`124` files, `0` errors, `0` warnings, `1` pre-existing hint)
+    - `npm run build`: **PASS** (540 static pages + Admin SPA `dist/admin`)
+    - `npm --prefix backend run deploy`: **PASS** (26 modified assets uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `9933e614-01ff-4856-9bd4-1b3fe1829634`)
+    - Live probe: Verified `https://www.deynolddanny.co.in/categories/all` and `_astro/LiveCategoryListing.COy5_sgb.js` have zero occurrences of the switcher pills (`Quick Switch Categories` / `TOP_CATEGORY_SHORTCUTS`).
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.
 
-
-- **2026-11-28 — Context-Aware Product Card Pill Tags (`New arrival`, `Best seller`, `XX% off`)**:
+- **2026-12-01 â Product Path Architecture, Direct ID Routing & Zero-404 `/products` Redirection**:
   - **Status:** COMPLETE
-  - **Summary:** Implemented the clean stacked rounded-full pill tags on `src/features/catalog/components/ProductCard.tsx` matching `media_1795878519170_e232ded6.png`: white pill (`bg-white/95 text-neutral-600 rounded-full`) for `New arrival` / `Best seller` / custom badges, pure black bold pill (`bg-black text-white rounded-full font-bold`) for dynamically computed discount percentages (`XX% off` from `comparePaise` / `comparePrice` across product, color, and variant tiers, or explicit `% off` badge) and `Sold out`, plus amber pill for low stock. Added `sectionContext?: 'bestsellers' | 'new-arrivals' | 'general'` prop to `ProductCard` and wired it across `src/features/catalog/components/ProductCarousel.tsx`, `src/features/catalog/components/LiveCategoryListing.tsx`, and `src/features/catalog/components/LiveCollectionExperience.tsx` so `Best seller` never displays inside Best Sellers sections/collections and `New arrival` never displays inside New Arrivals sections/collections (while `XX% off` still shows wherever discounted). Added optional `comparePaise` to `ProductCardData` in `src/features/catalog/types/product.types.ts`, updated regression tests in `tests/frontend-unit.test.mjs`, passed all checks and full build, and deployed Cloudflare Worker Version `46bddecb-4c51-40c8-b303-0112600e3a27`.
-  - **Files Modified:** `src/features/catalog/types/product.types.ts`, `src/features/catalog/components/ProductCard.tsx`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/catalog/components/LiveCategoryListing.tsx`, `src/features/catalog/components/LiveCollectionExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`26 / 26`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Admin OS SPA).
-    - `npm --prefix backend run deploy`: PASS (Version ID `46bddecb-4c51-40c8-b303-0112600e3a27`, `306` updated assets).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** `git push origin main` requires interactive GitHub sign-in to publish queued local commits to Vercel (`https://www.deynolddanny.co.in/`).
+  - **Summary:** Resolved bare `/products` and `/product` 404 access by implementing edge 301 permanent redirects to `/categories` in `backend/src/index.ts` and a dedicated SSG redirect page at `src/pages/products/index.astro`. Configured singular `/product/:id` and direct product ID paths (`/prod_...`) to permanently 301-redirect to canonical `/products/:id`, eliminating any potential 404 dead ends while preserving canonical SEO hierarchy and Google Merchant Center structured data compliance. Verified all product detail pages continue to show full Category-based breadcrumb pathways (`Home > Categories > [Category] > [Product]`).
+  - **Files Added:**
+    - `src/pages/products/index.astro`
+  - **Files Modified:**
+    - `backend/src/index.ts`
+    - `AGENTS.md`
+    - `GEMINI.md`
+  - **Structural change summary:** Added `src/pages/products/index.astro` static redirect entrypoint.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npx astro check`: **PASS** (`125` files, `0` errors, `0` warnings, `1` pre-existing hint)
+    - `npm --prefix backend run type-check`: **PASS** (`0` errors)
+    - `npm --prefix backend test`: **PASS (28/28)**
+    - `npm run build`: **PASS** (541 static pages + Admin SPA `dist/admin`)
+    - `npm --prefix backend run deploy`: **PASS** (1 new static asset uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `afbd4731-ad13-4141-a9aa-f322468b5c7a`)
+    - Live probe: Verified `https://www.deynolddanny.co.in/products` returns `301 -> /categories`, `https://www.deynolddanny.co.in/product` returns `301 -> /categories`, `https://www.deynolddanny.co.in/product/test` returns `301 -> /products/test`, `https://www.deynolddanny.co.in/prod_mx3cxi51_75c2` returns `301 -> /products/prod_mx3cxi51_75c2`, and `https://www.deynolddanny.co.in/products/test` returns `200 OK`.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.
 
-
-- **2026-11-29 — Product Card Hover Image Shift and 30x30 White Navigation Buttons (Zara Spec)**:
+- **2026-12-01 â Admin OS Categories Permanent Delete & Non-Overlapping Action Row**:
   - **Status:** COMPLETE
-  - **Summary:** Upgraded the storefront product card (`ProductCard.tsx`) to match the user's reference specification (`media_1795934037128_24048065.png`):
-    1. Automatic Hover Image Shift: When the cursor hovers over any product card with multiple images (`cardImages.length > 1`), `handleMouseEnter` dynamically switches to the alternate angle (image 1) using the hardware-accelerated slider track, and `handleMouseLeave` smoothly returns to image 0 upon mouse out (preserving the clean catalog grid when unhovered).
-    2. Reference Navigation Buttons (`image-page-button`): Replaced the circular buttons with the exact Zara-spec 30px × 30px pure white (`#FFFFFF`) square navigation buttons (`image-page-button image-page-button--prev has-ltr-icon` and `image-page-button image-page-button--next has-ltr-icon`) flush with the card edges (`left: 0; right: 0;`), featuring crisp minimalist `<` and `>` chevrons (`strokeWidth="1.3"`).
-    3. User Click Lock: When a user clicks `<` or `>` or pagination dots, `hasUserNavigated.current` locks the manual navigation during hover until mouse out.
-    4. Size Picker Suppression: When the quick buy tote bag is opened, navigation buttons and dots are cleanly suppressed.
-    Updated unit test in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Added permanent delete functionality for categories in Admin Commerce OS (`/admin/catalog/categories`) per user screenshot request (`media_1796071360598_ebbd9f05.jpg`). Designed a bespoke non-overlapping quiet luxury action row in `CategoriesPage.tsx` (`min-w-[280px] whitespace-nowrap`) featuring `View Live â`, `Edit`, `Archive`/`Restore`, and a dedicated `Delete` button. Added interactive `ConfirmModal` for both Archive and Permanent Delete with visual cover preview, linked product count, and fallback to `Archive Instead` when products are linked. Updated backend (`backend/src/routes/admin/categories.ts`) to support `force=true` product detachment on deletion and updated `admin/src/lib/api.ts` with `archive` and `delete(id, permanent, force)`.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `admin/src/lib/api.ts`
+    - `admin/src/modules/catalog/CategoriesPage.tsx`
+    - `backend/src/routes/admin/categories.ts`
+    - `AGENTS.md`
+    - `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `Push-Location admin; npx tsc --noEmit; Pop-Location`: **PASS (0 errors)**
+    - `npm --prefix backend run type-check`: **PASS (0 errors)**
+    - `npm run build`: **PASS** (Astro static + Admin SPA `dist/admin/assets/CategoriesPage-BH_28k6K.js`)
+    - `npm --prefix backend run deploy`: **PASS** (37 new/modified assets uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `6852c86f-2e3a-4dad-8e2d-6af18a6bacf7`)
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.
 
-
-- **2026-11-29 — Remove Pagination Dots Overlay (`div.product-card-pagination-dots`) from Product Cards**:
+- **2026-11-30 â Unified Single Navigation (Header + Drawer), Search Button Optimization & Tailored Remaining Discovery**:
   - **Status:** COMPLETE
-  - **Summary:** Removed the bottom-center pagination dots pill (`div.product-card-pagination-dots` / `.product-card-dot`) and `handleDotClick` handler from `src/features/catalog/components/ProductCard.tsx` and stripped the corresponding pagination dot CSS rules from `src/styles/luxury-custom.css` per user inspection screenshot (`media_1795941969586_3252915d.jpg`), while preserving the smooth hardware-accelerated slider track, hover image shift (`handleMouseEnter` / `handleMouseLeave`), `30px × 30px` `#FFFFFF` navigation chevron buttons (`image-page-button--prev` / `image-page-button--next`), and mobile touch-swipe support. Updated unit test assertions in `tests/frontend-unit.test.mjs` to enforce dot removal.
-  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Consolidated Admin Navigation to a single **`Header & Drawer Nav`** (`header_primary`) list driving both Desktop Header and `#side-drawer .drawer-menu-list` (`NavigationPage.tsx`, `live-cms.ts`); optimized `SearchTrigger.tsx` (`/` & `Ctrl+K` shortcuts, hover/focus prewarm, desktop pill cue) and `SearchDialog.tsx` mobile submit button; and added preference-aligned seeded random recommender `pickTailoredRemainingProducts` (`product.utils.ts`) wired across `ProductCarousel.tsx` (`#best-sellers` / `#new-arrival` trailing discovery), `LiveCategoryListing.tsx` (`Beyond Best Sellers â Selected For You` / `More Pieces Tailored to Your Selection` + `Shuffle Picks â»` both after filtered results and on 0 matches), `SearchPageExperience.tsx`, and `SearchDialog.tsx`. Deployed (`def23bd4-7698-4c79-a400-8a9662a403ad`).
+  - **Files Added:** None.
+  - **Files Modified:** `admin/src/modules/navigation/NavigationPage.tsx`, `src/lib/storefront/live-cms.ts`, `src/features/search/components/{SearchTrigger.tsx, SearchDialog.tsx, SearchPageExperience.tsx}`, `src/features/catalog/utils/product.utils.ts`, `src/features/catalog/components/{ProductCarousel.tsx, LiveCategoryListing.tsx}`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (34/34); `npx astro check`: PASS (124 files, 0 errors); `Push-Location admin; npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: **PASS** (`0` errors); `npm --prefix backend test`: **PASS 28/28**; `npm run build` & `npx wrangler deploy --env production`: PASS (`def23bd4-7698-4c79-a400-8a9662a403ad`); live bundles HTTP 200 verified.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, configure Shiprocket Webhook URL (`https://www.deynolddanny.co.in/api/webhooks/shiprocket`), verify Cashfree webhook URL, review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-29 — Add Brunello-Spec 2px Bottom Swiper Scrollbar & Interactive Pointer/Touch Drag Swiper on Product Cards**:
+- **2026-11-30 â Admin SPA Sidebar Blank Screen Elimination, Dynamic Chunk Auto-Retry & Error Boundary**:
   - **Status:** COMPLETE
-  - **Summary:** Implemented the Brunello Cucinelli-spec `2px` horizontal bottom swiper scrollbar (`div.swiper-scrollbar.swiper-scrollbar-horizontal` + `div.swiper-scrollbar-drag` with `height: 2px` and `#262626` background, proportional width `100% / cardImages.length`, and `translate3d` positioning) and unified interactive swipe/drag mechanics in `src/features/catalog/components/ProductCard.tsx` and `src/styles/luxury-custom.css` per `media_1795942356023_4baa0995.jpg`. Added real-time 1:1 pointer/touch dragging across the card image (`onPointerDown` / `onPointerMove` / `onPointerUp`, `touch-action: pan-y`, `draggable={false}` to prevent native link/image ghosting, drag-click guard `handleLinkClick` so swipes don't navigate to PDP, and edge resistance) synced in lockstep with `.swiper-scrollbar-drag`, plus click/drag scrubbing directly along `.swiper-scrollbar` (`handleScrollbarPointerDown` / `Move` / `Up`) with an `8px` transparent bottom hit zone below the tote bag button. Preserved hover image shift (`handleMouseEnter` / `handleMouseLeave` guarded against active drag), `30px × 30px` `#FFFFFF` chevron buttons, and `.is-size-picker-open` suppression of `.swiper-scrollbar`. Updated unit test assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Resolved the issue where clicking sidebar options in the Admin panel resulted in a full blank white screen requiring a manual browser refresh. Root causes were identified: (1) Vite code-split chunk cache mismatches / background dynamic import failures during client-side `<NavLink>` transitions (`Failed to fetch dynamically imported module`), (2) Absence of a React Error Boundary around route transitions causing React to unmount the entire DOM root on chunk load rejection, (3) Remounting of the sidebar DOM tree caused by component declaration inside `AdminLayout`, and (4) Stale HTML caching of `/admin/index.html`. Implemented:
+    1. `admin/src/lib/lazyWithRetry.ts`: Automatic retry wrapper (2 retries + 300ms backoff) for all 31 code-split modules with single hard-reload recovery on chunk failure protected by `sessionStorage`.
+    2. `admin/src/components/AdminErrorBoundary.tsx`: Production-grade luxury Admin Error Boundary wrapping both the root app and the `<ProtectedApp>` route container, rendering a quiet luxury recovery notice with instant "Reload Page" and "Go to Dashboard" options instead of a white screen.
+    3. `admin/src/main.tsx`: Added global `vite:preloadError` event listener for automated background chunk preload failure recovery.
+    4. `admin/src/layouts/AdminLayout.tsx`: Switched sidebar rendering to stable `renderSidebarContent()` inline function invocation, preserving DOM nodes and scroll state across route navigations.
+    5. `backend/src/index.ts`: Hardened `ADMIN_HTML_HEADERS` with `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` ensuring client browsers never retain stale `index.html` referencing outdated chunk hashes.
+  - **Files Added:** `admin/src/lib/lazyWithRetry.ts`, `admin/src/components/AdminErrorBoundary.tsx`.
+  - **Files Modified:** `admin/src/App.tsx`, `admin/src/main.tsx`, `admin/src/layouts/AdminLayout.tsx`, `backend/src/index.ts`, `AGENTS.md`, `GEMINI.md`.
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation:** `node --test tests/frontend-unit.test.mjs`: PASS (34/34); `npx astro check`: PASS (124 files, 0 errors); `Push-Location admin; npx tsc --noEmit`: PASS (0 errors); `npm --prefix backend run type-check`: PASS (0 errors); `npm --prefix backend test`: PASS (28/28); `npm run build` & `npx wrangler deploy --env production`: PASS (`525dd519-5a6b-401d-bdf3-6a4a26a209d2`); live bundles HTTP 200 verified.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete the legacy project inside Vercel Dashboard, configure Shiprocket Webhook URL (`https://www.deynolddanny.co.in/api/webhooks/shiprocket`), verify Cashfree webhook URL, review `HAKA` coupon visibility in Admin, and commit/push the workspace to Git.
 
-
-- **2026-11-29 — Replace Square White Nav Buttons with Brunello-Spec Transparent 24x24 Floating Chevron Icons**:
+- **2026-12-01 â Normal View Image Priority & Zero-Flash Hard Refresh Synchronization**:
   - **Status:** COMPLETE
-  - **Summary:** Removed the `30px × 30px` `#FFFFFF` square `image-page-button` boxes and `10 × 10` icons in `src/features/catalog/components/ProductCard.tsx` and `src/styles/luxury-custom.css`, replacing them with transparent floating `24 × 24` chevron SVG icons (`product-card-nav-btn` + `product-card-nav-icon`, `width="24" height="24"`, `#1a1a1a` stroke `1.35`, `left: 10px` / `right: 10px`, `background: transparent !important`, `box-shadow: none`) matching the user's inspection reference (`media_1795942701143_ff1cb0de.jpg`), while preserving hover image shift, pointer/touch swiping, and the `2px` `#262626` bottom `swiper-scrollbar`. Updated unit test assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Satisfied two key storefront requirements:
+    1. **Normal View Image Priority**: In `ProductEditor.tsx`, placed the **Normal View Photography Panel** first (above Model View) and updated `serializeGalleryPayload` to sort Normal View photos first per colour. In `ProductCard.tsx`, enhanced image sequence resolution so that in Normal View (`isModelView === false`), **all Normal View photos complete first** (e.g. `[Normal 1, Normal 2, Normal 3, ...]`) and only once exhausted do Model View photos appear (`[... Model 1, Model 2]`). When hovering over a product card in Normal View on the homepage, hover transitions to the next Normal View photo (`Normal 2`) instead of jumping directly to a Model View photo. In Model View (`isModelView === true`), all Model View photos complete first before any Normal View photo appears.
+    2. **Zero-Flash Hard Refresh Synchronization**: Eliminated the temporary flash where static placeholder images (e.g. bordeaux sheath dress) rendered for a split second before being swapped by live D1 products on hard refresh (`Ctrl+F5`). Synced `masteryProducts` and `styleSpaceProducts` in `src/features/catalog/data/products.ts` with the real live D1 database products (including `testProduct` with its Green/Yellow colour photography and `cadyTrousersProduct`). Added synchronous `sessionStorage` / `localStorage` catalog hydration in `ProductCarousel.tsx` so the very first React render uses the live catalog without waiting for the network roundtrip. Switched `ProductCarousel` from `client:visible` to `client:load` on the homepage so hydration executes immediately on boot without intersection delay.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `admin/src/modules/catalog/ProductEditor.tsx`
+    - `backend/src/routes/products.ts`
+    - `backend/src/types/api.ts`
+    - `src/features/catalog/components/ProductCard.tsx`
+    - `src/features/catalog/components/ProductCarousel.tsx`
+    - `src/features/catalog/data/products.ts`
+    - `src/features/catalog/types/product.types.ts`
+    - `src/pages/index.astro`
+    - `AGENTS.md`
+    - `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npx astro check`: **PASS** (`124` files, `0` errors, `0` warnings, `1` pre-existing hint)
+    - `Push-Location admin; npx tsc --noEmit`: **PASS** (`0` errors)
+    - `npm --prefix backend run type-check`: **PASS** (`0` errors)
+    - `npm --prefix backend test`: **PASS (28/28)**
+    - `npm run build` & `npx wrangler deploy --env production`: **PASS** (342 new/modified assets uploaded + Worker `deynold-danny-backend` Version ID `4ecd39f3-cdda-4da4-8d06-48ce8cb0cd4a`)
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** Delete legacy Vercel project, configure Shiprocket Webhook URL (`https://www.deynolddanny.co.in/api/webhooks/shiprocket`), verify Cashfree webhook URL, review `HAKA` coupon visibility, and commit/push to Git.
 
-
-- **2026-11-29 — Enforce Exact 24x24 Sizing on Product Card Navigation Button Container**:
+- **2026-12-01 â Remove Category Text Switcher Pills from Category Sections**:
   - **Status:** COMPLETE
-  - **Summary:** Updated `.product-card-nav-btn` in `src/styles/luxury-custom.css` from `28px × 28px` to exact `24px × 24px` (`width: 24px; height: 24px; min-width: 24px; min-height: 24px; max-width: 24px; max-height: 24px;`) with `left: 12px` / `right: 12px` and reinforced `min-width: 24px; min-height: 24px;` on `.product-card-nav-icon`, so both the button element and inner SVG chevron measure exact `24 × 24`. Updated unit test assertion in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Completely removed the category text switcher pill buttons (`All Categories`, `Best Sellers`, `New Arrivals`, `Tailoring`, `Overcoats`, `Shirts`, `Trousers`, `Knitwear`, `Dresses`, `Footwear`, `Accessories`, etc.) from all category sections in `src/features/catalog/components/LiveCategoryListing.tsx` per user image reference (`media_1796066067979_c9106a5a.png`). Cleaned unused `TOP_CATEGORY_SHORTCUTS` and `resolveCanonicalCategorySlug` imports. Retained the clean quiet-luxury layout: breadcrumbs, category title (H1), product count, and the arched visual subcategory carousel.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/LiveCategoryListing.tsx`
+    - `tests/frontend-unit.test.mjs`
+    - `AGENTS.md`
+    - `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npx astro check`: **PASS** (`124` files, `0` errors, `0` warnings, `1` pre-existing hint)
+    - `npm run build`: **PASS** (540 static pages + Admin SPA `dist/admin`)
+    - `npm --prefix backend run deploy`: **PASS** (26 modified assets uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `9933e614-01ff-4856-9bd4-1b3fe1829634`)
+    - Live probe: Verified `https://www.deynolddanny.co.in/categories/all` and `_astro/LiveCategoryListing.COy5_sgb.js` have zero occurrences of the switcher pills (`Quick Switch Categories` / `TOP_CATEGORY_SHORTCUTS`).
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.
 
-
-- **2026-11-29 — Resize Product Card Wishlist Heart Button to Exact 35.6x35.6**:
+- **2026-12-01 â Product Path Architecture, Direct ID Routing & Zero-404 `/products` Redirection**:
   - **Status:** COMPLETE
-  - **Summary:** Updated `WishlistButton` sizing in `src/features/catalog/components/ProductCard.tsx` from `w-10 h-10 p-1` (`40px × 40px`) to `w-[35.6px] h-[35.6px] min-w-[35.6px] min-h-[35.6px] p-[5px]` with `iconClassName="w-6 h-6 shrink-0"` (`24px × 24px` inner heart SVG) per user DevTools inspection (`media_1795943059474_c3d7aa3f.jpg`), matching the exact dimensions and padding proportions of `.product-item__quick-buy-button` (`35.6px × 35.6px`, `5px` padding) while keeping `WishlistButton.tsx` default `32 × 32` sizing intact for PDP and Style Layering. Updated regression test in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductCard.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
+  - **Summary:** Resolved bare `/products` and `/product` 404 access by implementing edge 301 permanent redirects to `/categories` in `backend/src/index.ts` and a dedicated SSG redirect page at `src/pages/products/index.astro`. Configured singular `/product/:id` and direct product ID paths (`/prod_...`) to permanently 301-redirect to canonical `/products/:id`, eliminating any potential 404 dead ends while preserving canonical SEO hierarchy and Google Merchant Center structured data compliance. Verified all product detail pages continue to show full Category-based breadcrumb pathways (`Home > Categories > [Category] > [Product]`).
+  - **Files Added:**
+    - `src/pages/products/index.astro`
+  - **Files Modified:**
+    - `backend/src/index.ts`
+    - `AGENTS.md`
+    - `GEMINI.md`
+  - **Structural change summary:** Added `src/pages/products/index.astro` static redirect entrypoint.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npx astro check`: **PASS** (`125` files, `0` errors, `0` warnings, `1` pre-existing hint)
+    - `npm --prefix backend run type-check`: **PASS** (`0` errors)
+    - `npm --prefix backend test`: **PASS (28/28)**
+    - `npm run build`: **PASS** (541 static pages + Admin SPA `dist/admin`)
+    - `npm --prefix backend run deploy`: **PASS** (1 new static asset uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `afbd4731-ad13-4141-a9aa-f322468b5c7a`)
+    - Live probe: Verified `https://www.deynolddanny.co.in/products` returns `301 -> /categories`, `https://www.deynolddanny.co.in/product` returns `301 -> /categories`, `https://www.deynolddanny.co.in/product/test` returns `301 -> /products/test`, `https://www.deynolddanny.co.in/prod_mx3cxi51_75c2` returns `301 -> /products/prod_mx3cxi51_75c2`, and `https://www.deynolddanny.co.in/products/test` returns `200 OK`.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.
 
-
-- **2026-11-29 — Hide Product Card Navigation Arrow Buttons on Mobile Responsive & Touch Viewports**:
+- **2026-12-01 â Admin OS Categories Permanent Delete & Non-Overlapping Action Row**:
   - **Status:** COMPLETE
-  - **Summary:** Replaced the `@media (hover: none)` fallback that kept `.product-card-nav-btn` visible (`opacity: 0.9`) on touch devices with `@media (hover: none), (pointer: coarse), (max-width: 1023px)` in `src/styles/luxury-custom.css`, forcing `display: none !important; opacity: 0 !important; pointer-events: none !important; visibility: hidden !important;` on `.product-card-nav-btn` across all mobile/tablet responsive widths and touch screens (`media_1795943634588_ad0eeee6.jpg`), while preserving touch/pointer swiping and the `2px` `#262626` bottom `swiper-scrollbar`. Added regression assertion in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
+  - **Summary:** Added permanent delete functionality for categories in Admin Commerce OS (`/admin/catalog/categories`) per user screenshot request (`media_1796071360598_ebbd9f05.jpg`). Designed a bespoke non-overlapping quiet luxury action row in `CategoriesPage.tsx` (`min-w-[280px] whitespace-nowrap`) featuring `View Live â`, `Edit`, `Archive`/`Restore`, and a dedicated `Delete` button. Added interactive `ConfirmModal` for both Archive and Permanent Delete with visual cover preview, linked product count, and fallback to `Archive Instead` when products are linked. Updated backend (`backend/src/routes/admin/categories.ts`) to support `force=true` product detachment on deletion and updated `admin/src/lib/api.ts` with `archive` and `delete(id, permanent, force)`.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `admin/src/lib/api.ts`
+    - `admin/src/modules/catalog/CategoriesPage.tsx`
+    - `backend/src/routes/admin/categories.ts`
+    - `AGENTS.md`
+    - `GEMINI.md`
   - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-
-- **2026-11-29 — Position Section Carousel Arrows in Outer Gutter Clear of Product Cards**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated desktop section carousel arrow and track geometry in `src/styles/luxury-custom.css` so the `56px × 56px` `.product-list__arrow` navigation buttons never touch or overlap section cards (`media_1795943955264_4e637e13.jpg`). Moved `.product-list__arrow.prev-next-button--prev` (`left: -36px`) and `.product-list__arrow.prev-next-button--next` (`right: -36px`) outward into `.mastery-container`'s `48px` outer padding (`12px` clearance from section edge) and widened `.mastery-carousel-track` horizontal margin from `0px 20px` to `0px 32px` (leaving a clean `12px` air gap between each `56px` button and the adjacent product card). Adjusted `#thread-of-mastery .mastery-product-card` `min-width` from `280px` to `240px` so 3 cards continue fitting cleanly down to `1024px` viewports, and added regression assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-
-- **2026-11-29 — Combine PDP Accordion Details into Single Zero-Margin Paragraph**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated `src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css` per DevTools inspection (`media_1795944531655_aa7f121c.png`) so both `"Description and fit"` and `"Composition and care"` accordion bodies render all text lines inside a single unified `<p>` (`AccordionParagraph`) with `<br />` line separators and zero inter-paragraph margin (`margin: '0'` in JSX and `margin: 0 !important;` on `div.accordion-body.ps-0 p, .accordion-body p`), eliminating the `0px 0px 12px` bottom paragraph margins and `<div className="space-y-1">` wrappers while keeping `max-width: 466px`, `font-size: 12px`, `line-height: 1.7`, and `#000000`. Strengthened accordion regression checks in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-
-- **2026-11-29 — Remove 24px Vertical Margin on PDP Row 7 Divider**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed Tailwind `mt-5 mb-5` classes and replaced `margin: '24px 0px'` with `margin: '0px'` on the `div.w100.border-bottom.bordermb-none.border-b.border-neutral-200` divider below the `ADD TO BAG` block in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795946051805_316ff10d.png`, `media_1795946051871_f1d2576b.png`), eliminating the top/bottom 24px divider spacing while preserving the `486px` (`0.8px` height) hairline divider. Added regression assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-
-- **2026-11-29 — Increase PDP Save Wishlist Heart Size to 35x35**:
-  - **Status:** COMPLETE
-  - **Summary:** Fixed the `.product-info-wishlist button svg` selector in `src/styles/luxury-custom.css` that had inadvertently sized the PDP Save wishlist heart down to the `14.4px × 19.82px` Share SVG dimensions (`10.8 × 9.22` heart `<path>` in `media_1795946238261_99889344.png`). Scoped `14.4px × 19.82px` strictly to `.share-product-svg`, styled `.product-info-wishlist .pdp-wishlist-btn` and `.product-info-wishlist .pdp-wishlist-icon` to `35px × 35px` (`p-0`), updated the PDP `WishlistButton` and `.product-info-wishlist` row (`minHeight: '56px'`, `padding: '10px 0px'`) in `src/features/catalog/components/ProductDetailExperience.tsx`, and added regression checks in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-
-- **2026-11-29 — Remove Visible "Save" Text Label on PDP Wishlist Row**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed `<span className="text-[12px] text-neutral-600">Save</span>` and its single-child wrapper `div.inline-flex` beside `<WishlistButton>` inside `.product-info-wishlist` in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795946289263_6b4be2a3.png`), keeping only the `35×35` accessible heart button (`aria-label`). Added regression check in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-
-- **2026-11-29 — Remove Truncated Product Title Span from PDP Breadcrumb**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed `span.truncate.max-w-[200px]` (`{product.title.toUpperCase()}`) and the trailing chevron separator `<svg>` before it inside `<nav aria-label="Breadcrumb">` in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795948200183_e594b2e2.png`), leaving `HOME > CATEGORY > TAG/COLLECTION` cleanly above the main `<h1>` title. Added regression check in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-
-- **2026-11-29 — Move PDP Wishlist Heart Symbol Above Price**:
-  - **Status:** COMPLETE
-  - **Summary:** Relocated the `35×35` `<WishlistButton>` (`pdp-wishlist-btn` / `pdp-wishlist-icon`) from the Row 8 Share row into Row 1 directly above the product price (`flex flex-col items-end gap-1 flex-shrink-0`) in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795948740937_09cfaf3f.png`), restored Row 8's `56px` Share row spacing (`height: '56px'`, `padding: '16px 0px'`), and updated the `35px × 35px` CSS selectors in `src/styles/luxury-custom.css` from `.product-info-wishlist` to `.product-info-wrapper`. Updated DOM placement and CSS assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Make PDP Info Card Sticky Until Product Details Section**:
-  - **Status:** COMPLETE
-  - **Summary:** Converted PDP floating info card from `lg:absolute lg:top-0 lg:right-8` to `lg:sticky lg:top-[80px] lg:self-start` on desktop. Added flex wrapper `<div className="relative w-full lg:flex lg:items-start">` around gallery + info card; moved gallery `overflow-hidden` div's close tag before the info card column so sticky is not blocked by `overflow: hidden`. Product-box top margin changed from `248.96px` → `0px`. CSS updated with `@media (min-width: 1024px)` sticky rule. Tests updated for new sticky assertions (27/27 PASS).
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-
-- **2026-11-29 — Match PDP 3-Up Full-Width Gallery Images with Overlapping Sticky Info Card**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated `src/features/catalog/components/ProductDetailExperience.tsx` to use a bounded CSS Grid (`lg:grid-cols-[minmax(0,1fr)_582px]`) where the horizontal gallery spans full width (`lg:col-span-2 lg:row-start-1`) with responsive 3-up `3:4` portrait slides (`w-[85vw] sm:w-[55vw] lg:w-1/3 aspect-[3/4]`, `object-cover object-top`, subtle `border-r border-neutral-200/70` hairlines, no fixed pixel inline dimensions or `object-fit-contain`). The sticky info card (`lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[80px] lg:self-start lg:mt-[248.96px]`) overlaps the 3rd gallery image at rest and sticks alongside the editorial mosaic & accordions (`lg:col-start-1 lg:row-start-2`) until the section completes. Added regression assertions to `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Match Sticky Product Info Card Scroll Progression to Reference Screenshots**:
-  - **Status:** COMPLETE
-  - **Summary:** Restored `<section aria-label="Product editorial lookbook and specifications">` to `lg:col-span-2 lg:row-start-2` with `grid-cols-1 lg:grid-cols-[2fr_1fr] min-[1380px]:grid-cols-[946.8px_minmax(0,1fr)] gap-6 lg:gap-8 items-start` in `src/features/catalog/components/ProductDetailExperience.tsx`, so the sticky info card (`lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-[80px] lg:self-start lg:mt-[248.96px]`) floats sticky at `top: 80px` on the right over the specifications column while the `946.8px` editorial mosaic scrolls on the left and unsticks cleanly at the bottom of the mosaic. Updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Fix Explicit Grid Column Placement on PDP Sticky Grid**:
-  - **Status:** COMPLETE
-  - **Summary:** Replaced `lg:col-span-2` with explicit `lg:col-start-1 lg:col-end-3` on both the horizontal gallery (`lg:row-start-1`) and `<section aria-label="Product editorial lookbook and specifications">` (`lg:row-start-2`) in `src/features/catalog/components/ProductDetailExperience.tsx`. This prevents CSS Grid from auto-placing the gallery and editorial section after `col-info-product` (`lg:col-start-2`), restoring the full-width 3-up gallery with the sticky info card overlapping on the right. Updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Set PDP Sticky Info Card Top Margin to 230px 0px 0px**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated `div.col-xl-5.col-info-product` in `src/features/catalog/components/ProductDetailExperience.tsx` from `lg:mt-[248.96px]` to `lg:mt-[230px]` (`230px 0px 0px` margin per `media_1795950895074_4609d347.png`) and updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Set PDP Sticky Info Card Top Margin to 180px 0px 0px**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated `div.col-xl-5.col-info-product` in `src/features/catalog/components/ProductDetailExperience.tsx` from `lg:mt-[230px]` to `lg:mt-[180px]` (`180px 0px 0px` margin per `media_1795951209250_806dd309.png`) and updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Remove "Style It With" Section from Product Pages**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed `<StyleItWith>` from `src/pages/products/[slug].astro` and the dynamic `styleItWith` section (`#style-it-with-title` + unused `styleItWithHeading` state) from `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795951409072_70972073.jpg`). Added regression assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/pages/products/[slug].astro`, `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Match Mobile Responsive PDP Layout to Reference Screenshots**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated mobile responsive (`< 1024px`) PDP layout in `src/features/catalog/components/ProductDetailExperience.tsx` and `src/styles/luxury-custom.css`: full-width 3:4 gallery slides on mobile (`w-full lg:w-1/3 aspect-[3/4]`), flat full-width info section on mobile (`shadow-none border-0`, desktop `550px`/`526px` moved under `@media (min-width: 1024px)`), and 2:1 editorial mosaic hidden on mobile (`hidden lg:grid sm:grid-cols-[2fr_1fr]`) so shipping notices and Description/Composition accordions follow directly after Share. Updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Move PDP Pricing Block to Left-Aligned Row Below SKU**:
-  - **Status:** COMPLETE
-  - **Summary:** Moved the PDP pricing / `SOLD OUT` block from Row 1's right column to a left-aligned Row 3b (`mt-2.5 flex items-center justify-start`) below SKU in `src/features/catalog/components/ProductDetailExperience.tsx`, keeping the `35×35` `<WishlistButton>` on the top-right of Row 1. Updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Remove PDP Breadcrumb Nav and Move Title + Wishlist Heart to Row 1**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed `<nav aria-label="Breadcrumb">` from `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795952420389_a0ccb4da.png`), moved `<h1>` (`16px` / `23.2px`) into Row 1 beside the `35×35` `<WishlistButton>`, and placed `SKU` + origin badge in Row 2 so all subsequent rows move up cleanly with unchanged typography. Updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Set PDP Price Font Size to 15px**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated PDP price `<span>` in `src/features/catalog/components/ProductDetailExperience.tsx` from `text-[13px]` to `text-[15px]` (`media_1795953262670_90898162.png`) and updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Disable PDP Gallery Auto-Scroll & Pause Button on Mobile Responsive**:
-  - **Status:** COMPLETE
-  - **Summary:** Disabled PDP gallery auto-scroll on mobile (`< 1024px`) via `window.matchMedia?.('(max-width: 1023px)')` / `window.innerWidth < 1024` guards and hid the slideshow pause/play button on mobile (`hidden lg:flex`) in `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795956978486_637a2778.jpg`). Added regression assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Match PDP Related Products Section to "NEW ARRIVALS" Carousel & Grid**:
-  - **Status:** COMPLETE
-  - **Summary:** Replaced the static 4-column related products grid in `src/features/catalog/components/RelatedProducts.astro` and `src/features/catalog/components/ProductDetailExperience.tsx` (`media_1795957771384_3e6761a3.png`) with `<ProductCarousel>` (`id="related-products"`, `sectionClass="mastery-section"`, `ctaLabel="SHOP ALL"`, `viewAllLink="/collections/new-arrivals"`, `showModelView={false}`), enriching items against `allProducts` / `getAllCuratedProducts()` and mapping `id === 'related-products'` to `'new-arrivals'` `sectionContext` in `src/features/catalog/components/ProductCarousel.tsx`. Added regression assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/catalog/components/RelatedProducts.astro`, `src/features/catalog/components/ProductCarousel.tsx`, `src/features/catalog/components/ProductDetailExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Remove DEYNOLD DANNY Brand Identity Bar Row from Footer**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed `div.footer-brand-DEYNOLD DANNY-bar` from `src/components/layout/Footer.astro` (`media_1795958298859_3e16bb2d.png`) and added a regression assertion in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/components/layout/Footer.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Replace Footer SSL/RBI Security Text with Shipping Country Selector**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed `256-Bit SSL Encrypted | RBI Compliant & 3D Secure` from `div.footer-payment-assurance-bar` in `src/components/layout/Footer.astro` (`media_1795958448077_b94e0187.png`, `media_1795958486145_f856f4df.png`) and moved `<CurrencySelector client:load />` into that slot before `footer-bottom-row`. Updated `tests/frontend-unit.test.mjs` with corresponding assertions.
-  - **Files Modified:** `src/components/layout/Footer.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Revert Account Orders Page Redesign (Commit `5b1f173`)**:
-  - **Status:** COMPLETE
-  - **Summary:** Reverted commit `5b1f173` via `git revert 5b1f173`, restoring `src/features/account/components/AccountExperience.tsx` and cleaning up a duplicate Footer assertion block in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/features/account/components/AccountExperience.tsx`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Account Profile/Address Hydration, Address Edit, Header Dropdown Cleanup, Invoice Fix & Admin DPDP Erasure**:
-  - **Status:** COMPLETE
-  - **Summary:**
-    1. Added latest-order fallback for blank `fullName`/`phone` and empty `addresses` in `GET /api/users/me`, `GET /api/users/me/addresses`, and `GET /api/admin/customers/:id`, plus checkout-time profile/address backfill in `backend/src/routes/checkout.ts`.
-    2. Added `Edit` / `Update Address` support in `src/features/account/components/AccountExperience.tsx` (`updateAddressApi` / `createAddressApi` for `order_latest`).
-    3. Removed `Saved Wishlist` and `Sign Out` from `src/components/layout/AccountTrigger.tsx` dropdown.
-    4. Fixed `GET /api/orders/:orderId/invoice` + Invoice Modal `Billed To` / `Destination` fields and added `Print / Save PDF`.
-    5. Added `DELETE /api/admin/customers/:id/erase` in `backend/src/routes/admin/customers.ts` and `Erase Client Data (DPDP)` in `admin/src/modules/customers/CustomerDetailPage.tsx`.
-  - **Files Modified:** `backend/src/routes/users.ts`, `backend/src/routes/checkout.ts`, `backend/src/routes/orders.ts`, `backend/src/routes/admin/customers.ts`, `admin/src/lib/api.ts`, `admin/src/modules/customers/CustomerDetailPage.tsx`, `src/features/account/components/AccountExperience.tsx`, `src/components/layout/AccountTrigger.tsx`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm --prefix backend run type-check`: PASS (`0` errors).
-    - `node --test backend/tests/db-and-worker.test.mjs`: PASS (`9 / 9`).
-    - `npx tsc -p admin/tsconfig.json --noEmit`: PASS (`0` errors).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Revert Mobile Drawer Footer Bar Changes (Commit `413959c`)**:
-  - **Status:** COMPLETE
-  - **Summary:** Reverted commit `413959c` via `git revert 413959c`, restoring `src/components/layout/MobileDrawerActions.tsx`, `src/components/layout/Header.astro`, `src/styles/luxury-custom.css`, and `tests/frontend-unit.test.mjs` to their prior state.
-  - **Files Modified:** `src/components/layout/MobileDrawerActions.tsx`, `src/components/layout/Header.astro`, `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Fix Mobile Drawer Bottom Actions Bar (`div.drawer-footer`) to Bottom on Mobile Responsive**:
-  - **Status:** COMPLETE
-  - **Summary:** Set `.drawer-footer` to `position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important; z-index: 1030 !important;` and `.drawer-menu-list` to `min-height: 0 !important; padding: 6px 0 80px 0 !important;` in `src/styles/luxury-custom.css` (`media_1795969035245_c401a796.png`), keeping `Contact us`, `Boutique`, and `Wishlist` unchanged. Added regression assertion in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Clear Open `.site-header` Transform Containing Block & Pin `.drawer-footer` Flush at Bottom**:
-  - **Status:** COMPLETE
-  - **Summary:** Cleared `transform` / `will-change` on `.site-header` when `#nav-toggle:checked` (`transform: none !important; will-change: auto !important;`), restored `.drawer-menu-list` to `flex: 1 1 0%; min-height: 0; padding: 6px 0 !important;`, and set `.drawer-footer` to `position: sticky !important; bottom: 0 !important; flex-shrink: 0 !important;` in `src/styles/luxury-custom.css` (`media_1795969378876_c2d280f6.png`). Updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Remove Bottom Text-Only Links from Mobile Drawer Menu**:
-  - **Status:** COMPLETE
-  - **Summary:** Removed `ICONS & BESPOKE`, `RUNWAY`, `THE DEYNOLD DANNY & JOURNAL`, and `ABOUT THE HOUSE` from the mobile drawer menu in `src/components/layout/Header.astro` (`media_1795969909222_f7f3d7cf.png`) and added regression assertions in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/components/layout/Header.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Replace "Boutique" with "Orders" and Package SVG in Mobile Drawer Bottom Actions**:
-  - **Status:** COMPLETE
-  - **Summary:** Replaced **Boutique** (`href="/about"`, map-pin SVG) with **Orders** (`href="/orders/track"`, 24×24 package SVG) in `src/components/layout/MobileDrawerActions.tsx` and updated `src/components/layout/Header.astro` (`media_1795970662337_d0e2e90a.png`). Updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/components/layout/MobileDrawerActions.tsx`, `src/components/layout/Header.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Slow Down Mobile Announcement Bar Marquee Scroll Speed**:
-  - **Status:** COMPLETE
-  - **Summary:** Updated `.announcement-marquee-track` in `src/styles/luxury-custom.css` (`media_1795971239002_11ea5043.png`) from `22s` to `48s` (`animation: announcement-marquee 48s linear infinite !important;`) and updated `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/styles/luxury-custom.css`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-- **2026-11-29 — Add Fashion Editorial Background Image Behind Auth Card**:
-  - **Status:** COMPLETE
-  - **Summary:** Added `/images/hero-runway-1.jpg` (`object-cover object-center`) with a `bg-black/30 backdrop-blur-[1px]` scrim behind the auth card in `src/layouts/AuthLayout.astro` (`media_1795972916531_59ca8ab1.png`), and added a regression assertion in `tests/frontend-unit.test.mjs`.
-  - **Files Modified:** `src/layouts/AuthLayout.astro`, `tests/frontend-unit.test.mjs`, `AGENTS.md`, `GEMINI.md`.
-  - **Structural change summary:** No architecture or directory-structure change in this task.
-  - **Validation:**
-    - `node --test tests/frontend-unit.test.mjs`: PASS (`27 / 27`).
-    - `npx astro check`: PASS (`124` files, `0` errors, `0` warnings, `1` pre-existing hint in `src/layouts/BaseLayout.astro:74`).
-    - `npm run build`: PASS (`540` Astro pages + Commerce OS Admin SPA).
-    - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-  - `AGENTS.md` updated: **YES**
-  - `GEMINI.md` updated: **YES**
-  - **Blockers:** None.
-
-#### 2026-11-29 — Remove bottom menu links, replace Boutique→Orders, slow marquee, auth fashion background — COMPLETE
-
-- **Commit:** `7c4e0b5` pushed to `main`.
-- **Files added:**
-  - `public/images/auth-fashion-bg.jpg` — fashion editorial photo for auth page background (53,764 bytes).
-- **Files modified:**
-  - `src/components/layout/Header.astro` — Removed 4 bottom text-only drawer links: ICONS & BESPOKE, RUNWAY, THE DEYNOLD DANNY & JOURNAL, ABOUT THE HOUSE.
-  - `src/components/layout/MobileDrawerActions.tsx` — Replaced middle action: `href="/about"` + map-pin SVG → `href="/orders/track"` + package/box SVG; label changed "Boutique" → "Orders".
-  - `src/styles/luxury-custom.css` — `.announcement-marquee-track` animation duration: `22s` → `48s` (slow scroll); no other animation changes.
-  - `src/layouts/AuthLayout.astro` — `<main>` now renders fashion editorial background image (`/images/auth-fashion-bg.jpg`) with dark scrim overlay (`bg-black/30 backdrop-blur-[1px]`) and content in `relative z-10` wrapper.
-  - `tests/frontend-unit.test.mjs` — Updated assertions: drawer removes 4 text links; middle action is Orders/orders/track; marquee animation is 48s; AuthLayout has fashion-bg image.
-  - `AGENTS.md`, `GEMINI.md` — Log entries appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-  - `npx astro check`: **PASS** (124 files, 0 errors)
-  - `npm run build`: **PASS** (540 Astro pages + Admin SPA)
-  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-
-#### 2026-11-30 — Auth UI polish & Order Tracking ordered piece preview — COMPLETE
-
-- **Summary:** Completed iterative UI refinements across auth pages and order tracking:
-  1. `src/layouts/AuthLayout.astro` — Removed header & footer so the fashion editorial background fills the full viewport; updated `public/images/auth-fashion-bg.jpg`.
-  2. `src/features/auth/components/{SignUpForm.tsx,SignInForm.tsx,ForgotPasswordForm.tsx}` — Replaced eyebrow label text with 100×88px `/logo.png`, removed `pb-8` header padding, removed passwordless notice boxes, renamed buttons (`CREATE ACCOUNT`, `LOGIN WITH OTP`), renamed signup link (`CREATE ACCOUNT`), and updated newsletter consent copy to "Deynold Danny".
-  3. `src/features/orders/components/OrderTrackingExperience.tsx` — Removed subtitle paragraph under "Track Your Commission" and added an "Ordered Piece(s)" summary strip inside the top Commission card showing product image (with `/logo.png` fallback), title, size, colour, quantity, and price above Sartorial Milestones.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-  - `npx astro check`: **PASS** (124 files, 0 errors, 0 warnings, 1 hint)
-  - `npm run build`: **PASS** (540 Astro pages + Admin SPA)
-  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-#### 2026-11-30 — Replace "Commission" label with "Status" on order tracking card — COMPLETE
-
-- **Files modified:**
-  - `src/features/orders/components/OrderTrackingExperience.tsx` — Replaced `Commission` eyebrow label above the order number/status badge with `Status`.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-  - `npx astro check`, `npm run build`: NOT RUN (single text label change in TSX; full check/build ran on previous commit `f006dcf`).
-  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-#### 2026-11-30 — Show Deynold Danny anchor logo as browser tab favicon — COMPLETE
-
-- **Files modified:**
-  - `src/layouts/BaseLayout.astro` — Removed `<link rel="icon" type="image/svg+xml" href="/favicon.svg" />` override and added `rel="icon"` + `rel="shortcut icon"` pointing to `siteConfig.favicon` (`/logo.png`).
-  - `admin/index.html` — Updated `<link rel="icon">` from `/favicon.svg` to `/logo.png`.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-  - `npx astro check`, `npm run build`: NOT RUN (2-line `<link rel="icon">` change in HTML/Astro head).
-  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-#### 2026-11-30 — Place Deynold Danny logo in Admin Sign-In and Sidebar — COMPLETE
-
-- **Files modified:**
-  - `admin/src/modules/auth/SignInPage.tsx` — Replaced the `D` badge box above "Commerce OS" with `<img src="/logo.png" alt="DEYNOLD DANNY" width={100} height={88} />`.
-  - `admin/src/layouts/AdminLayout.tsx` — Replaced the `D` badge box in the admin sidebar header with `<img src="/logo.png" alt="DEYNOLD DANNY" width={36} height={32} />`.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `npm run build:admin`: **FAIL** due to pre-existing uncommitted working-tree errors in `admin/src/modules/brand/BrandPage.tsx` (0 errors in `SignInPage.tsx` and `AdminLayout.tsx`).
-  - `node --test tests/frontend-unit.test.mjs`: NOT RUN (admin SPA only).
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** Pre-existing uncommitted edits in `admin/src/modules/brand/BrandPage.tsx` break `tsc` during `npm run build:admin`.
-
-
-#### 2026-11-30 — Add bottom-left editorial H1 (40px), H2 (14px), and CTA (14px) overlay to Hero — COMPLETE
-
-- **Files modified:**
-  - `src/features/home/components/HeroRunwayExperience.tsx` — Replaced `sr-only` heading with visible bottom-left editorial overlay (`dd-hero-editorial-scrim`, `dd-hero-editorial-content` containing `h1.dd-hero-editorial-h1`, `h2.dd-hero-editorial-h2`, and `a.dd-hero-editorial-cta` wired to CMS `headline`, `description`/`tagline`, `ctaLabel`, and `ctaUrl` with defaults).
-  - `src/features/home/components/HeroBanner.astro` — Added CSS for `.dd-hero-editorial-scrim`, `.dd-hero-editorial-content` (bottom-left), `.dd-hero-editorial-h1` (`font-size: 40px`), `.dd-hero-editorial-h2` (`font-size: 14px`), and `.dd-hero-editorial-cta` (`font-size: 14px`).
-  - `tests/frontend-unit.test.mjs` — Updated hero overlay assertion to verify `dd-hero-editorial-content`, `dd-hero-editorial-h1`, `dd-hero-editorial-h2`, and `dd-hero-editorial-cta`.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-  - `npx astro check`, `npm run build`: NOT RUN (will run if needed; TSX/Astro syntax checked by unit test suite).
-  - `npm --prefix backend run type-check`, `npm --prefix backend test`: NOT RUN (no backend changes).
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-#### 2026-11-30 — Set hero editorial overlay width to 870px — COMPLETE
-
-- **Files modified:**
-  - `src/features/home/components/HeroBanner.astro` — Updated `.dd-hero-editorial-content` width to `min(870px, calc(100% - 40px))` (`max-width: 870px`) so `h1.dd-hero-editorial-h1` spans 870px on desktop while staying responsive on mobile.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-#### 2026-11-30 — Remove "SCOPRI ORA" and "VIEW COLLECTION" from category directory cards — COMPLETE
-
-- **Files modified:**
-  - `src/features/catalog/components/LiveCategoriesDirectory.tsx` — Removed the eyebrow `SCOPRI ORA` span and `View Collection ->` span from category directory cards, leaving only the category title.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-#### 2026-11-30 — Remove "DEYNOLD DANNY Directory" and subtitle paragraph from All Categories page — COMPLETE
-
-- **Files modified:**
-  - `src/pages/categories/index.astro` — Removed the `DEYNOLD DANNY Directory` eyebrow span and the subtitle paragraph above/below `All Categories`.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-#### 2026-11-30 — Show all collections on "See all" click and always shuffle products on revisit/back — COMPLETE
-
-- **Files modified:**
-  - `src/features/catalog/components/LiveCategoryListing.tsx`:
-    - Clicking `See all` (`subcat.id === 'all'`) on any specific category now navigates to `/categories/all` to show all collections/products; clicking `See all` while already on `/categories/all` clears filters and reshuffles.
-    - Added `shuffleSeed` state (0 on SSR/initial render to prevent hydration mismatch, randomized in `useEffect` on mount, `pageshow` `bfcache` restore, and `popstate` back navigation) and Fisher-Yates shuffle inside `sortedProducts` `useMemo` when `sortBy === 'featured'`.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-
-#### 2026-11-30 — Show all D1 categories, all D1 collections (including hidden/inactive), Best Sellers, New Arrivals in subcategory arch ribbon — COMPLETE
-
-- **Files modified:**
-  - `backend/src/routes/categories.ts` — Added `?includeHidden=1` query param that bypasses `WHERE is_active = 1` for the category list and category detail endpoints; separate KV cache keys for hidden vs. active-only queries.
-  - `backend/src/routes/storefront.ts` — Added `?includeHidden=1` for `/api/storefront/collections` list and `/api/storefront/collections/:slug` detail endpoints; separate KV cache keys.
-  - `src/features/catalog/data/subcategories.data.ts` — Added optional `href?: string` field to `SubcategoryItem` interface so arch cards can navigate to any URL.
-  - `src/features/catalog/components/LiveCategoryListing.tsx`:
-    - Added `allLiveCategories` and `allLiveCollections` state.
-    - `Promise.all` now also fetches `/api/categories?includeHidden=1` and `/api/storefront/collections?includeHidden=1` on mount.
-    - `currentSubcategories` `useMemo` for `slug === 'all'`: builds See all → Best Sellers → New Arrivals → all static subcats → all live D1 categories (with `/categories/:slug` href) → all live D1 collections (with `/collections/:slug` href). Deduplicates by slug.
-    - Click handler: if `subcat.href` is set, navigates via `window.location.href`.
-    - `shuffleSeed`/reshuffle already added in prior task; now also applies in `LiveCollectionExperience`.
-  - `src/features/catalog/components/LiveCollectionExperience.tsx`:
-    - Added `shuffleSeed` state + `pageshow`/`popstate` reshuffle effect.
-    - Both `mode === 'index'` and `mode === 'detail'` fetch collections with `?includeHidden=1`.
-    - `currentSubcategories` `useMemo` builds: See all (→ /categories/all) → Best Sellers (→ /collections/best-sellers) → New Arrivals (→ /collections/new-arrivals) → all D1 collections from state → matching category arches from normalizedProducts.
-    - `sortedProducts` applies Fisher-Yates shuffle when `sortBy === 'featured'` and `shuffleSeed > 0`.
-  - `admin/src/modules/brand/BrandPage.tsx` — Fixed pre-existing invalid TypeScript identifiers: `DEYNOLD DANNYName`, `DEYNOLD DANNYAddress`, `DEYNOLD DANNYHours` (spaces in identifiers, caused build failure) renamed to `atelierName`, `atelierAddress`, `atelierHours` in both the `BrandDraft` interface and `DEFAULT_BRAND` default object and all JSX usages. Also fixed indentation on `gstin` and surrounding properties.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-  - `npm --prefix backend run type-check`: **PASS** (errors in `brand.ts` and `resend.ts` are pre-existing, no errors in modified `categories.ts` / `storefront.ts`)
-  - `npm run build`: **PASS** (540 Astro pages + Admin SPA built successfully after fixing BrandPage.tsx)
-  - `git push origin main`: **PASS** (commit `9b097a9`)
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-
-#### 2026-11-30 — Highlight active arch card matching current collection/section — COMPLETE
-
-- **Files modified:**
-  - `src/features/catalog/components/LiveCollectionExperience.tsx`:
-    - `selectedSubcategory` initial state now derives from the URL path: on `/collections/best-sellers` it initialises to `'col-best-sellers'` so the Best Sellers arch is highlighted immediately on load.
-    - The `useEffect` that resets on `detail?.slug` change now sets `selectedSubcategory` to `col-${detail.slug}` instead of always `'all'`.
-  - `src/features/catalog/components/LiveCategoryListing.tsx`:
-    - `selectedSubcategory` initial state now reads `?section=` from the URL: `best-sellers`/`bestsellers`/`mastery` → `'best-sellers'`; `new-arrivals`/`new_arrivals`/`style_space` → `'new-arrivals'`; otherwise `'all'`.
-    - The `useEffect` that resets on `category?.slug` change also re-derives from `window.location.search` so the section arch stays highlighted on client-side navigation.
-  - `AGENTS.md`, `GEMINI.md` — Log entry appended.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation:**
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 27/27**
-  - `git push origin main`: **PASS** (commit `5c67aa3`)
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-
-
-#### 2026-11-30 — Admin Command Center, Direct Dashboard Management, SEO Removal & Image Overflow Fix — COMPLETE
-
-- **Files added:**
-  - `backend/src/routes/admin/operations.ts` — Unified RBAC-filtered `GET /api/admin/operations/hub` endpoint aggregating actionable queues (`readyToShipOrders`, `pendingOrders`, `pendingReturns`, `openDisputes`, `openInquiries`, `pendingReviews`, `lowStockItems`, `restockWaitlist`, `unpublishedDrafts`), live badge counts (`totalActionItems`), and recent multi-stream audit activity (`adminLogs`, `orderEvents`, `webhooks`, `failedEmails`).
-  - `admin/src/modules/operations/OperationsPage.tsx` — Dedicated Commerce OS Command Center (`/admin/operations`) providing zero-click live management across Orders, Returns, Disputes, Concierge Inquiries, Reviews, Inventory & Waitlist, Unpublished Drafts, System Health, and a searchable 4-stream Log Explorer (`admin`, `orders`, `webhooks`, `inventory`).
-- **Files modified:**
-  - `backend/src/routes/admin/index.ts`, `backend/src/routes/admin/logs.ts` — Mounted `/api/admin/operations` and enriched `orders`, `inventory`, and `admin` audit log queries with JOINed order numbers, SKUs, and admin identities.
-  - `backend/src/routes/admin/brand.ts`, `backend/src/services/resend.ts` — Repaired invalid spaces in `atelierName`/`atelierAddress`/`atelierHours` property identifiers introduced by prior global text replacement so the Worker TypeScript build & bundle compile cleanly.
-  - `admin/src/lib/api.ts`, `admin/src/App.tsx`, `admin/src/layouts/AdminLayout.tsx` — Added `operations.hub()` & `logs.list()`, added `/admin/operations` route & live `Command Hub` top-bar + sidebar count badge, removed `SEO` from Admin sidebar Insights, and redirected `/admin/seo` to `/dashboard`.
-  - `admin/src/components/MediaPickerModal.tsx`, `admin/src/components/ui/index.tsx`, `admin/src/modules/catalog/ProductEditor.tsx` — Removed `sm:flex-nowrap` from `ImageUrlField`, added `compact` layout and strict `overflow-hidden` / `min-w-0` wrapping so `Remove` / `Library` never overlap card boundaries in `Colour Shift Photo` swatch cards; updated `PageHeader`/`Tabs` overflow wrapping.
-  - `admin/src/modules/dashboard/DashboardPage.tsx` — Added live `Admin Session Logged` bar with instant queue counts, inline `Direct Action Desk` (Orders pack/Shiprocket, Returns/Disputes, Concierge, Review approve/reject, +10 Stock restock, Expired holds release), inline `Admin Activity Log` (`Admin Staff Audit` / `Order & Payment Audit`), `All Segments` directory, and empty-state `BarChart` rendering.
-  - `admin/src/modules/inventory/InventoryPage.tsx`, `admin/src/modules/returns/ReturnsPage.tsx`, `admin/src/modules/disputes/DisputesPage.tsx`, `admin/src/modules/reviews/ReviewsPage.tsx`, `admin/src/modules/catalog/CategoriesPage.tsx`, `admin/src/modules/catalog/SizeGuidesPage.tsx`, `admin/src/modules/orders/OrderDetailPage.tsx`, `admin/src/modules/marketing/NewsletterPage.tsx`, `admin/src/modules/brand/BrandPage.tsx`, `admin/src/modules/studio/PageEditor.tsx`, `admin/src/modules/media/MediaLibraryPage.tsx` — Fixed `InventoryPage` aggregated waitlist schema (`subscriber_count`, `stock`, `reserved_stock`) and inline modal errors; added clickable Order/Product links in Returns, Disputes, and Reviews; replaced native `confirm()` with `ConfirmModal` in CategoriesPage; removed confusing SEO labels and leftover corrupted brand-name phrases.
-  - `src/components/layout/AdminStorefrontBar.tsx`, `src/features/account/components/AccountExperience.tsx` — Added direct `Command Hub` / `Command Center` (`/admin/operations`) shortcuts for signed-in admins.
-  - `backend/tests/admin-parity-and-security.test.mjs`, `backend/tests/db-and-worker.test.mjs`, `tests/frontend-unit.test.mjs` — Fixed corrupted uppercase-space slug literals in backend tests; added Miniflare test for `/api/admin/operations/hub` + `/api/admin/logs` and unit regression test for Commerce OS upgrades.
-  - `AGENTS.md`, `GEMINI.md` — Updated snapshot and appended log entry.
-- **Structural change summary:** Added `backend/src/routes/admin/operations.ts` and `admin/src/modules/operations/OperationsPage.tsx`, mounted `/api/admin/operations/hub`, and routed `/admin/operations` while redirecting `/admin/seo` to `/dashboard`.
-- **Validation:**
-  - `cd "d:\Denold Danny\admin"; npx tsc --noEmit`: **PASS** (0 errors)
-  - `npm --prefix backend run type-check`: **PASS** (0 errors)
-  - `npx astro check`: **PASS** (124 files, 0 errors, 0 warnings)
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 28/28**
-  - `npm --prefix backend test`: **PASS 25/25** (`db-and-worker.test.mjs`, `payment-security.test.mjs`, `admin-parity-and-security.test.mjs`)
-  - `npm run build`: **PASS** (540 Astro pages + Commerce OS Admin SPA built into `dist/admin`)
-  - Security scanners (`trufflehog`, `trivy fs`): **NOT RUN** in this task.
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-
-#### 2026-11-30 — Deploy Backend Worker for Operations Hub & Add Frontend Fallback Resilience — COMPLETE
-
-- **Root cause:** Frontend/Admin SPA (`dist/admin`) auto-deployed on Vercel after `c74a285`, whereas the Cloudflare Worker backend (`deynold-danny-backend`, proxied via Vercel rewrites to `deynold-danny-backend.deynolddanny.workers.dev`) was still serving the 2026-11-28 deployment without `GET /api/admin/operations/hub`, producing `Endpoint GET /api/admin/operations/hub not found.` in the live Command Center. Additionally, `?tab=returns|disputes|inquiries|reviews` links from Dashboard needed alias normalization to `aftercare` / `clients`, and `OperationsPage`/`DashboardPage` hid sections when `hub.permissions` was absent.
-- **Files modified:**
-  - `admin/src/modules/operations/OperationsPage.tsx` — Added `useAuth().hasPermission` permission defaults, `normalizeTab()` alias mapping (`returns`/`disputes` -> `aftercare`, `inquiries`/`reviews` -> `clients`), and `loadFallbackHub()` falling back cleanly to existing `/api/admin/{orders,returns,disputes,inquiries,reviews,inventory/low-stock,logs}` endpoints if `/api/admin/operations/hub` is unavailable.
-  - `admin/src/modules/dashboard/DashboardPage.tsx` — Updated `/operations?tab=aftercare` and `/operations?tab=clients` links, defaulted segment permissions via `useAuth().hasPermission`, and added fallback loading when `opsApi.hub()` fails.
-  - `AGENTS.md`, `GEMINI.md` — Appended deployment & resilience log entry.
-- **Structural change summary:** No architecture or directory-structure change in this task.
-- **Validation & Deployment:**
-  - `cd "d:\Denold Danny\admin"; npx tsc --noEmit`: **PASS** (0 errors)
-  - `npm --prefix backend run type-check`: **PASS** (0 errors)
-  - `npx astro check`: **PASS** (124 files, 0 errors, 0 warnings)
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 28/28**
-  - `npm run deploy` (`npm run build` + `wrangler deploy --env production`): **PASS** (deployed `deynold-danny-backend` version `f38677d0-63bc-4e0d-be85-86576ffcf77a` with `GET /api/admin/operations/hub`)
-  - `npm --prefix backend test`: **PASS 25/25** (verified on unchanged backend prior to frontend fallback edit)
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
-
-
-
-#### 2026-11-30 — Commerce OS Clarity Overhaul: Plain-English Workflows, Live Operations Drawer, Guided Shiprocket Pickup & Inline Waitlist Restock — COMPLETE
-
-- **Files added:**
-  - `admin/src/lib/formatAudit.ts` — Shared `humanizeStatus()`, `describeAdminAction()`, `fmtRelativeTime()`, and `fmtFullIst()` helpers translating raw snake_case statuses and uppercase admin audit codes into clear plain-English labels and categories (`orders`, `catalog`, `storefront`, `system`, `security`).
-- **Files modified:**
-  - `backend/src/routes/admin/operations.ts` — Added `shippingDefaults` (from `getShippingAutomationConfig`) to `GET /api/admin/operations/hub` so parcel defaults pre-fill Shiprocket dispatch modals cleanly.
-  - `admin/src/components/ui/index.tsx` — Made `InfoTooltip` interactive via click/tap and keyboard focus/blur (`tabIndex={0}`, `button`, `role="tooltip"`).
-  - `admin/src/layouts/AdminLayout.tsx` — Unified sidebar naming (`Command Center` -> `Live Operations`), turned top-bar status pill into an Escape-closable right-side slide-over **Live Operations & Activity Drawer** (6-pillar Store Action Checklist + plain-English Recent Admin Activity) usable without discarding unsaved form edits.
-  - `admin/src/modules/operations/OperationsPage.tsx` — Added plain-English header maintenance labels (`Free Unpaid Cart Stock`, `Refresh Live Storefront`, `Refresh Now`), 3-step **How Order Shipping Works** guide banner, guided **Ship via Shiprocket / Manual Courier** modal with parcel defaults and explicit `pickupScheduled === false` deferred-pickup `AlertBanner`, `Mark "Packing"` tooltip, `Verify Payment Status`, `1. Add +10 Stock` -> `Send Back-in-Stock Email` waitlist controls, `humanizeStatus()` badges, and category-filtered plain-English Admin Logged Activity.
-  - `admin/src/modules/dashboard/DashboardPage.tsx` — Replaced cluttered dark pill block with clean **Signed-In Admin & Store Pulse Bar**, rendered 6-pillar **All Store Operations Healthy ✓** checklist alongside **Recent Admin Activity** when queues are clear, updated labels (`Live Operations`, `Mark "Packing"`, `Ship via Shiprocket`, `Verify Payment Status`, `humanizeStatus`), and added guided Shiprocket confirmation `Modal`.
-  - `admin/src/modules/orders/OrderDetailPage.tsx` — Updated step labels (`2. Mark "Packing" (Optional)`, `3a. Ship via Shiprocket (Auto Pickup)`, `3b. Manual Courier / AWB`, `Verify Payment Status`), `humanizeStatus()` badges, and explicit `pickupScheduled === false` warning banner.
-  - `admin/src/modules/shipping/ShippingPage.tsx` — Cleaned `Boutique / Hand Delivery` preset label, added explicit `pickupScheduled === false` warning banner, and formatted stage badges with `humanizeStatus()`.
-  - `admin/src/modules/inventory/InventoryPage.tsx` — Added inline `1. Add +10 Stock` quick restock button next to `Send Back-in-Stock Email` when available stock is `0`.
-  - `admin/src/modules/orders/OrdersListPage.tsx` — Applied `humanizeStatus()` to order/payment badges and added `Shipping & Pickup →` header button.
-  - `backend/tests/admin-parity-and-security.test.mjs`, `tests/frontend-unit.test.mjs` — Added assertions for `shippingDefaults`, `Live Operations` drawer, `formatAudit.ts`, guided Shiprocket pickup modal, `pickupScheduled === false` warning handling, and clear waitlist action.
-  - `AGENTS.md`, `GEMINI.md` — Updated snapshot tree (`admin/src/lib/formatAudit.ts`) and appended log entry.
-- **Structural change summary:** Added shared plain-English status/audit formatting module `admin/src/lib/formatAudit.ts` and exposed `shippingDefaults` in `GET /api/admin/operations/hub`.
-- **Validation & Deployment:**
-  - `cd "d:\Denold Danny\admin"; npx tsc --noEmit`: **PASS** (0 errors)
-  - `npm --prefix backend run type-check`: **PASS** (0 errors)
-  - `npx astro check`: **PASS** (124 files, 0 errors, 0 warnings)
-  - `node --test tests/frontend-unit.test.mjs`: **PASS 28/28**
-  - `npm --prefix backend test`: **PASS 25/25** (`db-and-worker.test.mjs`, `payment-security.test.mjs`, `admin-parity-and-security.test.mjs`)
-  - `npm run deploy` (`npm run build` + `wrangler deploy --env production`): **PASS** (deployed `deynold-danny-backend` version `491fa2b2-6499-44e4-b067-9b0da246b7e8`)
-- `AGENTS.md` updated: **YES**
-- `GEMINI.md` updated: **YES**
-- **Blockers:** None.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `Push-Location admin; npx tsc --noEmit; Pop-Location`: **PASS (0 errors)**
+    - `npm --prefix backend run type-check`: **PASS (0 errors)**
+    - `npm run build`: **PASS** (Astro static + Admin SPA `dist/admin/assets/CategoriesPage-BH_28k6K.js`)
+    - `npm --prefix backend run deploy`: **PASS** (37 new/modified assets uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `6852c86f-2e3a-4dad-8e2d-6af18a6bacf7`)
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.

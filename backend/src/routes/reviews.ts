@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { Env } from '../types/bindings.js';
 import { authOptional } from '../middleware/auth.js';
-import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../middleware/rateLimit.js';
 import { generateId } from '../services/crypto.js';
 import { nowIso } from '../db/client.js';
 import { safeJsonParse } from '../services/storefrontCache.js';
@@ -97,7 +97,7 @@ reviews.post(
     const slug = c.req.param('slug').trim();
     const input = c.req.valid('json');
     const userId = c.get('userId') ?? null;
-    const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+    const ip = getClientIp(c);
 
     const limit = await checkD1RateLimit(c.env.DB, `review_post:${ip}`, 5, 3600);
     if (!limit.allowed) {

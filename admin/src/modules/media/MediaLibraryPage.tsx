@@ -211,6 +211,13 @@ export default function MediaLibraryPage() {
       <PageHeader
         title="Media Library"
         description="Upload images or runway videos from your local device, organize folders, adjust focal points, and remove unused assets."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={() => setFolderModal(true)}>

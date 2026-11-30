@@ -211,6 +211,13 @@ export default function SecurityPage() {
       <PageHeader
         title="Security & Access Control"
         description="Manage administrator RBAC grants, TOTP two-factor authentication, active device sessions, and immutable audit trails."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={tab === 'staff' ? <Button onClick={() => setInviteOpen(true)}>+ Grant Staff Access</Button> : tab === 'sessions' ? <Button variant="danger" onClick={revokeAllSessions}>Revoke All Sessions</Button> : undefined}
       />
 

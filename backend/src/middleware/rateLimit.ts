@@ -1,6 +1,50 @@
+import type { Context } from 'hono';
+import type { Env } from '../types/bindings.js';
+import { timingSafeEqualStrings } from '../services/crypto.js';
+
 /**
  * D1-backed Rate Limiter — protects both auth and public endpoints without consuming KV write quota.
  */
+
+function sanitizeCandidateIp(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const first = raw.split(',')[0]?.trim();
+  if (!first || first.length > 64) return null;
+  // Accept IPv4 or IPv6 strings without control characters
+  if (/^[0-9a-fA-F:.]+$/.test(first)) return first;
+  return null;
+}
+
+/**
+ * Resolves the authoritative client IP safely:
+ * - Only trusts proxy-forwarded IP headers (`x-vercel-forwarded-for`, `x-real-ip`, `x-forwarded-for`)
+ *   when `TRUSTED_PROXY_SECRET` matches `x-dd-proxy-secret` (constant-time) or in development mode.
+ * - Otherwise relies strictly on Cloudflare's unforgeable `CF-Connecting-IP`.
+ */
+export function getClientIp(c: Context<{ Bindings: Env }>): string {
+  const env = c.env as Env;
+  const proxySecret = env.TRUSTED_PROXY_SECRET?.trim();
+  const suppliedProxySecret = c.req.header('x-dd-proxy-secret')?.trim();
+
+  if (proxySecret && suppliedProxySecret && timingSafeEqualStrings(suppliedProxySecret, proxySecret)) {
+    const forwarded =
+      sanitizeCandidateIp(c.req.header('x-vercel-forwarded-for')) ||
+      sanitizeCandidateIp(c.req.header('x-real-ip')) ||
+      sanitizeCandidateIp(c.req.header('x-forwarded-for'));
+    if (forwarded) return forwarded;
+  }
+
+  const cfIp = sanitizeCandidateIp(c.req.header('cf-connecting-ip'));
+  if (cfIp) return cfIp;
+
+  if (env.ENVIRONMENT === 'development' || !env.ENVIRONMENT) {
+    const devForwarded = sanitizeCandidateIp(c.req.header('x-forwarded-for'));
+    if (devForwarded) return devForwarded;
+    return '127.0.0.1';
+  }
+
+  return '0.0.0.0';
+}
 
 export async function checkD1RateLimit(
   db: D1Database,

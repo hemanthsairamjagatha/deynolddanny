@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { WishlistButton } from '../../wishlist/components/WishlistButton';
 import { $fxSnapshot, $selectedCountry, formatInrDisplayString } from '../../../lib/currency/currency.store';
+import { sanitizeStorefrontHref } from '../../../lib/storefront/live-cms';
 
 export interface LayeredProduct {
   id: string;
@@ -529,7 +530,7 @@ export const StyleLayering: React.FC = () => {
               {sectionTitle}
             </h2>
           </div>
-          <a href={sectionCtaUrl} className="mastery-view-all">
+          <a href={sanitizeStorefrontHref(sectionCtaUrl, '/categories')} className="mastery-view-all">
             {sectionCtaLabel}
           </a>
         </div>
@@ -619,7 +620,7 @@ export const StyleLayering: React.FC = () => {
                       <div className="prd-wrap absolute bottom-4 sm:bottom-8 left-1/2 -translate-x-1/2 w-[92%] sm:w-[551px] max-w-[551px] z-10 flex flex-col items-center">
                         {/* a.btn-type4.v4: "Shop Now" with 72px bottom margin */}
                         <a
-                          href={look.ctaLink || '/categories'}
+                          href={sanitizeStorefrontHref(look.ctaLink, '/categories')}
                           className="btn-type4 v4 text-white hover:text-white/90 text-[13px] sm:text-[15px] underline underline-offset-4 decoration-white/70 hover:decoration-white transition-opacity tracking-[0.04em] mb-4 xs:mb-6 sm:mb-[72px] block text-center"
                         >
                           {look.ctaText || 'Shop Now'}
@@ -630,7 +631,7 @@ export const StyleLayering: React.FC = () => {
                           {look.products.slice(0, 3).map((prod) => (
                             <a
                               key={prod.id}
-                              href={prod.link}
+                              href={sanitizeStorefrontHref(prod.link, '#')}
                               className="style-layering-prod-card block text-left group"
                             >
                               {/* Product Image Box - 173x230.78 with Wishlist heart icon */}

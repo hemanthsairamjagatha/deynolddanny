@@ -35,6 +35,7 @@ interface HeaderNavLink {
   id: string;
   label: string;
   href: string;
+  image?: string;
   badge?: string | null;
   visible: boolean;
   megaMenu?: {
@@ -42,11 +43,6 @@ interface HeaderNavLink {
     columns: Array<{ title: string; links: Array<{ label: string; href: string }> }>;
     featuredCard?: { title: string; subtitle: string; image: string; href: string };
   };
-}
-
-interface DrawerDraft {
-  collections: Array<{ label: string; href: string }>;
-  services: Array<{ label: string; href: string }>;
 }
 
 interface FooterLink {
@@ -84,10 +80,9 @@ interface CookieDraft {
 }
 
 const MENU_TABS = [
-  { id: 'header_primary', label: 'Header Nav' },
+  { id: 'header_primary', label: 'Header & Drawer Nav' },
   { id: 'footer_columns', label: 'Footer & Newsletter' },
   { id: 'announcement_bar', label: 'Announcement Bar' },
-  { id: 'header_drawer', label: 'Side / Mobile Drawer' },
   { id: 'cookie_banner', label: 'Cookie Banner' },
 ];
 
@@ -239,9 +234,16 @@ export default function NavigationPage() {
 
     return (
       <div className="space-y-6">
+        <div className="p-4 rounded-xl border border-blue-200 bg-blue-50/70 text-xs text-blue-950 leading-relaxed">
+          <p className="font-semibold">Single Unified Navigation (Desktop + Mobile &amp; Side Drawer):</p>
+          <p className="mt-1">
+            Links edited here automatically update <strong>both</strong> your Desktop Header Bar and the <strong className="font-mono">☰ MENU</strong> Side / Mobile Drawer — no duplicate mobile menu maintenance required.
+          </p>
+        </div>
+
         {/* Live Preview Bar */}
         <div className="p-5 bg-white border border-ink-200 rounded-xl">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-400 mb-3">Live Header Navigation Preview</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-400 mb-3">Live Unified Header &amp; Drawer Preview</p>
           <div className="border-t border-b border-ink-200 py-3 flex flex-wrap items-center justify-center gap-6">
             {links
               .filter((l) => l.visible !== false)
@@ -352,6 +354,13 @@ export default function NavigationPage() {
                   placeholder="e.g. NEW (leave empty for none)"
                 />
               </div>
+
+              <ImageUrlField
+                label="Side / Mobile Drawer Thumbnail (optional — auto-picked if blank)"
+                value={item.image ?? ''}
+                onChange={(img) => updateLinks(links.map((l, i) => (i === idx ? { ...l, image: img } : l)))}
+                placeholder="/images/category-shirts.jpg (optional)"
+              />
 
               {/* Collapsible Mega Menu Editor */}
               {expandedMega === item.id && (
@@ -874,69 +883,7 @@ export default function NavigationPage() {
     );
   };
 
-  // ─── 4. SIDE / MOBILE DRAWER EDITOR ────────────────────────────────────────
-  const renderDrawerEditor = () => {
-    const raw = (drafts.header_drawer ?? {}) as Partial<DrawerDraft>;
-    const drawer: DrawerDraft = {
-      collections: Array.isArray(raw.collections) ? raw.collections : [],
-      services: Array.isArray(raw.services) ? raw.services : [],
-    };
-    const updateDrawer = (patch: Partial<DrawerDraft>) => setDraftFor('header_drawer', { ...drawer, ...patch });
-
-    const renderGroup = (title: string, key: 'collections' | 'services') => {
-      const list = drawer[key];
-      return (
-        <div className="p-4 border border-ink-200 rounded-xl bg-white space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-ink-100">
-            <h3 className="text-sm font-semibold text-ink-900">
-              {title} ({list.length})
-            </h3>
-            <Button size="sm" variant="outline" onClick={() => updateDrawer({ [key]: [...list, { label: 'New Item', href: '/categories' }] })}>
-              + Add Link
-            </Button>
-          </div>
-          {list.map((item, idx) => (
-            <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2 items-center">
-              <input
-                type="text"
-                value={item.label}
-                onChange={(e) => updateDrawer({ [key]: list.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)) })}
-                placeholder="Label"
-                className="px-3 py-1.5 text-sm bg-white border border-ink-200 rounded-lg"
-              />
-              <input
-                type="text"
-                value={item.href}
-                onChange={(e) => updateDrawer({ [key]: list.map((x, i) => (i === idx ? { ...x, href: e.target.value } : x)) })}
-                placeholder="/categories/..."
-                className="px-3 py-1.5 text-xs font-mono bg-white border border-ink-200 rounded-lg"
-              />
-              <div className="flex items-center gap-1">
-                <button type="button" disabled={idx === 0} onClick={() => updateDrawer({ [key]: moveItem(list, idx, -1) })} className="px-2 py-1 text-xs hover:bg-ink-100 rounded disabled:opacity-30">
-                  ↑
-                </button>
-                <button type="button" disabled={idx === list.length - 1} onClick={() => updateDrawer({ [key]: moveItem(list, idx, 1) })} className="px-2 py-1 text-xs hover:bg-ink-100 rounded disabled:opacity-30">
-                  ↓
-                </button>
-                <button type="button" onClick={() => updateDrawer({ [key]: list.filter((_, i) => i !== idx) })} className="px-2 py-1 text-xs text-red-600 hover:bg-red-50 rounded">
-                  ✕
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      );
-    };
-
-    return (
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {renderGroup('The Collections (Main Links)', 'collections')}
-        {renderGroup('Client Services (Utility Links)', 'services')}
-      </div>
-    );
-  };
-
-  // ─── 5. COOKIE BANNER EDITOR ───────────────────────────────────────────────
+  // ─── 4. COOKIE BANNER EDITOR ───────────────────────────────────────────────
   const renderCookieEditor = () => {
     const raw = (drafts.cookie_banner ?? {}) as Partial<CookieDraft>;
     const cookie: CookieDraft = {
@@ -973,6 +920,13 @@ export default function NavigationPage() {
       <PageHeader
         title="Navigation, Header & Footer"
         description="Visually manage your desktop header menu, side drawer, announcement bar, footer columns, newsletter signup, and cookie banner — zero code required."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={
           <div className="flex items-center gap-2.5">
             {activeMenu?.hasUnpublishedChanges && <Badge variant="warning">Unpublished Draft</Badge>}
@@ -1009,7 +963,6 @@ export default function NavigationPage() {
         {activeKey === 'header_primary' && renderHeaderEditor()}
         {activeKey === 'footer_columns' && renderFooterEditor()}
         {activeKey === 'announcement_bar' && renderAnnouncementEditor()}
-        {activeKey === 'header_drawer' && renderDrawerEditor()}
         {activeKey === 'cookie_banner' && renderCookieEditor()}
 
         {/* Optional collapsible power-user JSON view */}

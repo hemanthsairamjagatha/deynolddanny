@@ -171,10 +171,9 @@ export function InfoTooltip({ text, content }: { text?: string; content?: string
       {show && body && (
         <span
           role="tooltip"
-          className="absolute z-50 bottom-6 left-1/2 -translate-x-1/2 w-64 bg-ink-900 text-white text-xs font-normal rounded-xl px-3 py-2.5 shadow-2xl pointer-events-none leading-relaxed text-left"
+          className="absolute z-[70] top-6 left-0 sm:left-1/2 sm:-translate-x-1/2 w-64 bg-ink-900 text-white text-xs font-normal rounded-xl px-3 py-2.5 shadow-2xl pointer-events-none leading-relaxed text-left whitespace-normal"
         >
           {body}
-          <span className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-ink-900" />
         </span>
       )}
     </span>
@@ -251,14 +250,67 @@ export function Select({ label, hint, error, tooltip, options, children, classNa
 }
 
 // ─── PageHeader ───────────────────────────────────────────────────────────────
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: React.ReactNode }) {
+export interface PageHeaderFeedback {
+  type: 'success' | 'error' | 'warning' | 'info';
+  message: string;
+  onDismiss?: () => void;
+}
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+  feedback,
+}: {
+  title: string;
+  description?: string;
+  actions?: React.ReactNode;
+  feedback?: PageHeaderFeedback | null;
+}) {
+  const badgeStyle =
+    feedback?.type === 'error'
+      ? 'bg-red-50 border-red-200 text-red-800'
+      : feedback?.type === 'warning'
+        ? 'bg-amber-50 border-amber-200 text-amber-800'
+        : feedback?.type === 'info'
+          ? 'bg-blue-50 border-blue-200 text-blue-800'
+          : 'bg-emerald-50 border-emerald-200 text-emerald-800';
+  const badgeIcon =
+    feedback?.type === 'error' ? '!' : feedback?.type === 'warning' ? '⚠' : feedback?.type === 'info' ? 'i' : '✓';
+
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4 mb-8">
-      <div className="min-w-0">
-        <h1 className="text-2xl font-display font-semibold text-ink-900 tracking-tight">{title}</h1>
-        {description && <p className="mt-1.5 text-sm text-ink-500 max-w-2xl leading-relaxed">{description}</p>}
+    <div className="sticky top-0 z-30 -mx-4 lg:-mx-8 px-4 lg:px-8 py-4 -mt-8 pt-6 mb-6 bg-ink-50/95 backdrop-blur-md border-b border-ink-200/80 shadow-[0_1px_0_rgba(0,0,0,0.03)]">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-display font-semibold text-ink-900 tracking-tight leading-tight">{title}</h1>
+          {description && <p className="mt-1 text-xs sm:text-sm text-ink-500 max-w-2xl leading-snug line-clamp-2">{description}</p>}
+        </div>
+        {(actions || feedback?.message) && (
+          <div className="flex flex-wrap items-center justify-end gap-2.5 flex-shrink-0 max-w-full">
+            {feedback?.message && (
+              <div
+                role={feedback.type === 'error' ? 'alert' : 'status'}
+                title={feedback.message}
+                className={`inline-flex items-start gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium max-w-md sm:max-w-xl shadow-sm ${badgeStyle}`}
+              >
+                <span className="flex-shrink-0 font-bold mt-0.5">{badgeIcon}</span>
+                <span className="leading-snug break-words">{feedback.message}</span>
+                {feedback.onDismiss && (
+                  <button
+                    type="button"
+                    onClick={feedback.onDismiss}
+                    aria-label="Dismiss notification"
+                    className="opacity-60 hover:opacity-100 font-semibold ml-0.5 flex-shrink-0"
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            )}
+            {actions}
+          </div>
+        )}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">{actions}</div>}
     </div>
   );
 }

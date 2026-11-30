@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { Env } from '../types/bindings.js';
 import { formatPaiseToDisplay } from '../services/money.js';
-import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../middleware/rateLimit.js';
 
 import { nowIso } from '../db/client.js';
 
@@ -16,6 +16,7 @@ coupons.get('/active', async (c) => {
       `SELECT code, discount_type, discount_value, min_order_paise, max_discount_paise, expires_at
        FROM coupons
        WHERE is_active = 1
+         AND is_public = 1
          AND (expires_at IS NULL OR expires_at > ?1)
          AND (usage_limit IS NULL OR used_count < usage_limit)
        ORDER BY created_at DESC
@@ -55,10 +56,7 @@ const validateCouponSchema = z.object({
 });
 
 coupons.post('/validate', zValidator('json', validateCouponSchema), async (c) => {
-  const ip =
-    c.req.header('CF-Connecting-IP')?.trim() ||
-    (c.env.ENVIRONMENT === 'development' ? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() : undefined) ||
-    'unknown';
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `coupon_validate:${ip}`, 20, 60);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many promotional code checks. Please wait a minute.'), 429);
@@ -135,8 +133,6 @@ coupons.post('/validate', zValidator('json', validateCouponSchema), async (c) =>
       discountPaise,
       discountFormatted: formatPaiseToDisplay(discountPaise),
       maxDiscountPaise: coupon.max_discount_paise,
-      usageLimit: coupon.usage_limit,
-      usedCount: coupon.used_count,
       expiresAt: coupon.expires_at,
     },
   });

@@ -646,6 +646,15 @@ export default function OperationsPage() {
       <PageHeader
         title="Live Operations & Admin Activity"
         description="Manage orders, Shiprocket pickup scheduling, returns, disputes, customer messages, stock alerts, unpublished drafts, and plain-English admin logs from one place."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : warning
+              ? { type: 'warning', message: warning, onDismiss: () => setWarning('') }
+              : notice
+                ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+                : null
+        }
         actions={
           <div className="flex flex-wrap gap-2">
             {perms.system && (

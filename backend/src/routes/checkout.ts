@@ -6,10 +6,12 @@ import type { ApiCheckoutResponse } from '../types/api.js';
 import { resolveStorePolicy } from '../config/policy.js';
 import { STOCK_RESERVATION_MINUTES } from '../config/constants.js';
 import { authRequired } from '../middleware/auth.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../middleware/rateLimit.js';
 import {
   getOrCreateCart,
   getCartWithItems,
   addCartItem,
+  clearCart,
   mergeGuestCart,
 } from '../db/queries/cart.js';
 import {
@@ -162,8 +164,22 @@ const checkoutSchema = z.object({
   customerNotes: z.string().max(500).optional(),
   sessionId: z.string().optional(),
   clientExpectedTotalPaise: z.number().int().nonnegative().optional(),
-  items: z.array(checkoutItemSchema).optional(),
+  items: z.array(checkoutItemSchema).max(25).optional(),
 });
+
+function canonicalizeEmailForCoupon(email: string): string {
+  const clean = email.trim().toLowerCase();
+  const atIdx = clean.indexOf('@');
+  if (atIdx <= 0) return clean;
+  let local = clean.slice(0, atIdx);
+  const domain = clean.slice(atIdx + 1);
+  const plusIdx = local.indexOf('+');
+  if (plusIdx > 0) local = local.slice(0, plusIdx);
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    local = local.replace(/\./g, '');
+  }
+  return `${local}@${domain}`;
+}
 
 checkout.post(
   '/',
@@ -188,11 +204,23 @@ checkout.post(
   async (c) => {
     const userId = c.get('userId');
     const userEmail = c.get('userEmail');
+    const clientIp = getClientIp(c);
+
+    const userRl = await checkD1RateLimit(c.env.DB, `checkout_user:${userId}`, 12, 300);
+    if (!userRl.allowed) {
+      return c.json(createRateLimitResponse('Too many checkout attempts. Please wait a few minutes.'), 429);
+    }
+    const ipRl = await checkD1RateLimit(c.env.DB, `checkout_ip:${clientIp}`, 25, 300);
+    if (!ipRl.allowed) {
+      return c.json(createRateLimitResponse('Too many checkout requests from this network. Please wait a few minutes.'), 429);
+    }
+
     const body = c.req.valid('json');
     const env = c.env;
     const policy = resolveStorePolicy(env);
     const cfConfig = resolveCashfreeConfig(env);
-    const idempotencyKey = c.req.header('Idempotency-Key')?.trim() || null;
+    const rawIdempotencyKey = c.req.header('Idempotency-Key')?.trim() || null;
+    const idempotencyKey = rawIdempotencyKey ? `${userId}:${rawIdempotencyKey}` : null;
 
     // 0. Idempotency check: return existing active pending order (with recovered paymentSessionId)
     //    or alreadyPaid confirmation if key matches; reject cleanly if expired/cancelled so client gets a fresh session.
@@ -431,8 +459,11 @@ checkout.post(
     const cartRecord = await getOrCreateCart(env.DB, { userId });
     let cartData = await getCartWithItems(env.DB, cartRecord.id);
 
-    // Sync exact client variant IDs into D1 cart if client submitted items cleanly
-    if ((!cartData || cartData.items.length === 0) && body.items && body.items.length > 0) {
+    // Sync exact client variant IDs into D1 cart whenever client submits checkout items
+    // so stale abandoned D1 cart lines never cause phantom PRICE_CHANGED totals, while always
+    // resolving prices, stock, GST, and discounts authoritatively from D1.
+    if (body.items && body.items.length > 0) {
+      const mergedByVariant = new Map<string, number>();
       for (const item of body.items) {
         let directMatch = await env.DB
           .prepare(`SELECT id FROM product_variants WHERE id = ?1 AND is_active = 1`)
@@ -493,9 +524,40 @@ checkout.post(
             400,
           );
         }
-        await addCartItem(env.DB, cartRecord.id, directMatch.id, item.quantity);
+        const combinedQty = (mergedByVariant.get(directMatch.id) ?? 0) + item.quantity;
+        if (combinedQty > 10) {
+          return c.json(
+            {
+              success: false,
+              error: {
+                code: 'MAX_ITEM_QUANTITY',
+                message: 'Maximum quantity of 10 units per garment variant exceeded.',
+                status: 400,
+              },
+            },
+            400,
+          );
+        }
+        mergedByVariant.set(directMatch.id, combinedQty);
       }
-      cartData = await getCartWithItems(env.DB, cartRecord.id);
+
+      const existingMap = new Map<string, number>();
+      for (const existingItem of cartData?.items ?? []) {
+        existingMap.set(existingItem.variantId, existingItem.qty);
+      }
+      const needsSync =
+        existingMap.size !== mergedByVariant.size ||
+        Array.from(mergedByVariant.entries()).some(([vid, qty]) => existingMap.get(vid) !== qty);
+
+      if (needsSync) {
+        if ((cartData?.items.length ?? 0) > 0) {
+          await clearCart(env.DB, cartRecord.id);
+        }
+        for (const [variantId, qty] of mergedByVariant.entries()) {
+          await addCartItem(env.DB, cartRecord.id, variantId, qty);
+        }
+        cartData = await getCartWithItems(env.DB, cartRecord.id);
+      }
     }
 
     if (!cartData || cartData.items.length === 0) {
@@ -676,7 +738,7 @@ checkout.post(
       }
 
       if (policy.singleUseCouponsPerUser) {
-        const priorUse = await env.DB
+        const directPrior = await env.DB
           .prepare(
             `SELECT 1 FROM coupon_redemptions
              WHERE coupon_id = ?1 AND user_id = ?2 AND status IN ('held', 'applied')
@@ -685,7 +747,33 @@ checkout.post(
           .bind(coupon.id, userId)
           .first();
 
-        if (priorUse) {
+        let aliasPrior = false;
+        if (!directPrior && userEmail) {
+          const canonicalTarget = canonicalizeEmailForCoupon(userEmail);
+          const [cLocal, cDomain] = canonicalTarget.split('@');
+          const prefix = cLocal ? `${cLocal[0]}%` : '%';
+          const candidateUsers = await env.DB
+            .prepare(
+              `SELECT DISTINCT u.email
+               FROM coupon_redemptions cr
+               JOIN users u ON u.id = cr.user_id
+               WHERE cr.coupon_id = ?1
+                 AND cr.status IN ('held', 'applied')
+                 AND LOWER(u.email) LIKE ?2
+                 AND (
+                   LOWER(u.email) LIKE '%@' || ?3
+                   OR (?3 IN ('gmail.com', 'googlemail.com') AND (LOWER(u.email) LIKE '%@gmail.com' OR LOWER(u.email) LIKE '%@googlemail.com'))
+                 )
+               LIMIT 50`,
+            )
+            .bind(coupon.id, prefix, cDomain || '')
+            .all<{ email: string }>();
+          aliasPrior = (candidateUsers.results ?? []).some(
+            (row) => canonicalizeEmailForCoupon(row.email) === canonicalTarget,
+          );
+        }
+
+        if (directPrior || aliasPrior) {
           return c.json(
             {
               success: false,
@@ -710,6 +798,33 @@ checkout.post(
         discountPaise = Math.min(coupon.discount_value, subtotalPaise);
       }
       resolvedCoupon = { id: coupon.id, code: coupon.code };
+    }
+
+    // Cap concurrent active unpaid pending checkouts per patron to prevent inventory reservation exhaustion
+    const activePendingRow = await env.DB
+      .prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM orders
+         WHERE user_id = ?1
+           AND status = 'pending'
+           AND payment_status = 'pending'
+           AND stock_released = 0
+           AND expires_epoch > ?2`,
+      )
+      .bind(userId, Math.floor(Date.now() / 1000))
+      .first<{ cnt: number }>();
+    if (Number(activePendingRow?.cnt ?? 0) >= 3) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'TOO_MANY_PENDING_ORDERS',
+            message: 'You already have multiple pending checkouts reserving stock. Please complete or cancel an existing pending order first.',
+            status: 429,
+          },
+        },
+        429,
+      );
     }
 
     // 4. Pro-rata line-item allocation for discounts & configurable tax computation
@@ -1017,6 +1132,19 @@ checkout.post(
           ),
         );
       }
+      if (err instanceof Error && err.message.toLowerCase().includes('idempotency_key')) {
+        return c.json(
+          {
+            success: false,
+            error: {
+              code: 'CHECKOUT_IN_PROGRESS',
+              message: 'Another checkout request with the same idempotency key is already in progress. Please retry.',
+              status: 409,
+            },
+          },
+          409,
+        );
+      }
       throw err;
     }
 
@@ -1065,13 +1193,39 @@ checkout.post(
         );
       }
 
-      await env.DB
-        .prepare(
-          `INSERT INTO coupon_redemptions (id, coupon_id, user_id, order_id, discount_paise, status, created_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, 'held', ?6)`,
-        )
-        .bind(generateId('crd_'), resolvedCoupon.id, userId, order.id, discountPaise, nowIso())
-        .run();
+      try {
+        await env.DB
+          .prepare(
+            `INSERT INTO coupon_redemptions (id, coupon_id, user_id, order_id, discount_paise, status, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, 'held', ?6)`,
+          )
+          .bind(generateId('crd_'), resolvedCoupon.id, userId, order.id, discountPaise, nowIso())
+          .run();
+      } catch {
+        await env.DB
+          .prepare(`UPDATE coupons SET used_count = MAX(0, used_count - 1) WHERE id = ?1`)
+          .bind(resolvedCoupon.id)
+          .run();
+        await releaseOrderHoldOnFailure(
+          env.DB,
+          order.id,
+          'cancelled',
+          null,
+          'Concurrent single-use coupon redemption rejected',
+          userId,
+        );
+        return c.json(
+          {
+            success: false,
+            error: {
+              code: 'COUPON_ALREADY_USED',
+              message: 'This promotional code has already been used or is currently held by another checkout.',
+              status: 400,
+            },
+          },
+          400,
+        );
+      }
     }
 
     // 9. Call external payment gateway (8s timeout) & record payment_attempt

@@ -20,7 +20,7 @@ export const securityHeaders = createMiddleware(async (c, next) => {
   }
   c.header(
     'Permissions-Policy',
-    'camera=(), microphone=(), geolocation=(), payment=(self "https://sdk.cashfree.com" "https://payments.cashfree.com" "https://payments-test.cashfree.com" "https://checkout.razorpay.com")',
+    'camera=(), microphone=(), geolocation=(), payment=(self "https://api.cashfree.com" "https://sandbox.cashfree.com" "https://sdk.cashfree.com" "https://payments.cashfree.com" "https://payments-test.cashfree.com" "https://checkout.razorpay.com")',
   );
   c.header('X-Powered-By', 'DEYNOLD DANNY');
 });

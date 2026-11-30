@@ -179,6 +179,7 @@ export default function TemplatesPage() {
       <PageHeader
         title="Email Templates & Outbox"
         description="Edit transactional emails sent via Resend (OTP codes, order confirmations, Shiprocket dispatch AWB notices, restock alerts) and run live test dispatches."
+        feedback={notice ? { type: 'success', message: notice, onDismiss: () => setNotice('') } : null}
       />
       {notice && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-xl flex justify-between items-center">

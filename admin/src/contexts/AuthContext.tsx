@@ -32,24 +32,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setLoading(false);
             return;
           }
+          const isMfaEnabled = Boolean(access?.mfaEnabled);
+          const isMfaVerified = access?.mfaVerified !== undefined
+            ? Boolean(access.mfaVerified)
+            : res.data.mfaVerified !== undefined
+              ? Boolean(res.data.mfaVerified)
+              : true;
+          if (isMfaEnabled && !isMfaVerified) {
+            setMfaRequired(true);
+            setUser(null);
+            setLoading(false);
+            return;
+          }
           setUser({
             id: u.id,
             email: u.email,
             name: u.fullName ?? null,
             role: (access?.roleSlug ?? u.role ?? 'super_admin') as AdminUser['role'],
             permissions: access?.permissions ?? ['*'],
-            mfaEnabled: Boolean(access?.mfaEnabled),
-            mfaVerified: true,
+            mfaEnabled: isMfaEnabled,
+            mfaVerified: isMfaVerified,
           });
         } else if (res.data.id && res.data.email) {
+          const isMfaEnabled = Boolean(res.data.mfaEnabled);
+          const isMfaVerified = res.data.mfaVerified !== undefined ? Boolean(res.data.mfaVerified) : true;
+          if (isMfaEnabled && !isMfaVerified) {
+            setMfaRequired(true);
+            setUser(null);
+            setLoading(false);
+            return;
+          }
           setUser({
             id: res.data.id,
             email: res.data.email,
             name: res.data.name ?? null,
             role: (res.data.role ?? 'super_admin') as AdminUser['role'],
             permissions: res.data.permissions ?? ['*'],
-            mfaEnabled: Boolean(res.data.mfaEnabled),
-            mfaVerified: true,
+            mfaEnabled: isMfaEnabled,
+            mfaVerified: isMfaVerified,
           });
         }
       }
@@ -87,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = async () => {
     await authApi.logout().catch(() => {});
     setAccessToken(null);
+    setMfaRequired(false);
     setUser(null);
   };
 

@@ -111,40 +111,59 @@ const handleReturnReview = async (c: any) => {
         [],
       );
       const orderItemsRes = (await c.env.DB
-        .prepare(`SELECT id, variant_id, quantity FROM order_items WHERE order_id = ?1`)
+        .prepare(`SELECT id, variant_id, quantity, COALESCE(refunded_qty, 0) AS refunded_qty FROM order_items WHERE order_id = ?1`)
         .bind(ret.order_id)
-        .all()) as { results?: Array<{ id: string; variant_id: string; quantity: number }> };
+        .all()) as { results?: Array<{ id: string; variant_id: string; quantity: number; refunded_qty: number }> };
       const orderItems = orderItemsRes.results ?? [];
 
-      const toRestock: Array<{ variantId: string; quantity: number }> = [];
+      const byOrderItem = new Map<string, { orderItemId: string; variantId: string; quantity: number }>();
       if (requestedItems.length > 0) {
         for (const reqItem of requestedItems) {
           const matched = orderItems.find(
             (oi) => (reqItem.orderItemId && oi.id === reqItem.orderItemId) || (reqItem.variantId && oi.variant_id === reqItem.variantId),
           );
           if (matched?.variant_id) {
-            const qty = Math.min(matched.quantity, Math.max(1, Number(reqItem.quantity || matched.quantity)));
-            toRestock.push({ variantId: matched.variant_id, quantity: qty });
+            const remaining = Math.max(0, Number(matched.quantity) - Number(matched.refunded_qty || 0));
+            const prevQty = byOrderItem.get(matched.id)?.quantity ?? 0;
+            const reqQty = Math.max(1, Number(reqItem.quantity || matched.quantity));
+            const cappedQty = Math.min(remaining, prevQty + reqQty);
+            if (cappedQty > 0) {
+              byOrderItem.set(matched.id, { orderItemId: matched.id, variantId: matched.variant_id, quantity: cappedQty });
+            }
           }
         }
       } else {
         for (const oi of orderItems) {
-          if (oi.variant_id) toRestock.push({ variantId: oi.variant_id, quantity: oi.quantity });
+          const remaining = Math.max(0, Number(oi.quantity) - Number(oi.refunded_qty || 0));
+          if (oi.variant_id && remaining > 0) {
+            byOrderItem.set(oi.id, { orderItemId: oi.id, variantId: oi.variant_id, quantity: remaining });
+          }
         }
       }
 
-      if (toRestock.length > 0) {
-        await c.env.DB.batch(
-          toRestock.map((r) =>
-            c.env.DB
-              .prepare(`UPDATE product_variants SET stock = stock + ?1, updated_at = ?2 WHERE id = ?3`)
-              .bind(r.quantity, now, r.variantId),
-          ),
-        );
+      const actuallyRestocked: Array<{ variantId: string; quantity: number }> = [];
+      for (const item of byOrderItem.values()) {
+        const claim = await c.env.DB
+          .prepare(
+            `UPDATE order_items
+             SET refunded_qty = COALESCE(refunded_qty, 0) + ?1
+             WHERE id = ?2 AND (quantity - COALESCE(refunded_qty, 0)) >= ?1`,
+          )
+          .bind(item.quantity, item.orderItemId)
+          .run();
+        if ((claim.meta.changes ?? 0) === 1) {
+          await c.env.DB
+            .prepare(`UPDATE product_variants SET stock = stock + ?1, updated_at = ?2 WHERE id = ?3`)
+            .bind(item.quantity, now, item.variantId)
+            .run();
+          actuallyRestocked.push({ variantId: item.variantId, quantity: item.quantity });
+        }
+      }
 
+      if (actuallyRestocked.length > 0) {
         await recordInventoryMovements(
           c.env.DB,
-          toRestock.map((r) => ({
+          actuallyRestocked.map((r) => ({
             variantId: r.variantId,
             orderId: String(ret.order_id),
             movementType: 'return_restock',

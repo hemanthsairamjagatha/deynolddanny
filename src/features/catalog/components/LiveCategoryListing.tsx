@@ -4,7 +4,8 @@ import { fetchProducts } from '../api/catalog.api';
 import { ProductCard } from './ProductCard';
 import { apiFetch } from '../../../lib/api/client';
 import { enrichCategoryProducts } from '../data/category-catalog';
-import { getSubcategoriesForCategory, SUBCATEGORIES_BY_CATEGORY, type SubcategoryItem } from '../data/subcategories.data';
+import { getSubcategoriesForCategory, type SubcategoryItem } from '../data/subcategories.data';
+import { isProductAvailable, pickTailoredRemainingProducts, sortInStockFirst } from '../utils/product.utils';
 
 export interface CategoryListingInitialMeta {
   slug: string;
@@ -43,22 +44,56 @@ function resolveCategorySlug(initial?: CategoryListingInitialMeta): string {
   return '';
 }
 
+function getSectionFromUrl(): string {
+  if (typeof window === 'undefined') return '';
+  return (new URLSearchParams(window.location.search).get('section') || '').trim().toLowerCase();
+}
+
+function isNewArrivalProduct(p: ProductCardData): boolean {
+  const sg = (p.sectionGroup || (p as unknown as { section_group?: string }).section_group || '').toLowerCase();
+  const badge = (p.badge || '').trim().toLowerCase();
+  const tag = (p.tag || '').trim().toLowerCase();
+  return (
+    sg === 'style_space' ||
+    sg === 'news' ||
+    sg === 'new-arrival' ||
+    sg === 'new_arrival' ||
+    badge.includes('new') ||
+    tag === 'new' ||
+    tag.includes('new arrival')
+  );
+}
+
+function isBestSellerProduct(p: ProductCardData): boolean {
+  const sg = (p.sectionGroup || (p as unknown as { section_group?: string }).section_group || '').toLowerCase();
+  const badge = (p.badge || '').trim().toLowerCase();
+  const tag = (p.tag || '').trim().toLowerCase();
+  return (
+    sg === 'mastery' ||
+    sg === 'best_sellers' ||
+    sg === 'bestsellers' ||
+    badge.includes('best') ||
+    tag.includes('best') ||
+    Boolean((p as unknown as { isFeatured?: boolean; is_featured?: number }).isFeatured) ||
+    Number((p as unknown as { is_featured?: number }).is_featured) === 1
+  );
+}
+
 export const LiveCategoryListing: React.FC<Props> = ({
   initialCategory,
   initialProducts = [],
 }) => {
   const [category, setCategory] = useState<CategoryListingInitialMeta | null>(initialCategory ?? null);
   const [products, setProducts] = useState<ProductCardData[]>(() =>
-    enrichCategoryProducts(initialCategory?.slug || '', initialProducts),
+    sortInStockFirst(enrichCategoryProducts(initialCategory?.slug || '', initialProducts)),
   );
+  const [fullCatalogPool, setFullCatalogPool] = useState<ProductCardData[]>([]);
+  const [recSeed, setRecSeed] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(!initialCategory);
   const [notFound, setNotFound] = useState<boolean>(false);
 
   // Category toolbar states (sticky controls per reference)
-  const [sectionParam] = useState<string>(() => {
-    if (typeof window === 'undefined') return '';
-    return (new URLSearchParams(window.location.search).get('section') || '').trim().toLowerCase();
-  });
+  const [sectionParam, setSectionParam] = useState<string>(getSectionFromUrl);
   const [isModelView, setIsModelView] = useState<boolean>(true);
   const [isSortOpen, setIsSortOpen] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'newest' | 'name-asc'>(() => {
@@ -77,11 +112,9 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [headerOffset, setHeaderOffset] = useState<number>(0);
 
-  // Subcategory carousel states
-  // Initialise to the section param so the matching arch is highlighted on load
+  // Subcategory carousel states — strictly synced with active sectionParam / URL
   const [selectedSubcategory, setSelectedSubcategory] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'all';
-    const sec = (new URLSearchParams(window.location.search).get('section') || '').trim().toLowerCase();
+    const sec = getSectionFromUrl();
     if (sec === 'best-sellers' || sec === 'bestsellers' || sec === 'mastery') return 'best-sellers';
     if (sec === 'new-arrivals' || sec === 'new_arrivals' || sec === 'style_space') return 'new-arrivals';
     return 'all';
@@ -95,20 +128,132 @@ export const LiveCategoryListing: React.FC<Props> = ({
   const mobileSortRef = useRef<HTMLDivElement>(null);
   const subcategoryScrollerRef = useRef<HTMLDivElement>(null);
 
-  // Re-sync highlighted arch whenever category or section param changes
-  useEffect(() => {
-    if (typeof window === 'undefined') { setSelectedSubcategory('all'); return; }
-    const sec = (new URLSearchParams(window.location.search).get('section') || '').trim().toLowerCase();
-    if (sec === 'best-sellers' || sec === 'bestsellers' || sec === 'mastery') {
+  const buildAllSectionMeta = (sec: string): CategoryListingInitialMeta => {
+    const isBest = sec === 'best-sellers' || sec === 'bestsellers' || sec === 'mastery';
+    const isNew = sec === 'new-arrivals' || sec === 'new_arrivals' || sec === 'style_space';
+    if (isBest) {
+      return {
+        slug: 'all',
+        title: 'Best Sellers',
+        subtitle: 'Most Coveted DEYNOLD DANNY Signatures',
+        description:
+          'Discover DEYNOLD DANNY client favorites — full-canvas virgin wool tailoring, Grade-A cashmere knitwear, Giza cotton shirting, and handcrafted calfskin leather.',
+        heroEditorialImg: '/images/mastery-1-model.jpg',
+        heroEditorialTitle: 'DEYNOLD DANNY Best Sellers',
+        heroEditorialSubtitle: 'Signature Archive',
+        duoEditorialLeftImg: '/images/mastery-2-model.jpg',
+        duoEditorialLeftTitle: 'Enduring Tailoring',
+        duoEditorialRightImg: '/images/mastery-3-model.jpg',
+        duoEditorialRightTitle: 'Refined Craftsmanship',
+      };
+    }
+    if (isNew) {
+      return {
+        slug: 'all',
+        title: 'New Arrivals',
+        subtitle: 'Latest Seasonal DEYNOLD DANNY Releases',
+        description:
+          'Explore the newest arrivals from the DEYNOLD DANNY house — fresh architectural silhouettes, transitional outerwear, selvedge denim, and merino-cashmere layers.',
+        heroEditorialImg: '/images/style-2-model.jpg',
+        heroEditorialTitle: 'New Arrivals',
+        heroEditorialSubtitle: 'Autumn / Winter 2026',
+        duoEditorialLeftImg: '/images/style-1-model.jpg',
+        duoEditorialLeftTitle: 'New Season Footwear',
+        duoEditorialRightImg: '/images/style-3-model.jpg',
+        duoEditorialRightTitle: 'Contemporary Layering',
+      };
+    }
+    return {
+      slug: 'all',
+      title: 'All Categories',
+      subtitle: 'Collezione Completa — All Categories',
+      description:
+        'Explore every handcrafted garment and accessory across the DEYNOLD DANNY archive: full-canvas tailoring, virgin wool overcoats, Giza cotton shirts, pleated trousers, Mongolian cashmere knitwear, eveningwear, footwear, and leather goods.',
+      heroEditorialImg: '/hero-banner.jpg',
+      heroEditorialTitle: 'The Complete DEYNOLD DANNY Archive',
+      heroEditorialSubtitle: 'Collezione Completa',
+      duoEditorialLeftImg: '/images/mastery-1-model.jpg',
+      duoEditorialLeftTitle: 'Architectural Tailoring',
+      duoEditorialRightImg: '/images/style-2-model.jpg',
+      duoEditorialRightTitle: 'Noble Fibers & Craft',
+    };
+  };
+
+  // Switch seamlessly between All Categories / Best Sellers / New Arrivals without reload,
+  // or navigate to a specific /categories/<slug> route cleanly.
+  const navigateCategoryOrSection = (targetSlug: string, targetSection?: string) => {
+    const cleanSlug = (targetSlug || 'all').toLowerCase().trim();
+    const cleanSec = (targetSection || '').toLowerCase().trim();
+
+    if (cleanSlug !== 'all') {
+      const url = `/categories/${encodeURIComponent(cleanSlug)}`;
+      window.location.href = url;
+      return;
+    }
+
+    if ((category?.slug || resolveCategorySlug(initialCategory)).toLowerCase() !== 'all') {
+      window.location.href = cleanSec ? `/categories/all?section=${encodeURIComponent(cleanSec)}` : '/categories/all';
+      return;
+    }
+
+    const nextUrl = cleanSec ? `/categories/all?section=${encodeURIComponent(cleanSec)}` : '/categories/all';
+    if (typeof window !== 'undefined' && window.location.pathname + window.location.search !== nextUrl) {
+      window.history.pushState({}, '', nextUrl);
+    }
+    const nextMeta = buildAllSectionMeta(cleanSec);
+    setSectionParam(cleanSec);
+    setCategory(nextMeta);
+    if (typeof document !== 'undefined') {
+      document.title = `${nextMeta.title} | DEYNOLD DANNY`;
+    }
+    if (cleanSec === 'best-sellers' || cleanSec === 'bestsellers' || cleanSec === 'mastery') {
       setSelectedSubcategory('best-sellers');
-    } else if (sec === 'new-arrivals' || sec === 'new_arrivals' || sec === 'style_space') {
+      setSortBy('featured');
+    } else if (cleanSec === 'new-arrivals' || cleanSec === 'new_arrivals' || cleanSec === 'style_space') {
       setSelectedSubcategory('new-arrivals');
+      setSortBy('newest');
     } else {
       setSelectedSubcategory('all');
+      setSortBy('featured');
     }
-  }, [category?.slug]);
+    setSelectedPriceRange('all');
+    setSelectedSize('all');
+    setSelectedTag('all');
+    setInStockOnly(false);
+    setShuffleSeed(Math.random() + 0.0001);
+  };
 
-  // Always reshuffle products on mount and whenever user navigates back (bfcache/popstate)
+  // Keep state synced on browser Back / Forward navigation
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncFromPop = () => {
+      const sec = getSectionFromUrl();
+      setSectionParam(sec);
+      if ((initialCategory?.slug || resolveCategorySlug(initialCategory)).toLowerCase() === 'all') {
+        const meta = buildAllSectionMeta(sec);
+        setCategory(meta);
+        if (sec === 'best-sellers' || sec === 'bestsellers' || sec === 'mastery') setSelectedSubcategory('best-sellers');
+        else if (sec === 'new-arrivals' || sec === 'new_arrivals' || sec === 'style_space') setSelectedSubcategory('new-arrivals');
+        else setSelectedSubcategory('all');
+      }
+      setShuffleSeed(Math.random() + 0.0001);
+    };
+    window.addEventListener('popstate', syncFromPop);
+    return () => window.removeEventListener('popstate', syncFromPop);
+  }, [initialCategory?.slug]);
+
+  // Re-sync highlighted arch whenever category or sectionParam changes
+  useEffect(() => {
+    if (sectionParam === 'best-sellers' || sectionParam === 'bestsellers' || sectionParam === 'mastery') {
+      setSelectedSubcategory('best-sellers');
+    } else if (sectionParam === 'new-arrivals' || sectionParam === 'new_arrivals' || sectionParam === 'style_space') {
+      setSelectedSubcategory('new-arrivals');
+    } else if (category?.slug?.toLowerCase() === 'all') {
+      setSelectedSubcategory('all');
+    }
+  }, [category?.slug, sectionParam]);
+
+  // Always reshuffle products on mount and bfcache restore
   useEffect(() => {
     const reshuffle = () => setShuffleSeed(Math.random() + 0.0001);
     reshuffle();
@@ -117,10 +262,8 @@ export const LiveCategoryListing: React.FC<Props> = ({
       if (e.persisted) reshuffle();
     };
     window.addEventListener('pageshow', handlePageShow);
-    window.addEventListener('popstate', reshuffle);
     return () => {
       window.removeEventListener('pageshow', handlePageShow);
-      window.removeEventListener('popstate', reshuffle);
     };
   }, [category?.slug]);
 
@@ -313,56 +456,10 @@ export const LiveCategoryListing: React.FC<Props> = ({
         }
 
         if (isAllCategory) {
-          const isBestSellers = sectionParam === 'best-sellers' || sectionParam === 'bestsellers' || sectionParam === 'mastery';
-          const isNewArrivals = sectionParam === 'new-arrivals' || sectionParam === 'new_arrivals' || sectionParam === 'style_space';
-          if (isBestSellers) {
-            setCategory({
-              slug: 'all',
-              title: 'Best Sellers',
-              subtitle: 'Most Coveted DEYNOLD DANNY Signatures',
-              description:
-                'Discover DEYNOLD DANNY client favorites — full-canvas virgin wool tailoring, Grade-A cashmere knitwear, Giza cotton shirting, and handcrafted calfskin leather.',
-              heroEditorialImg: '/images/mastery-1-model.jpg',
-              heroEditorialTitle: 'DEYNOLD DANNY Best Sellers',
-              heroEditorialSubtitle: 'Signature Archive',
-              duoEditorialLeftImg: '/images/mastery-2-model.jpg',
-              duoEditorialLeftTitle: 'Enduring Tailoring',
-              duoEditorialRightImg: '/images/mastery-3-model.jpg',
-              duoEditorialRightTitle: 'Refined Craftsmanship',
-            });
-            if (typeof document !== 'undefined') document.title = 'Best Sellers | DEYNOLD DANNY';
-          } else if (isNewArrivals) {
-            setCategory({
-              slug: 'all',
-              title: 'New Arrivals',
-              subtitle: 'Latest Seasonal DEYNOLD DANNY Releases',
-              description:
-                'Explore the newest arrivals from the DEYNOLD DANNY house — fresh architectural silhouettes, transitional outerwear, selvedge denim, and merino-cashmere layers.',
-              heroEditorialImg: '/images/style-2-model.jpg',
-              heroEditorialTitle: 'New Arrivals',
-              heroEditorialSubtitle: 'Autumn / Winter 2026',
-              duoEditorialLeftImg: '/images/style-1-model.jpg',
-              duoEditorialLeftTitle: 'New Season Footwear',
-              duoEditorialRightImg: '/images/style-3-model.jpg',
-              duoEditorialRightTitle: 'Contemporary Layering',
-            });
-            if (typeof document !== 'undefined') document.title = 'New Arrivals | DEYNOLD DANNY';
-          } else if (!initialCategory) {
-            setCategory({
-              slug: 'all',
-              title: 'All',
-              subtitle: 'Collezione Completa — All Categories',
-              description:
-                'Explore every handcrafted garment and accessory across the DEYNOLD DANNY archive: full-canvas tailoring, virgin wool overcoats, Giza cotton shirts, pleated trousers, Mongolian cashmere knitwear, eveningwear, footwear, and leather goods.',
-              heroEditorialImg: '/hero-banner.jpg',
-              heroEditorialTitle: 'The Complete DEYNOLD DANNY Archive',
-              heroEditorialSubtitle: 'Collezione Completa',
-              duoEditorialLeftImg: '/images/mastery-1-model.jpg',
-              duoEditorialLeftTitle: 'Architectural Tailoring',
-              duoEditorialRightImg: '/images/style-2-model.jpg',
-              duoEditorialRightTitle: 'Noble Fibers & Craft',
-            });
-          }
+          const liveSec = getSectionFromUrl();
+          const nextMeta = buildAllSectionMeta(liveSec);
+          setCategory(nextMeta);
+          if (typeof document !== 'undefined') document.title = `${nextMeta.title} | DEYNOLD DANNY`;
           setNotFound(false);
         } else if (matchedCat) {
           const catTitle = matchedCat.title || matchedCat.name || initialCategory?.title || '';
@@ -391,6 +488,12 @@ export const LiveCategoryListing: React.FC<Props> = ({
           setNotFound(false);
         } else if (!initialCategory) {
           setNotFound(true);
+        }
+
+        if (allLiveProds && allLiveProds.length > 0) {
+          setFullCatalogPool(allLiveProds);
+        } else if (catProds && catProds.length > 0 && isAllCategory) {
+          setFullCatalogPool(catProds);
         }
 
         // Prefer authoritative live D1 products filtered by category slug, enriched to full 31-piece grid
@@ -490,7 +593,13 @@ export const LiveCategoryListing: React.FC<Props> = ({
       const key = s.slug.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      items.push(s);
+      // On /categories/all, clicking any top-level category arch opens that full category page
+      // so the top-left heading, breadcrumb, subcategory arches, and product grid all switch cleanly.
+      const canonicalRouteSlug = key === 'dresses' ? 'clothing' : s.slug;
+      items.push({
+        ...s,
+        href: s.href || `/categories/${encodeURIComponent(canonicalRouteSlug)}`,
+      });
     }
 
     for (const cat of allLiveCategories) {
@@ -523,19 +632,6 @@ export const LiveCategoryListing: React.FC<Props> = ({
   }, [category.slug, allLiveCategories, allLiveCollections]);
   const activeSubcatDef = currentSubcategories.find((s) => s.id === selectedSubcategory);
 
-  const filteredProducts = products.filter((p) => {
-    if (selectedSubcategory !== 'all' && activeSubcatDef?.matches) {
-      if (!activeSubcatDef.matches(p)) return false;
-    }
-    if (inStockOnly && p.badge === 'SOLD OUT') return false;
-    if (selectedPriceRange === 'under-1000' && p.priceNum >= 1000) return false;
-    if (selectedPriceRange === '1000-1500' && (p.priceNum < 1000 || p.priceNum > 1500)) return false;
-    if (selectedPriceRange === '1500-2000' && (p.priceNum <= 1500 || p.priceNum >= 2000)) return false;
-    if (selectedSize !== 'all' && (!p.sizes || !p.sizes.includes(selectedSize))) return false;
-    if (selectedTag !== 'all' && (!p.tag || p.tag.toLowerCase() !== selectedTag.toLowerCase())) return false;
-    return true;
-  });
-
   const isBestSellersView = sectionParam === 'best-sellers' || sectionParam === 'bestsellers' || sectionParam === 'mastery';
   const isNewArrivalsView = sectionParam === 'new-arrivals' || sectionParam === 'new_arrivals' || sectionParam === 'style_space';
   const listingSectionContext: 'bestsellers' | 'new-arrivals' | 'general' = isBestSellersView
@@ -544,30 +640,36 @@ export const LiveCategoryListing: React.FC<Props> = ({
       ? 'new-arrivals'
       : 'general';
 
+  const filteredProducts = products.filter((p) => {
+    if (category.slug.toLowerCase() === 'all') {
+      if (isNewArrivalsView && !isNewArrivalProduct(p)) return false;
+      if (isBestSellersView && !isBestSellerProduct(p)) return false;
+    } else if (selectedSubcategory !== 'all' && activeSubcatDef?.matches) {
+      if (!activeSubcatDef.matches(p)) return false;
+    }
+    if (inStockOnly && !isProductAvailable(p)) return false;
+    if (selectedPriceRange === 'under-1000' && p.priceNum >= 1000) return false;
+    if (selectedPriceRange === '1000-1500' && (p.priceNum < 1000 || p.priceNum > 1500)) return false;
+    if (selectedPriceRange === '1500-2000' && (p.priceNum <= 1500 || p.priceNum >= 2000)) return false;
+    if (selectedSize !== 'all' && (!p.sizes || !p.sizes.includes(selectedSize))) return false;
+    if (selectedTag !== 'all' && (!p.tag || p.tag.toLowerCase() !== selectedTag.toLowerCase())) return false;
+    return true;
+  });
+
   const sortedProducts = useMemo(() => {
     const base = [...filteredProducts].sort((a, b) => {
       if (sortBy === 'price-asc') return a.priceNum - b.priceNum;
       if (sortBy === 'price-desc') return b.priceNum - a.priceNum;
       if (sortBy === 'name-asc') return a.title.localeCompare(b.title);
       if (sortBy === 'newest' || isNewArrivalsView) {
-        const aNew =
-          a.sectionGroup === 'style_space' ||
-          a.sectionGroup === 'news' ||
-          a.badge === 'NEW ARRIVAL' ||
-          a.badge === 'NEW IN' ||
-          a.tag === 'NEW';
-        const bNew =
-          b.sectionGroup === 'style_space' ||
-          b.sectionGroup === 'news' ||
-          b.badge === 'NEW ARRIVAL' ||
-          b.badge === 'NEW IN' ||
-          b.tag === 'NEW';
+        const aNew = isNewArrivalProduct(a);
+        const bNew = isNewArrivalProduct(b);
         if (aNew && !bNew) return -1;
         if (!aNew && bNew) return 1;
       }
       if (isBestSellersView) {
-        const aBest = a.sectionGroup === 'mastery' || a.badge === 'BESTSELLER' || a.tag === 'BESTSELLER';
-        const bBest = b.sectionGroup === 'mastery' || b.badge === 'BESTSELLER' || b.tag === 'BESTSELLER';
+        const aBest = isBestSellerProduct(a);
+        const bBest = isBestSellerProduct(b);
         if (aBest && !bBest) return -1;
         if (!aBest && bBest) return 1;
       }
@@ -585,7 +687,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
         [base[i], base[j]] = [base[j], base[i]];
       }
     }
-    return base;
+    return sortInStockFirst(base);
   }, [filteredProducts, sortBy, isNewArrivalsView, isBestSellersView, shuffleSeed]);
 
   const activeFilterCount =
@@ -602,6 +704,33 @@ export const LiveCategoryListing: React.FC<Props> = ({
     setSelectedTag('all');
     setInStockOnly(false);
   };
+
+  useEffect(() => {
+    setRecSeed((s) => s + 1);
+  }, [sectionParam, selectedSubcategory, selectedPriceRange, selectedSize, selectedTag]);
+
+  const tailoredRemaining = useMemo(() => {
+    const pool = fullCatalogPool.length > 0 ? fullCatalogPool : products;
+    if (!pool.length) return [];
+    const priceBounds =
+      selectedPriceRange === 'under-1000'
+        ? { minPrice: 0, maxPrice: 999 }
+        : selectedPriceRange === '1000-1500'
+          ? { minPrice: 1000, maxPrice: 1500 }
+          : selectedPriceRange === '1500-2000'
+            ? { minPrice: 1501, maxPrice: 2000 }
+            : {};
+    return pickTailoredRemainingProducts({
+      shown: sortedProducts,
+      catalog: pool,
+      category: selectedSubcategory !== 'all' ? selectedSubcategory : category?.slug,
+      size: selectedSize,
+      tag: selectedTag,
+      ...priceBounds,
+      seed: recSeed,
+      limit: 8,
+    });
+  }, [fullCatalogPool, products, sortedProducts, selectedSubcategory, category?.slug, selectedSize, selectedTag, selectedPriceRange, recSeed]);
 
   // Curated list of editorial imagery for alternating category layout
   const availableEditorialImages = [
@@ -689,7 +818,7 @@ export const LiveCategoryListing: React.FC<Props> = ({
       {/* Category Header with Split Left Column (Breadcrumb + H1 + Count) & Right Column (Subcategory Arch Carousel) */}
       <section className="subcategory-header-section mb-6 sm:mb-8" aria-label="Category Overview and Subcategories">
         <div className="subcategory-header-split">
-          {/* Left Column: Breadcrumbs, Title, Products Count (DevTools Inspected Layout & Typography) */}
+          {/* Left Column: Interactive Breadcrumbs, Title, Count & Quick Category Switcher */}
           <div className="subcategory-left-col">
             <nav aria-label="Breadcrumb" className="subcategory-breadcrumb">
               <ol className="breadcrumb align-items-center text-uppercase mb-2 mb-xl-6">
@@ -711,29 +840,86 @@ export const LiveCategoryListing: React.FC<Props> = ({
                     <path d="m9 18 6-6-6-6" />
                   </svg>
                 </li>
-                <li className="breadcrumb-item active" aria-current="page">
-                  {category.title.toUpperCase()}
-                </li>
-                <li className="breadcrumb-separator select-none" aria-hidden="true">
-                  <svg
-                    className="svg-icon h-3 w-3 inline-block"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="m9 18 6-6-6-6" />
-                  </svg>
-                </li>
+                {category.slug.toLowerCase() === 'all' && !sectionParam ? (
+                  <li className="breadcrumb-item active" aria-current="page">
+                    ALL CATEGORIES
+                  </li>
+                ) : (
+                  <>
+                    <li className="breadcrumb-item">
+                      <a
+                        href="/categories/all"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          navigateCategoryOrSection('all');
+                        }}
+                      >
+                        ALL CATEGORIES
+                      </a>
+                    </li>
+                    <li className="breadcrumb-separator select-none" aria-hidden="true">
+                      <svg
+                        className="svg-icon h-3 w-3 inline-block"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </li>
+                    {selectedSubcategory !== 'all' &&
+                    category.slug.toLowerCase() !== 'all' &&
+                    activeSubcatDef ? (
+                      <>
+                        <li className="breadcrumb-item">
+                          <a
+                            href={`/categories/${encodeURIComponent(category.slug)}`}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setSelectedSubcategory('all');
+                            }}
+                          >
+                            {category.title.toUpperCase()}
+                          </a>
+                        </li>
+                        <li className="breadcrumb-separator select-none" aria-hidden="true">
+                          <svg
+                            className="svg-icon h-3 w-3 inline-block"
+                            width="16"
+                            height="16"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="m9 18 6-6-6-6" />
+                          </svg>
+                        </li>
+                        <li className="breadcrumb-item active" aria-current="page">
+                          {activeSubcatDef.title.toUpperCase()}
+                        </li>
+                      </>
+                    ) : (
+                      <li className="breadcrumb-item active" aria-current="page">
+                        {category.title.toUpperCase()}
+                      </li>
+                    )}
+                  </>
+                )}
               </ol>
             </nav>
 
             <h1 className="titolo-collezione fw-extrabold mb-1 pe-4 pe-xl-0 subcategory-title">
-              {category.title}
+              {category.slug.toLowerCase() !== 'all' && selectedSubcategory !== 'all' && activeSubcatDef
+                ? `${category.title} — ${activeSubcatDef.title}`
+                : category.title}
             </h1>
 
             <p className="subcategory-count" aria-live="polite">
@@ -785,21 +971,20 @@ export const LiveCategoryListing: React.FC<Props> = ({
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => {
-                      if (subcat.href) {
-                        window.location.href = subcat.href;
+                      if (subcat.id === 'best-sellers') {
+                        navigateCategoryOrSection('all', 'best-sellers');
+                        return;
+                      }
+                      if (subcat.id === 'new-arrivals') {
+                        navigateCategoryOrSection('all', 'new-arrivals');
                         return;
                       }
                       if (subcat.id === 'all') {
-                        if (category.slug !== 'all') {
-                          window.location.href = '/categories/all';
-                          return;
-                        }
-                        setSelectedSubcategory('all');
-                        setSelectedPriceRange('all');
-                        setSelectedSize('all');
-                        setSelectedTag('all');
-                        setInStockOnly(false);
-                        setShuffleSeed(Math.random() + 0.0001);
+                        navigateCategoryOrSection('all');
+                        return;
+                      }
+                      if (subcat.href) {
+                        window.location.href = subcat.href;
                         return;
                       }
                       setSelectedSubcategory(subcat.id);
@@ -1122,6 +1307,38 @@ export const LiveCategoryListing: React.FC<Props> = ({
             );
           })}
         </div>
+      )}
+
+      {/* Tailored Remaining Discovery Grid (after exhausted Best Sellers, filtered items, or 0 matches) */}
+      {tailoredRemaining.length > 0 && (isBestSellersView || isNewArrivalsView || activeFilterCount > 0 || sortedProducts.length === 0 || category.slug.toLowerCase() !== 'all') && (
+        <section className="mt-14 pt-10 border-t border-neutral-200" aria-label="More Pieces Tailored To Your Selection">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+              <span className="text-[10px] font-mono uppercase tracking-[0.22em] text-neutral-400 block mb-1">
+                {sortedProducts.length === 0 ? 'Suggested For Your Selection' : 'Continue Exploring'}
+              </span>
+              <h2 className="text-xl sm:text-2xl font-serif text-neutral-900">
+                {isBestSellersView
+                  ? 'Beyond Best Sellers — Selected For You'
+                  : 'More Pieces Tailored to Your Selection'}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setRecSeed((s) => s + 1)}
+              className="px-4 py-2 text-[11px] font-mono uppercase tracking-widest border border-neutral-300 text-neutral-800 hover:border-neutral-900 hover:text-black rounded-full transition-colors"
+            >
+              Shuffle Picks ↻
+            </button>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
+            {tailoredRemaining.map((product) => (
+              <div key={`rec-${product.id}`} className="flex justify-center w-full">
+                <ProductCard product={product} isModelView={isModelView} sectionContext="general" />
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Slide-over Filter Drawer */}

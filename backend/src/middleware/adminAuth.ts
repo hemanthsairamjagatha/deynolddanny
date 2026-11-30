@@ -4,6 +4,7 @@ import type { Context } from 'hono';
 import { verifyAccessToken, type JwtPayload } from '../services/jwt.js';
 import { generateId } from '../services/crypto.js';
 import { nowIso } from '../db/client.js';
+import { getClientIp } from './rateLimit.js';
 import type { Env } from '../types/bindings.js';
 
 declare module 'hono' {
@@ -55,6 +56,10 @@ async function verifyCloudflareAccessIfConfigured(
  * Fail-closed: altering `users.role` in DB without being in `ADMIN_EMAILS` OR having an explicit
  * active `admin_staff_grants` row created by a Super Admin is always denied.
  */
+export function parseAdminAllowlist(env: Env): string[] {
+  return env.ADMIN_EMAILS?.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean) ?? [];
+}
+
 export async function resolveAdminAccessProfile(
   env: Env,
   user: {
@@ -65,8 +70,7 @@ export async function resolveAdminAccessProfile(
     mfa_enabled?: number | null;
   },
 ): Promise<AdminAccessProfile> {
-  const adminEmails =
-    env.ADMIN_EMAILS?.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean) ?? [];
+  const adminEmails = parseAdminAllowlist(env);
   const inAllowlist = adminEmails.includes(user.email.toLowerCase());
   const isPrivileged = inAllowlist || user.role === 'admin' || user.role === 'superadmin' || user.role === 'staff';
 
@@ -80,41 +84,35 @@ export async function resolveAdminAccessProfile(
     };
   }
 
-  let grantRoleId: string | null = null;
-  if (!inAllowlist) {
-    const grant = await env.DB
-      .prepare(
-        `SELECT role_id, is_active FROM admin_staff_grants WHERE user_id = ?1 LIMIT 1`,
-      )
-      .bind(user.id)
-      .first<{ role_id: string; is_active: number }>();
-
-    if (!grant || grant.is_active !== 1) {
-      return {
-        isAdmin: false,
-        roleSlug: 'customer',
-        permissions: [],
-        mfaEnabled: false,
-        mfaRequiredByPolicy: false,
-      };
-    }
-    grantRoleId = grant.role_id;
-  } else {
-    grantRoleId = user.admin_role_id ?? null;
-  }
-
-  // Bootstrap allowlist superadmin without assigned restricted role gets full wildcard access
-  if (inAllowlist && (!grantRoleId || user.role === 'superadmin')) {
+  // Founding owners listed in ADMIN_EMAILS are immutable root super_admins and cannot be demoted via D1 row tampering
+  if (inAllowlist) {
     return {
       isAdmin: true,
       roleSlug: 'super_admin',
       permissions: ['*'],
       mfaEnabled: Number(user.mfa_enabled ?? 0) === 1,
+      mfaRequiredByPolicy: true,
+    };
+  }
+
+  const grant = await env.DB
+    .prepare(
+      `SELECT role_id, is_active FROM admin_staff_grants WHERE user_id = ?1 LIMIT 1`,
+    )
+    .bind(user.id)
+    .first<{ role_id: string; is_active: number }>();
+
+  if (!grant || grant.is_active !== 1) {
+    return {
+      isAdmin: false,
+      roleSlug: 'customer',
+      permissions: [],
+      mfaEnabled: false,
       mfaRequiredByPolicy: false,
     };
   }
 
-  const effectiveRoleId = grantRoleId || 'role_super_admin';
+  const effectiveRoleId = grant.role_id;
   const [roleRow, permRows] = await Promise.all([
     env.DB
       .prepare(`SELECT slug, mfa_required FROM admin_roles WHERE id = ?1 LIMIT 1`)
@@ -127,13 +125,10 @@ export async function resolveAdminAccessProfile(
   ]);
 
   const permissions = (permRows.results ?? []).map((p) => p.permission_code);
-  const roleSlug = roleRow?.slug ?? (inAllowlist ? 'super_admin' : 'staff');
-  if (inAllowlist && permissions.length === 0) {
-    permissions.push('*');
-  }
+  const roleSlug = roleRow?.slug ?? 'staff';
 
   return {
-    isAdmin: inAllowlist || permissions.length > 0,
+    isAdmin: permissions.length > 0,
     roleSlug,
     permissions,
     mfaEnabled: Number(user.mfa_enabled ?? 0) === 1,
@@ -212,7 +207,8 @@ export const adminAuth = createMiddleware(async (c, next) => {
   if (
     !dbUser ||
     dbUser.is_active !== 1 ||
-    (typeof payload.ver === 'number' && payload.ver !== dbUser.token_version)
+    typeof payload.ver !== 'number' ||
+    payload.ver !== dbUser.token_version
   ) {
     return c.json(
       { success: false, error: { code: 'UNAUTHORIZED', message: 'Administrator session is invalid or revoked.', status: 401 } },
@@ -228,11 +224,15 @@ export const adminAuth = createMiddleware(async (c, next) => {
     );
   }
 
-  const mfaVerified = Boolean(payload.mfa);
+  const mfaVerified = payload.purpose !== 'mfa_challenge' && Boolean(payload.mfa);
   const path = new URL(c.req.url).pathname;
   const isMfaExemptPath =
-    path.endsWith('/api/admin/ping') ||
-    path.endsWith('/api/admin/security/mfa/status');
+    path === '/api/admin/ping' ||
+    path === '/api/admin/security/mfa/status';
+  const isMfaEnrollPath =
+    isMfaExemptPath ||
+    path === '/api/admin/security/mfa/setup' ||
+    path === '/api/admin/security/mfa/enable';
 
   if (profile.mfaEnabled && !mfaVerified && !isMfaExemptPath) {
     return c.json(
@@ -246,6 +246,33 @@ export const adminAuth = createMiddleware(async (c, next) => {
       },
       403,
     );
+  }
+
+  // Enforce global requireMfaForStaff policy from store_settings when toggled on
+  if (!profile.mfaEnabled && !isMfaEnrollPath) {
+    try {
+      const settingsRow = await env.DB
+        .prepare(`SELECT settings_json FROM store_settings WHERE id = 'default' LIMIT 1`)
+        .first<{ settings_json: string }>();
+      if (settingsRow?.settings_json) {
+        const parsedSettings = JSON.parse(settingsRow.settings_json) as { requireMfaForStaff?: boolean };
+        if (parsedSettings.requireMfaForStaff === true) {
+          return c.json(
+            {
+              success: false,
+              error: {
+                code: 'MFA_SETUP_REQUIRED',
+                message: 'Administrator MFA enrollment is required by store security policy before accessing Commerce OS.',
+                status: 403,
+              },
+            },
+            403,
+          );
+        }
+      }
+    } catch {
+      // Non-fatal fallback if settings JSON unavailable
+    }
   }
 
   c.set('userId', dbUser.id);
@@ -295,10 +322,7 @@ export async function auditAdminAction(
   metadata?: unknown,
 ): Promise<void> {
   const adminId = c.get('userId') || 'system';
-  const ip =
-    c.req.header('CF-Connecting-IP') ||
-    (c.env.ENVIRONMENT === 'development' ? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() : null) ||
-    null;
+  const ip = getClientIp(c);
   await c.env.DB
     .prepare(
       `INSERT INTO admin_logs (id, admin_id, action, entity_type, entity_id, metadata, ip_address, created_at)

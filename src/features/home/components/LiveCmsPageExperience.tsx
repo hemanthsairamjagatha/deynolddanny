@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { apiFetch } from '../../../lib/api/client';
+import { sanitizeStorefrontHref } from '../../../lib/storefront/live-cms';
 
 interface CmsSection {
   id: string;
@@ -155,7 +156,7 @@ export const LiveCmsPageExperience: React.FC = () => {
                   )}
                   {p.ctaLabel && p.ctaUrl && (
                     <a
-                      href={p.ctaUrl}
+                      href={sanitizeStorefrontHref(p.ctaUrl, '/categories')}
                       className="inline-block px-7 py-3 bg-white text-black text-xs uppercase tracking-[0.2em] font-medium hover:bg-neutral-200 transition-colors"
                     >
                       {p.ctaLabel}
@@ -212,7 +213,7 @@ export const LiveCmsPageExperience: React.FC = () => {
                   {items.map((item: any, idx: number) => (
                     <a
                       key={idx}
-                      href={item.href || '/categories'}
+                      href={sanitizeStorefrontHref(item.href, '/categories')}
                       className="group relative block aspect-[4/5] overflow-hidden bg-neutral-100"
                     >
                       <img
@@ -250,7 +251,7 @@ export const LiveCmsPageExperience: React.FC = () => {
                 }}
               >
                 {p.linkUrl ? (
-                  <a href={p.linkUrl} className="hover:underline">
+                  <a href={sanitizeStorefrontHref(p.linkUrl, '#')} className="hover:underline">
                     {p.text || sec.title}
                   </a>
                 ) : (

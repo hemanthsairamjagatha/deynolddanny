@@ -23,7 +23,7 @@ export const drawerCollectionsNavItems: NavItem[] = [
 
 export const footerGetToKnowUs: NavItem[] = [
   { label: 'SEARCH', href: '/search' },
-  { label: 'ABOUT US', href: '/#thread-of-mastery' },
+  { label: 'ABOUT US', href: '/about' },
   { label: 'CONTACT US', href: '/contact' }
 ];
 

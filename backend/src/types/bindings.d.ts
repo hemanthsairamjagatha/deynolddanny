@@ -54,6 +54,8 @@ export interface Env {
   RESEND_API_KEY: string;
   RESEND_FROM_EMAIL?: string;
   ADMIN_EMAILS: string;
+  TRUSTED_PROXY_SECRET?: string;
+  BLOCK_WORKERS_DEV_API?: string;
   CLOUDFLARE_ACCESS_AUD?: string;
   CLOUDFLARE_ACCESS_TEAM_DOMAIN?: string;
 }

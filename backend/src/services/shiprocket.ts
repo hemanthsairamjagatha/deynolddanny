@@ -48,7 +48,9 @@ export async function resolveShiprocketSettings(
   const rawPin = String(dbSettings.shiprocketPickupPincode || env.SHIPROCKET_PICKUP_PINCODE || '').replace(/\D/g, '');
   const pickupPincode = /^\d{6}$/.test(rawPin) ? rawPin : null;
   const rawLoc = String(dbSettings.shiprocketPickupLocation || '').trim();
-  const pickupLocation = rawLoc || null;
+  // Treat untouched seed placeholder as unset when no explicit origin PIN is saved
+  const pickupLocation =
+    rawLoc && (rawLoc !== 'Primary Atelier Warehouse' || pickupPincode) ? rawLoc : null;
   const rawChannel = String(env.SHIPROCKET_CHANNEL_ID || '').trim();
 
   return {
@@ -56,6 +58,31 @@ export async function resolveShiprocketSettings(
     pickupLocation,
     channelId: rawChannel || undefined,
   };
+}
+
+function extractShiprocketError(status: number, rawText: string): string {
+  try {
+    const parsed = JSON.parse(rawText) as {
+      message?: unknown;
+      errors?: Record<string, unknown>;
+    };
+    const parts: string[] = [];
+    if (typeof parsed.message === 'string' && parsed.message.trim()) {
+      parts.push(parsed.message.trim());
+    }
+    if (parsed.errors && typeof parsed.errors === 'object') {
+      for (const [field, val] of Object.entries(parsed.errors)) {
+        const msg = Array.isArray(val) ? val.join(', ') : String(val ?? '');
+        if (msg.trim()) parts.push(`${field}: ${msg.trim()}`);
+      }
+    }
+    if (parts.length > 0) {
+      return `HTTP ${status} — ${parts.join(' | ')}`;
+    }
+  } catch {
+    // Fallback to raw response text
+  }
+  return `HTTP ${status}: ${rawText.slice(0, 320)}`;
 }
 
 export interface ShiprocketItem {
@@ -266,7 +293,7 @@ export async function createShiprocketOrder(
 
   if (!response.ok) {
     const errorBody = await response.text();
-    throw new Error(`Shiprocket createOrder failed (${response.status}): ${errorBody}`);
+    throw new Error(extractShiprocketError(response.status, errorBody));
   }
 
   const data = (await response.json()) as {

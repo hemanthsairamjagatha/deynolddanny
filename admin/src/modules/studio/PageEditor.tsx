@@ -5,7 +5,7 @@ import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } 
 import { CSS } from '@dnd-kit/utilities';
 import { cms, products as productsApi } from '../../lib/api';
 import type { SectionType } from '../../lib/types';
-import { Button, Badge, statusVariant, Modal, Input, Textarea, Select, Spinner } from '../../components/ui';
+import { AlertBanner, Button, Badge, statusVariant, Modal, Input, Textarea, Select, Spinner } from '../../components/ui';
 import { ImageUrlField } from '../../components/MediaPickerModal';
 
 interface NormalizedPage {
@@ -214,6 +214,7 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
   const looks: RunwayLookDraft[] = Array.isArray(config.runwayLooks) ? (config.runwayLooks as RunwayLookDraft[]) : [];
   const previewImg = String(looks[0]?.image || config.desktopImage || '/images/hero-runway-look-01.jpg');
   const previewVideo = videos[0]?.url || legacyVideoUrl;
+  const videoPoster = heroMode === 'videos' ? (videos[0]?.poster?.trim() || undefined) : (videos[0]?.poster?.trim() || previewImg);
 
   const updateVideos = (next: HeroVideoDraft[]) => {
     const firstUrl = next.find((v) => v.url?.trim())?.url?.trim() ?? '';
@@ -255,13 +256,32 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
   ];
 
   const showPreviewVideo = (heroMode === 'videos' || heroMode === 'hybrid') && Boolean(previewVideo);
+  const previewHeadline = String(config.headline ?? '').trim() || 'DEYNOLD DANNY';
+  const previewSubtitle =
+    String(config.description ?? config.tagline ?? '').trim() ||
+    'Quiet luxury menswear crafted in timeless silhouettes and fine natural fabrics.';
+  const previewCta = String(config.ctaLabel ?? '').trim() || 'See all';
 
   return (
     <div className="col-span-2 space-y-5">
-      {/* Live Full-Bleed Visual Preview (Text-Free) */}
+      {/* Live Full-Bleed Visual Preview with Bottom-Left Editorial Text Preview */}
       <div className="relative w-full aspect-[16/9] max-h-64 rounded-xl overflow-hidden border border-ink-200 bg-ink-900">
         {showPreviewVideo ? (
-          <video key={previewVideo} src={previewVideo} poster={previewImg} muted loop autoPlay playsInline className="w-full h-full object-cover" />
+          <video
+            key={`${previewVideo}-${heroMode}`}
+            src={previewVideo}
+            poster={videoPoster}
+            preload="auto"
+            muted
+            loop
+            autoPlay
+            playsInline
+            controls
+            onCanPlay={(e) => {
+              e.currentTarget.play().catch(() => {});
+            }}
+            className="w-full h-full object-cover"
+          />
         ) : (
           previewImg && (
             <img
@@ -278,8 +298,21 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
             style={{ backgroundColor: overlayColor, opacity: Math.max(0, Math.min(75, overlayOpacity)) / 100 }}
           />
         )}
-        <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 text-white text-[10px] font-mono uppercase tracking-widest">
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: 'linear-gradient(to top, rgba(0,0,0,0.58) 0%, rgba(0,0,0,0.14) 45%, rgba(0,0,0,0) 75%)',
+          }}
+        />
+        <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 text-white text-[10px] font-mono uppercase tracking-widest pointer-events-none">
           Mode: {heroMode}
+        </div>
+        <div className="absolute left-5 bottom-4 right-5 pointer-events-none text-white">
+          <p className="text-lg font-normal leading-tight drop-shadow">{previewHeadline}</p>
+          <p className="text-[11px] text-white/90 mt-0.5 line-clamp-1 max-w-md drop-shadow">{previewSubtitle}</p>
+          <span className="inline-block mt-2 px-3 py-1 rounded bg-white text-ink-900 text-[10px] font-medium">
+            {previewCta}
+          </span>
         </div>
       </div>
 
@@ -482,21 +515,72 @@ function HeroBannerEditor({ config, onChange }: { config: Record<string, unknown
         </div>
       )}
 
-      {/* Subtle Optional Overlay Tint & Accessibility Label */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-ink-200">
-        <div className="flex items-center gap-3">
+      {/* Hero Overlay Text & Action Button */}
+      <div className="p-4 rounded-xl border border-ink-200 bg-ink-50/40 space-y-4">
+        <div>
+          <h3 className="text-sm font-semibold text-ink-900">Hero Overlay Text &amp; Action Button</h3>
+          <p className="text-xs text-ink-500 mt-0.5">
+            Displayed cleanly in the bottom-left corner over your Hero videos/images. Leave a field blank to keep the house default.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Hero Headline"
+            value={String(config.headline ?? '')}
+            onChange={(e) => set('headline', e.target.value)}
+            placeholder="DEYNOLD DANNY"
+          />
+          <Input
+            label="CTA Button Text"
+            value={String(config.ctaLabel ?? '')}
+            onChange={(e) => set('ctaLabel', e.target.value)}
+            placeholder="See all"
+          />
+        </div>
+
+        <Textarea
+          label="Hero Subtitle / Tagline"
+          rows={2}
+          value={String(config.description ?? config.tagline ?? '')}
+          onChange={(e) => onChange({ ...config, description: e.target.value, tagline: e.target.value })}
+          placeholder="Quiet luxury menswear crafted in timeless silhouettes and fine natural fabrics."
+        />
+
+        <div className="space-y-2">
+          <Input
+            label="Hero Click & CTA Button Destination URL"
+            value={String(config.ctaUrl ?? '')}
+            onChange={(e) => set('ctaUrl', e.target.value)}
+            placeholder="/categories/all"
+          />
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-ink-400 mr-1">Quick destinations:</span>
+            {[
+              { label: 'All Products', url: '/categories/all' },
+              { label: 'Collections', url: '/collections' },
+              { label: 'New Arrivals', url: '/collections/new-arrivals' },
+              { label: 'Best Sellers', url: '/collections/best-sellers' },
+            ].map((preset) => (
+              <button
+                key={preset.url}
+                type="button"
+                onClick={() => set('ctaUrl', preset.url)}
+                className="px-2 py-0.5 rounded-full border border-ink-200 bg-white text-ink-700 hover:border-ink-900 hover:text-ink-900 transition-colors"
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 pt-2 border-t border-ink-200/70">
           <input type="color" value={overlayColor} onChange={(e) => set('overlayColor', e.target.value)} className="w-9 h-9 rounded border cursor-pointer" />
-          <div className="flex-1">
+          <div className="flex-1 max-w-sm">
             <label className="text-xs font-medium text-ink-700 block">Optional Tint Opacity ({overlayOpacity}%)</label>
             <input type="range" min={0} max={60} value={overlayOpacity} onChange={(e) => set('overlayOpacity', Number(e.target.value))} className="w-full accent-gold-500" />
           </div>
         </div>
-        <Input
-          label="Accessible Heading / Screen-Reader Title (hidden visually)"
-          value={String(config.headline ?? '')}
-          onChange={(e) => set('headline', e.target.value)}
-          placeholder="DEYNOLD DANNY"
-        />
       </div>
     </div>
   );
@@ -791,6 +875,21 @@ function ProductCarouselEditor({
 
   const updateCategories = (next: CarouselCategoryTab[]) => onChange({ ...config, categories: next });
 
+  const isBuiltInGroupSection =
+    config.sectionId === 'mastery' ||
+    config.sectionId === 'new-collection' ||
+    config.sectionGroup === 'mastery' ||
+    config.sectionGroup === 'style_space';
+
+  const sourceMode: 'section' | 'custom' =
+    config.sourceMode === 'custom'
+      ? 'custom'
+      : config.sourceMode === 'section'
+        ? 'section'
+        : isBuiltInGroupSection
+          ? 'section'
+          : 'custom';
+
   const sectionGroup =
     String(config.sectionGroup || config.sectionId || 'mastery') === 'new-collection' ||
       String(config.sectionGroup || config.sectionId || '') === 'new-arrival'
@@ -802,13 +901,15 @@ function ProductCarouselEditor({
   const [catalogProducts, setCatalogProducts] = useState<CarouselProductItem[]>([]);
   const [availableColors, setAvailableColors] = useState<Array<{ name: string; hex: string }>>([]);
   const [colorFilter, setColorFilter] = useState<string>('');
-  const [groupFilter, setGroupFilter] = useState<string>('section');
+  const [groupFilter, setGroupFilter] = useState<string>(sourceMode === 'custom' && selectedProductIds.length === 0 ? 'all' : 'section');
   const [loadingProds, setLoadingProds] = useState<boolean>(true);
+  const [prodError, setProdError] = useState<string>('');
 
   const loadCatalog = () => {
     setLoadingProds(true);
+    setProdError('');
     productsApi
-      .list({ status: 'active' })
+      .list({ status: 'active', limit: 200 })
       .then((res) => {
         if (res.success && res.data) {
           const items = (res.data.items ?? []) as Record<string, unknown>[];
@@ -831,37 +932,53 @@ function ProductCarouselEditor({
               };
             }),
           );
+        } else if (!res.success) {
+          setProdError(res.error?.message || 'Unable to load active catalog products.');
         }
       })
+      .catch(() => setProdError('Network error loading catalog products.'))
       .finally(() => setLoadingProds(false));
   };
 
   useEffect(loadCatalog, []);
 
   const toggleProductInSection = async (prod: CarouselProductItem) => {
+    setProdError('');
     const isCurrentlyInSection = prod.section_group === sectionGroup;
     const nextGroup = isCurrentlyInSection ? (sectionGroup === 'mastery' ? 'style_space' : 'mastery') : sectionGroup;
-    await productsApi.update(prod.id, { section_group: nextGroup });
+    const res = await productsApi.update(prod.id, { section_group: nextGroup });
+    if (!res.success) {
+      setProdError(res.error?.message || `Failed to update section group for ${prod.title}.`);
+      return;
+    }
     loadCatalog();
   };
 
   const toggleCustomPin = (prodId: string) => {
     const exists = selectedProductIds.includes(prodId);
     const next = exists ? selectedProductIds.filter((x) => x !== prodId) : [...selectedProductIds, prodId];
-    set('productIds', next);
+    onChange({
+      ...config,
+      productIds: next,
+      ...(!isBuiltInGroupSection && next.length > 0 ? { sourceMode: 'custom' } : {}),
+    });
   };
 
   const filteredCatalog = useMemo(() => {
     return catalogProducts.filter((p) => {
-      if (groupFilter === 'section' && p.section_group !== sectionGroup && !selectedProductIds.includes(p.id)) {
-        return false;
+      if (groupFilter === 'section') {
+        if (sourceMode === 'custom') {
+          if (!selectedProductIds.includes(p.id)) return false;
+        } else if (p.section_group !== sectionGroup && !selectedProductIds.includes(p.id)) {
+          return false;
+        }
       }
       if (colorFilter && !p.colors.some((c) => c.name.toLowerCase() === colorFilter.toLowerCase())) {
         return false;
       }
       return true;
     });
-  }, [catalogProducts, groupFilter, sectionGroup, colorFilter, selectedProductIds]);
+  }, [catalogProducts, groupFilter, sourceMode, sectionGroup, colorFilter, selectedProductIds]);
 
   const fmtInr = (paise: number) => '₹ ' + (paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 
@@ -870,44 +987,72 @@ function ProductCarouselEditor({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Input
           label="Section Title"
-          value={String(config.title ?? 'Best Sellers')}
+          value={String(config.title ?? '')}
           onChange={(e) => set('title', e.target.value)}
           placeholder="Best Sellers"
+          hint="Visible heading rendered above this carousel on the homepage."
+          tooltip="Displayed as the section headline above the horizontal product strip."
         />
         <Input
           label="Eyebrow Label"
           value={String(config.eyebrow ?? '')}
           onChange={(e) => set('eyebrow', e.target.value)}
           placeholder="SIGNATURE SELECTION"
+          tooltip="Optional small uppercase label shown in studio metadata."
         />
         <Input
           label="View All Link Label"
           value={String(config.ctaLabel ?? '')}
           onChange={(e) => set('ctaLabel', e.target.value)}
-          placeholder="Shop Best Sellers"
+          placeholder="SHOP ALL"
+          hint="Defaults to SHOP ALL if left blank."
         />
         <Input
           label="View All Destination URL"
-          value={String(config.ctaUrl ?? '/categories')}
+          value={String(config.ctaUrl ?? '/collections')}
           onChange={(e) => set('ctaUrl', e.target.value)}
-          placeholder="/categories"
+          placeholder="/collections/best-sellers"
+          hint="Relative route such as /collections/best-sellers or /categories/shirts"
         />
         <Select
-          label="Primary Product Group"
-          value={sectionGroup}
-          onChange={(e) => onChange({ ...config, sectionGroup: e.target.value, sectionId: e.target.value === 'mastery' ? 'mastery' : 'new-collection' })}
+          label="Product Source Mode"
+          value={sourceMode}
+          onChange={(e) => set('sourceMode', e.target.value)}
+          hint="Use Custom Pinned Selection for newly added carousels so Best Sellers & New Arrivals stay separate."
           options={[
-            { value: 'mastery', label: 'Best Sellers (mastery)' },
-            { value: 'style_space', label: 'New Arrivals (style_space)' },
-            { value: 'news', label: 'Editorial / News (news)' },
+            { value: 'custom', label: 'Custom Pinned Selection (Recommended for new sections)' },
+            { value: 'section', label: 'Dynamic Catalog Group (Best Sellers / New Arrivals)' },
           ]}
         />
-        <Input
-          label="Maximum Products Shown"
-          type="number"
-          value={String(config.limit ?? 12)}
-          onChange={(e) => set('limit', Math.max(1, Number(e.target.value) || 12))}
-        />
+        {sourceMode === 'section' ? (
+          <Select
+            label="Primary Product Group"
+            value={sectionGroup}
+            onChange={(e) => onChange({ ...config, sourceMode: 'section', sectionGroup: e.target.value, sectionId: e.target.value === 'mastery' ? 'mastery' : 'new-collection' })}
+            options={[
+              { value: 'mastery', label: 'Best Sellers (mastery)' },
+              { value: 'style_space', label: 'New Arrivals (style_space)' },
+              { value: 'news', label: 'Editorial / News (news)' },
+            ]}
+          />
+        ) : (
+          <Input
+            label="Maximum Products Shown"
+            type="number"
+            value={String(config.limit ?? 12)}
+            onChange={(e) => set('limit', Math.max(1, Number(e.target.value) || 12))}
+            hint="Scrollable card cap (recommended: 6–12)."
+          />
+        )}
+        {sourceMode === 'section' && (
+          <Input
+            label="Maximum Products Shown"
+            type="number"
+            value={String(config.limit ?? 12)}
+            onChange={(e) => set('limit', Math.max(1, Number(e.target.value) || 12))}
+            hint="Scrollable card cap (recommended: 6–12)."
+          />
+        )}
       </div>
 
       {/* Display Toggles */}
@@ -1082,9 +1227,28 @@ function ProductCarouselEditor({
           </div>
         )}
 
+        {sourceMode === 'custom' && selectedProductIds.length === 0 && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+            <strong>Quick tip:</strong> Tap <strong>+ Pin to Carousel</strong> on any garments below to choose exactly what appears in this section (until pinned, it shows your active catalogue selection). Then click <strong>Save Draft</strong> &rarr; <strong>Publish Live</strong>.
+          </div>
+        )}
+
+        {prodError && <AlertBanner variant="error" message={prodError} onDismiss={() => setProdError('')} />}
+
         {loadingProds ? (
           <div className="py-6 flex justify-center">
             <Spinner />
+          </div>
+        ) : filteredCatalog.length === 0 ? (
+          <div className="py-6 text-center rounded-xl border border-dashed border-ink-200 bg-ink-50/40">
+            <p className="text-xs font-medium text-ink-800">
+              {sourceMode === 'custom' && groupFilter === 'section'
+                ? 'No garments pinned to this carousel yet.'
+                : 'No active garments match this filter.'}
+            </p>
+            <p className="text-[11px] text-ink-500 mt-1">
+              Click &ldquo;All Catalog ({catalogProducts.length})&rdquo; above and tap &ldquo;Pin&rdquo; on garments to feature them here, then click Save Draft &rarr; Publish Live.
+            </p>
           </div>
         ) : (
           <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
@@ -1122,20 +1286,22 @@ function ProductCarouselEditor({
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    {sourceMode === 'section' && (
+                      <Button
+                        size="sm"
+                        variant={inGroup ? 'secondary' : 'outline'}
+                        onClick={() => toggleProductInSection(prod)}
+                      >
+                        {inGroup ? '✓ In Section' : '+ Move Here'}
+                      </Button>
+                    )}
                     <Button
                       size="sm"
-                      variant={inGroup ? 'secondary' : 'outline'}
-                      onClick={() => toggleProductInSection(prod)}
-                    >
-                      {inGroup ? '✓ In Section' : '+ Move Here'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant={isPinned ? 'primary' : 'ghost'}
+                      variant={isPinned ? 'primary' : 'outline'}
                       onClick={() => toggleCustomPin(prod.id)}
                       title="Pin to explicit carousel product list"
                     >
-                      {isPinned ? '★ Pinned' : 'Pin'}
+                      {isPinned ? '★ Pinned' : '+ Pin to Carousel'}
                     </Button>
                     <Button
                       size="sm"
@@ -1185,7 +1351,6 @@ function PdpTemplateEditor({ config, onChange }: { config: Record<string, unknow
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {toggleCard('showOriginBadge', 'Show Origin Provenance Badge', 'Displays the boxed provenance badge next to the garment title & in description details')}
         {toggleCard('showExclusiveBanner', 'Show Exclusive Packaging Banner', 'Displays the blush callout banner beneath the Composition accordion')}
         {toggleCard('showFitFinder', 'Enable "Find Your Size" Fit Finder', 'Allows patrons to launch the interactive size recommendation assistant')}
         {toggleCard('showSizeGuide', 'Enable "Size Guide" Matrix Modal', 'Allows patrons to open the category size conversion & measurement chart')}
@@ -1193,13 +1358,6 @@ function PdpTemplateEditor({ config, onChange }: { config: Record<string, unknow
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-ink-100">
-        <Input
-          label="Origin Badge Text"
-          value={String(config.originBadgeText ?? 'MADE IN INDIA')}
-          onChange={(e) => set('originBadgeText', e.target.value)}
-          placeholder="MADE IN INDIA"
-          tooltip="Boxed provenance badge text (e.g. MADE IN INDIA)"
-        />
         <Input
           label="Concierge Contact Lead-In"
           value={String(config.conciergeHeading ?? 'For more information, contact us at')}
@@ -1400,6 +1558,8 @@ export default function PageEditor() {
   const [loading, setLoading] = useState(true);
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState('');
+  const [pageError, setPageError] = useState('');
+  const [modalError, setModalError] = useState('');
   const [addModal, setAddModal] = useState(false);
   const [editModal, setEditModal] = useState(false);
   const [seoModal, setSeoModal] = useState(false);
@@ -1453,18 +1613,28 @@ export default function PageEditor() {
             }))
             .sort((a, b) => a.sortOrder - b.sortOrder);
           setSections(normalized);
+        } else if (!res.success) {
+          setPageError(res.error?.message || 'Unable to load studio page.');
         }
         setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {
+        setPageError('Network error loading studio page.');
+        setLoading(false);
+      });
   };
 
   useEffect(load, [pageId]);
 
   const openRevisions = async () => {
     if (!pageId) return;
+    setPageError('');
     const res = await cms.pages.revisions(pageId);
-    if (res.success && res.data) {
+    if (!res.success) {
+      setPageError(res.error?.message || 'Unable to load revision history.');
+      return;
+    }
+    if (res.data) {
       const raw = res.data as unknown;
       setRevisions((Array.isArray(raw) ? raw : (raw as { items?: Record<string, unknown>[] }).items ?? []) as Record<string, unknown>[]);
     }
@@ -1473,7 +1643,12 @@ export default function PageEditor() {
 
   const restoreRevision = async (revId: string) => {
     if (!pageId) return;
-    await cms.pages.restore(pageId, revId);
+    setPageError('');
+    const res = await cms.pages.restore(pageId, revId);
+    if (!res.success) {
+      setPageError(res.error?.message || 'Failed to restore revision.');
+      return;
+    }
     setRevModal(false);
     setNotice('Previous revision restored into draft. Review and click Publish Live.');
     load();
@@ -1482,34 +1657,52 @@ export default function PageEditor() {
   const saveSeo = async () => {
     if (!pageId) return;
     setSavingSection(true);
-    await cms.pages.update(pageId, {
-      title: seoForm.pageTitle.trim() || page?.title,
-      seo: {
-        title: seoForm.metaTitle.trim(),
-        description: seoForm.metaDescription.trim(),
-        ogImage: seoForm.ogImage.trim(),
-      },
-    });
-    setSeoModal(false);
-    setNotice('Page title & share details saved to draft.');
-    load();
-    setSavingSection(false);
+    setModalError('');
+    try {
+      const res = await cms.pages.update(pageId, {
+        title: seoForm.pageTitle.trim() || page?.title,
+        seo: {
+          title: seoForm.metaTitle.trim(),
+          description: seoForm.metaDescription.trim(),
+          ogImage: seoForm.ogImage.trim(),
+        },
+      });
+      if (!res.success) {
+        setModalError(res.error?.message || 'Failed to save page title and metadata.');
+        return;
+      }
+      setSeoModal(false);
+      setNotice('Page title & share details saved to draft. Click Publish Live to update the storefront.');
+      load();
+    } catch {
+      setModalError('Network error while saving page metadata.');
+    } finally {
+      setSavingSection(false);
+    }
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id || !pageId) return;
+    const prev = sections;
     const oldIdx = sections.findIndex((s) => s.id === active.id);
     const newIdx = sections.findIndex((s) => s.id === over.id);
     const reordered = arrayMove(sections, oldIdx, newIdx);
     setSections(reordered);
-    await cms.sections.reorder(pageId, reordered.map((s) => s.id));
-    setNotice('Section order saved to draft.');
+    setPageError('');
+    const res = await cms.sections.reorder(pageId, reordered.map((s) => s.id));
+    if (!res.success) {
+      setSections(prev);
+      setPageError(res.error?.message || 'Failed to save new section order.');
+      return;
+    }
+    setNotice('Section order saved. Click Publish Live if reordering custom sections.');
   };
 
   const defaultPropsForType = (t: SectionType, label: string): Record<string, unknown> => {
     if (t === 'hero_banner') {
       return {
+        heroMode: 'images',
         eyebrow: 'NEW SEASON CAMPAIGN',
         headline: label.toUpperCase(),
         description: 'Architectural tailoring crafted in India',
@@ -1521,6 +1714,40 @@ export default function PageEditor() {
         overlayOpacity: 28,
         ctaLabel: 'Explore Collection',
         ctaUrl: '/categories',
+      };
+    }
+    if (t === 'product_carousel') {
+      const slugKey = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
+      return {
+        sectionId: `carousel-${slugKey}-${Date.now().toString(36).slice(-4)}`,
+        eyebrow: 'CURATED SELECTION',
+        title: label.trim(),
+        sourceMode: 'custom',
+        productIds: [],
+        limit: 12,
+        showModelView: true,
+        defaultModelView: true,
+        showColorFilter: true,
+        showCategories: false,
+        categories: [],
+        ctaLabel: 'SHOP ALL',
+        ctaUrl: '/collections',
+      };
+    }
+    if (t === 'style_layering') {
+      return {
+        title: label.trim() || 'Style Layering',
+        ctaLabel: 'SHOP ALL',
+        ctaUrl: '/collections',
+        tabs: [],
+      };
+    }
+    if (t === 'newsletter_cta') {
+      return {
+        headline: label.trim() || 'Private Atelier Dispatches',
+        subtext: 'Receive early access to seasonal tailoring releases and archival capsules.',
+        buttonText: 'Subscribe',
+        placeholderText: 'Email',
       };
     }
     if (t === 'legal_document') {
@@ -1539,7 +1766,7 @@ export default function PageEditor() {
       return { heading: label, columns: 3, items: [] };
     }
     if (t === 'announcement') {
-      return { text: 'COMPLIMENTARY EXPRESS DELIVERY ON ORDERS ABOVE ₹10,000', linkUrl: '/categories', bgColor: '#111111', textColor: '#ffffff' };
+      return { text: 'COMPLIMENTARY EXPRESS DELIVERY ON ORDERS ABOVE ₹1,500', linkUrl: '/categories', bgColor: '#111111', textColor: '#ffffff' };
     }
     if (t === 'pdp_template') {
       return {
@@ -1564,70 +1791,123 @@ export default function PageEditor() {
   const addSection = async () => {
     if (!pageId || !newLabel.trim()) return;
     setSavingSection(true);
-    await cms.sections.add(pageId, {
-      sectionType: newType,
-      title: newLabel.trim(),
-      isDraftVisible: true,
-      props: defaultPropsForType(newType, newLabel.trim()),
-    });
-    setAddModal(false);
-    setNewLabel('');
-    setNotice('Section added to draft. Click "Edit Content" to customize it, then Publish Live.');
-    load();
-    setSavingSection(false);
+    setModalError('');
+    setPageError('');
+    try {
+      const res = await cms.sections.add(pageId, {
+        sectionType: newType,
+        title: newLabel.trim(),
+        isDraftVisible: true,
+        props: defaultPropsForType(newType, newLabel.trim()),
+      });
+      if (!res.success) {
+        setModalError(res.error?.message || 'Failed to add section.');
+        return;
+      }
+      setAddModal(false);
+      setNewLabel('');
+      setNotice('Section added to draft. Click "Edit Content" to customize it, then Publish Live.');
+      load();
+    } catch {
+      setModalError('Network error while adding section.');
+    } finally {
+      setSavingSection(false);
+    }
   };
 
   const saveSection = async () => {
     if (!pageId || !editSection) return;
     setSavingSection(true);
-    await cms.sections.update(pageId, editSection.id, {
-      title: editTitle.trim() || editSection.title,
-      props: editConfig,
-    });
-    setEditModal(false);
-    setNotice('Draft saved. Click "Publish Live" to push changes to the storefront.');
-    load();
-    setSavingSection(false);
+    setModalError('');
+    setPageError('');
+    try {
+      const res = await cms.sections.update(pageId, editSection.id, {
+        title: editTitle.trim() || editSection.title,
+        props: editConfig,
+      });
+      if (!res.success) {
+        setModalError(res.error?.message || 'Failed to save section draft.');
+        return;
+      }
+      setEditModal(false);
+      setNotice('Draft saved. Click "Publish Live" to push changes to the storefront.');
+      load();
+    } catch {
+      setModalError('Network error while saving section draft.');
+    } finally {
+      setSavingSection(false);
+    }
   };
 
   const toggleVisibility = async (section: NormalizedSection) => {
     if (!pageId) return;
-    await cms.sections.update(pageId, section.id, { isDraftVisible: !section.isDraftVisible });
+    setPageError('');
+    const res = await cms.sections.update(pageId, section.id, { isDraftVisible: !section.isDraftVisible });
+    if (!res.success) {
+      setPageError(res.error?.message || 'Failed to update section visibility.');
+      return;
+    }
+    setNotice(`Section "${section.title}" set to ${!section.isDraftVisible ? 'visible' : 'hidden'} in draft. Click Publish Live to apply.`);
     load();
   };
 
   const duplicateSection = async (section: NormalizedSection) => {
     if (!pageId) return;
-    await cms.sections.duplicate(pageId, section.id);
+    setPageError('');
+    const res = await cms.sections.duplicate(pageId, section.id);
+    if (!res.success) {
+      setPageError(res.error?.message || 'Failed to duplicate section.');
+      return;
+    }
+    setNotice(`Duplicated "${section.title}" in draft.`);
     load();
   };
 
   const deleteSection = async (section: NormalizedSection) => {
     if (!pageId || !confirm(`Delete "${section.title}"?`)) return;
-    await cms.sections.delete(pageId, section.id);
+    setPageError('');
+    const res = await cms.sections.delete(pageId, section.id);
+    if (!res.success) {
+      setPageError(res.error?.message || 'Failed to delete section.');
+      return;
+    }
+    setNotice(`Deleted "${section.title}".`);
     load();
   };
 
   const publish = async () => {
     if (!pageId) return;
     setPublishing(true);
-    await cms.pages.publish(pageId);
+    setPageError('');
     try {
-      window.localStorage.removeItem('dd_published_hero_v1');
+      const res = await cms.pages.publish(pageId);
+      if (!res.success) {
+        setPageError(res.error?.message || 'Failed to publish changes live.');
+        return;
+      }
+      try {
+        window.localStorage.removeItem('dd_published_hero_v1');
+      } catch {
+        // Ignore storage restrictions
+      }
+      setNotice('Published live to the storefront and edge cache refreshed!');
+      load();
     } catch {
-      // Ignore storage restrictions
+      setPageError('Network error while publishing live.');
+    } finally {
+      setPublishing(false);
     }
-    setNotice('Published live to the storefront and edge cache refreshed!');
-    load();
-    setPublishing(false);
   };
 
   const preview = async () => {
     if (!pageId) return;
+    setPageError('');
     const res = await cms.pages.previewToken(pageId);
     const target = res.data?.previewPath || res.data?.url;
     if (res.success && target) {
       window.open(target, '_blank', 'noopener,noreferrer');
+    } else {
+      setPageError(res.error?.message || 'Unable to generate draft preview link.');
     }
   };
 
@@ -1642,32 +1922,61 @@ export default function PageEditor() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <button onClick={() => navigate('/studio')} className="p-2 rounded-lg hover:bg-ink-100 text-ink-400 transition-colors" aria-label="Back to studio">
-          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-display font-semibold text-ink-900">{page.title}</h1>
-          <div className="flex items-center gap-2 mt-0.5">
-            <code className="text-xs text-ink-500">{page.routePath}</code>
-            <Badge variant={statusVariant(page.status)}>{page.status}</Badge>
+      <div className="sticky top-0 z-30 -mx-4 lg:-mx-8 px-4 lg:px-8 py-4 -mt-8 pt-6 mb-6 bg-ink-50/95 backdrop-blur-md border-b border-ink-200/80 shadow-[0_1px_0_rgba(0,0,0,0.03)]">
+        <div className="flex flex-wrap items-center gap-3">
+          <button onClick={() => navigate('/studio')} className="p-2 rounded-lg hover:bg-ink-100 text-ink-400 transition-colors" aria-label="Back to studio">
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-xl font-display font-semibold text-ink-900">{page.title}</h1>
+            <div className="flex items-center gap-2 mt-0.5">
+              <code className="text-xs text-ink-500">{page.routePath}</code>
+              <Badge variant={statusVariant(page.status)}>{page.status}</Badge>
+            </div>
           </div>
+          {(pageError || notice) && (
+            <div
+              role={pageError ? 'alert' : 'status'}
+              title={pageError || notice}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium max-w-xs sm:max-w-md shadow-sm ${
+                pageError
+                  ? 'bg-red-50 border-red-200 text-red-800'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              }`}
+            >
+              <span className="font-bold flex-shrink-0">{pageError ? '!' : '✓'}</span>
+              <span className="truncate">{pageError || notice}</span>
+              <button
+                type="button"
+                onClick={() => (pageError ? setPageError('') : setNotice(''))}
+                className="opacity-60 hover:opacity-100 font-semibold ml-0.5"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+          <Button variant="ghost" size="sm" onClick={() => setSeoModal(true)}>
+            Title &amp; Share
+          </Button>
+          <Button variant="ghost" size="sm" onClick={openRevisions}>
+            History
+          </Button>
+          <Button variant="outline" size="sm" onClick={preview}>
+            Preview Draft
+          </Button>
+          <Button variant="secondary" size="sm" onClick={publish} loading={publishing}>
+            Publish Live
+          </Button>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setSeoModal(true)}>
-          Title &amp; Share
-        </Button>
-        <Button variant="ghost" size="sm" onClick={openRevisions}>
-          History
-        </Button>
-        <Button variant="outline" size="sm" onClick={preview}>
-          Preview Draft
-        </Button>
-        <Button variant="secondary" size="sm" onClick={publish} loading={publishing}>
-          Publish Live
-        </Button>
       </div>
+
+      {pageError && (
+        <div className="mb-4">
+          <AlertBanner variant="error" message={pageError} onDismiss={() => setPageError('')} />
+        </div>
+      )}
 
       {notice && (
         <div className="mb-6 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-xl flex justify-between items-center">
@@ -1686,6 +1995,7 @@ export default function PageEditor() {
                 key={section.id}
                 section={section}
                 onEdit={() => {
+                  setModalError('');
                   setEditSection(section);
                   setEditTitle(section.title);
                   setEditConfig(section.draftProps ?? {});
@@ -1707,18 +2017,34 @@ export default function PageEditor() {
         </div>
       )}
 
-      <Button variant="outline" onClick={() => setAddModal(true)} className="w-full justify-center border-dashed">
+      <Button
+        variant="outline"
+        onClick={() => {
+          setModalError('');
+          setAddModal(true);
+        }}
+        className="w-full justify-center border-dashed"
+      >
         + Add Section
       </Button>
 
       {/* Add Section Modal */}
       <Modal
         open={addModal}
-        onClose={() => setAddModal(false)}
+        onClose={() => {
+          setModalError('');
+          setAddModal(false);
+        }}
         title="Add Section"
         footer={
           <>
-            <Button variant="outline" onClick={() => setAddModal(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setModalError('');
+                setAddModal(false);
+              }}
+            >
               Cancel
             </Button>
             <Button loading={savingSection} onClick={addSection} disabled={!newLabel.trim()}>
@@ -1728,10 +2054,12 @@ export default function PageEditor() {
         }
       >
         <div className="space-y-4">
+          {modalError && <AlertBanner variant="error" message={modalError} onDismiss={() => setModalError('')} />}
           <Select
             label="Section Type"
             value={newType}
             onChange={(e) => setNewType(e.target.value as SectionType)}
+            hint="New sections are saved in Draft first — click Publish Live when ready for customers to see them."
             options={SECTION_TYPES.map((t) => ({ value: t.value, label: t.label }))}
           />
           {newType && <p className="text-xs text-ink-500">{SECTION_TYPES.find((t) => t.value === newType)?.description}</p>}
@@ -1740,6 +2068,7 @@ export default function PageEditor() {
             value={newLabel}
             onChange={(e) => setNewLabel(e.target.value)}
             placeholder="e.g. Festive Campaign Hero Banner"
+            hint="Internal studio name and initial heading for the new section."
           />
         </div>
       </Modal>
@@ -1747,12 +2076,21 @@ export default function PageEditor() {
       {/* Visual Edit Section Modal */}
       <Modal
         open={editModal}
-        onClose={() => setEditModal(false)}
+        onClose={() => {
+          setModalError('');
+          setEditModal(false);
+        }}
         title={`Edit Section: ${editSection?.title ?? ''}`}
         wide
         footer={
           <>
-            <Button variant="outline" onClick={() => setEditModal(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setModalError('');
+                setEditModal(false);
+              }}
+            >
               Cancel
             </Button>
             <Button loading={savingSection} onClick={saveSection}>
@@ -1763,7 +2101,13 @@ export default function PageEditor() {
       >
         {editSection && (
           <div className="space-y-5">
-            <Input label="Section Label (Studio Name)" value={editTitle} onChange={(e) => setEditTitle(e.target.value)} />
+            {modalError && <AlertBanner variant="error" message={modalError} onDismiss={() => setModalError('')} />}
+            <Input
+              label="Section Label (Studio Name)"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              hint="Shown in Visual Studio list; publish live after saving draft changes."
+            />
             <SectionFields type={editSection.sectionType} config={editConfig} onChange={setEditConfig} />
           </div>
         )}
@@ -1772,11 +2116,20 @@ export default function PageEditor() {
       {/* Page Title & Share Metadata Modal */}
       <Modal
         open={seoModal}
-        onClose={() => setSeoModal(false)}
+        onClose={() => {
+          setModalError('');
+          setSeoModal(false);
+        }}
         title="Page Title & Share Details"
         footer={
           <>
-            <Button variant="outline" onClick={() => setSeoModal(false)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setModalError('');
+                setSeoModal(false);
+              }}
+            >
               Cancel
             </Button>
             <Button loading={savingSection} onClick={saveSeo}>
@@ -1786,6 +2139,7 @@ export default function PageEditor() {
         }
       >
         <div className="space-y-4">
+          {modalError && <AlertBanner variant="error" message={modalError} onDismiss={() => setModalError('')} />}
           <Input label="Page Display Title" value={seoForm.pageTitle} onChange={(e) => setSeoForm((f) => ({ ...f, pageTitle: e.target.value }))} />
           <Input label="Browser Tab Title (optional)" value={seoForm.metaTitle} onChange={(e) => setSeoForm((f) => ({ ...f, metaTitle: e.target.value }))} />
           <Textarea label="Share Summary Description (optional)" rows={3} value={seoForm.metaDescription} onChange={(e) => setSeoForm((f) => ({ ...f, metaDescription: e.target.value }))} />

@@ -6,6 +6,7 @@ import type { DbCoupon } from '../../types/models.js';
 import { generateId } from '../../services/crypto.js';
 import { nowIso } from '../../db/client.js';
 import { requirePermission } from '../../middleware/adminAuth.js';
+import { getClientIp } from '../../middleware/rateLimit.js';
 import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 
 const adminCoupons = new Hono<{ Bindings: Env }>();
@@ -24,6 +25,7 @@ const couponBaseSchema = z.object({
   usageLimit: z.number().int().positive().nullable().optional(),
   expiresAt: z.string().datetime().nullable().optional(),
   isActive: z.boolean().default(true),
+  isPublic: z.boolean().default(false),
 });
 
 const createCouponSchema = couponBaseSchema.refine(
@@ -105,7 +107,7 @@ adminCoupons.get('/:id/redemptions', requirePermission('coupons.read'), async (c
 adminCoupons.post('/:id/duplicate', requirePermission('coupons.write'), async (c) => {
   const id = c.req.param('id');
   const adminId = c.get('userId');
-  const ip = c.req.header('CF-Connecting-IP') ?? null;
+  const ip = getClientIp(c);
 
   const src = await c.env.DB.prepare(`SELECT * FROM coupons WHERE id = ?1 LIMIT 1`).bind(id).first<DbCoupon>();
   if (!src) {
@@ -154,7 +156,7 @@ adminCoupons.post('/:id/duplicate', requirePermission('coupons.write'), async (c
 adminCoupons.post('/', requirePermission('coupons.write'), zValidator('json', createCouponSchema), async (c) => {
   const body = c.req.valid('json');
   const adminId = c.get('userId');
-  const ip = c.req.header('CF-Connecting-IP') ?? null;
+  const ip = getClientIp(c);
   const id = generateId('cpn_');
   const now = nowIso();
 
@@ -174,8 +176,8 @@ adminCoupons.post('/', requirePermission('coupons.write'), zValidator('json', cr
     .prepare(
       `INSERT INTO coupons (
          id, code, discount_type, discount_value, min_order_paise,
-         max_discount_paise, usage_limit, used_count, is_active, expires_at, created_at
-       ) VALUES (?1,?2,?3,?4,?5,?6,?7,0,?8,?9,?10)`,
+         max_discount_paise, usage_limit, used_count, is_active, is_public, expires_at, created_at
+       ) VALUES (?1,?2,?3,?4,?5,?6,?7,0,?8,?9,?10,?11)`,
     )
     .bind(
       id,
@@ -186,6 +188,7 @@ adminCoupons.post('/', requirePermission('coupons.write'), zValidator('json', cr
       body.maxDiscountPaise ?? null,
       body.usageLimit ?? null,
       body.isActive ? 1 : 0,
+      body.isPublic ? 1 : 0,
       body.expiresAt ?? null,
       now,
     )
@@ -201,7 +204,7 @@ adminCoupons.post('/', requirePermission('coupons.write'), zValidator('json', cr
 adminCoupons.patch('/:id', requirePermission('coupons.write'), zValidator('json', couponBaseSchema.partial()), async (c) => {
   const id = c.req.param('id');
   const adminId = c.get('userId');
-  const ip = c.req.header('CF-Connecting-IP') ?? null;
+  const ip = getClientIp(c);
   const body = c.req.valid('json');
 
   const existing = await c.env.DB
@@ -249,6 +252,7 @@ adminCoupons.patch('/:id', requirePermission('coupons.write'), zValidator('json'
     usageLimit: 'usage_limit',
     expiresAt: 'expires_at',
     isActive: 'is_active',
+    isPublic: 'is_public',
     code: 'code',
   };
 
@@ -259,7 +263,7 @@ adminCoupons.patch('/:id', requirePermission('coupons.write'), zValidator('json'
   for (const [key, value] of Object.entries(body)) {
     if (value !== undefined && fieldMap[key]) {
       let dbValue: string | number | null = value as string | number | null;
-      if (key === 'isActive') dbValue = value ? 1 : 0;
+      if (key === 'isActive' || key === 'isPublic') dbValue = value ? 1 : 0;
       fields.push(`${fieldMap[key]} = ?${idx}`);
       bindings.push(dbValue);
       idx++;
@@ -287,7 +291,7 @@ adminCoupons.delete('/:id', requirePermission('coupons.write'), async (c) => {
   const id = c.req.param('id');
   const force = c.req.query('force') === 'true' || c.req.query('force') === '1';
   const adminId = c.get('userId');
-  const ip = c.req.header('CF-Connecting-IP') ?? null;
+  const ip = getClientIp(c);
 
   const existing = await c.env.DB
     .prepare(`SELECT id, code, used_count FROM coupons WHERE id = ?1 LIMIT 1`)

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../types/bindings.js';
 import { GATEWAY_FETCH_TIMEOUT_MS } from '../config/constants.js';
 import { resolveStorePolicy } from '../config/policy.js';
-import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../middleware/rateLimit.js';
 import {
   checkShiprocketPincode,
   getShiprocketToken,
@@ -23,7 +23,7 @@ const pincodeSchema = z.object({
  * Public serviceability check backed by D1 cache & Shiprocket API (fail-closed unless configured).
  */
 shipping.post('/pincode-check', zValidator('json', pincodeSchema), async (c) => {
-  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `pincode_ip:${ip}`, 30, 60);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse(), 429);
@@ -167,7 +167,7 @@ shipping.post('/pincode-check', zValidator('json', pincodeSchema), async (c) => 
  * BFF proxy to India Post lookup so browser doesn't expose client requests directly.
  */
 shipping.get('/pincode-lookup', async (c) => {
-  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `pincode_lookup:${ip}`, 30, 60);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse(), 429);
@@ -210,7 +210,7 @@ shipping.get('/pincode-lookup', async (c) => {
  * BFF proxy for Nominatim/Photon geocoding with rate-limit & timeout safety.
  */
 shipping.get('/address-search', async (c) => {
-  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `addr_search:${ip}`, 30, 60);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse(), 429);

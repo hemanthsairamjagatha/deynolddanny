@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../types/bindings.js';
 import type { DbAddress } from '../types/models.js';
 import { authRequired } from '../middleware/auth.js';
+import { resolveAdminAccessProfile } from '../middleware/adminAuth.js';
 import { getUserById, updateUser } from '../db/queries/users.js';
 import { generateId } from '../services/crypto.js';
 import { clearRefreshCookie } from '../services/jwt.js';
@@ -129,7 +130,7 @@ users.patch('/me', authRequired, zValidator('json', profileSchema), async (c) =>
 users.get('/me/export', authRequired, async (c) => {
   const userId = c.get('userId');
 
-  const [userRes, addrRes, ordersRes, wishRes] = await c.env.DB.batch([
+  const [userRes, addrRes, ordersRes, wishRes, reviewsRes] = await c.env.DB.batch([
     c.env.DB
       .prepare(`SELECT id, email, full_name, phone, created_at, last_login_at FROM users WHERE id = ?1`)
       .bind(userId),
@@ -139,6 +140,9 @@ users.get('/me/export', authRequired, async (c) => {
       .bind(userId),
     c.env.DB
       .prepare(`SELECT product_id, created_at FROM wishlists WHERE user_id = ?1`)
+      .bind(userId),
+    c.env.DB
+      .prepare(`SELECT id, product_id, rating, title, body, fit_feedback, status, created_at FROM product_reviews WHERE user_id = ?1`)
       .bind(userId),
   ]);
 
@@ -150,6 +154,7 @@ users.get('/me/export', authRequired, async (c) => {
       addresses: addrRes.results ?? [],
       orders: ordersRes.results ?? [],
       wishlist: wishRes.results ?? [],
+      reviews: reviewsRes.results ?? [],
     },
   });
 });
@@ -162,11 +167,45 @@ users.delete('/me', authRequired, async (c) => {
   const now = nowIso();
   const anonymizedEmail = `erased_${userId}@anonymized.invalid`;
 
-  // Block erasure if active in-flight orders exist to preserve courier/payment completion
+  // Block administrators and staff from self-erasure (prevents pre-MFA/re-upsert takeover)
+  const selfUserRow = await c.env.DB
+    .prepare(`SELECT id, email, role, admin_role_id, mfa_enabled FROM users WHERE id = ?1 LIMIT 1`)
+    .bind(userId)
+    .first<{ id: string; email: string; role: string; admin_role_id: string | null; mfa_enabled: number }>();
+
+  if (!selfUserRow) {
+    return c.json(
+      { success: false, error: { code: 'NOT_FOUND', message: 'User not found.', status: 404 } },
+      404,
+    );
+  }
+  const adminProfile = await resolveAdminAccessProfile(c.env, selfUserRow);
+  if (adminProfile.isAdmin || selfUserRow.role !== 'customer') {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Administrator and staff accounts cannot be self-erased via customer endpoints.',
+          status: 403,
+        },
+      },
+      403,
+    );
+  }
+
+  // Block erasure if active in-flight orders, returns, allocations, or open chargebacks exist
   const activeOrders = await c.env.DB
     .prepare(
       `SELECT COUNT(*) AS cnt FROM orders
-       WHERE user_id = ?1 AND status IN ('pending', 'awaiting_capture', 'confirmed', 'processing', 'shipped', 'ndr_pending')`,
+       WHERE user_id = ?1 AND (
+         status IN ('pending', 'awaiting_capture', 'confirmed', 'confirmed_needs_allocation', 'processing', 'shipped', 'ndr_pending', 'return_requested')
+         OR dispute_frozen = 1
+         OR EXISTS (
+           SELECT 1 FROM payment_disputes pd
+           WHERE pd.order_id = orders.id AND pd.status IN ('open', 'under_review')
+         )
+       )`,
     )
     .bind(userId)
     .first<{ cnt: number }>();
@@ -177,7 +216,7 @@ users.delete('/me', authRequired, async (c) => {
         success: false,
         error: {
           code: 'ACTIVE_ORDERS_PRESENT',
-          message: 'Account deletion is unavailable while active shipments or pending orders are in progress.',
+          message: 'Account deletion is unavailable while active shipments, returns, disputes, or pending orders are in progress.',
           status: 409,
         },
       },
@@ -192,7 +231,7 @@ users.delete('/me', authRequired, async (c) => {
         `UPDATE users
          SET email = ?1, full_name = NULL, phone = NULL, is_active = 0,
              token_version = token_version + 1, deleted_at = ?2, updated_at = ?2
-         WHERE id = ?3`,
+         WHERE id = ?3 AND role = 'customer'`,
       )
       .bind(anonymizedEmail, now, userId),
     c.env.DB.prepare(`DELETE FROM addresses WHERE user_id = ?1`).bind(userId),
@@ -201,9 +240,28 @@ users.delete('/me', authRequired, async (c) => {
     c.env.DB.prepare(`DELETE FROM carts WHERE user_id = ?1`).bind(userId),
     c.env.DB.prepare(`DELETE FROM otps WHERE email = ?1 COLLATE NOCASE`).bind(userEmail),
     c.env.DB.prepare(`DELETE FROM restock_subscriptions WHERE email = ?1 COLLATE NOCASE`).bind(userEmail),
+    c.env.DB.prepare(`DELETE FROM newsletter_subscribers WHERE email = ?1 COLLATE NOCASE`).bind(userEmail),
     c.env.DB
-      .prepare(`UPDATE newsletter_subscribers SET status = 'unsubscribed' WHERE email = ?1 COLLATE NOCASE`)
-      .bind(userEmail),
+      .prepare(
+        `UPDATE product_reviews
+         SET user_id = NULL, author_name = 'Erased Client', author_email = ?1, updated_at = ?2
+         WHERE user_id = ?3 OR author_email = ?4 COLLATE NOCASE`,
+      )
+      .bind(anonymizedEmail, now, userId, userEmail),
+    c.env.DB
+      .prepare(
+        `UPDATE contact_inquiries
+         SET name = 'Erased Client', email = ?1, phone = NULL, message = '[ERASED]', updated_at = ?2
+         WHERE email = ?3 COLLATE NOCASE`,
+      )
+      .bind(anonymizedEmail, now, userEmail),
+    c.env.DB
+      .prepare(
+        `UPDATE email_outbox
+         SET recipient = ?1, payload_json = '{}'
+         WHERE recipient = ?2 COLLATE NOCASE`,
+      )
+      .bind(anonymizedEmail, userEmail),
     c.env.DB
       .prepare(
         `UPDATE orders

@@ -8,6 +8,9 @@ import {
 import { verifyPreviewToken } from '../services/mfa.js';
 import { formatPaiseToDisplay, paiseToRupees } from '../services/money.js';
 import { getLiveFxSnapshot, resolveMarketFromCountryCode } from '../services/fxRates.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../middleware/rateLimit.js';
+import { verifyAccessToken } from '../services/jwt.js';
+import { resolveAdminAccessProfile } from '../middleware/adminAuth.js';
 
 const storefront = new Hono<{ Bindings: Env }>();
 
@@ -289,9 +292,35 @@ storefront.get('/preview', async (c) => {
   );
 });
 
+async function canIncludeHidden(c: any): Promise<boolean> {
+  if (c.req.query('includeHidden') !== '1') return false;
+  const previewTok = c.req.query('dd_preview')?.trim();
+  if (previewTok) {
+    const pv = await verifyPreviewToken(previewTok, c.env.JWT_SECRET);
+    if (pv) return true;
+  }
+  const authHeader = c.req.header('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    try {
+      const payload = await verifyAccessToken(authHeader.slice(7).trim(), c.env.JWT_SECRET, c.env.JWT_SECRET_PREV);
+      if (payload.purpose !== 'mfa_challenge') {
+        const userRow = (await c.env.DB
+          .prepare(`SELECT id, email, role, is_active, token_version, admin_role_id, mfa_enabled FROM users WHERE id = ?1 LIMIT 1`)
+          .bind(payload.sub)
+          .first()) as any;
+        if (userRow && userRow.is_active === 1 && payload.ver === userRow.token_version) {
+          const prof = await resolveAdminAccessProfile(c.env, userRow);
+          if (prof.isAdmin && (!prof.mfaEnabled || payload.mfa === true)) return true;
+        }
+      }
+    } catch {}
+  }
+  return false;
+}
+
 // ─── GET /api/storefront/collections & /:slug ────────────────────────────────
 storefront.get('/collections', async (c) => {
-  const includeHidden = c.req.query('includeHidden') === '1';
+  const includeHidden = await canIncludeHidden(c);
   const sql = includeHidden
     ? `SELECT * FROM collections ORDER BY sort_order ASC`
     : `SELECT * FROM collections WHERE is_active = 1 ORDER BY sort_order ASC`;
@@ -398,7 +427,7 @@ storefront.get('/collections/:slug', async (c) => {
     const res = await c.env.DB.prepare(vd.sql).all<Record<string, unknown>>();
     productRows = res.results ?? [];
   } else {
-    const includeHidden = c.req.query('includeHidden') === '1';
+    const includeHidden = await canIncludeHidden(c);
     const colSql = includeHidden
       ? `SELECT * FROM collections
          WHERE (LOWER(slug) = ?1 OR REPLACE(LOWER(slug), ' ', '-') = ?2)
@@ -524,6 +553,11 @@ storefront.get('/size-guides', async (c) => {
 
 // ─── GET /api/storefront/redirects/resolve?path=... ──────────────────────────
 storefront.get('/redirects/resolve', async (c) => {
+  const ip = getClientIp(c);
+  const rl = await checkD1RateLimit(c.env.DB, `redir_ip:${ip}`, 60, 60);
+  if (!rl.allowed) {
+    return c.json(createRateLimitResponse(), 429);
+  }
   const rawPath = c.req.query('path')?.trim() || '/';
   const cleanPath = rawPath.startsWith('/') ? rawPath : `/${rawPath}`;
   const redirect = await c.env.DB

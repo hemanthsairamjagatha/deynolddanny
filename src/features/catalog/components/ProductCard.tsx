@@ -214,20 +214,81 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       [colorPrimaryImg, colorSecondaryImg]
     ).filter((url): url is string => Boolean(url && typeof url === 'string' && url.trim().length > 0));
 
-    let deduped = Array.from(new Set(rawList));
-    if (deduped.length === 0) {
-      deduped = [colorPrimaryImg || product.defaultImg || ''];
+    const dedupedAll = Array.from(new Set(rawList));
+    if (dedupedAll.length === 0) {
+      return [colorPrimaryImg || product.defaultImg || ''];
     }
 
-    // Respect isModelView (when false, prioritize product/flat shot if available)
-    if (!isModelView && colorSecondaryImg && deduped.includes(colorSecondaryImg)) {
-      deduped = [colorSecondaryImg, ...deduped.filter((img) => img !== colorSecondaryImg)];
-    } else if (isModelView && colorPrimaryImg && deduped.includes(colorPrimaryImg)) {
-      deduped = [colorPrimaryImg, ...deduped.filter((img) => img !== colorPrimaryImg)];
+    // Explicit or inferred tagging between Normal (garment/flat) vs Model view photos
+    const explicitNormal = (activeColor?.normalImages ?? product.normalImages ?? []).filter(Boolean);
+    const explicitModel = (activeColor?.modelImages ?? product.modelImages ?? []).filter(Boolean);
+
+    const isNormalUrl = (url: string) => {
+      if (explicitNormal.includes(url)) return true;
+      if (explicitModel.includes(url)) return false;
+      if (colorSecondaryImg && url === colorSecondaryImg && url !== colorPrimaryImg) return true;
+      if (product.hoverImg && url === product.hoverImg && url !== product.defaultImg) return true;
+      return /normal|garment|flat|product/i.test(url) && !/model/i.test(url);
+    };
+
+    const isModelUrl = (url: string) => {
+      if (explicitModel.includes(url)) return true;
+      if (explicitNormal.includes(url)) return false;
+      if (colorPrimaryImg && url === colorPrimaryImg) return true;
+      if (product.defaultImg && url === product.defaultImg) return true;
+      return /model/i.test(url);
+    };
+
+    const normalGroup: string[] = [];
+    const modelGroup: string[] = [];
+    const uncategorized: string[] = [];
+
+    for (const url of dedupedAll) {
+      if (isNormalUrl(url)) {
+        normalGroup.push(url);
+      } else if (isModelUrl(url)) {
+        modelGroup.push(url);
+      } else {
+        uncategorized.push(url);
+      }
     }
 
-    return deduped;
-  }, [activeColor, product.images, colorPrimaryImg, colorSecondaryImg, isModelView, product.defaultImg]);
+    // Ensure leading photo matches the designated primary for its mode
+    if (colorSecondaryImg && normalGroup.includes(colorSecondaryImg)) {
+      const idx = normalGroup.indexOf(colorSecondaryImg);
+      if (idx > 0) {
+        normalGroup.splice(idx, 1);
+        normalGroup.unshift(colorSecondaryImg);
+      }
+    }
+    if (colorPrimaryImg && modelGroup.includes(colorPrimaryImg)) {
+      const idx = modelGroup.indexOf(colorPrimaryImg);
+      if (idx > 0) {
+        modelGroup.splice(idx, 1);
+        modelGroup.unshift(colorPrimaryImg);
+      }
+    }
+
+    // Normal View: ALL normal view photos complete first; only once exhausted do model photos appear.
+    // Model View: ALL model photos complete first; only once exhausted do normal photos appear.
+    if (!isModelView) {
+      const ordered = [...normalGroup, ...modelGroup, ...uncategorized];
+      return Array.from(new Set(ordered));
+    } else {
+      const ordered = [...modelGroup, ...normalGroup, ...uncategorized];
+      return Array.from(new Set(ordered));
+    }
+  }, [
+    activeColor,
+    product.images,
+    product.normalImages,
+    product.modelImages,
+    colorPrimaryImg,
+    colorSecondaryImg,
+    isModelView,
+    product.defaultImg,
+    product.hoverImg,
+  ]);
 
   // Reset active image index whenever color, model view, or product changes
   useEffect(() => {
@@ -470,30 +531,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       onMouseLeave={handleMouseLeave}
     >
       <div className="mastery-image-box mastery-card-media">
-        {(isColorOutOfStock || isProductOutOfStock || isLowStock || statusPillLabel || discountPercent !== null) && (
+        {!isColorOutOfStock && !isProductOutOfStock && (isLowStock || statusPillLabel || discountPercent !== null) && (
           <div className="absolute top-2.5 left-2.5 z-[3] flex flex-col items-start gap-1.5 pointer-events-none select-none">
-            {isColorOutOfStock || isProductOutOfStock ? (
-              <span className="inline-flex items-center rounded-full bg-black text-white px-3 py-1 text-[11px] font-bold leading-none tracking-[0.01em] font-montserrat">
-                Sold out
+            {statusPillLabel && (
+              <span className="inline-flex items-center rounded-full bg-white/95 text-neutral-600 px-3 py-1 text-[11px] font-normal leading-none tracking-[0.01em] shadow-[0_1px_2px_rgba(0,0,0,0.06)] font-montserrat">
+                {statusPillLabel}
               </span>
-            ) : (
-              <>
-                {statusPillLabel && (
-                  <span className="inline-flex items-center rounded-full bg-white/95 text-neutral-600 px-3 py-1 text-[11px] font-normal leading-none tracking-[0.01em] shadow-[0_1px_2px_rgba(0,0,0,0.06)] font-montserrat">
-                    {statusPillLabel}
-                  </span>
-                )}
-                {discountPercent !== null && (
-                  <span className="inline-flex items-center rounded-full bg-black text-white px-3 py-1 text-[11px] font-bold leading-none tracking-[0.01em] font-montserrat">
-                    {discountPercent}% off
-                  </span>
-                )}
-                {isLowStock && (
-                  <span className="inline-flex items-center rounded-full bg-amber-700 text-white px-3 py-1 text-[11px] font-semibold leading-none tracking-[0.01em] font-montserrat">
-                    {totalAvailableStock === 1 ? 'Last 1 left' : `Only ${totalAvailableStock} left`}
-                  </span>
-                )}
-              </>
+            )}
+            {discountPercent !== null && (
+              <span className="inline-flex items-center rounded-full bg-black text-white px-3 py-1 text-[11px] font-bold leading-none tracking-[0.01em] font-montserrat">
+                {discountPercent}% off
+              </span>
+            )}
+            {isLowStock && (
+              <span className="inline-flex items-center rounded-full bg-amber-700 text-white px-3 py-1 text-[11px] font-semibold leading-none tracking-[0.01em] font-montserrat">
+                {totalAvailableStock === 1 ? 'Last 1 left' : `Only ${totalAvailableStock} left`}
+              </span>
             )}
           </div>
         )}
@@ -551,18 +604,33 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   height: '100%',
                   position: 'relative',
                   overflow: 'hidden',
+                  aspectRatio: '4 / 5',
                 }}
               >
-                <img
-                  src={imgSrc}
-                  alt={`${product.title}${activeColor?.name ? ` - ${activeColor.name}` : ''} - View ${idx + 1}`}
-                  width={600}
-                  height={800}
-                  decoding="async"
-                  draggable={false}
-                  className={`mastery-product-img product-item__image ${idx === 0 ? 'default-img product-item__primary-image' : ''}`}
-                  loading="lazy"
-                />
+                {/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(imgSrc) ? (
+                  <video
+                    src={imgSrc}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="metadata"
+                    className={`mastery-product-img product-item__image ${idx === 0 ? 'default-img product-item__primary-image' : ''}`}
+                    style={{ width: '100%', height: '100%', aspectRatio: '4 / 5', objectFit: 'cover', objectPosition: 'top center' }}
+                  />
+                ) : (
+                  <img
+                    src={imgSrc}
+                    alt={`${product.title}${activeColor?.name ? ` - ${activeColor.name}` : ''} - View ${idx + 1}`}
+                    width={600}
+                    height={800}
+                    decoding="async"
+                    draggable={false}
+                    className={`mastery-product-img product-item__image ${idx === 0 ? 'default-img product-item__primary-image' : ''}`}
+                    loading="lazy"
+                    style={{ width: '100%', height: '100%', aspectRatio: '4 / 5', objectFit: 'cover', objectPosition: 'top center' }}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -744,7 +812,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <a href={productHref} className="product-item-meta__title font-montserrat">{product.title}</a>
         </h3>
 
-        <p className="mastery-item-price product-item-meta__price-list-container price-list font-montserrat">
+        <p className="mastery-item-price product-item-meta__price-list-container price-list font-montserrat flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5">
           <span className="price product-item-meta__price font-montserrat">
             {activeMarket.currency === 'INR' ? (
               <>
@@ -762,6 +830,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               </span>
             )}
           </span>
+          {compareNum !== null && compareNum > effectivePriceNum && (
+            <span
+              className="text-[12px] line-through text-neutral-400 font-normal font-montserrat"
+              aria-label={`MRP ${formatInrAmount(compareNum, selectedCountry, fx)}`}
+            >
+              {formatInrAmount(compareNum, selectedCountry, fx)}
+            </span>
+          )}
         </p>
 
         {/* Color Swatch List Under Price */}

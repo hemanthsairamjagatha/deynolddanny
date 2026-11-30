@@ -437,6 +437,15 @@ export default function ShippingPage() {
       <PageHeader
         title="Shipping & Shiprocket Logistics"
         description="Run automated Shiprocket dispatch on payment or manually book Shiprocket / custom couriers with full AWB tracking and delivery controls."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : warning
+              ? { type: 'warning', message: warning, onDismiss: () => setWarning('') }
+              : notice
+                ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+                : null
+        }
         actions={
           <div className="flex gap-2">
             <Link to="/settings" className="px-3.5 py-2 text-xs font-medium border border-ink-300 rounded-lg bg-white text-ink-700 hover:bg-ink-50">
@@ -712,6 +721,7 @@ export default function ShippingPage() {
                 onChange={(e) => setBookModal((m) => (m ? { ...m, weightKg: e.target.value } : null))}
               />
             </div>
+            {error && <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />}
           </div>
         )}
       </Modal>

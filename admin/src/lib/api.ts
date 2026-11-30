@@ -3,13 +3,44 @@ import type { ApiResponse, BrandSettings, CmsPage, CmsSection, MediaAsset, Media
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '';
 
 let _accessToken: string | null = null;
+let _refreshInFlight: Promise<string | null> | null = null;
 export function setAccessToken(t: string | null) { _accessToken = t; }
 export function getAccessToken() { return _accessToken; }
+
+async function refreshAccessTokenSingleFlight(): Promise<string | null> {
+  if (_refreshInFlight) return _refreshInFlight;
+  _refreshInFlight = (async () => {
+    try {
+      const rr = await fetch(`${BASE}/api/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'include',
+      });
+      if (!rr.ok) {
+        _accessToken = null;
+        return null;
+      }
+      const rd = (await rr.json().catch(() => ({}))) as ApiResponse<{ accessToken?: string }>;
+      if (rd.success && rd.data?.accessToken) {
+        _accessToken = rd.data.accessToken;
+        return _accessToken;
+      }
+      _accessToken = null;
+      return null;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    _refreshInFlight = null;
+  });
+  return _refreshInFlight;
+}
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResponse<T>> {
   const isFormData = init.body instanceof FormData;
   const headers: Record<string, string> = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    'X-Requested-With': 'XMLHttpRequest',
     ...(init.headers as Record<string, string> ?? {}),
   };
   if (_accessToken) headers['Authorization'] = `Bearer ${_accessToken}`;
@@ -17,16 +48,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<ApiResp
   let res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: 'include' });
 
   if (res.status === 401 && path !== '/api/auth/refresh') {
-    const rr = await fetch(`${BASE}/api/auth/refresh`, { method: 'POST', credentials: 'include' });
-    if (rr.ok) {
-      const rd = (await rr.json().catch(() => ({}))) as ApiResponse<{ accessToken: string }>;
-      if (rd.success && rd.data?.accessToken) {
-        _accessToken = rd.data.accessToken;
-        headers['Authorization'] = `Bearer ${_accessToken}`;
-        res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: 'include' });
-      }
-    } else {
-      _accessToken = null;
+    const nextToken = await refreshAccessTokenSingleFlight();
+    if (nextToken) {
+      headers['Authorization'] = `Bearer ${nextToken}`;
+      res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: 'include' });
     }
   }
 
@@ -108,6 +133,7 @@ export const auth = {
           roleSlug: string;
           permissions: string[];
           mfaEnabled: boolean;
+          mfaVerified?: boolean;
           mfaSetupRequired?: boolean;
         };
       };
@@ -117,6 +143,7 @@ export const auth = {
       role?: string;
       permissions?: string[];
       mfaEnabled?: boolean;
+      mfaVerified?: boolean;
     }>('/api/auth/me'),
 };
 
@@ -207,6 +234,7 @@ export const products = {
     get<{
       items: Record<string, unknown>[];
       availableColors?: Array<{ name: string; hex: string }>;
+      statusCounts?: { active: number; archived: number; all: number };
       total: number;
       page?: number;
       limit?: number;
@@ -229,8 +257,10 @@ export const products = {
   bulk: (ids: string[], action: 'activate' | 'archive' | 'set_section_group' | 'set_category' | 'set_featured', value?: string | number | boolean | null) =>
     post<{ updated: number }>('/api/admin/products/bulk', { ids, action, value }),
   archive: (id: string) => del<void>(`/api/admin/products/${id}`),
+  remove: (id: string) => del<{ deleted?: boolean }>(`/api/admin/products/${id}?permanent=true`),
   restore: (id: string) => post<void>(`/api/admin/products/${id}/restore`),
-  duplicate: (id: string) => post<Record<string, unknown>>(`/api/admin/products/${id}/duplicate`),
+  duplicate: (id: string, opts?: { title?: string; is_active?: 0 | 1; section_group?: 'mastery' | 'style_space' | 'news' }) =>
+    post<Record<string, unknown>>(`/api/admin/products/${id}/duplicate`, opts ?? {}),
   updateImages: (id: string, images: unknown[]) => put<void>(`/api/admin/products/${id}/images`, { images }),
   updateCrossSells: (id: string, items: Array<{ target_product_id: string; relation_type: 'style_it_with' | 'related'; sort_order: number }>) =>
     put<{ count: number }>(`/api/admin/products/${id}/cross-sells`, { items }),
@@ -272,7 +302,15 @@ export const categories = {
   create: (d: unknown) => post<Record<string, unknown>>('/api/admin/categories', d),
   update: (id: string, d: unknown) => patch<Record<string, unknown>>(`/api/admin/categories/${id}`, d),
   restore: (id: string) => post<void>(`/api/admin/categories/${id}/restore`),
-  delete: (id: string) => del<void>(`/api/admin/categories/${id}`),
+  archive: (id: string) => del<void>(`/api/admin/categories/${id}`),
+  delete: (id: string, permanent = false, force = true, reassignTo?: string) => {
+    const params = new URLSearchParams();
+    if (permanent) params.set('permanent', 'true');
+    if (force) params.set('force', 'true');
+    if (reassignTo) params.set('reassign_to', reassignTo);
+    const qs = params.toString();
+    return del<void>(`/api/admin/categories/${id}${qs ? `?${qs}` : ''}`);
+  },
 };
 
 // ─── Collections ─────────────────────────────────────────────────────────────

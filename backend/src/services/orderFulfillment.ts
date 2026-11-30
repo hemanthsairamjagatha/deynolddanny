@@ -13,6 +13,7 @@ import type { Env } from '../types/bindings.js';
 import { getOrderById } from '../db/queries/orders.js';
 import {
   assignShiprocketAWB,
+  cancelShiprocketOrder,
   createShiprocketOrder,
   generateShiprocketPickup,
   getShiprocketToken,
@@ -137,12 +138,21 @@ export async function bookShiprocketForOrder(
     };
   }
 
-  if (order.payment_status !== 'paid') {
+  if (order.payment_status !== 'paid' && order.payment_status !== 'partially_refunded') {
     return {
       ok: false,
       status: 400,
       code: 'UNPAID_ORDER',
       message: 'Cannot dispatch an order whose payment is not verified/paid.',
+    };
+  }
+
+  if (order.dispute_frozen === 1) {
+    return {
+      ok: false,
+      status: 409,
+      code: 'DISPUTE_FROZEN',
+      message: 'Cannot dispatch an order frozen by an active payment dispute.',
     };
   }
 
@@ -161,6 +171,29 @@ export async function bookShiprocketForOrder(
       status: 503,
       code: 'SHIPROCKET_UNCONFIGURED',
       message: 'Shiprocket credentials are not configured.',
+    };
+  }
+
+  // Atomically claim processing state so concurrent cancellation or duplicate dispatch cannot race mid-flight
+  const preClaim = await env.DB
+    .prepare(
+      `UPDATE orders
+       SET status = 'processing', updated_at = ?1
+       WHERE id = ?2
+         AND status IN ('confirmed', 'processing')
+         AND payment_status IN ('paid', 'partially_refunded')
+         AND dispute_frozen = 0
+         AND (shiprocket_awb IS NULL OR shiprocket_awb = '')`,
+    )
+    .bind(nowIso(), order.id)
+    .run();
+
+  if ((preClaim.meta.changes ?? 0) === 0) {
+    return {
+      ok: false,
+      status: 409,
+      code: 'ORDER_STATE_CHANGED',
+      message: 'Order state changed or shipment booking is already in progress.',
     };
   }
 
@@ -197,28 +230,61 @@ export async function bookShiprocketForOrder(
   const heightCm = input.heightCm ?? cfg.defaultParcelHeightCm;
   const weightKg = input.weightKg ?? cfg.defaultParcelWeightKg;
 
-  const shiprocketItems = rawItems.map((it) => {
-    const qty = Math.max(1, Number(it.quantity ?? 1));
-    const lineGross = Number(it.total_paise ?? Number(it.unit_price_paise ?? 0) * qty);
-    const lineDiscount = Number(it.discount_paise ?? 0);
-    const netUnitPaise = Math.max(100, Math.round((lineGross - lineDiscount) / qty));
-    return {
-      name: String(it.title_snapshot ?? 'Garment'),
-      sku: String(it.sku_snapshot || it.id),
-      units: qty,
-      selling_price: parseFloat(paiseToRupeesFloat(netUnitPaise)),
-      discount: parseFloat(paiseToRupeesFloat(Math.round(lineDiscount / qty))),
-      hsn: it.hsn_code ? String(it.hsn_code) : undefined,
-    };
-  });
+  const netMerchandisePaise = Math.max(
+    100,
+    Number(order.subtotal_paise ?? 0) - Number(order.discount_paise ?? 0),
+  );
 
-  const netMerchandisePaise = Math.max(0, order.subtotal_paise - order.discount_paise);
+  const shiprocketItems =
+    rawItems.length > 0
+      ? rawItems.map((it) => {
+          const qty = Math.max(1, Number(it.quantity ?? 1));
+          const lineGross = Number(it.total_paise ?? Number(it.unit_price_paise ?? 0) * qty);
+          const lineDiscount = Number(it.discount_paise ?? 0);
+          const netUnitPaise = Math.max(100, Math.round((lineGross - lineDiscount) / qty));
+          return {
+            name: String(it.title_snapshot ?? 'Garment').slice(0, 120),
+            sku: String(it.sku_snapshot || it.id).slice(0, 60),
+            units: qty,
+            selling_price: parseFloat(paiseToRupeesFloat(netUnitPaise)),
+            discount: 0,
+            hsn: it.hsn_code ? String(it.hsn_code) : '6203',
+          };
+        })
+      : [
+          {
+            name: `DEYNOLD DANNY Order #${order.order_number}`,
+            sku: `DD-${order.order_number}`,
+            units: 1,
+            selling_price: parseFloat(paiseToRupeesFloat(netMerchandisePaise)),
+            discount: 0,
+            hsn: '6203',
+          },
+        ];
+
+  const itemsSubTotalRupees = Number(
+    shiprocketItems.reduce((sum, item) => sum + item.selling_price * item.units, 0).toFixed(2),
+  );
+
+  const fullCustomerName = (order.shipping_name || 'Valued Client').trim();
+  const nameTokens = fullCustomerName.split(/\s+/);
+  const firstName = nameTokens[0] || 'Client';
+  const lastName = nameTokens.slice(1).join(' ');
+  const safeAddressLine1 =
+    (order.shipping_line1 || '').trim().length >= 3
+      ? order.shipping_line1.trim()
+      : `${(order.shipping_line1 || 'Atelier Address').trim()}, ${order.shipping_city || 'India'}`;
+
   const srSettings = await resolveShiprocketSettings(env.DB, env);
 
   let resolvedPickupLocation = srSettings.pickupLocation || 'Primary';
   try {
     const pickups = await listShiprocketPickupLocations(srToken);
     if (pickups.length === 0) {
+      await env.DB
+        .prepare(`UPDATE orders SET status = ?1, updated_at = ?2 WHERE id = ?3 AND status = 'processing' AND (shiprocket_order_id IS NULL OR shiprocket_order_id = '')`)
+        .bind(order.status, nowIso(), order.id)
+        .run();
       return {
         ok: false,
         status: 422,
@@ -250,8 +316,9 @@ export async function bookShiprocketForOrder(
       orderDate: new Date(order.created_at).toISOString().replace('T', ' ').substring(0, 16),
       channelId: srSettings.channelId || env.SHIPROCKET_CHANNEL_ID,
       pickupLocation: resolvedPickupLocation,
-      billingCustomerName: order.shipping_name,
-      billingAddress: order.shipping_line1,
+      billingCustomerName: firstName,
+      billingLastName: lastName,
+      billingAddress: safeAddressLine1,
       billingAddress2: order.shipping_line2 || undefined,
       billingCity: order.shipping_city,
       billingPincode: order.shipping_pincode,
@@ -259,8 +326,9 @@ export async function bookShiprocketForOrder(
       billingCountry: order.shipping_country || 'India',
       billingEmail: user.email,
       billingPhone: order.shipping_phone,
-      shippingCustomerName: order.shipping_name,
-      shippingAddress: order.shipping_line1,
+      shippingCustomerName: firstName,
+      shippingLastName: lastName,
+      shippingAddress: safeAddressLine1,
       shippingAddress2: order.shipping_line2 || undefined,
       shippingCity: order.shipping_city,
       shippingPincode: order.shipping_pincode,
@@ -270,8 +338,8 @@ export async function bookShiprocketForOrder(
       shippingPhone: order.shipping_phone,
       orderItems: shiprocketItems,
       paymentMethod: 'Prepaid',
-      subTotalRupees: parseFloat(paiseToRupeesFloat(netMerchandisePaise)),
-      totalDiscountRupees: parseFloat(paiseToRupeesFloat(order.discount_paise)),
+      subTotalRupees: itemsSubTotalRupees,
+      totalDiscountRupees: 0,
       shippingChargesRupees: parseFloat(paiseToRupeesFloat(order.shipping_paise)),
       lengthCm,
       breadthCm,
@@ -281,11 +349,19 @@ export async function bookShiprocketForOrder(
     shipmentId = srOrder.shipmentId;
     srOrderId = srOrder.orderId;
   } catch (err: unknown) {
+    const detail = err instanceof Error ? err.message : 'Unknown error';
+    if (order.status === 'confirmed') {
+      await env.DB
+        .prepare(`UPDATE orders SET status = 'confirmed', updated_at = ?1 WHERE id = ?2 AND status = 'processing' AND (shiprocket_order_id IS NULL OR shiprocket_order_id = '')`)
+        .bind(nowIso(), order.id)
+        .run();
+    }
+    await writeOrderAudit(env.DB, order.id, 'shiprocket_error', `Shiprocket booking failed: ${detail}`, input.actorId);
     return {
       ok: false,
       status: 502,
       code: 'SHIPROCKET_ORDER_FAILED',
-      message: `Failed to create shipment on Shiprocket: ${err instanceof Error ? err.message : 'Unknown error'}`,
+      message: `Shiprocket createOrder failed (${detail})`,
     };
   }
 
@@ -314,7 +390,7 @@ export async function bookShiprocketForOrder(
   }
 
   const shippedAt = nowIso();
-  await env.DB
+  const shipWrite = await env.DB
     .prepare(
       `UPDATE orders SET
          status = 'shipped',
@@ -326,7 +402,10 @@ export async function bookShiprocketForOrder(
          shiprocket_courier = ?6,
          shipped_at = ?7,
          updated_at = ?7
-       WHERE id = ?8`,
+       WHERE id = ?8
+         AND status IN ('confirmed', 'processing')
+         AND payment_status IN ('paid', 'partially_refunded')
+         AND dispute_frozen = 0`,
     )
     .bind(
       courierName,
@@ -339,6 +418,20 @@ export async function bookShiprocketForOrder(
       order.id,
     )
     .run();
+
+  if ((shipWrite.meta.changes ?? 0) === 0) {
+    try {
+      await cancelShiprocketOrder(srToken, [srOrderId]);
+    } catch {
+      // Best-effort void on Shiprocket if order was cancelled/refunded/frozen mid-flight
+    }
+    return {
+      ok: false,
+      status: 409,
+      code: 'ORDER_CANCELLED_MID_FLIGHT',
+      message: 'Order was cancelled before dispatch completed; shipment voided.',
+    };
+  }
 
   await writeOrderAudit(
     env.DB,

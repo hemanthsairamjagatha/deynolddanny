@@ -612,7 +612,7 @@ export const AccountExperience: React.FC = () => {
 
                       <div className="flex flex-wrap gap-2">
                         <a
-                          href={`/orders/track?order=${encodeURIComponent(order.orderNumber)}${email ? `&email=${encodeURIComponent(email)}` : ''}`}
+                          href={`/orders/track?order=${encodeURIComponent(order.orderNumber)}`}
                           className="px-4 py-2 bg-neutral-900 hover:bg-black text-white text-[11px] uppercase tracking-widest font-medium rounded transition-colors"
                         >
                           Track Live

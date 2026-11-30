@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import type { Env } from '../types/bindings.js';
-import { searchProducts } from '../db/queries/products.js';
-import { formatPaiseToDisplay, paiseToRupees } from '../services/money.js';
+import { getRecommendedInStockProducts, searchProducts } from '../db/queries/products.js';
+import { hydrateApiProductCards } from './products.js';
 
 const search = new Hono<{ Bindings: Env }>();
 
@@ -9,28 +9,22 @@ const search = new Hono<{ Bindings: Env }>();
 
 search.get('/', async (c) => {
   const q = c.req.query('q')?.trim() ?? '';
-  const limit = Math.min(Number(c.req.query('limit') ?? '12'), 24);
+  const limit = Math.min(Math.max(1, Number(c.req.query('limit') ?? '24') || 24), 48);
 
-  if (q.length < 2) {
-    return c.json({ success: true, data: { items: [], query: q } });
+  if (q.length === 0) {
+    const recsRaw = await getRecommendedInStockProducts(c.env.DB, Math.min(limit, 12));
+    const suggestions = await hydrateApiProductCards(c.env.DB, recsRaw);
+    return c.json({ success: true, data: { items: [], suggestions, query: q } });
   }
 
   const rows = await searchProducts(c.env.DB, q, limit);
+  const items = await hydrateApiProductCards(c.env.DB, rows);
+  const suggestions =
+    items.length === 0
+      ? await hydrateApiProductCards(c.env.DB, await getRecommendedInStockProducts(c.env.DB, 12))
+      : [];
 
-  const items = rows.map((p) => ({
-    id: p.id,
-    slug: p.slug,
-    title: p.title,
-    badge: p.badge ?? null,
-    defaultImg: p.default_img,
-    link: `/products/${p.id}`,
-    price: formatPaiseToDisplay(p.price_paise),
-    priceNum: paiseToRupees(p.price_paise),
-    pricePaise: p.price_paise,
-    sectionGroup: p.section_group,
-  }));
-
-  return c.json({ success: true, data: { items, query: q } });
+  return c.json({ success: true, data: { items, suggestions, query: q } });
 });
 
 export default search;

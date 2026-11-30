@@ -10,7 +10,7 @@ import { resolveCashfreeConfig } from './services/cashfree.js';
 import { cors } from './middleware/cors.js';
 import { securityHeaders } from './middleware/securityHeaders.js';
 import { setupErrorHandler } from './middleware/errorHandler.js';
-import { adminAuth } from './middleware/adminAuth.js';
+import { adminAuth, requirePermission } from './middleware/adminAuth.js';
 import { releaseExpiredReservations } from './services/stockEngine.cron.js';
 import { processEmailQueue } from './queues/emailConsumer.js';
 
@@ -38,22 +38,55 @@ import admin from './routes/admin/index.js';
 const app = new Hono<{ Bindings: Env }>();
 
 // Enforce single canonical flagship domain: redirect browser page visits on *.workers.dev
-// to the live custom domain (while keeping /api/*, /media/*, /health, and /robots.txt directly reachable).
+// and apex/secondary hosts (deynolddanny.co.in, deynolddanny.com) to https://www.deynolddanny.co.in,
+// and once BLOCK_WORKERS_DEV_API="true" is set after Cloudflare Custom Domain cutover,
+// block direct *.workers.dev /api/* and /media/* bypasses of edge WAF rules (while leaving /health reachable).
 app.use('*', async (c, next) => {
   if (c.env.ENVIRONMENT === 'production') {
     const url = new URL(c.req.url);
     const p = url.pathname;
-    const isBackendEndpoint =
-      p.startsWith('/api/') ||
-      p === '/api' ||
-      p.startsWith('/media/') ||
-      p === '/media' ||
-      p.startsWith('/health') ||
-      p === '/robots.txt';
-    if (!isBackendEndpoint && url.hostname.endsWith('.workers.dev')) {
-      const targetBase = (c.env.FRONTEND_URL || 'https://www.deynolddanny.co.in').replace(/\/+$/, '');
-      if (targetBase.startsWith('https://') && !targetBase.includes('.workers.dev')) {
-        return c.redirect(`${targetBase}${url.pathname}${url.search}`, 301);
+    const reqHost = url.hostname.toLowerCase();
+    const isWorkersDev = reqHost.endsWith('.workers.dev');
+
+    if (
+      isWorkersDev &&
+      c.env.BLOCK_WORKERS_DEV_API === 'true' &&
+      (p.startsWith('/api/') || p === '/api' || p.startsWith('/media/') || p === '/media')
+    ) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'DIRECT_ORIGIN_DISABLED',
+            message: 'Direct workers.dev API access is disabled; use the flagship domain.',
+            status: 403,
+          },
+        },
+        403,
+      );
+    }
+
+    const isSecondaryBrandHost =
+      reqHost === 'deynolddanny.co.in' ||
+      reqHost === 'deynolddanny.com' ||
+      reqHost === 'www.deynolddanny.com';
+
+    if (isWorkersDev || isSecondaryBrandHost) {
+      const isBackendEndpoint =
+        p.startsWith('/api/') ||
+        p === '/api' ||
+        p.startsWith('/media/') ||
+        p === '/media' ||
+        p.startsWith('/health') ||
+        p === '/robots.txt';
+      if (!isBackendEndpoint) {
+        const targetBase = (c.env.FRONTEND_URL || 'https://www.deynolddanny.co.in').replace(/\/+$/, '');
+        if (targetBase.startsWith('https://') && !targetBase.includes('.workers.dev')) {
+          const targetHost = new URL(targetBase).hostname.toLowerCase();
+          if (reqHost !== targetHost) {
+            return c.redirect(`${targetBase}${url.pathname}${url.search}`, 301);
+          }
+        }
       }
     }
   }
@@ -68,7 +101,7 @@ app.use('/media/*', cors);
 app.use('/health*', securityHeaders);
 app.use('/health*', cors);
 
-// Request body size limits (mitigates oversized JSON / Zod DoS while permitting up to 12 MB media uploads)
+// Request body size limits (mitigates oversized JSON / Zod DoS while permitting up to 15 MB video/media uploads)
 app.use('/api/*', async (c, next) => {
   const method = c.req.method;
   if (method === 'POST' || method === 'PUT' || method === 'PATCH') {
@@ -76,8 +109,9 @@ app.use('/api/*', async (c, next) => {
     const contentLength = contentLengthHeader ? Number(contentLengthHeader) : NaN;
     const isUploadRoute =
       c.req.path.startsWith('/api/admin/media/library/upload') ||
+      c.req.path.startsWith('/api/admin/media/upload') ||
       c.req.path.startsWith('/api/admin/uploads');
-    const maxBytes = isUploadRoute ? 12 * 1024 * 1024 : 256 * 1024;
+    const maxBytes = isUploadRoute ? 16 * 1024 * 1024 : 256 * 1024;
     let bodyTooLarge = Number.isFinite(contentLength) && contentLength > maxBytes;
     if (!bodyTooLarge && !isUploadRoute && !Number.isFinite(contentLength)) {
       try {
@@ -96,7 +130,7 @@ app.use('/api/*', async (c, next) => {
           success: false,
           error: {
             code: 'PAYLOAD_TOO_LARGE',
-            message: `Request body exceeds maximum allowed size (${isUploadRoute ? '12 MB' : '256 KB'}).`,
+            message: `Request body exceeds maximum allowed size (${isUploadRoute ? '16 MB' : '256 KB'}).`,
             status: 413,
           },
         },
@@ -141,7 +175,7 @@ app.get('/health', (c) => {
   });
 });
 
-app.get('/health/deep', adminAuth, async (c) => {
+app.get('/health/deep', adminAuth, requirePermission('health.read', 'settings.write'), async (c) => {
   const issues = assertSafeRuntimeSecrets(c.env);
   let dbOk = false;
   let kvOk = false;
@@ -280,9 +314,9 @@ const STOREFRONT_CSP = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://deynold-danny-backend.deynolddanny.workers.dev https://api.cashfree.com https://sandbox.cashfree.com https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com",
-  "frame-src 'self' https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com https://api.razorpay.com https://checkout.razorpay.com",
-  "form-action 'self' https://payments.cashfree.com https://payments-test.cashfree.com https://api.razorpay.com",
+  "connect-src 'self' https://www.deynolddanny.co.in https://api.cashfree.com https://sandbox.cashfree.com https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com https://*.cashfree.com https://api.razorpay.com https://lumberjack.razorpay.com https://checkout.razorpay.com",
+  "frame-src 'self' https://api.cashfree.com https://sandbox.cashfree.com https://sdk.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com https://*.cashfree.com https://api.razorpay.com https://checkout.razorpay.com",
+  "form-action 'self' https://api.cashfree.com https://sandbox.cashfree.com https://payments.cashfree.com https://payments-test.cashfree.com https://*.cashfree.com https://api.razorpay.com",
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
@@ -295,7 +329,7 @@ const ADMIN_CSP = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://deynold-danny-backend.deynolddanny.workers.dev",
+  "connect-src 'self' https://www.deynolddanny.co.in",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -307,7 +341,7 @@ const STOREFRONT_HTML_HEADERS: Record<string, string> = {
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(self)',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(self), payment=(self "https://api.cashfree.com" "https://sandbox.cashfree.com" "https://sdk.cashfree.com" "https://payments.cashfree.com" "https://payments-test.cashfree.com" "https://checkout.razorpay.com")',
   'Content-Security-Policy': STOREFRONT_CSP,
 };
 
@@ -319,7 +353,7 @@ const ADMIN_HTML_HEADERS: Record<string, string> = {
   'Referrer-Policy': 'no-referrer',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
   'Content-Security-Policy': ADMIN_CSP,
-  'Cache-Control': 'no-cache',
+  'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
 };
 
 function applyStorefrontSecurityHeaders(headers: Headers): Headers {
@@ -329,15 +363,45 @@ function applyStorefrontSecurityHeaders(headers: Headers): Headers {
   return headers;
 }
 
+const RESERVED_REDIRECT_SOURCES = [
+  '/api',
+  '/admin',
+  '/media',
+  '/checkout',
+  '/cart',
+  '/account',
+  '/login',
+  '/signup',
+  '/orders',
+  '/track',
+  '/wishlist',
+  '/search',
+  '/legal',
+  '/robots.txt',
+  '/sitemap.xml',
+];
+
+function isReservedRedirectSource(path: string): boolean {
+  const clean = path.trim().toLowerCase().replace(/\/+$/, '') || '/';
+  if (clean === '/') return true;
+  return RESERVED_REDIRECT_SOURCES.some((p) => clean === p || clean.startsWith(`${p}/`));
+}
+
 function isSafeRedirectTarget(target: string): boolean {
   const trimmed = target.trim();
-  if (!trimmed || /[\r\n\x00-\x1f\x7f]/.test(trimmed)) return false;
+  if (!trimmed || /[\r\n\x00-\x1f\x7f\\]/.test(trimmed)) return false;
   if (trimmed.startsWith('/')) {
     return !trimmed.startsWith('//') && !trimmed.startsWith('/\\') && !trimmed.includes('\\');
   }
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:';
+    const allowedHosts = new Set([
+      'deynolddanny.co.in',
+      'www.deynolddanny.co.in',
+      'deynolddanny.com',
+      'www.deynolddanny.com',
+    ]);
+    return parsed.protocol === 'https:' && allowedHosts.has(parsed.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -350,6 +414,10 @@ async function serveAdminSpa(c: any) {
     const assetRes = await c.env.ASSETS.fetch(c.req.raw);
     const headers = new Headers(assetRes.headers);
     headers.set('X-Robots-Tag', 'noindex, nofollow');
+    headers.set('X-Content-Type-Options', 'nosniff');
+    if (assetRes.status === 200) {
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    }
     return new Response(assetRes.body, { status: assetRes.status, headers });
   }
   const indexRes = await c.env.ASSETS.fetch(new Request(new URL('/admin/index.html', url.origin)));
@@ -655,8 +723,8 @@ app.get('*', async (c, next) => {
     return new Response(notFoundRes.body, { status: 404, headers });
   }
 
-  // 1. Resolve active D1 SEO redirects FIRST so that 301/302 redirects configured in Admin take immediate effect
-  if (cleanPath !== '/') {
+  // 1. Resolve active D1 SEO redirects FIRST (skipping reserved system/auth/checkout paths)
+  if (cleanPath !== '/' && !isReservedRedirectSource(cleanPath)) {
     try {
       const redirect = await c.env.DB
         .prepare(
@@ -676,14 +744,61 @@ app.get('*', async (c, next) => {
     }
   }
 
+  // Bare /products and /product index redirects: route visitors cleanly to /categories
+  if (cleanPath === '/products' || cleanPath === '/product') {
+    return c.redirect('/categories', 301);
+  }
+
+  // Handle singular /product/:id by redirecting to canonical /products/:id
+  const singularProductMatch = /^\/product\/([a-z0-9_-]+)$/i.exec(cleanPath);
+  if (singularProductMatch) {
+    return c.redirect(`/products/${singularProductMatch[1]}`, 301);
+  }
+
+  // Handle direct product ID paths (e.g. /prod_...) by redirecting to canonical /products/:id
+  const directProductMatch = /^\/(prod_[a-z0-9_]+)$/i.exec(cleanPath);
+  if (directProductMatch) {
+    return c.redirect(`/products/${directProductMatch[1]}`, 301);
+  }
+
   const assetRes = await c.env.ASSETS.fetch(c.req.raw);
   if (assetRes.status !== 404) {
     const ct = (assetRes.headers.get('content-type') || '').toLowerCase();
     if (ct.includes('text/html')) {
       const headers = applyStorefrontSecurityHeaders(new Headers(assetRes.headers));
+      const isPrivateHtml =
+        cleanPath === '/cart' ||
+        cleanPath === '/wishlist' ||
+        cleanPath === '/search' ||
+        cleanPath === '/login' ||
+        cleanPath === '/signup' ||
+        cleanPath === '/track' ||
+        cleanPath.startsWith('/checkout') ||
+        cleanPath.startsWith('/account') ||
+        cleanPath.startsWith('/orders');
+      if (isPrivateHtml) {
+        headers.set('X-Robots-Tag', 'noindex, nofollow');
+        headers.set('Cache-Control', 'no-store, private');
+      } else {
+        headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      }
       return new Response(assetRes.body, { status: assetRes.status, headers });
     }
-    return assetRes;
+    const headers = new Headers(assetRes.headers);
+    headers.set('X-Content-Type-Options', 'nosniff');
+    if (cleanPath.startsWith('/_astro/') || cleanPath.startsWith('/admin/assets/')) {
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (
+      cleanPath.startsWith('/images/') ||
+      cleanPath.startsWith('/fonts/') ||
+      cleanPath === '/hero-runway-cinema.mp4' ||
+      cleanPath.startsWith('/hero-banner.') ||
+      cleanPath === '/logo.png' ||
+      cleanPath === '/favicon.svg'
+    ) {
+      headers.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+    }
+    return new Response(assetRes.body, { status: assetRes.status, headers });
   }
 
   // Serve static checkout confirmation shell for path-param links (/checkout/confirmation/:orderId)
@@ -702,12 +817,12 @@ app.get('*', async (c, next) => {
   // Dynamic live-shell routing for products, categories, collections, and custom CMS pages created in Admin OS
   const siteOrigin = resolveCanonicalSiteOrigin(c.env);
   try {
-    const productMatch = /^\/products\/([a-z0-9-]+)$/i.exec(cleanPath);
+    const productMatch = /^\/products\/([a-z0-9_-]+)$/i.exec(cleanPath);
     if (productMatch) {
       const liveProd = await c.env.DB
         .prepare(
           `SELECT id, slug, sku_prefix, title, description, material, price_paise, default_img, badge
-           FROM products WHERE slug = ?1 AND is_active = 1 LIMIT 1`,
+           FROM products WHERE (slug = ?1 OR id = ?1) AND is_active = 1 LIMIT 1`,
         )
         .bind(productMatch[1])
         .first<{
@@ -781,10 +896,10 @@ app.get('*', async (c, next) => {
       }
     }
 
-    const categoryMatch = /^\/categories\/([a-z0-9-]+)$/i.exec(cleanPath);
+    const categoryMatch = /^\/categories\/([a-z0-9_-]+)$/i.exec(cleanPath);
     if (categoryMatch) {
       const liveCat = await c.env.DB
-        .prepare(`SELECT id, slug, title, subtitle, image_url FROM categories WHERE slug = ?1 AND is_active = 1 LIMIT 1`)
+        .prepare(`SELECT id, slug, title, subtitle, image_url FROM categories WHERE (slug = ?1 OR id = ?1) AND is_active = 1 LIMIT 1`)
         .bind(categoryMatch[1])
         .first<{ id: string; slug: string; title: string; subtitle: string | null; image_url: string | null }>();
       if (liveCat) {
@@ -827,10 +942,10 @@ app.get('*', async (c, next) => {
       }
     }
 
-    const collectionMatch = /^\/collections\/([a-z0-9-]+)$/i.exec(cleanPath);
+    const collectionMatch = /^\/collections\/([a-z0-9_-]+)$/i.exec(cleanPath);
     if (collectionMatch) {
       const liveCol = await c.env.DB
-        .prepare(`SELECT id, slug, title, description, hero_image FROM collections WHERE slug = ?1 AND is_active = 1 LIMIT 1`)
+        .prepare(`SELECT id, slug, title, description, hero_image FROM collections WHERE (slug = ?1 OR id = ?1) AND is_active = 1 LIMIT 1`)
         .bind(collectionMatch[1])
         .first<{ id: string; slug: string; title: string; description: string | null; hero_image: string | null }>();
       if (liveCol) {

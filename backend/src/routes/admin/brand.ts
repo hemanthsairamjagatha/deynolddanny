@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../../types/bindings.js';
 import { auditAdminAction, requirePermission } from '../../middleware/adminAuth.js';
 import {
+  findUnsafeCmsUrlError,
   invalidateStorefrontCache,
   recordCmsRevision,
   safeJsonParse,
@@ -114,6 +115,10 @@ adminBrand.patch(
   async (c) => {
     const adminId = c.get('userId');
     const body = c.req.valid('json');
+    const urlErr = findUnsafeCmsUrlError(body, 'brand');
+    if (urlErr) {
+      return c.json({ success: false, error: { code: 'VALIDATION_ERROR', message: urlErr, status: 400 } }, 400);
+    }
     const current = await c.env.DB
       .prepare(`SELECT draft_json, draft_version FROM brand_settings WHERE id = 'default'`)
       .first<{ draft_json: string; draft_version: number }>();

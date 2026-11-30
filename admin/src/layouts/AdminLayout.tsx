@@ -126,7 +126,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           (item) => !item.permissions || item.permissions.length === 0 || item.permissions.some((p) => hasPermission(p)),
         ),
       })).filter((g) => g.items.length > 0),
-    [user],
+    [user, hasPermission],
   );
 
   const breadcrumbs = useMemo(() => {
@@ -156,7 +156,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     navigate('/sign-in');
   };
 
-  const SidebarContent = () => (
+  const renderSidebarContent = () => (
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="px-5 py-5 border-b border-ink-100">
@@ -234,7 +234,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="flex h-screen bg-ink-50 overflow-hidden">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 min-w-[16rem] bg-white border-r border-ink-200 flex-shrink-0 overflow-x-hidden">
-        <SidebarContent />
+        {renderSidebarContent()}
       </aside>
 
       {/* Mobile Sidebar */}
@@ -242,7 +242,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="fixed inset-0 z-40 lg:hidden">
           <div className="absolute inset-0 bg-ink-900/50 backdrop-blur-sm" onClick={() => setSidebarOpen(false)} />
           <aside className="relative w-64 bg-white h-full shadow-2xl">
-            <SidebarContent />
+            {renderSidebarContent()}
           </aside>
         </div>
       )}

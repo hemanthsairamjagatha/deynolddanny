@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { Env } from '../types/bindings.js';
@@ -7,7 +7,7 @@ import type { ApiOrder, ApiOrderTrackingDetails, TrackingMilestone } from '../ty
 import { resolveStorePolicy } from '../config/policy.js';
 import { authRequired } from '../middleware/auth.js';
 import { resolveAdminAccessProfile, hasAdminPermission } from '../middleware/adminAuth.js';
-import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../middleware/rateLimit.js';
 import { getUserOrders, getOrderById, getOrderItems } from '../db/queries/orders.js';
 import { formatPaiseToDisplay } from '../services/money.js';
 import { nowIso } from '../db/client.js';
@@ -26,15 +26,25 @@ import {
 
 const orders = new Hono<{ Bindings: Env }>();
 
-async function isAuthorizedOrderAdmin(
-  userId: string | undefined,
-  role: string | undefined,
-  email: string | undefined,
-  env: Env,
-): Promise<boolean> {
-  if (!userId || !email || !role) return false;
-  const profile = await resolveAdminAccessProfile(env, { id: userId, email, role });
-  return profile.isAdmin && hasAdminPermission(profile.permissions, 'orders.read');
+async function isAuthorizedOrderAdmin(c: Context<{ Bindings: Env }>): Promise<boolean> {
+  const userId = c.get('userId');
+  if (!userId) return false;
+  const user = await c.env.DB
+    .prepare(`SELECT id, email, role, is_active, admin_role_id, mfa_enabled FROM users WHERE id = ?1 LIMIT 1`)
+    .bind(userId)
+    .first<{
+      id: string;
+      email: string;
+      role: string;
+      is_active: number;
+      admin_role_id: string | null;
+      mfa_enabled: number;
+    }>();
+  if (!user || user.is_active !== 1) return false;
+  const profile = await resolveAdminAccessProfile(c.env, user);
+  if (!profile.isAdmin || !hasAdminPermission(profile.permissions, 'orders.read')) return false;
+  if (profile.mfaEnabled && c.get('mfaVerified') !== true) return false;
+  return true;
 }
 
 async function buildOrderTrackingResponse(
@@ -194,18 +204,23 @@ async function buildOrderTrackingResponse(
   };
 }
 
-// ─── GET /api/orders/track/:orderNumber (PII-Locked Public Tracking) ────────
+// ─── GET/POST /api/orders/track (PII-Locked Public Tracking) ────────────────
 
-orders.get('/track/:orderNumber', async (c) => {
-  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+async function handlePublicTrackLookup(
+  c: Context<{ Bindings: Env }>,
+  orderNumberRaw: string,
+  emailRaw?: string,
+  phoneRaw?: string,
+) {
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `track_ip:${ip}`, 20, 60);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many tracking lookups. Please wait a minute.'), 429);
   }
 
-  const orderNumber = c.req.param('orderNumber').trim();
-  const emailQuery = c.req.query('email')?.trim().toLowerCase();
-  const phoneQuery = c.req.query('phone')?.replace(/\D/g, '');
+  const orderNumber = orderNumberRaw.trim();
+  const emailQuery = emailRaw?.trim().toLowerCase();
+  const phoneQuery = phoneRaw?.replace(/\D/g, '');
 
   // Require full order reference (>= 8 chars) plus mandatory email or mobile verification
   if (orderNumber.length < 8 || (!emailQuery && (!phoneQuery || phoneQuery.length < 10))) {
@@ -259,14 +274,37 @@ orders.get('/track/:orderNumber', async (c) => {
 
   const trackingDetails = await buildOrderTrackingResponse(c.env.DB, c.env, order);
   return c.json({ success: true, data: trackingDetails });
+}
+
+orders.get('/track/:orderNumber', async (c) => {
+  return handlePublicTrackLookup(
+    c,
+    c.req.param('orderNumber'),
+    c.req.query('email'),
+    c.req.query('phone'),
+  );
 });
+
+orders.post(
+  '/track',
+  zValidator(
+    'json',
+    z.object({
+      orderNumber: z.string().min(8).max(64),
+      email: z.string().email().max(254).optional(),
+      phone: z.string().min(10).max(20).optional(),
+    }),
+  ),
+  async (c) => {
+    const body = c.req.valid('json');
+    return handlePublicTrackLookup(c, body.orderNumber, body.email, body.phone);
+  },
+);
 
 // ─── GET /api/orders/:orderId/tracking ──────────────────────────────────────
 
 orders.get('/:orderId/tracking', authRequired, async (c) => {
   const userId = c.get('userId');
-  const userRole = c.get('userRole');
-  const userEmail = c.get('userEmail');
   const orderId = c.req.param('orderId');
 
   const order = await getOrderById(c.env.DB, orderId);
@@ -277,7 +315,7 @@ orders.get('/:orderId/tracking', authRequired, async (c) => {
     );
   }
 
-  if (order.user_id !== userId && !(await isAuthorizedOrderAdmin(userId, userRole, userEmail, c.env))) {
+  if (order.user_id !== userId && !(await isAuthorizedOrderAdmin(c))) {
     return c.json(
       { success: false, error: { code: 'FORBIDDEN', message: 'Access denied.', status: 403 } },
       403,
@@ -343,8 +381,6 @@ orders.get('/', authRequired, async (c) => {
 
 orders.get('/:orderId', authRequired, async (c) => {
   const userId = c.get('userId');
-  const userRole = c.get('userRole');
-  const userEmail = c.get('userEmail');
   const orderId = c.req.param('orderId');
 
   const order = await getOrderById(c.env.DB, orderId);
@@ -355,7 +391,7 @@ orders.get('/:orderId', authRequired, async (c) => {
     );
   }
 
-  if (order.user_id !== userId && !(await isAuthorizedOrderAdmin(userId, userRole, userEmail, c.env))) {
+  if (order.user_id !== userId && !(await isAuthorizedOrderAdmin(c))) {
     return c.json(
       { success: false, error: { code: 'FORBIDDEN', message: 'Access denied.', status: 403 } },
       403,
@@ -454,7 +490,7 @@ orders.post('/:orderId/cancel', authRequired, zValidator('json', cancelSchema), 
     }
   }
 
-  if (order.payment_status === 'paid') {
+  if (order.payment_status === 'paid' || order.payment_status === 'partially_refunded') {
     if (order.dispute_frozen === 1) {
       return c.json(
         {
@@ -486,14 +522,27 @@ orders.post('/:orderId/cancel', authRequired, zValidator('json', cancelSchema), 
         throw err;
       }
     }
-    await c.env.DB
+    const cancelClaim = await c.env.DB
       .prepare(
-        `UPDATE orders SET status = 'cancelled', cancellation_reason = ?1, cancelled_at = ?2, updated_at = ?2 WHERE id = ?3`,
+        `UPDATE orders SET status = 'cancelled', cancellation_reason = ?1, cancelled_at = ?2, updated_at = ?2
+         WHERE id = ?3 AND status IN ('pending', 'awaiting_capture', 'confirmed', 'confirmed_needs_allocation', 'processing')`,
       )
       .bind(reason, nowIso(), order.id)
       .run();
+    if ((cancelClaim.meta.changes ?? 0) === 0) {
+      return c.json(
+        { success: false, error: { code: 'CANCEL_CONFLICT', message: 'Order state changed before cancellation completed.', status: 409 } },
+        409,
+      );
+    }
   } else {
-    await releaseOrderHoldOnFailure(c.env.DB, order.id, 'cancelled', null, reason, userId);
+    const released = await releaseOrderHoldOnFailure(c.env.DB, order.id, 'cancelled', null, reason, userId);
+    if (!released) {
+      return c.json(
+        { success: false, error: { code: 'CANCEL_CONFLICT', message: 'Order has already been paid or cancelled.', status: 409 } },
+        409,
+      );
+    }
   }
 
   await appendOrderAuditLog(c.env.DB, order.id, 'customer_cancel', reason, userId);
@@ -510,7 +559,10 @@ orders.post('/:orderId/cancel', authRequired, zValidator('json', cancelSchema), 
 const returnSchema = z.object({
   reason: z.string().min(5).max(500),
   resolution: z.enum(['refund', 'exchange']).default('refund'),
-  items: z.array(z.object({ orderItemId: z.string().min(1), quantity: z.number().int().min(1) })).optional(),
+  items: z
+    .array(z.object({ orderItemId: z.string().min(1).max(120), quantity: z.number().int().min(1).max(20) }))
+    .max(30)
+    .optional(),
 });
 
 orders.post('/:orderId/returns', authRequired, zValidator('json', returnSchema), async (c) => {
@@ -527,11 +579,11 @@ orders.post('/:orderId/returns', authRequired, zValidator('json', returnSchema),
     );
   }
 
-  if (order.status !== 'delivered') {
+  if (order.status !== 'delivered' || (order.payment_status !== 'paid' && order.payment_status !== 'partially_refunded')) {
     return c.json(
       {
         success: false,
-        error: { code: 'RETURN_NOT_ELIGIBLE', message: 'Returns can only be initiated for delivered orders.', status: 400 },
+        error: { code: 'RETURN_NOT_ELIGIBLE', message: 'Returns can only be initiated for paid delivered orders.', status: 400 },
       },
       400,
     );
@@ -558,22 +610,64 @@ orders.post('/:orderId/returns', authRequired, zValidator('json', returnSchema),
   const returnId = generateId('ret_');
   const now = nowIso();
   const orderItems = await getOrderItems(c.env.DB, order.id);
-  const selectedItems =
-    body.items && body.items.length > 0
-      ? body.items
-      : orderItems.map((i) => ({ orderItemId: i.id, quantity: i.quantity }));
+  const itemById = new Map(orderItems.map((it) => [it.id, it]));
 
-  await c.env.DB.batch([
-    c.env.DB
-      .prepare(
-        `INSERT INTO return_requests (id, order_id, user_id, status, reason, items_json, resolution, created_at, updated_at)
-         VALUES (?1, ?2, ?3, 'requested', ?4, ?5, ?6, ?7, ?7)`,
-      )
-      .bind(returnId, order.id, userId, body.reason, JSON.stringify(selectedItems), body.resolution, now),
-    c.env.DB
-      .prepare(`UPDATE orders SET status = 'return_requested', updated_at = ?1 WHERE id = ?2`)
-      .bind(now, order.id),
-  ]);
+  let selectedItems: Array<{ orderItemId: string; quantity: number }> = [];
+  if (body.items && body.items.length > 0) {
+    const dedup = new Map<string, number>();
+    for (const reqItem of body.items) {
+      const oi = itemById.get(reqItem.orderItemId);
+      if (!oi) {
+        return c.json(
+          { success: false, error: { code: 'INVALID_RETURN_ITEM', message: 'Return item does not belong to this order.', status: 400 } },
+          400,
+        );
+      }
+      const remaining = Math.max(0, Number(oi.quantity) - Number((oi as any).refunded_qty || 0));
+      const nextQty = (dedup.get(oi.id) ?? 0) + reqItem.quantity;
+      if (nextQty > remaining) {
+        return c.json(
+          { success: false, error: { code: 'INVALID_RETURN_QTY', message: 'Requested return quantity exceeds eligible item quantity.', status: 400 } },
+          400,
+        );
+      }
+      dedup.set(oi.id, nextQty);
+    }
+    selectedItems = Array.from(dedup.entries()).map(([orderItemId, quantity]) => ({ orderItemId, quantity }));
+  } else {
+    selectedItems = orderItems
+      .map((i) => ({
+        orderItemId: i.id,
+        quantity: Math.max(0, Number(i.quantity) - Number((i as any).refunded_qty || 0)),
+      }))
+      .filter((i) => i.quantity > 0);
+  }
+
+  if (selectedItems.length === 0) {
+    return c.json(
+      { success: false, error: { code: 'RETURN_NOT_ELIGIBLE', message: 'No eligible items remain to return on this order.', status: 400 } },
+      400,
+    );
+  }
+
+  const returnClaim = await c.env.DB
+    .prepare(`UPDATE orders SET status = 'return_requested', updated_at = ?1 WHERE id = ?2 AND status = 'delivered'`)
+    .bind(now, order.id)
+    .run();
+  if ((returnClaim.meta.changes ?? 0) === 0) {
+    return c.json(
+      { success: false, error: { code: 'RETURN_CONFLICT', message: 'A return request has already been submitted or order status changed.', status: 409 } },
+      409,
+    );
+  }
+
+  await c.env.DB
+    .prepare(
+      `INSERT INTO return_requests (id, order_id, user_id, status, reason, items_json, resolution, created_at, updated_at)
+       VALUES (?1, ?2, ?3, 'requested', ?4, ?5, ?6, ?7, ?7)`,
+    )
+    .bind(returnId, order.id, userId, body.reason, JSON.stringify(selectedItems), body.resolution, now)
+    .run();
 
   await appendOrderAuditLog(
     c.env.DB,
@@ -596,8 +690,6 @@ orders.post('/:orderId/returns', authRequired, zValidator('json', returnSchema),
 
 orders.get('/:orderId/invoice', authRequired, async (c) => {
   const userId = c.get('userId');
-  const userRole = c.get('userRole');
-  const userEmail = c.get('userEmail');
   const orderId = c.req.param('orderId');
 
   const order = await getOrderById(c.env.DB, orderId);
@@ -607,10 +699,19 @@ orders.get('/:orderId/invoice', authRequired, async (c) => {
       404,
     );
   }
-  if (order.user_id !== userId && !(await isAuthorizedOrderAdmin(userId, userRole, userEmail, c.env))) {
+  if (order.user_id !== userId && !(await isAuthorizedOrderAdmin(c))) {
     return c.json(
       { success: false, error: { code: 'FORBIDDEN', message: 'Access denied.', status: 403 } },
       403,
+    );
+  }
+  if (!['paid', 'partially_refunded', 'refunded'].includes(order.payment_status)) {
+    return c.json(
+      {
+        success: false,
+        error: { code: 'INVOICE_UNAVAILABLE_UNPAID', message: 'GST invoices are only issued for paid orders.', status: 400 },
+      },
+      400,
     );
   }
 

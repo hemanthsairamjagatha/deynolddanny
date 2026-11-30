@@ -172,6 +172,13 @@ export default function ReviewsPage() {
       <PageHeader
         title="Customer Reviews"
         description="Moderate verified product reviews, highlight editorial testimonials, and publish official house responses."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
       />
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
       <AlertBanner variant="error" message={error} onDismiss={() => setError('')} />

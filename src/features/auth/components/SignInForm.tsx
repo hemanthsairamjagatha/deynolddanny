@@ -15,9 +15,12 @@ function getSafeRedirectTarget(): string {
   if (typeof window === 'undefined') return '/account';
   try {
     const params = new URLSearchParams(window.location.search);
-    const next = params.get('redirect') || params.get('next') || '';
-    if (next.startsWith('/') && !next.startsWith('//') && !next.includes('\\')) {
-      return next;
+    const next = (params.get('redirect') || params.get('returnTo') || params.get('next') || '').trim();
+    if (next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') && !next.includes('\\')) {
+      const parsed = new URL(next, window.location.origin);
+      if (parsed.origin === window.location.origin) {
+        return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
     }
   } catch {
     // ignore malformed query string

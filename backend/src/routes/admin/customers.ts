@@ -3,6 +3,8 @@ import type { Env } from '../../types/bindings.js';
 import { generateId } from '../../services/crypto.js';
 import { nowIso, runBatch } from '../../db/client.js';
 import { requirePermission } from '../../middleware/adminAuth.js';
+import { getClientIp } from '../../middleware/rateLimit.js';
+import { sha256Hex } from '../../services/crypto.js';
 
 const adminCustomers = new Hono<{ Bindings: Env }>();
 
@@ -126,7 +128,7 @@ adminCustomers.get('/:id', requirePermission('customers.read'), async (c) => {
 adminCustomers.patch('/:id/status', requirePermission('customers.write'), async (c) => {
   const id = c.req.param('id');
   const adminId = c.get('userId');
-  const ip = c.req.header('CF-Connecting-IP') ?? null;
+  const ip = getClientIp(c);
 
   let body: { isActive?: boolean };
   try {
@@ -188,10 +190,10 @@ adminCustomers.patch('/:id/status', requirePermission('customers.write'), async 
   return c.json({ success: true, data: { id, isActive: body.isActive } });
 });
 
-adminCustomers.delete('/:id/erase', requirePermission('customers.write'), async (c) => {
+adminCustomers.delete('/:id/erase', requirePermission('security.manage'), async (c) => {
   const id = c.req.param('id');
   const adminId = c.get('userId');
-  const ip = c.req.header('CF-Connecting-IP') ?? null;
+  const ip = getClientIp(c);
 
   const target = await c.env.DB
     .prepare(`SELECT id, email, role, deleted_at FROM users WHERE id = ?1 AND role = 'customer'`)
@@ -208,7 +210,14 @@ adminCustomers.delete('/:id/erase', requirePermission('customers.write'), async 
   const activeOrders = await c.env.DB
     .prepare(
       `SELECT COUNT(*) AS cnt FROM orders
-       WHERE user_id = ?1 AND status IN ('pending', 'awaiting_capture', 'confirmed', 'processing', 'shipped', 'ndr_pending')`,
+       WHERE user_id = ?1 AND (
+         status IN ('pending', 'awaiting_capture', 'confirmed', 'confirmed_needs_allocation', 'processing', 'shipped', 'ndr_pending', 'return_requested')
+         OR dispute_frozen = 1
+         OR EXISTS (
+           SELECT 1 FROM payment_disputes pd
+           WHERE pd.order_id = orders.id AND pd.status IN ('open', 'under_review')
+         )
+       )`,
     )
     .bind(id)
     .first<{ cnt: number }>();
@@ -219,7 +228,7 @@ adminCustomers.delete('/:id/erase', requirePermission('customers.write'), async 
         success: false,
         error: {
           code: 'ACTIVE_ORDERS_PRESENT',
-          message: 'Cannot erase customer PII while active shipments or pending orders are in progress.',
+          message: 'Cannot erase customer PII while active shipments, returns, disputes, or pending orders are in progress.',
           status: 409,
         },
       },
@@ -229,6 +238,7 @@ adminCustomers.delete('/:id/erase', requirePermission('customers.write'), async 
 
   const now = nowIso();
   const anonymizedEmail = `erased_${id}@anonymized.invalid`;
+  const emailHash = await sha256Hex(target.email.toLowerCase());
 
   await runBatch(c.env.DB, [
     c.env.DB
@@ -245,9 +255,28 @@ adminCustomers.delete('/:id/erase', requirePermission('customers.write'), async 
     c.env.DB.prepare(`DELETE FROM carts WHERE user_id = ?1`).bind(id),
     c.env.DB.prepare(`DELETE FROM otps WHERE email = ?1 COLLATE NOCASE`).bind(target.email),
     c.env.DB.prepare(`DELETE FROM restock_subscriptions WHERE email = ?1 COLLATE NOCASE`).bind(target.email),
+    c.env.DB.prepare(`DELETE FROM newsletter_subscribers WHERE email = ?1 COLLATE NOCASE`).bind(target.email),
     c.env.DB
-      .prepare(`UPDATE newsletter_subscribers SET status = 'unsubscribed' WHERE email = ?1 COLLATE NOCASE`)
-      .bind(target.email),
+      .prepare(
+        `UPDATE product_reviews
+         SET user_id = NULL, author_name = 'Erased Client', author_email = ?1, updated_at = ?2
+         WHERE user_id = ?3 OR author_email = ?4 COLLATE NOCASE`,
+      )
+      .bind(anonymizedEmail, now, id, target.email),
+    c.env.DB
+      .prepare(
+        `UPDATE contact_inquiries
+         SET name = 'Erased Client', email = ?1, phone = NULL, message = '[ERASED]', updated_at = ?2
+         WHERE email = ?3 COLLATE NOCASE`,
+      )
+      .bind(anonymizedEmail, now, target.email),
+    c.env.DB
+      .prepare(
+        `UPDATE email_outbox
+         SET recipient = ?1, payload_json = '{}'
+         WHERE recipient = ?2 COLLATE NOCASE`,
+      )
+      .bind(anonymizedEmail, target.email),
     c.env.DB
       .prepare(
         `UPDATE orders
@@ -262,7 +291,7 @@ adminCustomers.delete('/:id/erase', requirePermission('customers.write'), async 
       `INSERT INTO admin_logs (id, admin_id, action, entity_type, entity_id, metadata, ip_address, created_at)
        VALUES (?1, ?2, 'CUSTOMER_ERASURE_DPDP', 'user', ?3, ?4, ?5, ?6)`,
     )
-    .bind(generateId('log_'), adminId, id, JSON.stringify({ erasedEmail: target.email }), ip, now)
+    .bind(generateId('log_'), adminId, id, JSON.stringify({ erasedEmailSha256: emailHash }), ip, now)
     .run();
 
   return c.json({

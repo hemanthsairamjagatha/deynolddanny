@@ -49,8 +49,12 @@ export default function CategoriesPage() {
   const [error, setError] = useState('');
   const [pageError, setPageError] = useState('');
   const [notice, setNotice] = useState('');
+  const [archiveTarget, setArchiveTarget] = useState<NormalizedCategory | null>(null);
+  const [archiving, setArchiving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<NormalizedCategory | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteBlockedReason, setDeleteBlockedReason] = useState('');
+  const [reassignCategory, setReassignCategory] = useState<string>('');
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [editId, setEditId] = useState<string | null>(null);
 
@@ -171,22 +175,66 @@ export default function CategoriesPage() {
   };
 
   const confirmArchive = async () => {
-    if (!deleteTarget) return;
-    setDeleting(true);
+    if (!archiveTarget || archiving) return;
+    setArchiving(true);
     setPageError('');
     setNotice('');
     try {
-      const res = await catsApi.delete(deleteTarget.id);
+      const res = await catsApi.archive(archiveTarget.id);
       if (!res.success) {
         setPageError(res.error?.message ?? 'Failed to archive category.');
         return;
       }
-      const title = deleteTarget.title;
-      setDeleteTarget(null);
+      const title = archiveTarget.title;
+      setArchiveTarget(null);
       setNotice(`Category "${title}" archived.`);
       load();
     } finally {
+      setArchiving(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    setDeleteBlockedReason('');
+    setPageError('');
+    setNotice('');
+    try {
+      const res = await catsApi.delete(deleteTarget.id, true, true, reassignCategory || undefined);
+      if (!res.success) {
+        setDeleteBlockedReason(res.error?.message ?? 'Failed to permanently delete category.');
+        return;
+      }
+      const title = deleteTarget.title;
+      setDeleteTarget(null);
+      setDeleteBlockedReason('');
+      setReassignCategory('');
+      setNotice(`Category "${title}" permanently deleted.`);
+      load();
+    } catch (err) {
+      setDeleteBlockedReason(err instanceof Error ? err.message : 'Failed to delete category.');
+    } finally {
       setDeleting(false);
+    }
+  };
+
+  const archiveFromBlockedDelete = async () => {
+    if (!deleteTarget || archiving) return;
+    setArchiving(true);
+    try {
+      const res = await catsApi.archive(deleteTarget.id);
+      if (!res.success) {
+        setDeleteBlockedReason(res.error?.message ?? 'Failed to archive category.');
+        return;
+      }
+      const title = deleteTarget.title;
+      setDeleteTarget(null);
+      setDeleteBlockedReason('');
+      setNotice(`Archived "${title}" to preserve historical product links.`);
+      load();
+    } finally {
+      setArchiving(false);
     }
   };
 
@@ -208,7 +256,7 @@ export default function CategoriesPage() {
       header: 'Category',
       render: (c) => (
         <div className="flex items-center gap-3">
-          {c.imageUrl && <img src={c.imageUrl} alt="" className="w-10 h-10 rounded-lg object-cover border border-ink-200 bg-ink-50" />}
+          {c.imageUrl && <img src={c.imageUrl} alt="" className="w-10 h-10 rounded-lg object-cover border border-ink-200 bg-ink-50 flex-shrink-0" />}
           <div>
             <p className="font-medium text-ink-900">{c.title}</p>
             <p className="text-xs text-ink-500 truncate max-w-xs">{c.subtitle || c.heroTitle}</p>
@@ -234,14 +282,16 @@ export default function CategoriesPage() {
     { key: 'isActive', header: 'Status', render: (c) => <Badge variant={c.isActive ? 'success' : 'default'}>{c.isActive ? 'Active' : 'Archived'}</Badge> },
     {
       key: 'actions',
-      header: '',
+      header: 'Actions',
+      className: 'text-right whitespace-nowrap min-w-[280px]',
       render: (c) => (
-        <div className="flex gap-2 justify-end">
+        <div className="flex items-center gap-1.5 justify-end whitespace-nowrap">
           <a
             href={`/categories/${c.slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-2.5 py-1 text-xs font-medium text-ink-700 border border-ink-200 rounded-lg hover:border-ink-900 transition-colors"
+            className="px-2.5 py-1 text-xs font-medium text-ink-700 bg-white border border-ink-200 rounded-lg hover:border-ink-900 hover:text-ink-900 transition-colors inline-flex items-center gap-1"
+            title="View Live Storefront Page"
           >
             View Live ↗
           </a>
@@ -249,14 +299,35 @@ export default function CategoriesPage() {
             Edit
           </Button>
           {c.isActive ? (
-            <Button size="sm" variant="ghost" onClick={() => setDeleteTarget(c)} className="text-red-500 hover:bg-red-50">
+            <button
+              type="button"
+              onClick={() => setArchiveTarget(c)}
+              className="px-2.5 py-1 text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/70 rounded-lg transition-colors"
+              title="Hide from storefront menus"
+            >
               Archive
-            </Button>
+            </button>
           ) : (
-            <Button size="sm" variant="ghost" onClick={() => restore(c.id)} className="text-emerald-600 hover:bg-emerald-50">
+            <button
+              type="button"
+              onClick={() => restore(c.id)}
+              className="px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/70 rounded-lg transition-colors"
+              title="Restore to storefront menus"
+            >
               Restore
-            </Button>
+            </button>
           )}
+          <button
+            type="button"
+            onClick={() => {
+              setDeleteBlockedReason('');
+              setDeleteTarget(c);
+            }}
+            className="px-2.5 py-1 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100/80 border border-red-200/70 rounded-lg transition-colors"
+            title={`Delete ${c.title}`}
+          >
+            Delete
+          </button>
         </div>
       ),
     },
@@ -267,6 +338,13 @@ export default function CategoriesPage() {
       <PageHeader
         title="Categories"
         description="Manage product browsing categories, hero headlines, and imagery."
+        feedback={
+          pageError
+            ? { type: 'error', message: pageError, onDismiss: () => setPageError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={<Button onClick={openCreate}>+ New Category</Button>}
       />
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
@@ -284,14 +362,34 @@ export default function CategoriesPage() {
         title={editId ? 'Edit Category' : 'Create Category'}
         wide
         footer={
-          <>
-            <Button variant="outline" onClick={() => setModal(false)}>
-              Cancel
-            </Button>
-            <Button loading={saving} onClick={save}>
-              Save Category
-            </Button>
-          </>
+          <div className="w-full flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              {editId && (
+                <Button
+                  variant="outline"
+                  className="text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300"
+                  onClick={() => {
+                    const target = cats.find((x) => x.id === editId);
+                    if (target) {
+                      setModal(false);
+                      setDeleteBlockedReason('');
+                      setDeleteTarget(target);
+                    }
+                  }}
+                >
+                  Delete Category…
+                </Button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setModal(false)}>
+                Cancel
+              </Button>
+              <Button loading={saving} onClick={save}>
+                Save Category
+              </Button>
+            </div>
+          </div>
         }
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -327,14 +425,111 @@ export default function CategoriesPage() {
         </div>
       </Modal>
 
+      {/* Archive Modal */}
+      <ConfirmModal
+        open={Boolean(archiveTarget)}
+        title="Archive Category"
+        description={
+          <p>
+            Archive <strong>{archiveTarget?.title}</strong>? It will be hidden from storefront menus and customer navigation until restored.
+          </p>
+        }
+        confirmLabel="Archive Category"
+        loading={archiving}
+        onConfirm={confirmArchive}
+        onClose={() => !archiving && setArchiveTarget(null)}
+      />
+
+      {/* Permanent Delete Modal */}
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Archive Category"
-        description={<p>Archive <strong>{deleteTarget?.title}</strong>? It will be hidden from storefront menus until restored.</p>}
-        confirmLabel="Archive Category"
+        title="Delete Category Permanently"
+        variant="danger"
+        confirmLabel={
+          deleteTarget
+            ? deleteTarget.productCount > 0
+              ? reassignCategory
+                ? 'Reassign & Delete'
+                : 'Detach & Delete'
+              : 'Delete Permanently'
+            : 'Delete Permanently'
+        }
         loading={deleting}
-        onConfirm={confirmArchive}
-        onClose={() => setDeleteTarget(null)}
+        secondaryAction={{
+          label: 'Archive Instead',
+          onClick: archiveFromBlockedDelete,
+          loading: archiving,
+        }}
+        onConfirm={confirmDelete}
+        onClose={() => {
+          if (!deleting && !archiving) {
+            setDeleteTarget(null);
+            setDeleteBlockedReason('');
+            setReassignCategory('');
+          }
+        }}
+        description={
+          deleteTarget && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-ink-50 border border-ink-200">
+                {deleteTarget.imageUrl && (
+                  <img
+                    src={deleteTarget.imageUrl}
+                    alt=""
+                    className="w-12 h-12 rounded-lg object-cover border border-ink-200 flex-shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="font-semibold text-ink-900 truncate">{deleteTarget.title}</p>
+                  <p className="text-xs text-ink-500 font-mono">
+                    /categories/{deleteTarget.slug} · {deleteTarget.productCount} linked product{deleteTarget.productCount === 1 ? '' : 's'}
+                  </p>
+                </div>
+              </div>
+
+              {deleteTarget.productCount > 0 ? (
+                <div className="space-y-3">
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 leading-relaxed space-y-1">
+                    <p className="font-semibold text-amber-950">
+                      Category has {deleteTarget.productCount} linked product{deleteTarget.productCount === 1 ? '' : 's'}.
+                    </p>
+                    <p>
+                      Permanently deleting will safely preserve all products in your store. Choose whether to move them to another category or keep them unassigned.
+                    </p>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-ink-700 block">
+                      Handle linked products:
+                    </label>
+                    <select
+                      value={reassignCategory}
+                      onChange={(e) => setReassignCategory(e.target.value)}
+                      className="w-full text-xs rounded-lg border border-ink-200 bg-white py-2 px-2.5 text-ink-800 focus:outline-none focus:ring-1 focus:ring-ink-900"
+                    >
+                      <option value="">Safely detach products (Keep in catalog without category)</option>
+                      {cats
+                        .filter((c) => c.id !== deleteTarget.id)
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            Move products to: {c.title}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-ink-600">
+                  Are you sure you want to permanently delete <strong>{deleteTarget.title}</strong>? This action cannot be undone.
+                </p>
+              )}
+
+              {deleteBlockedReason && (
+                <AlertBanner variant="warning" message={deleteBlockedReason} />
+              )}
+            </div>
+          )
+        }
       />
     </div>
   );

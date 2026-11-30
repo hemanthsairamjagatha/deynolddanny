@@ -23,6 +23,29 @@ export default function OrderDetailPage() {
   const [refundForm, setRefundForm] = useState({ amount_rupees: '', reason: '', restockItems: false });
   const [markPaidForm, setMarkPaidForm] = useState({ paymentMethod: 'upi_manual', referenceNumber: '', reason: '' });
   const [adjustForm, setAdjustForm] = useState({ adjustmentRupees: '0', shippingRupees: '', discountRupees: '', reason: '' });
+  const [liveTracking, setLiveTracking] = useState<{
+    loading: boolean;
+    data: Record<string, any> | null;
+    error: string | null;
+  }>({ loading: false, data: null, error: null });
+
+  async function fetchLiveTracking(orderId: string) {
+    setLiveTracking((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const res = await ordersApi.track(orderId);
+      if (res.success && res.data) {
+        setLiveTracking({ loading: false, data: res.data, error: null });
+      } else {
+        setLiveTracking({
+          loading: false,
+          data: null,
+          error: res.error?.message ?? 'Live tracking lookup failed.',
+        });
+      }
+    } catch {
+      setLiveTracking({ loading: false, data: null, error: 'Unable to fetch live courier tracking.' });
+    }
+  }
 
   async function load() {
     if (!id) return;
@@ -31,6 +54,11 @@ export default function OrderDetailPage() {
       const res = await ordersApi.get(id);
       if (res.success && res.data) {
         setOrder(res.data);
+        if (res.data.trackingNumber || res.data.shiprocketAwb) {
+          void fetchLiveTracking(id);
+        } else {
+          setLiveTracking({ loading: false, data: null, error: null });
+        }
       } else {
         setOrder(null);
       }
@@ -201,45 +229,51 @@ export default function OrderDetailPage() {
   const refundablePaise = Math.max(0, Number(order.totalPaise ?? 0) - Number(order.refundedPaise ?? 0));
   const canCancel = !['cancelled', 'delivered', 'refunded'].includes(order.status);
   const canShip = isPaid && ['confirmed', 'processing'].includes(order.status);
-  const customerContact = order.customer?.email || order.shippingAddress?.phone || '';
-  const trackingPreviewUrl = `/orders/track?order=${encodeURIComponent(order.orderNumber)}${customerContact ? `&contact=${encodeURIComponent(customerContact)}` : ''}`;
+  const trackingPreviewUrl = `/orders/track?order=${encodeURIComponent(order.orderNumber)}`;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-        <div>
-          <button onClick={() => navigate('/orders')} className="text-sm text-ink-500 hover:text-ink-900 mb-2 flex items-center gap-1">
-            ← All Orders
-          </button>
-          <PageHeader
-            title={`Order #${order.orderNumber}`}
-            description={`Placed ${new Date(order.createdAt).toLocaleString('en-IN')}`}
-          />
-        </div>
-        <div className="flex gap-2 flex-wrap lg:justify-end items-center">
-          <Badge variant={statusVariant(order.status)} size="md">{humanizeStatus(order.status)}</Badge>
-          <Badge variant={statusVariant(order.paymentStatus)} size="md">Payment: {humanizeStatus(order.paymentStatus)}</Badge>
-          {!isPaid && (
-            <>
-              <Button size="sm" variant="outline" loading={saving} onClick={handleReconcile}>Verify Payment Status</Button>
-              <Button size="sm" onClick={() => { setMarkPaidForm({ paymentMethod: 'upi_manual', referenceNumber: '', reason: '' }); setModal('mark_paid'); }}>Mark Paid</Button>
-              <Button size="sm" variant="secondary" onClick={() => { setAdjustForm({ adjustmentRupees: String((order.adminAdjustmentPaise ?? 0) / 100), shippingRupees: '', discountRupees: '', reason: '' }); setModal('adjust'); }}>Adjust Total</Button>
-            </>
-          )}
-          {canShip && <Button size="sm" loading={saving} onClick={handleBookShiprocket}>Ship via Shiprocket</Button>}
-          {['shipped', 'ndr_pending'].includes(order.status) && (
-            <Button size="sm" variant="outline" loading={saving} onClick={handleCancelShipment}>Cancel Shipment</Button>
-          )}
-          <Button size="sm" variant="outline" onClick={() => { setTrackingForm({ courierPartner: order.courierPartner ?? '', trackingNumber: order.trackingNumber ?? order.shiprocketAwb ?? '' }); setModal('tracking'); }}>Courier / AWB</Button>
-          <Button size="sm" variant="outline" onClick={() => { setStatusForm({ status: order.status, reason: '' }); setModal('status'); }}>Update Status</Button>
-          {isPaid && refundablePaise > 0 && (
-            <Button size="sm" variant="danger" onClick={() => { setRefundForm({ amount_rupees: String(refundablePaise / 100), reason: '', restockItems: false }); setModal('refund'); }}>
-              Issue Refund
-            </Button>
-          )}
-          {canCancel && <Button size="sm" variant="ghost" className="text-red-600" onClick={() => { setCancelForm({ reason: '' }); setModal('cancel'); }}>Cancel</Button>}
-        </div>
-      </div>
+      <button onClick={() => navigate('/orders')} className="text-sm text-ink-500 hover:text-ink-900 mb-3 flex items-center gap-1">
+        ← All Orders
+      </button>
+      <PageHeader
+        title={`Order #${order.orderNumber}`}
+        description={`Placed ${new Date(order.createdAt).toLocaleString('en-IN')}`}
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : warning
+              ? { type: 'warning', message: warning, onDismiss: () => setWarning('') }
+              : notice
+                ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+                : null
+        }
+        actions={
+          <div className="flex gap-2 flex-wrap justify-end items-center">
+            <Badge variant={statusVariant(order.status)} size="md">{humanizeStatus(order.status)}</Badge>
+            <Badge variant={statusVariant(order.paymentStatus)} size="md">Payment: {humanizeStatus(order.paymentStatus)}</Badge>
+            {!isPaid && (
+              <>
+                <Button size="sm" variant="outline" loading={saving} onClick={handleReconcile}>Verify Payment Status</Button>
+                <Button size="sm" onClick={() => { setMarkPaidForm({ paymentMethod: 'upi_manual', referenceNumber: '', reason: '' }); setModal('mark_paid'); }}>Mark Paid</Button>
+                <Button size="sm" variant="secondary" onClick={() => { setAdjustForm({ adjustmentRupees: String((order.adminAdjustmentPaise ?? 0) / 100), shippingRupees: '', discountRupees: '', reason: '' }); setModal('adjust'); }}>Adjust Total</Button>
+              </>
+            )}
+            {canShip && <Button size="sm" loading={saving} onClick={handleBookShiprocket}>Ship via Shiprocket</Button>}
+            {['shipped', 'ndr_pending'].includes(order.status) && (
+              <Button size="sm" variant="outline" loading={saving} onClick={handleCancelShipment}>Cancel Shipment</Button>
+            )}
+            <Button size="sm" variant="outline" onClick={() => { setTrackingForm({ courierPartner: order.courierPartner ?? '', trackingNumber: order.trackingNumber ?? order.shiprocketAwb ?? '' }); setModal('tracking'); }}>Courier / AWB</Button>
+            <Button size="sm" variant="outline" onClick={() => { setStatusForm({ status: order.status, reason: '' }); setModal('status'); }}>Update Status</Button>
+            {isPaid && refundablePaise > 0 && (
+              <Button size="sm" variant="danger" onClick={() => { setRefundForm({ amount_rupees: String(refundablePaise / 100), reason: '', restockItems: false }); setModal('refund'); }}>
+                Issue Refund
+              </Button>
+            )}
+            {canCancel && <Button size="sm" variant="ghost" className="text-red-600" onClick={() => { setCancelForm({ reason: '' }); setModal('cancel'); }}>Cancel</Button>}
+          </div>
+        }
+      />
 
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
       <AlertBanner variant="warning" message={warning} onDismiss={() => setWarning('')} />
@@ -381,6 +415,152 @@ export default function OrderDetailPage() {
           {order.adminAdjustmentReason && <p className="text-xs text-amber-700 mt-1">Adjustment note: {order.adminAdjustmentReason}</p>}
         </Card>
       </div>
+
+      {/* Package Tracking & Customer Milestone View */}
+      <Card>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 className="text-sm font-semibold text-ink-900">Package Tracking &amp; Customer View</h3>
+            <p className="text-xs text-ink-500 mt-0.5">
+              Same milestone progress shown to the customer, plus live courier scan checkpoints.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            {order.shiprocketOrderId ? (
+              <Badge variant="info">Shiprocket Automated</Badge>
+            ) : order.trackingNumber ? (
+              <Badge variant="default">Manual Courier (Local DB)</Badge>
+            ) : (
+              <Badge variant="default">Awaiting Dispatch</Badge>
+            )}
+            {(order.trackingNumber || order.shiprocketAwb) && id && (
+              <Button
+                size="sm"
+                variant="outline"
+                loading={liveTracking.loading}
+                onClick={() => fetchLiveTracking(id)}
+              >
+                Refresh Live Scans
+              </Button>
+            )}
+            <a
+              href={trackingPreviewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 text-xs font-medium text-ink-900 bg-ink-100 hover:bg-ink-900 hover:text-white rounded-lg transition-colors"
+            >
+              Customer Page ↗
+            </a>
+          </div>
+        </div>
+
+        {/* 4-Step Customer Milestone Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+          {[
+            {
+              label: '1. Confirmed',
+              done: isPaid || ['confirmed', 'processing', 'shipped', 'delivered', 'ndr_pending'].includes(order.status),
+              sub: order.paidAt ? new Date(order.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : 'Payment pending',
+            },
+            {
+              label: '2. Atelier Prep',
+              done: ['processing', 'shipped', 'delivered', 'ndr_pending'].includes(order.status),
+              sub: ['processing', 'shipped', 'delivered'].includes(order.status) ? 'Inspected & packed' : 'Pending prep',
+            },
+            {
+              label: '3. Dispatched',
+              done: ['shipped', 'delivered', 'ndr_pending'].includes(order.status),
+              sub: order.shippedAt
+                ? new Date(order.shippedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+                : (order.trackingNumber || order.shiprocketAwb || 'Not shipped'),
+            },
+            {
+              label: '4. Delivered',
+              done: order.status === 'delivered',
+              sub: order.deliveredAt
+                ? new Date(order.deliveredAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })
+                : (liveTracking.data?.estimatedDeliveryDate ? `ETA ${String(liveTracking.data.estimatedDeliveryDate)}` : 'Pending'),
+            },
+          ].map((step) => (
+            <div
+              key={step.label}
+              className={`rounded-xl border px-3 py-2.5 text-xs ${
+                step.done
+                  ? 'border-emerald-200 bg-emerald-50/60 text-emerald-950'
+                  : 'border-ink-200 bg-ink-50/40 text-ink-500'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-1 font-semibold">
+                <span>{step.label}</span>
+                <span>{step.done ? '✓' : '·'}</span>
+              </div>
+              <p className="mt-1 truncate text-[11px] opacity-85">{step.sub}</p>
+            </div>
+          ))}
+        </div>
+
+        {(order.trackingNumber || order.shiprocketAwb) ? (
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-ink-50 p-3 rounded-xl border border-ink-100 text-xs">
+              <div>
+                <p className="text-ink-500">Courier Partner</p>
+                <p className="font-semibold text-ink-900 mt-0.5">
+                  {String(liveTracking.data?.courierName || order.courierPartner || order.shiprocketCourier || '—')}
+                </p>
+              </div>
+              <div>
+                <p className="text-ink-500">AWB / Tracking ID</p>
+                <p className="font-mono font-semibold text-ink-900 mt-0.5">
+                  {String(liveTracking.data?.awbCode || order.shiprocketAwb || order.trackingNumber || '—')}
+                </p>
+              </div>
+              <div>
+                <p className="text-ink-500">Live Courier Status</p>
+                <p className="font-semibold text-ink-900 mt-0.5">
+                  {liveTracking.loading
+                    ? 'Fetching…'
+                    : String(liveTracking.data?.currentStatus || humanizeStatus(order.status))}
+                </p>
+              </div>
+              <div>
+                <p className="text-ink-500">Shiprocket Reference</p>
+                <p className="font-mono text-ink-800 mt-0.5">
+                  {order.shiprocketOrderId ? `#${order.shiprocketOrderId}` : 'None (Manual DB)'}
+                </p>
+              </div>
+            </div>
+
+            {liveTracking.error && <AlertBanner variant="warning" message={liveTracking.error} />}
+            {Boolean(liveTracking.data?.note) && (
+              <AlertBanner variant="info" message={String(liveTracking.data?.note)} />
+            )}
+
+            {((liveTracking.data?.activityHistory as Array<Record<string, string>>) ?? []).length > 0 ? (
+              <div className="space-y-2 max-h-60 overflow-y-auto">
+                {((liveTracking.data?.activityHistory as Array<Record<string, string>>) ?? []).map((act, idx) => (
+                  <div key={idx} className="p-2.5 rounded-lg border border-ink-100 text-xs flex items-start justify-between gap-3">
+                    <div>
+                      <p className="font-semibold text-ink-900">{act.activity || act.status}</p>
+                      {act.location && <p className="text-ink-500 mt-0.5">{act.location}</p>}
+                    </div>
+                    <span className="text-ink-400 shrink-0">{act.date}</span>
+                  </div>
+                ))}
+              </div>
+            ) : !liveTracking.loading && (
+              <p className="text-xs text-ink-500">
+                {order.shiprocketOrderId
+                  ? 'No courier hub scans returned by Shiprocket yet — check again once pickup is scanned.'
+                  : 'Manual courier tracking is stored directly in your store database (no Shiprocket call made). Use "4. Mark Delivered" once delivered.'}
+              </p>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs text-ink-500">
+            No courier AWB assigned yet. Once dispatched via Shiprocket Auto-Pickup or Manual Courier, live scan events and tracking milestones will appear here.
+          </p>
+        )}
+      </Card>
 
       {/* Line Items */}
       <Card>

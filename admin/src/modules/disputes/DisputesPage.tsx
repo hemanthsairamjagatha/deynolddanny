@@ -128,6 +128,13 @@ export default function DisputesPage() {
       <PageHeader
         title="Disputes & Chargebacks"
         description="Investigate payment provider chargebacks, fulfillment claims, and customer escalation tickets."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
       />
 
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />

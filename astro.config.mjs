@@ -15,15 +15,15 @@ export default defineConfig({
     server: {
       proxy: {
         '/api': {
-          target: process.env.PUBLIC_BACKEND_URL || 'https://deynold-danny-backend.deynolddanny.workers.dev',
+          target: process.env.PUBLIC_BACKEND_URL || 'https://www.deynolddanny.co.in',
           changeOrigin: true,
         },
         '/media': {
-          target: process.env.PUBLIC_BACKEND_URL || 'https://deynold-danny-backend.deynolddanny.workers.dev',
+          target: process.env.PUBLIC_BACKEND_URL || 'https://www.deynolddanny.co.in',
           changeOrigin: true,
         },
         '/health': {
-          target: process.env.PUBLIC_BACKEND_URL || 'https://deynold-danny-backend.deynolddanny.workers.dev',
+          target: process.env.PUBLIC_BACKEND_URL || 'https://www.deynolddanny.co.in',
           changeOrigin: true,
         },
       },

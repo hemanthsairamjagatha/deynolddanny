@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { media as mediaApi } from '../lib/api';
 import { uploadLocalMediaFile } from '../lib/mediaUpload';
-import { Button, Modal, Spinner } from './ui';
+import { Button, InfoTooltip, Modal, Spinner } from './ui';
 
 export interface PickedMediaAsset {
   id: string;
@@ -408,14 +408,7 @@ export function ImageUrlField({
       <div className="flex items-center justify-between gap-2">
         <label className="flex items-center gap-1.5 text-sm font-medium text-ink-800">
           {label}
-          {tooltip && (
-            <span
-              className="w-4 h-4 rounded-full bg-ink-200 text-ink-500 text-xs flex items-center justify-center cursor-help font-semibold"
-              title={tooltip}
-            >
-              i
-            </span>
-          )}
+          {tooltip && <InfoTooltip text={tooltip} />}
         </label>
         <button
           type="button"

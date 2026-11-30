@@ -557,15 +557,40 @@ adminOrders.patch('/:id/status', requirePermission('orders.fulfill'), zValidator
     );
   }
 
-  if (status === 'cancelled' && order.payment_status === 'pending') {
-    await releaseOrderHoldOnFailure(
+  const PAID_ONLY_STATUSES = ['confirmed', 'confirmed_needs_allocation', 'processing', 'shipped', 'delivered'];
+  if (
+    PAID_ONLY_STATUSES.includes(status) &&
+    order.payment_status !== 'paid' &&
+    order.payment_status !== 'partially_refunded'
+  ) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'UNPAID_ORDER',
+          message: `Cannot move an order with payment status '${order.payment_status}' to '${status}'.`,
+          status: 400,
+        },
+      },
+      400,
+    );
+  }
+
+  if (status === 'cancelled' && (order.payment_status === 'pending' || order.payment_status === 'authorized')) {
+    const released = await releaseOrderHoldOnFailure(
       c.env.DB,
       order.id,
       'cancelled',
       null,
-      reason || 'Admin cancelled pending order',
+      reason || 'Admin cancelled unpaid order',
       adminId,
     );
+    if (!released) {
+      return c.json(
+        { success: false, error: { code: 'CANCEL_CONFLICT', message: 'Order state changed before cancellation completed.', status: 409 } },
+        409,
+      );
+    }
   } else {
     await updateOrderStatus(c.env.DB, id, status);
     await appendOrderAuditLog(
@@ -840,20 +865,35 @@ adminOrders.patch('/:id/returns/:returnId', requirePermission('returns.manage'),
 
   if (body.restockItems && (body.status === 'inspected' || body.status === 'refunded')) {
     const items = await c.env.DB
-      .prepare(`SELECT variant_id, quantity FROM order_items WHERE order_id = ?1`)
+      .prepare(`SELECT id, variant_id, quantity, COALESCE(refunded_qty, 0) AS refunded_qty FROM order_items WHERE order_id = ?1`)
       .bind(orderId)
-      .all<{ variant_id: string; quantity: number }>();
+      .all<{ id: string; variant_id: string; quantity: number; refunded_qty: number }>();
+
+    const restockedItems: Array<{ variant_id: string; qty: number }> = [];
     for (const item of items.results ?? []) {
-      await restockCommittedStock(c.env.DB, item.variant_id, item.quantity);
+      const remaining = Math.max(0, Number(item.quantity) - Number(item.refunded_qty || 0));
+      if (remaining <= 0) continue;
+      const claim = await c.env.DB
+        .prepare(
+          `UPDATE order_items
+           SET refunded_qty = COALESCE(refunded_qty, 0) + ?1
+           WHERE id = ?2 AND (quantity - COALESCE(refunded_qty, 0)) >= ?1`,
+        )
+        .bind(remaining, item.id)
+        .run();
+      if ((claim.meta.changes ?? 0) === 1) {
+        await restockCommittedStock(c.env.DB, item.variant_id, remaining);
+        restockedItems.push({ variant_id: item.variant_id, qty: remaining });
+      }
     }
-    if ((items.results ?? []).length > 0) {
+    if (restockedItems.length > 0) {
       await recordInventoryMovements(
         c.env.DB,
-        (items.results ?? []).map((item) => ({
+        restockedItems.map((item) => ({
           variantId: item.variant_id,
           orderId,
           movementType: 'return_restock',
-          qtyDelta: item.quantity,
+          qtyDelta: item.qty,
           actorId: adminId,
           notes: `Return ${returnId} inspected & restocked`,
         })),
@@ -888,7 +928,7 @@ adminOrders.post('/:id/cancel', requirePermission('orders.cancel'), zValidator('
     } catch {}
   }
 
-  if (order.payment_status === 'paid') {
+  if (order.payment_status === 'paid' || order.payment_status === 'partially_refunded') {
     const refundable = Math.max(0, order.total_paise - (order.refunded_paise ?? 0));
     if (refundable > 0) {
       await initiateOrderRefund(c.env, order, refundable, reason, true, adminId, c.executionCtx);
@@ -898,7 +938,13 @@ adminOrders.post('/:id/cancel', requirePermission('orders.cancel'), zValidator('
       .bind(reason, nowIso(), order.id)
       .run();
   } else {
-    await releaseOrderHoldOnFailure(c.env.DB, order.id, 'cancelled', null, reason, adminId);
+    const released = await releaseOrderHoldOnFailure(c.env.DB, order.id, 'cancelled', null, reason, adminId);
+    if (!released) {
+      return c.json(
+        { success: false, error: { code: 'CANCEL_CONFLICT', message: 'Order state changed before cancellation completed.', status: 409 } },
+        409,
+      );
+    }
   }
 
   await notifyOrderCancelled(c.env, order, reason, c.executionCtx);

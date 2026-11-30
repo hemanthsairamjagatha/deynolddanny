@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { Env } from '../../types/bindings.js';
 import { auditAdminAction, requirePermission } from '../../middleware/adminAuth.js';
 import {
+  findUnsafeCmsUrlError,
   invalidateStorefrontCache,
   recordCmsRevision,
   safeJsonParse,
@@ -43,6 +44,10 @@ adminNavigation.patch(
     const adminId = c.get('userId');
     const menuKey = c.req.param('menuKey');
     const { draft, title } = c.req.valid('json');
+    const urlErr = findUnsafeCmsUrlError(draft, 'navigation.draft');
+    if (urlErr) {
+      return c.json({ success: false, error: { code: 'VALIDATION_ERROR', message: urlErr, status: 400 } }, 400);
+    }
     const now = nowIso();
 
     const existing = await c.env.DB

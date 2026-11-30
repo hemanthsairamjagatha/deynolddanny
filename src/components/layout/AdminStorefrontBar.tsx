@@ -80,7 +80,7 @@ export const AdminStorefrontBar: React.FC = () => {
 
     const sectionConfigs = [
       { id: 'hero', label: 'Modify Runway Hero Banner', href: '/admin/studio' },
-      { id: 'thread-of-mastery', label: 'Modify Best Sellers & Inventory', href: '/admin/inventory' },
+      { id: 'best-sellers', label: 'Modify Best Sellers & Inventory', href: '/admin/inventory' },
       { id: 'categories', label: 'Modify Category 3x2 Grid', href: '/admin/catalog/categories' },
       { id: 'new-arrival', label: 'Modify New Arrival & Catalog', href: '/admin/catalog/products' },
       { id: 'bottom-categories', label: 'Modify Curated Capsules & Collections', href: '/admin/catalog/collections' },

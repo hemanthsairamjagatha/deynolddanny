@@ -32,6 +32,8 @@ async function sendEmail(
     return false;
   }
 
+  const cleanSubject = subject.replace(/[\r\n]+/g, ' ').trim();
+
   const response = await fetch(RESEND_API_URL, {
     method: 'POST',
     signal: AbortSignal.timeout(GATEWAY_FETCH_TIMEOUT_MS),
@@ -42,7 +44,7 @@ async function sendEmail(
     body: JSON.stringify({
       from: fromAddress || DEFAULT_FROM_ADDRESS,
       to,
-      subject,
+      subject: cleanSubject,
       html,
     }),
   });

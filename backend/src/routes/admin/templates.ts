@@ -3,6 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { Env } from '../../types/bindings.js';
 import { auditAdminAction, requirePermission } from '../../middleware/adminAuth.js';
+import { checkD1RateLimit, createRateLimitResponse } from '../../middleware/rateLimit.js';
 import { nowIso } from '../../db/client.js';
 import { interpolateTemplate, sendConfiguredEmail } from '../../services/resend.js';
 import { safeJsonParse, invalidateStorefrontCache } from '../../services/storefrontCache.js';
@@ -126,6 +127,12 @@ adminTemplates.post(
   requirePermission('templates.write'),
   zValidator('json', z.object({ targetEmail: z.string().email(), sampleVars: z.record(z.unknown()).optional() })),
   async (c) => {
+    const adminId = c.get('userId');
+    const rl = await checkD1RateLimit(c.env.DB, `tpl_test:${adminId}`, 10, 900);
+    if (!rl.allowed) {
+      return c.json(createRateLimitResponse('Template test email rate limit reached. Try again later.'), 429);
+    }
+
     const key = c.req.param('key');
     const { targetEmail, sampleVars } = c.req.valid('json');
 

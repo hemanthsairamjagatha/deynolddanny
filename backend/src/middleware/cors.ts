@@ -2,7 +2,7 @@ import { createMiddleware } from 'hono/factory';
 import type { Env } from '../types/bindings.js';
 
 const ALLOWED_HEADERS =
-  'Content-Type, Authorization, x-session-id, Idempotency-Key, X-Request-Id, X-CSRF-Token';
+  'Content-Type, Authorization, x-session-id, Idempotency-Key, X-Request-Id, X-CSRF-Token, X-Requested-With';
 const ALLOWED_METHODS = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
 
 /**
@@ -70,7 +70,7 @@ export const cors = createMiddleware(async (c, next) => {
   }
 
   // Defense-in-depth CSRF protection: reject cross-site Fetch Metadata mutations
-  // when Origin is stripped or not explicitly allowlisted (exempting signed external webhooks).
+  // and unverified Originless / Referer-mismatched cookie-authenticated auth mutations.
   const method = c.req.method.toUpperCase();
   const isStateChanging = method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE';
   const reqPath = c.req.path;
@@ -91,6 +91,63 @@ export const cors = createMiddleware(async (c, next) => {
       },
       403,
     );
+  }
+
+  const isCookieAuthMutation =
+    isStateChanging && (reqPath === '/api/auth/refresh' || reqPath === '/api/auth/logout');
+  if (isCookieAuthMutation) {
+    if (secFetchSite === 'cross-site') {
+      return c.json(
+        {
+          success: false,
+          error: { code: 'CSRF_BLOCKED', message: 'Cross-site authentication request rejected.', status: 403 },
+        },
+        403,
+      );
+    }
+
+    const referer = c.req.header('Referer') ?? '';
+    let refererOrigin = '';
+    if (referer) {
+      try {
+        refererOrigin = new URL(referer).origin;
+      } catch {
+        refererOrigin = 'invalid';
+      }
+    }
+    const isRefererAllowed =
+      refererOrigin !== 'invalid' &&
+      (!refererOrigin ||
+        exactAllowed.has(refererOrigin) ||
+        ((env.ENVIRONMENT === 'development' || !env.ENVIRONMENT) &&
+          (/^http:\/\/localhost:\d+$/.test(refererOrigin) || /^http:\/\/127\.0\.0\.1:\d+$/.test(refererOrigin))));
+
+    if (!isRefererAllowed) {
+      return c.json(
+        {
+          success: false,
+          error: { code: 'CSRF_BLOCKED', message: 'Untrusted Referer origin rejected.', status: 403 },
+        },
+        403,
+      );
+    }
+
+    // If neither Origin nor Referer is supplied alongside a session cookie in prod/staging,
+    // require a non-simple header (Content-Type: application/json or X-Requested-With) so form/navigation CSRF cannot fire.
+    const cookieHeader = c.req.header('Cookie') ?? '';
+    if (!origin && !referer && cookieHeader.includes('dd_refresh=')) {
+      const ct = (c.req.header('Content-Type') ?? '').toLowerCase();
+      const xrw = c.req.header('X-Requested-With');
+      if (!ct.includes('application/json') && !xrw) {
+        return c.json(
+          {
+            success: false,
+            error: { code: 'CSRF_BLOCKED', message: 'Missing origin or CSRF header on cookie request.', status: 403 },
+          },
+          403,
+        );
+      }
+    }
   }
 
   await next();

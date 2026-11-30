@@ -2,6 +2,92 @@ import type { ProductCardData } from '../types/product.types';
 import { getProductSlug } from '../utils/product.utils';
 
 // Flagship Cady Trousers Reference Product (from Reference Screenshots)
+export const testProduct: ProductCardData = {
+  id: "prod_mx3cxi51_75c2",
+  slug: "test",
+  title: "TEST",
+  price: "₹ 1,999.00",
+  priceNum: 1999,
+  comparePaise: 299900,
+  comparePrice: "₹ 2,999.00",
+  badge: "33% OFF",
+  tag: "COTTON",
+  defaultImg: "/media/products/test-default-0fc8bb41.webp",
+  hoverImg: "/media/products/test-default-normal-1-b565aaaa.webp",
+  images: [
+    "/media/products/test-default-0fc8bb41.webp",
+    "/media/products/test-default-normal-1-b565aaaa.webp",
+    "/media/products/test-green-model-2-25a91219.webp",
+    "/media/products/test-green-normal-1-c9c37af8.webp",
+    "/media/products/test-green-normal-3-62fea3a2.webp",
+    "/media/products/test-yellow-model-1-83bd81f6.webp",
+    "/media/products/test-yellow-model-2-03469e77.webp",
+    "/media/products/test-yellow-normal-1-83e10007.webp",
+    "/media/products/test-yellow-normal-2-b18d4b47.webp"
+  ],
+  modelImages: [
+    "/media/products/test-default-0fc8bb41.webp",
+    "/media/products/test-green-model-2-25a91219.webp",
+    "/media/products/test-yellow-model-1-83bd81f6.webp",
+    "/media/products/test-yellow-model-2-03469e77.webp"
+  ],
+  normalImages: [
+    "/media/products/test-default-normal-1-b565aaaa.webp",
+    "/media/products/test-green-normal-1-c9c37af8.webp",
+    "/media/products/test-green-normal-3-62fea3a2.webp",
+    "/media/products/test-yellow-normal-1-83e10007.webp",
+    "/media/products/test-yellow-normal-2-b18d4b47.webp"
+  ],
+  sizes: ["S", "M", "L", "XL"],
+  link: "/products/test",
+  sku: "DD-TEST",
+  category: "Shirts",
+  gender: "Men",
+  sectionGroup: "mastery",
+  colors: [
+    {
+      name: "GREEN",
+      hex: "#2E5A44",
+      img: "/media/products/test-default-0fc8bb41.webp",
+      hoverImg: "/media/products/test-green-normal-1-c9c37af8.webp",
+      images: [
+        "/media/products/test-default-0fc8bb41.webp",
+        "/media/products/test-green-model-2-25a91219.webp",
+        "/media/products/test-green-normal-1-c9c37af8.webp",
+        "/media/products/test-green-normal-3-62fea3a2.webp"
+      ],
+      modelImages: [
+        "/media/products/test-default-0fc8bb41.webp",
+        "/media/products/test-green-model-2-25a91219.webp"
+      ],
+      normalImages: [
+        "/media/products/test-green-normal-1-c9c37af8.webp",
+        "/media/products/test-green-normal-3-62fea3a2.webp"
+      ]
+    },
+    {
+      name: "yellow",
+      hex: "#E5C158",
+      img: "/media/products/test-yellow-model-1-83bd81f6.webp",
+      hoverImg: "/media/products/test-yellow-normal-1-83e10007.webp",
+      images: [
+        "/media/products/test-yellow-model-1-83bd81f6.webp",
+        "/media/products/test-yellow-model-2-03469e77.webp",
+        "/media/products/test-yellow-normal-1-83e10007.webp",
+        "/media/products/test-yellow-normal-2-b18d4b47.webp"
+      ],
+      modelImages: [
+        "/media/products/test-yellow-model-1-83bd81f6.webp",
+        "/media/products/test-yellow-model-2-03469e77.webp"
+      ],
+      normalImages: [
+        "/media/products/test-yellow-normal-1-83e10007.webp",
+        "/media/products/test-yellow-normal-2-b18d4b47.webp"
+      ]
+    }
+  ]
+};
+
 export const cadyTrousersProduct: ProductCardData = {
   id: "cady-trousers",
   slug: "cady-trousers",
@@ -199,50 +285,8 @@ export const bordeauxSheathDressProduct: ProductCardData = {
 };
 
 export const masteryProducts: ProductCardData[] = [
-  bordeauxSheathDressProduct,
-  {
-    id: "mastery-1",
-    slug: "artisanal-ribbed-cashmere-zip-sweater",
-    title: "Artisanal ribbed cashmere zip sweater",
-    price: "₹ 1,490.00",
-    priceNum: 1490,
-    badge: "NEW IN",
-    tag: "100% CASHMERE",
-    defaultImg: "/images/mastery-men-1.jpg",
-    hoverImg: "/images/mastery-men-1-hover.jpg",
-    images: [
-      "/images/mastery-men-1-hover.jpg",
-      "/images/mastery-men-1.jpg"
-    ],
-    sizes: ["44", "46", "48", "50", "52"],
-    link: "/products/mastery-1",
-    sku: "SWT552M108K9000000412",
-    category: "Knitwear",
-    gender: "Men",
-    description:
-      "Spun from ultra-fine Mongolian inner fleece cashmere. Made in India with artisanal craftsmanship. Features a half-zip mock collar, English rib knit construction, and hand-stitched calfskin zip puller.",
-    colors: [
-      { name: "Natural Oatmeal", hex: "#E8E2D7", img: "/images/mastery-men-1.jpg" },
-      { name: "Slate Blue", hex: "#4E6D82" },
-      { name: "Midnight Navy", hex: "#1C2434" }
-    ],
-    sizeAndFit: [
-      "Model is 187 cm / 6'1\" and wears size 48.",
-      "Regular sartorial fit designed for layered or standalone elegance.",
-      "Ribbed collar, cuffs, and hem retain elasticity and form."
-    ],
-    compositionAndCare: [
-      "100% Mongolian Cashmere (2-ply 12-gauge yarn).",
-      "Hand-burnished calfskin leather zip pull.",
-      "Hand wash cold with wool detergent or dry clean gently.",
-      "Dry flat away from direct heat."
-    ],
-    shippingAndReturns: [
-      "Complimentary express courier shipping worldwide.",
-      "Signature archival packaging and breathable garment protector included.",
-      "Complimentary 14-day returns."
-    ]
-  },
+  testProduct,
+  cadyTrousersProduct,
   {
     id: "mastery-2",
     slug: "tailored-virgin-wool-overcoat-with-cashmere-scarf",

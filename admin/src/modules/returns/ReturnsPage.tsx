@@ -127,6 +127,13 @@ export default function ReturnsPage() {
       <PageHeader
         title="Returns & Exchanges"
         description="Inspect customer return requests, approve shipments, and manage reverse inventory restocks."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
       />
 
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />

@@ -569,8 +569,15 @@ export const CheckoutExperience: React.FC = () => {
       },
       (err) => {
         setIsDetectingLocation(false);
+        const rawMsg = (err?.message || '').toLowerCase();
         if (err.code === err.PERMISSION_DENIED) {
-          setErrorMessage('Location permission was denied. Please allow location access in your browser or type your address.');
+          if (rawMsg.includes('permissions policy')) {
+            setErrorMessage('Location lookup is currently blocked by site policy. Please type your address.');
+          } else {
+            setErrorMessage('Location permission was denied. Please allow location access in your browser and OS settings, or type your address.');
+          }
+        } else if (err.code === err.TIMEOUT) {
+          setErrorMessage('Location request timed out. Please try again or type your address.');
         } else {
           setErrorMessage('Unable to retrieve your location. Please type your address.');
         }
@@ -883,6 +890,22 @@ export const CheckoutExperience: React.FC = () => {
         // Reset idempotency key on any checkout rejection so the next retry starts fresh
         idempotencyKeyRef.current = '';
         lastCheckoutFingerprintRef.current = '';
+        if (res.error?.code === 'PRICE_CHANGED') {
+          // Refresh live bag prices & shipping thresholds so the Order Summary immediately reflects server truth
+          syncCartWithBackend();
+          fetchStorefrontConfigApi()
+            .then((cfg) => {
+              if (cfg.success && cfg.data) {
+                if (typeof cfg.data.freeShippingThresholdPaise === 'number') {
+                  setFreeShippingThreshold(Math.round(cfg.data.freeShippingThresholdPaise / 100));
+                }
+                if (typeof cfg.data.standardShippingPaise === 'number') {
+                  setStandardShipping(Math.round(cfg.data.standardShippingPaise / 100));
+                }
+              }
+            })
+            .catch(() => {});
+        }
         const errorMsg =
           res.error?.message ||
           (res.error as any)?.issues?.[0]?.message ||
@@ -1204,7 +1227,7 @@ export const CheckoutExperience: React.FC = () => {
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
           <a
-            href={`/orders/track?order=${encodeURIComponent(completedOrder.orderNumber)}${email.trim() ? `&contact=${encodeURIComponent(email.trim())}` : ''}`}
+            href={`/orders/track?order=${encodeURIComponent(completedOrder.orderNumber)}`}
             className="w-full sm:w-auto px-8 py-3.5 bg-neutral-900 text-white uppercase text-xs tracking-widest hover:bg-black transition-all flex items-center justify-center gap-2 font-medium"
             style={fontStyle}
           >

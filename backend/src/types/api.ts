@@ -81,6 +81,8 @@ export interface ApiProductColor {
   hoverImg?: string;
   swatchImg?: string;
   images?: string[];
+  modelImages?: string[];
+  normalImages?: string[];
   pricePaise?: number;
   price?: string;
   priceNum?: number;
@@ -103,6 +105,8 @@ export interface ApiProductCard extends MoneyFields {
   defaultImg: string;
   hoverImg: string;
   images?: string[];
+  modelImages?: string[];
+  normalImages?: string[];
   sizes: string[];
   colors: ApiProductColor[];
   variants?: ApiVariant[];

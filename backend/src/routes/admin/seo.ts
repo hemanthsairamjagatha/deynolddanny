@@ -7,6 +7,30 @@ import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 
 const seo = new Hono<{ Bindings: Env }>();
 
+const RESERVED_SYSTEM_PREFIXES = [
+  '/api',
+  '/admin',
+  '/media',
+  '/checkout',
+  '/cart',
+  '/account',
+  '/login',
+  '/signup',
+  '/orders',
+  '/track',
+  '/wishlist',
+  '/search',
+  '/legal',
+  '/robots.txt',
+  '/sitemap.xml',
+];
+
+function isReservedSourcePath(sourcePath: string): boolean {
+  const clean = sourcePath.trim().toLowerCase().replace(/\/+$/, '') || '/';
+  if (clean === '/') return true;
+  return RESERVED_SYSTEM_PREFIXES.some((prefix) => clean === prefix || clean.startsWith(`${prefix}/`));
+}
+
 function isSafeRedirectTarget(target: string): boolean {
   const trimmed = target.trim();
   if (!trimmed || /[\r\n\x00-\x1f\x7f\\]/.test(trimmed)) return false;
@@ -15,7 +39,13 @@ function isSafeRedirectTarget(target: string): boolean {
   }
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:';
+    const allowedHosts = new Set([
+      'deynolddanny.co.in',
+      'www.deynolddanny.co.in',
+      'deynolddanny.com',
+      'www.deynolddanny.com',
+    ]);
+    return parsed.protocol === 'https:' && allowedHosts.has(parsed.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -30,13 +60,17 @@ const redirectSchema = z.object({
     .refine(
       (v) => v.startsWith('/') && !v.startsWith('//') && !/[\r\n\x00-\x1f\x7f\\]/.test(v),
       'source_path must start with a single / and contain no backslashes or control characters',
+    )
+    .refine(
+      (v) => !isReservedSourcePath(v),
+      'source_path cannot shadow reserved storefront, checkout, auth, API, or admin routes',
     ),
   target_path: z
     .string()
     .trim()
     .min(1)
     .max(500)
-    .refine(isSafeRedirectTarget, 'target_path must be a relative path (/...) or https:// URL'),
+    .refine(isSafeRedirectTarget, 'target_path must be a relative path (/...) or same-brand HTTPS URL'),
   status_code: z.union([z.literal(301), z.literal(302)]).default(301),
   note: z.string().max(300).optional().default(''),
   is_active: z.union([z.boolean(), z.literal(0), z.literal(1)]).optional(),

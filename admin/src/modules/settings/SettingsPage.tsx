@@ -209,6 +209,13 @@ export default function SettingsPage() {
       <PageHeader
         title="Store Configuration"
         description="Configure global target countries & live FX auto-conversion, shipping policies, Indian GST compliance, payment guardrails, and storefront switches."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : message
+              ? { type: 'success', message, onDismiss: () => setMessage('') }
+              : null
+        }
         actions={
           <>
             <Button variant="outline" loading={flushing} onClick={handleFlushCache}>Purge Edge Cache</Button>

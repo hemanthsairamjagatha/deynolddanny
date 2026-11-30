@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
 import type { Env } from '../types/bindings.js';
-import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../middleware/rateLimit.js';
 import { sendContactAdminEmail } from '../services/resend.js';
 import { generateId } from '../services/crypto.js';
 import { nowIso } from '../db/client.js';
@@ -23,10 +23,7 @@ export type ContactFormData = z.infer<typeof contactSchema>;
 contact.post('/', zValidator('json', contactSchema), async (c) => {
   const body = c.req.valid('json');
   const env = c.env;
-  const ip =
-    c.req.header('CF-Connecting-IP')?.trim() ||
-    (env.ENVIRONMENT === 'development' ? c.req.header('x-forwarded-for')?.split(',')[0]?.trim() : undefined) ||
-    'unknown';
+  const ip = getClientIp(c);
 
   const [emailLimit, ipLimit] = await Promise.all([
     checkD1RateLimit(env.DB, `contact_email:${body.email}`, 3, 3600),

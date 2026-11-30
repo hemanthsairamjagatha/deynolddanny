@@ -357,6 +357,13 @@ export default function CollectionsPage() {
       <PageHeader
         title="Collections"
         description="Drag collections up or down (or use ↑ / ↓) to set storefront priority. Active collections #1–#6 power the Homepage Big 3×2 Grid in exact order."
+        feedback={
+          pageError
+            ? { type: 'error', message: pageError, onDismiss: () => setPageError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={
           <Button
             onClick={() => {

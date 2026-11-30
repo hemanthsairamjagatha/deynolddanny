@@ -26,6 +26,24 @@ async function bumpCatalogCacheVersion(kv: KVNamespace, slug?: string) {
   }
 }
 
+async function syncProductCollections(db: D1Database, productId: string, collectionIds: string[]) {
+  const uniqueIds = Array.from(new Set(collectionIds.map((x) => x.trim()).filter(Boolean)));
+  const stmts: D1PreparedStatement[] = [
+    db.prepare(`DELETE FROM collection_products WHERE product_id = ?1`).bind(productId),
+  ];
+  uniqueIds.forEach((colId, idx) => {
+    stmts.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO collection_products (collection_id, product_id, sort_order)
+           SELECT id, ?2, ?3 FROM collections WHERE id = ?1`,
+        )
+        .bind(colId, productId, idx + 1),
+    );
+  });
+  await db.batch(stmts);
+}
+
 // ─── GET /api/admin/products ─────────────────────────────────────────────────
 adminProducts.get('/', requirePermission('catalog.read'), async (c) => {
   const q = c.req.query('q')?.trim().toLowerCase() ?? '';
@@ -91,8 +109,17 @@ adminProducts.get('/', requirePermission('catalog.read'), async (c) => {
     LIMIT ?${bindings.length + 1} OFFSET ?${bindings.length + 2}
   `;
 
-  const [countRes, rows, variantColorsRes] = await Promise.all([
+  const [countRes, statusSummaryRes, rows, variantColorsRes] = await Promise.all([
     c.env.DB.prepare(`SELECT COUNT(*) AS cnt FROM products p ${whereClause}`).bind(...bindings).first<{ cnt: number }>(),
+    c.env.DB
+      .prepare(
+        `SELECT
+           SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_cnt,
+           SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) AS archived_cnt,
+           COUNT(*) AS all_cnt
+         FROM products`,
+      )
+      .first<{ active_cnt: number; archived_cnt: number; all_cnt: number }>(),
     c.env.DB.prepare(dataSql).bind(...bindings, limit, offset).all<Record<string, unknown>>(),
     c.env.DB
       .prepare(
@@ -131,6 +158,11 @@ adminProducts.get('/', requirePermission('catalog.read'), async (c) => {
     data: {
       items: enrichedItems,
       availableColors: Array.from(globalColorMap.values()),
+      statusCounts: {
+        active: Number(statusSummaryRes?.active_cnt ?? 0),
+        archived: Number(statusSummaryRes?.archived_cnt ?? 0),
+        all: Number(statusSummaryRes?.all_cnt ?? 0),
+      },
       total,
       page,
       limit,
@@ -214,7 +246,7 @@ adminProducts.get('/:id', requirePermission('catalog.read'), async (c) => {
     );
   }
 
-  const [variantsRes, imagesRes, crossSellsRes] = await Promise.all([
+  const [variantsRes, imagesRes, crossSellsRes, collectionsRes] = await Promise.all([
     c.env.DB
       .prepare(`SELECT * FROM product_variants WHERE product_id = ?1 ORDER BY sort_order ASC, size ASC`)
       .bind(id)
@@ -233,6 +265,10 @@ adminProducts.get('/:id', requirePermission('catalog.read'), async (c) => {
       )
       .bind(id)
       .all(),
+    c.env.DB
+      .prepare(`SELECT collection_id FROM collection_products WHERE product_id = ?1 ORDER BY sort_order ASC`)
+      .bind(id)
+      .all<{ collection_id: string }>(),
   ]);
 
   return c.json({
@@ -245,6 +281,7 @@ adminProducts.get('/:id', requirePermission('catalog.read'), async (c) => {
       variants: variantsRes.results ?? [],
       images: imagesRes.results ?? [],
       crossSells: crossSellsRes.results ?? [],
+      collection_ids: (collectionsRes.results ?? []).map((r) => String(r.collection_id)),
     },
   });
 });
@@ -291,7 +328,8 @@ const createProductSchema = z.object({
   composition_care: z.array(z.string()).optional(),
   shipping_returns: z.array(z.string()).optional(),
   initial_variants: z.array(initialVariantSchema).max(120).optional(),
-  initial_images: z.array(initialImageSchema).max(40).optional(),
+  initial_images: z.array(initialImageSchema).max(250).optional(),
+  collection_ids: z.array(z.string().min(1)).max(50).optional(),
 });
 
 adminProducts.post(
@@ -480,6 +518,10 @@ adminProducts.post(
       createdImageCount = imgStmts.length;
     }
 
+    if (body.collection_ids && body.collection_ids.length > 0) {
+      await syncProductCollections(c.env.DB, id, body.collection_ids);
+    }
+
     await bumpCatalogCacheVersion(c.env.CATALOG_KV, effectiveSlug);
     await invalidateStorefrontCache(c.env);
     await auditAdminAction(c, 'CREATE_PRODUCT', 'product', id, {
@@ -571,6 +613,10 @@ adminProducts.patch(
       .bind(...bindings)
       .run();
 
+    if (body.collection_ids !== undefined) {
+      await syncProductCollections(c.env.DB, id, body.collection_ids);
+    }
+
     await bumpCatalogCacheVersion(c.env.CATALOG_KV, body.slug ?? existing.slug);
     await invalidateStorefrontCache(c.env);
     await auditAdminAction(c, 'UPDATE_PRODUCT', 'product', id, body);
@@ -580,8 +626,28 @@ adminProducts.patch(
 );
 
 // ─── POST /api/admin/products/:id/duplicate ──────────────────────────────────
+const duplicateOptionsSchema = z
+  .object({
+    title: z.string().trim().min(1).max(160).optional(),
+    is_active: z.union([z.literal(0), z.literal(1)]).optional(),
+    section_group: z.enum(['mastery', 'style_space', 'news']).optional(),
+  })
+  .optional();
+
 adminProducts.post('/:id/duplicate', requirePermission('catalog.write'), async (c) => {
   const id = c.req.param('id');
+  let rawOptions: unknown = undefined;
+  try {
+    const contentType = c.req.header('content-type') ?? '';
+    if (contentType.includes('application/json')) {
+      rawOptions = await c.req.json();
+    }
+  } catch {
+    rawOptions = undefined;
+  }
+  const parsedOpts = duplicateOptionsSchema.safeParse(rawOptions);
+  const opts = parsedOpts.success && parsedOpts.data ? parsedOpts.data : {};
+
   const src = await c.env.DB
     .prepare(`SELECT * FROM products WHERE id = ?1 LIMIT 1`)
     .bind(id)
@@ -591,9 +657,16 @@ adminProducts.post('/:id/duplicate', requirePermission('catalog.write'), async (
     return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Product not found.', status: 404 } }, 404);
   }
 
-  const suffix = Date.now().toString(36).slice(-4);
+  const suffix = generateId('').slice(0, 6);
   const newId = `prod_${suffix}_${generateId('').slice(0, 4)}`;
-  const newSlug = `${src.slug}-copy-${suffix}`;
+  const baseSlug = String(src.slug ?? '').replace(/-copy-[a-z0-9]+$/i, '');
+  const baseSkuPrefix = String(src.sku_prefix ?? '').replace(/-C[A-Z0-9]*$/i, '');
+  const baseTitle = String(src.title ?? '').replace(/\s*\(Copy(?:\s+\d+)?\)$/i, '');
+  const newSlug = `${baseSlug}-copy-${suffix}`;
+  const newSkuPrefix = `${baseSkuPrefix}-C${suffix.toUpperCase()}`;
+  const newTitle = opts.title ? opts.title : `${baseTitle} (Copy)`;
+  const nextIsActive = opts.is_active === 1 ? 1 : 0;
+  const nextSectionGroup = opts.section_group ?? src.section_group;
   const now = nowIso();
 
   await c.env.DB
@@ -603,20 +676,22 @@ adminProducts.post('/:id/duplicate', requirePermission('catalog.write'), async (
          size_and_fit_json, composition_care_json, shipping_returns_json,
          price_paise, compare_paise, badge, section_group, category_id,
          default_img, hover_img, hsn_code, gst_rate_bps,
+         weight_grams, length_cm, breadth_cm, height_cm,
          is_active, is_featured, sort_order, created_at, updated_at
        ) VALUES (
          ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9,
          ?10, ?11, ?12,
          ?13, ?14, ?15, ?16, ?17,
          ?18, ?19, ?20, ?21,
-         0, 0, ?22, ?23, ?23
+         ?22, ?23, ?24, ?25,
+         ?26, 0, ?27, ?28, ?28
        )`,
     )
     .bind(
       newId,
       newSlug,
-      `${src.sku_prefix}-C`,
-      `${src.title} (Copy)`,
+      newSkuPrefix,
+      newTitle,
       src.description,
       src.material,
       src.care_guide,
@@ -628,42 +703,57 @@ adminProducts.post('/:id/duplicate', requirePermission('catalog.write'), async (
       src.price_paise,
       src.compare_paise,
       src.badge,
-      src.section_group,
+      nextSectionGroup,
       src.category_id,
       src.default_img,
       src.hover_img,
       src.hsn_code,
       src.gst_rate_bps,
+      src.weight_grams ?? 500,
+      src.length_cm ?? 30,
+      src.breadth_cm ?? 25,
+      src.height_cm ?? 5,
+      nextIsActive,
       (src.sort_order ?? 0) + 1,
       now,
     )
     .run();
 
-  // Copy variants (including custom variant pricing) and gallery images
-  const [srcVars, srcImgs] = await Promise.all([
+  // Copy variants (including custom variant pricing), gallery images & collection memberships
+  const [srcVars, srcImgs, srcCols] = await Promise.all([
     c.env.DB.prepare(`SELECT * FROM product_variants WHERE product_id = ?1`).bind(id).all<Record<string, any>>(),
     c.env.DB.prepare(`SELECT * FROM product_images WHERE product_id = ?1 ORDER BY sort_order ASC`).bind(id).all<Record<string, any>>(),
+    c.env.DB.prepare(`SELECT collection_id, sort_order FROM collection_products WHERE product_id = ?1`).bind(id).all<{ collection_id: string; sort_order: number }>(),
   ]);
 
   const copyStmts: D1PreparedStatement[] = [];
+  for (const col of srcCols.results ?? []) {
+    copyStmts.push(
+      c.env.DB
+        .prepare(`INSERT OR IGNORE INTO collection_products (collection_id, product_id, sort_order) VALUES (?1, ?2, ?3)`)
+        .bind(col.collection_id, newId, col.sort_order ?? 1),
+    );
+  }
   for (const v of srcVars.results ?? []) {
     const newVarId = `${newId}-${v.size}-${generateId('').slice(0, 4)}`;
+    const baseVarSku = String(v.sku ?? '').replace(/-C[A-Z0-9]*$/i, '');
     copyStmts.push(
       c.env.DB
         .prepare(
           `INSERT INTO product_variants (id, product_id, sku, size, color_name, color_hex, price_paise, compare_paise, stock, reserved_stock, is_active, sort_order, created_at, updated_at)
-           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, 1, ?10, ?11, ?11)`,
+           VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, ?10, ?11, ?12, ?12)`,
         )
         .bind(
           newVarId,
           newId,
-          `${v.sku}-C${suffix.toUpperCase()}`,
+          `${baseVarSku}-C${suffix.toUpperCase()}`,
           v.size,
           v.color_name,
           v.color_hex,
           v.price_paise ?? null,
           v.compare_paise ?? null,
           v.stock,
+          v.is_active ?? 1,
           v.sort_order,
           now,
         ),
@@ -683,8 +773,30 @@ adminProducts.post('/:id/duplicate', requirePermission('catalog.write'), async (
     await c.env.DB.batch(copyStmts);
   }
 
-  await auditAdminAction(c, 'DUPLICATE_PRODUCT', 'product', newId, { from: id, slug: newSlug });
-  return c.json({ success: true, data: { id: newId, slug: newSlug } }, 201);
+  if (nextIsActive === 1) {
+    await bumpCatalogCacheVersion(c.env.CATALOG_KV, newSlug);
+    await invalidateStorefrontCache(c.env);
+  }
+  await auditAdminAction(c, 'DUPLICATE_PRODUCT', 'product', newId, {
+    from: id,
+    slug: newSlug,
+    sku_prefix: newSkuPrefix,
+    is_active: nextIsActive,
+  });
+  return c.json(
+    {
+      success: true,
+      data: {
+        id: newId,
+        slug: newSlug,
+        sku_prefix: newSkuPrefix,
+        title: newTitle,
+        is_active: nextIsActive,
+        section_group: nextSectionGroup,
+      },
+    },
+    201,
+  );
 });
 
 // ─── POST /api/admin/products/:id/restore ────────────────────────────────────
@@ -716,8 +828,8 @@ adminProducts.delete('/:id', requirePermission('catalog.delete'), async (c) => {
     const ordRef = await c.env.DB
       .prepare(
         `SELECT COUNT(*) AS cnt FROM order_items oi
-         INNER JOIN product_variants pv ON pv.id = oi.variant_id
-         WHERE pv.product_id = ?1`,
+         LEFT JOIN product_variants pv ON pv.id = oi.variant_id
+         WHERE oi.product_id = ?1 OR pv.product_id = ?1`,
       )
       .bind(id)
       .first<{ cnt: number }>();
@@ -734,6 +846,14 @@ adminProducts.delete('/:id', requirePermission('catalog.delete'), async (c) => {
         409,
       );
     }
+    // Remove stale customer cart references (cart_items.variant_id uses ON DELETE RESTRICT)
+    await c.env.DB
+      .prepare(
+        `DELETE FROM cart_items
+         WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id = ?1)`,
+      )
+      .bind(id)
+      .run();
     await c.env.DB.prepare(`DELETE FROM products WHERE id = ?1`).bind(id).run();
     await bumpCatalogCacheVersion(c.env.CATALOG_KV, existing.slug);
     await invalidateStorefrontCache(c.env);

@@ -24,6 +24,18 @@ export interface ProductListResult {
  * Sanitizes raw user search input into safe quoted FTS5 prefix tokens so special
  * characters (`-`, `*`, `"`, `()`, boolean keywords) never throw SQL syntax errors.
  */
+const IN_STOCK_PRIORITY_SQL = `
+  CASE
+    WHEN UPPER(COALESCE(p.badge, '')) = 'SOLD OUT' THEN 1
+    WHEN EXISTS (SELECT 1 FROM product_variants pv0 WHERE pv0.product_id = p.id AND pv0.is_active = 1)
+      AND NOT EXISTS (
+        SELECT 1 FROM product_variants pv
+        WHERE pv.product_id = p.id AND pv.is_active = 1 AND (pv.stock - pv.reserved_stock) > 0
+      ) THEN 1
+    ELSE 0
+  END ASC
+`;
+
 export function buildSafeFtsQuery(raw: string): string {
   const tokens = raw
     .trim()
@@ -87,7 +99,7 @@ export async function getProducts(
   const dataSql = `
     SELECT p.* FROM products p
     ${where}
-    ORDER BY ${orderBy}
+    ORDER BY ${IN_STOCK_PRIORITY_SQL}, ${orderBy}
     LIMIT ?${bindings.length + 1} OFFSET ?${bindings.length + 2}
   `;
 
@@ -198,40 +210,119 @@ export async function getProductCrossSells(
 export async function searchProducts(
   db: D1Database,
   query: string,
+  limit = 24,
+): Promise<DbProduct[]> {
+  const trimmed = query.trim();
+  if (!trimmed) return [];
+  const safeLimit = Math.min(48, Math.max(1, Math.floor(limit)));
+  const ftsQuery = buildSafeFtsQuery(trimmed);
+
+  const collected: DbProduct[] = [];
+  const seen = new Set<string>();
+  const pushUnique = (rows: DbProduct[] | undefined) => {
+    for (const r of rows ?? []) {
+      if (!seen.has(r.id)) {
+        seen.add(r.id);
+        collected.push(r);
+      }
+      if (collected.length >= safeLimit) break;
+    }
+  };
+
+  if (ftsQuery) {
+    try {
+      const ftsRes = await db
+        .prepare(
+          `SELECT p.* FROM products p
+           INNER JOIN products_fts f ON f.rowid = p.rowid
+           WHERE products_fts MATCH ?1
+             AND p.is_active = 1
+           ORDER BY ${IN_STOCK_PRIORITY_SQL}, rank
+           LIMIT ?2`,
+        )
+        .bind(ftsQuery, safeLimit)
+        .all<DbProduct>();
+      pushUnique(ftsRes.results);
+    } catch {
+      // Fall through to forgiving multi-field LIKE search
+    }
+  }
+
+  // Broad multi-token substring / colour / category / SKU search so partial words never return empty unnecessarily
+  if (collected.length < safeLimit) {
+    const tokens = trimmed
+      .toLowerCase()
+      .split(/\s+/)
+      .map((t) => t.replace(/[%_]/g, '').trim())
+      .filter((t) => t.length >= 1)
+      .slice(0, 4);
+
+    if (tokens.length > 0) {
+      const bindings: (string | number)[] = [];
+      const tokenClauses = tokens.map((tok) => {
+        const pat = `%${tok}%`;
+        const idx = bindings.length + 1;
+        bindings.push(pat);
+        return `(
+          LOWER(p.title) LIKE ?${idx}
+          OR LOWER(COALESCE(p.material, '')) LIKE ?${idx}
+          OR LOWER(COALESCE(p.description, '')) LIKE ?${idx}
+          OR LOWER(COALESCE(p.tag, '')) LIKE ?${idx}
+          OR LOWER(COALESCE(p.sku_prefix, '')) LIKE ?${idx}
+          OR LOWER(COALESCE(p.gender, '')) LIKE ?${idx}
+          OR LOWER(COALESCE(c.title, '')) LIKE ?${idx}
+          OR LOWER(COALESCE(c.slug, '')) LIKE ?${idx}
+          OR EXISTS (
+            SELECT 1 FROM product_variants pv2
+            WHERE pv2.product_id = p.id
+              AND pv2.is_active = 1
+              AND LOWER(COALESCE(pv2.color_name, '')) LIKE ?${idx}
+          )
+        )`;
+      });
+      bindings.push(safeLimit);
+
+      const likeRes = await db
+        .prepare(
+          `SELECT p.* FROM products p
+           LEFT JOIN categories c ON c.id = p.category_id
+           WHERE p.is_active = 1
+             AND ${tokenClauses.join(' AND ')}
+           ORDER BY ${IN_STOCK_PRIORITY_SQL}, p.is_featured DESC, p.sort_order ASC, p.created_at DESC
+           LIMIT ?${bindings.length}`,
+        )
+        .bind(...bindings)
+        .all<DbProduct>();
+      pushUnique(likeRes.results);
+    }
+  }
+
+  return collected.slice(0, safeLimit);
+}
+
+export async function getRecommendedInStockProducts(
+  db: D1Database,
   limit = 12,
 ): Promise<DbProduct[]> {
-  const ftsQuery = buildSafeFtsQuery(query);
-  if (!ftsQuery) return [];
-  const safeLimit = Math.min(48, Math.max(1, Math.floor(limit)));
-
-  try {
-    const result = await db
-      .prepare(
-        `SELECT p.* FROM products p
-         INNER JOIN products_fts f ON f.rowid = p.rowid
-         WHERE products_fts MATCH ?1
-           AND p.is_active = 1
-         ORDER BY rank
-         LIMIT ?2`,
-      )
-      .bind(ftsQuery, safeLimit)
-      .all<DbProduct>();
-    return result.results ?? [];
-  } catch {
-    // Graceful LIKE fallback if FTS fails for unusual characters
-    const likePattern = `%${query.trim().slice(0, 60)}%`;
-    const fallback = await db
-      .prepare(
-        `SELECT * FROM products
-         WHERE is_active = 1
-           AND (title LIKE ?1 OR material LIKE ?1 OR description LIKE ?1)
-         ORDER BY sort_order ASC
-         LIMIT ?2`,
-      )
-      .bind(likePattern, safeLimit)
-      .all<DbProduct>();
-    return fallback.results ?? [];
-  }
+  const safeLimit = Math.min(24, Math.max(1, Math.floor(limit)));
+  const res = await db
+    .prepare(
+      `SELECT p.* FROM products p
+       WHERE p.is_active = 1
+         AND UPPER(COALESCE(p.badge, '')) != 'SOLD OUT'
+         AND (
+           NOT EXISTS (SELECT 1 FROM product_variants pv0 WHERE pv0.product_id = p.id AND pv0.is_active = 1)
+           OR EXISTS (
+             SELECT 1 FROM product_variants pv
+             WHERE pv.product_id = p.id AND pv.is_active = 1 AND (pv.stock - pv.reserved_stock) > 0
+           )
+         )
+       ORDER BY p.is_featured DESC, p.sort_order ASC, p.created_at DESC
+       LIMIT ?1`,
+    )
+    .bind(safeLimit)
+    .all<DbProduct>();
+  return res.results ?? [];
 }
 
 export async function getAllProductsAdmin(db: D1Database): Promise<DbProduct[]> {

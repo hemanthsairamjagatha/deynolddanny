@@ -57,17 +57,22 @@ webhooks.post('/shiprocket', async (c) => {
   }
 
   const eventId = `sr:${awb || shiprocketOrderId}:${statusCode || ''}:${await sha256Hex(rawBody)}`;
+  const now = nowIso();
   const dedupeRes = await env.DB
     .prepare(
-      `INSERT OR IGNORE INTO webhook_events (id, gateway, event_id, event_type, payload_hash, status, received_at)
-       VALUES (?1, 'shiprocket', ?2, ?3, ?4, 'processing', ?5)`,
+      `INSERT INTO webhook_events (id, gateway, event_id, event_type, payload_hash, status, received_at)
+       VALUES (?1, 'shiprocket', ?2, ?3, ?4, 'processing', ?5)
+       ON CONFLICT(gateway, event_id) DO UPDATE SET
+         status = 'processing',
+         received_at = excluded.received_at
+       WHERE webhook_events.status = 'failed'`,
     )
     .bind(
       generateId('whk_'),
       eventId,
       String(statusCode || 'UNKNOWN'),
       await sha256Hex(rawBody),
-      nowIso(),
+      now,
     )
     .run();
 
@@ -79,6 +84,7 @@ webhooks.post('/shiprocket', async (c) => {
     id: string;
     order_number: string;
     status: string;
+    payment_status: string;
     user_id: string;
     courier_partner: string | null;
     tracking_number: string | null;
@@ -88,7 +94,7 @@ webhooks.post('/shiprocket', async (c) => {
   if (awb) {
     order = await env.DB
       .prepare(
-        `SELECT id, order_number, status, user_id, courier_partner, tracking_number
+        `SELECT id, order_number, status, payment_status, user_id, courier_partner, tracking_number
          FROM orders WHERE shiprocket_awb = ?1 OR tracking_number = ?1 LIMIT 1`,
       )
       .bind(awb)
@@ -97,14 +103,13 @@ webhooks.post('/shiprocket', async (c) => {
   if (!order && shiprocketOrderId) {
     order = await env.DB
       .prepare(
-        `SELECT id, order_number, status, user_id, courier_partner, tracking_number
+        `SELECT id, order_number, status, payment_status, user_id, courier_partner, tracking_number
          FROM orders WHERE shiprocket_order_id = ?1 OR shiprocket_shipment_id = ?1 LIMIT 1`,
       )
       .bind(String(shiprocketOrderId))
       .first<OrderRow>();
   }
 
-  const now = nowIso();
   if (!order) {
     await env.DB
       .prepare(`UPDATE webhook_events SET status = 'ignored', processed_at = ?1 WHERE gateway = 'shiprocket' AND event_id = ?2`)
@@ -116,7 +121,18 @@ webhooks.post('/shiprocket', async (c) => {
   const normalizedStatus = (statusCode ?? '').toUpperCase().trim();
   let actionTaken = 'ignored';
 
-  if (normalizedStatus.includes('DELIVERED') && !normalizedStatus.includes('RTO')) {
+  const isPaidOrder = order.payment_status === 'paid' || order.payment_status === 'partially_refunded';
+  const isBlockedStatus = ['pending', 'awaiting_capture', 'cancelled', 'refunded'].includes(order.status);
+
+  if (!isPaidOrder || isBlockedStatus) {
+    await appendOrderAuditLog(
+      env.DB,
+      order.id,
+      'webhook_ignored',
+      `Ignored Shiprocket status '${statusCode ?? 'unknown'}' because order status='${order.status}' and payment_status='${order.payment_status}'.`,
+      'shiprocket_webhook',
+    );
+  } else if (normalizedStatus.includes('DELIVERED') && !normalizedStatus.includes('RTO')) {
     if (order.status !== 'delivered') {
       await runBatch(env.DB, [
         env.DB

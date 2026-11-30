@@ -1,4 +1,4 @@
-name = "deynold-danny-backend"
+name = "deynold-danny-backend-dev"
 main = "src/index.ts"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
@@ -25,11 +25,14 @@ AUTO_REFUND_DUPLICATE_CAPTURE = "false"
 COURIER_FAIL_OPEN = "false"
 SINGLE_USE_COUPONS_PER_USER = "true"
 RETURN_WINDOW_DAYS = "14"
+# Local dev only (staging/production override below)
+BLOCK_WORKERS_DEV_API = "false"
 
 # Unified Cloudflare Workers Static Assets (Astro Storefront + /admin Commerce OS SPA)
 [assets]
 directory = "../dist"
 binding = "ASSETS"
+html_handling = "drop-trailing-slash"
 
 # Cloudflare D1 Database
 [[d1_databases]]
@@ -55,6 +58,7 @@ name = "deynold-danny-backend-staging"
 [env.staging.assets]
 directory = "../dist"
 binding = "ASSETS"
+html_handling = "drop-trailing-slash"
 [env.staging.vars]
 ENVIRONMENT = "staging"
 FRONTEND_URL = "https://deynold-danny-backend-staging.deynolddanny.workers.dev"
@@ -74,6 +78,8 @@ AUTO_REFUND_DUPLICATE_CAPTURE = "false"
 COURIER_FAIL_OPEN = "false"
 SINGLE_USE_COUPONS_PER_USER = "true"
 RETURN_WINDOW_DAYS = "14"
+# Staging runs directly on *.workers.dev so direct staging API calls remain open
+BLOCK_WORKERS_DEV_API = "false"
 
 [[env.staging.d1_databases]]
 binding = "DB"
@@ -97,6 +103,7 @@ name = "deynold-danny-backend"
 directory = "../dist"
 binding = "ASSETS"
 run_worker_first = true
+html_handling = "drop-trailing-slash"
 [env.production.vars]
 ENVIRONMENT = "production"
 FRONTEND_URL = "https://www.deynolddanny.co.in"
@@ -116,6 +123,9 @@ AUTO_REFUND_DUPLICATE_CAPTURE = "false"
 COURIER_FAIL_OPEN = "false"
 SINGLE_USE_COUPONS_PER_USER = "true"
 RETURN_WINDOW_DAYS = "14"
+# Cutover lock enabled: direct *.workers.dev /api/* and /media/* blocked in production
+# so all API traffic flows through Cloudflare WAF/Rate Limiting on www.deynolddanny.co.in.
+BLOCK_WORKERS_DEV_API = "true"
 
 [[env.production.d1_databases]]
 binding = "DB"

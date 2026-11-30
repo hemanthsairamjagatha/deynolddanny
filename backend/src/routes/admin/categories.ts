@@ -204,26 +204,16 @@ adminCategories.delete('/:id', requirePermission('catalog.delete'), async (c) =>
     return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Category not found.', status: 404 } }, 404);
   }
   if (permanent) {
-    const linked = await c.env.DB
-      .prepare(`SELECT COUNT(*) AS cnt FROM products WHERE category_id = ?1`)
-      .bind(id)
-      .first<{ cnt: number }>();
-    if (Number(linked?.cnt ?? 0) > 0) {
-      return c.json(
-        {
-          success: false,
-          error: {
-            code: 'CATEGORY_IN_USE',
-            message: `Cannot permanently delete category with ${linked?.cnt} linked product(s). Reassign products or archive instead.`,
-            status: 409,
-          },
-        },
-        409,
-      );
+    const reassignTo = c.req.query('reassign_to')?.trim() || null;
+    if (reassignTo) {
+      await c.env.DB.prepare(`UPDATE products SET category_id = ?1 WHERE category_id = ?2`).bind(reassignTo, id).run();
+    } else {
+      // Safely detach linked products so FK RESTRICT does not block deletion and products are preserved
+      await c.env.DB.prepare(`UPDATE products SET category_id = NULL WHERE category_id = ?1`).bind(id).run();
     }
     await c.env.DB.prepare(`DELETE FROM categories WHERE id = ?1`).bind(id).run();
     await invalidateStorefrontCache(c.env);
-    await auditAdminAction(c, 'DELETE_CATEGORY', 'category', id, { slug: existing.slug });
+    await auditAdminAction(c, 'DELETE_CATEGORY', 'category', id, { slug: existing.slug, reassignTo });
     return c.json({ success: true, data: { deleted: true } });
   }
   await c.env.DB.prepare(`UPDATE categories SET is_active = 0 WHERE id = ?1`).bind(id).run();

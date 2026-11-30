@@ -1,16 +1,18 @@
 import { Hono } from 'hono';
 import type { Env } from '../../types/bindings.js';
-import { auditAdminAction, requirePermission } from '../../middleware/adminAuth.js';
-import { checkD1RateLimit, createRateLimitResponse } from '../../middleware/rateLimit.js';
+import { auditAdminAction, parseAdminAllowlist, requirePermission } from '../../middleware/adminAuth.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../../middleware/rateLimit.js';
 import {
   generateBase32Secret,
   buildTotpUri,
-  verifyTotpCode,
+  verifyTotpCodeWithStep,
   encryptMfaSecret,
   decryptMfaSecret,
   generateBackupCodes,
 } from '../../services/mfa.js';
-import { generateId } from '../../services/crypto.js';
+import { generateId, hashOtp } from '../../services/crypto.js';
+import { getRefreshTokenFromCookie, signAccessToken } from '../../services/jwt.js';
+import { nowIso } from '../../db/client.js';
 import { invalidateStorefrontCache } from '../../services/storefrontCache.js';
 
 const security = new Hono<{ Bindings: Env }>();
@@ -34,7 +36,7 @@ security.get('/staff', requirePermission('security.manage'), async (c) => {
 });
 
 // GET /roles — list seeded RBAC roles
-security.get('/roles', async (c) => {
+security.get('/roles', requirePermission('security.manage'), async (c) => {
   const rows = await c.env.DB.prepare(
     `SELECT id, slug, name, description, mfa_required, is_system FROM admin_roles ORDER BY is_system DESC, name ASC`,
   ).all();
@@ -43,13 +45,29 @@ security.get('/roles', async (c) => {
 
 // POST /staff — invite/upsert admin user with role
 security.post('/staff', requirePermission('security.manage'), async (c) => {
-  const body = await c.req.json<{ email?: string; name?: string; role_id?: string; roleId?: string }>();
+  const body = await c.req.json<{ email?: string; name?: string; fullName?: string; role_id?: string; roleId?: string }>();
   const email = body.email?.toLowerCase().trim();
+  const displayName = (body.fullName ?? body.name)?.trim() || null;
   const roleRef = (body.role_id ?? body.roleId ?? '').trim();
   if (!email || !roleRef) {
     return c.json(
       { success: false, error: { message: 'email and roleId are required' } },
       400,
+    );
+  }
+
+  const allowlist = parseAdminAllowlist(c.env);
+  if (allowlist.includes(email)) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'IMMUTABLE_OWNER',
+          message: 'Founding super-admin accounts managed via ADMIN_EMAILS cannot be modified or reassigned here.',
+          status: 403,
+        },
+      },
+      403,
     );
   }
 
@@ -60,6 +78,20 @@ security.post('/staff', requirePermission('security.manage'), async (c) => {
 
   if (!roleRow) {
     return c.json({ success: false, error: { message: `Unknown role: ${roleRef}` } }, 400);
+  }
+
+  if (roleRow.slug === 'super_admin' && c.get('adminRoleSlug') !== 'super_admin') {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Only an active Super Admin may grant the Super Admin role.',
+          status: 403,
+        },
+      },
+      403,
+    );
   }
 
   const actor = c.get('userEmail') ?? c.get('userId') ?? 'super_admin';
@@ -74,12 +106,12 @@ security.post('/staff', requirePermission('security.manage'), async (c) => {
     await c.env.DB.prepare(
       `INSERT INTO users (id, email, full_name, role, admin_role_id, is_active, created_at)
        VALUES (?, ?, ?, ?, ?, 1, datetime('now'))`,
-    ).bind(newId, email, body.name?.trim() || null, targetUserRole, roleRow.id).run();
+    ).bind(newId, email, displayName, targetUserRole, roleRow.id).run();
     user = { id: newId };
   } else {
     await c.env.DB.prepare(
       `UPDATE users SET role = ?, admin_role_id = ?, full_name = COALESCE(?, full_name), updated_at = datetime('now') WHERE id = ?`,
-    ).bind(targetUserRole, roleRow.id, body.name?.trim() || null, user.id).run();
+    ).bind(targetUserRole, roleRow.id, displayName, user.id).run();
   }
 
   await c.env.DB.prepare(
@@ -97,16 +129,64 @@ security.post('/staff', requirePermission('security.manage'), async (c) => {
 // PATCH /staff/:userId/role — change role & force token refresh
 security.patch('/staff/:userId/role', requirePermission('security.manage'), async (c) => {
   const { userId } = c.req.param();
+  if (userId === c.get('userId')) {
+    return c.json(
+      { success: false, error: { code: 'FORBIDDEN', message: 'You cannot alter your own administrator role.', status: 403 } },
+      403,
+    );
+  }
+
   const body = await c.req.json<{ role_id?: string; roleId?: string }>();
   const roleRef = (body.role_id ?? body.roleId ?? '').trim();
   if (!roleRef) {
     return c.json({ success: false, error: { message: 'roleId is required' } }, 400);
   }
+
+  const targetUser = await c.env.DB
+    .prepare(`SELECT id, email, role, admin_role_id FROM users WHERE id = ?1 LIMIT 1`)
+    .bind(userId)
+    .first<{ id: string; email: string; role: string; admin_role_id: string | null }>();
+
+  if (!targetUser) {
+    return c.json({ success: false, error: { code: 'NOT_FOUND', message: 'Staff user not found.', status: 404 } }, 404);
+  }
+
+  const allowlist = parseAdminAllowlist(c.env);
+  if (allowlist.includes(targetUser.email.toLowerCase())) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'IMMUTABLE_OWNER',
+          message: 'Founding super-admin accounts managed via ADMIN_EMAILS cannot be demoted or reassigned.',
+          status: 403,
+        },
+      },
+      403,
+    );
+  }
+
   const roleRow = await c.env.DB.prepare(
     `SELECT id, slug FROM admin_roles WHERE id = ? OR slug = ? LIMIT 1`,
   ).bind(roleRef, roleRef).first<{ id: string; slug: string }>();
   if (!roleRow) {
     return c.json({ success: false, error: { message: `Unknown role: ${roleRef}` } }, 400);
+  }
+
+  const callerIsSuperAdmin = c.get('adminRoleSlug') === 'super_admin';
+  const targetWasSuperAdmin = targetUser.role === 'superadmin' || targetUser.admin_role_id === 'role_super_admin';
+  if ((roleRow.slug === 'super_admin' || targetWasSuperAdmin) && !callerIsSuperAdmin) {
+    return c.json(
+      {
+        success: false,
+        error: {
+          code: 'FORBIDDEN',
+          message: 'Only a Super Admin may assign or modify Super Admin access.',
+          status: 403,
+        },
+      },
+      403,
+    );
   }
 
   const actor = c.get('userEmail') ?? c.get('userId') ?? 'super_admin';
@@ -136,6 +216,43 @@ security.delete('/staff/:userId', requirePermission('security.manage'), async (c
       400,
     );
   }
+
+  const targetUser = await c.env.DB
+    .prepare(`SELECT id, email, role, admin_role_id FROM users WHERE id = ?1 LIMIT 1`)
+    .bind(userId)
+    .first<{ id: string; email: string; role: string; admin_role_id: string | null }>();
+
+  if (targetUser) {
+    const allowlist = parseAdminAllowlist(c.env);
+    if (allowlist.includes(targetUser.email.toLowerCase())) {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'IMMUTABLE_OWNER',
+            message: 'Founding super-admin accounts managed via ADMIN_EMAILS cannot be revoked here.',
+            status: 403,
+          },
+        },
+        403,
+      );
+    }
+    const targetIsSuperAdmin = targetUser.role === 'superadmin' || targetUser.admin_role_id === 'role_super_admin';
+    if (targetIsSuperAdmin && c.get('adminRoleSlug') !== 'super_admin') {
+      return c.json(
+        {
+          success: false,
+          error: {
+            code: 'FORBIDDEN',
+            message: 'Only a Super Admin may revoke another Super Admin.',
+            status: 403,
+          },
+        },
+        403,
+      );
+    }
+  }
+
   await c.env.DB.batch([
     c.env.DB.prepare(
       `UPDATE admin_staff_grants SET is_active = 0, updated_at = datetime('now') WHERE user_id = ?`,
@@ -206,10 +323,10 @@ security.post('/mfa/setup', async (c) => {
   return c.json({ success: true, data: { secret, uri, qrDataUrl: '' } });
 });
 
-// POST /mfa/enable — verify TOTP code and mark admin_mfa_secrets verified + generate backup codes
+// POST /mfa/enable — verify TOTP code and mark admin_mfa_secrets verified + revoke pre-MFA sessions + generate backup codes
 security.post('/mfa/enable', async (c) => {
   const userId = c.get('userId');
-  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `mfa_enable:${userId}:${ip}`, 8, 900);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many MFA verification attempts. Try again later.'), 429);
@@ -221,8 +338,8 @@ security.post('/mfa/enable', async (c) => {
   }
 
   const row = await c.env.DB.prepare(
-    `SELECT totp_secret_enc FROM admin_mfa_secrets WHERE user_id = ? LIMIT 1`,
-  ).bind(userId).first<{ totp_secret_enc: string }>();
+    `SELECT totp_secret_enc, last_totp_step FROM admin_mfa_secrets WHERE user_id = ? LIMIT 1`,
+  ).bind(userId).first<{ totp_secret_enc: string; last_totp_step: number | null }>();
 
   if (!row?.totp_secret_enc) {
     return c.json(
@@ -231,34 +348,108 @@ security.post('/mfa/enable', async (c) => {
     );
   }
 
-  const secret = await decryptMfaSecret(row.totp_secret_enc, c.env.JWT_SECRET);
-  const valid = await verifyTotpCode(secret, code);
-  if (!valid) {
+  const secret = await decryptMfaSecret(row.totp_secret_enc, c.env.JWT_SECRET, c.env.JWT_SECRET_PREV);
+  const check = await verifyTotpCodeWithStep(secret, code, Date.now(), 1, row.last_totp_step ?? null);
+  if (!check.valid || check.matchedStep === null) {
     return c.json({ success: false, error: { message: 'Invalid TOTP code' } }, 400);
   }
 
   const { codes, hashes } = await generateBackupCodes(c.env.JWT_SECRET);
 
-  await c.env.DB.batch([
+  const rawCookie = getRefreshTokenFromCookie(c);
+  let currentRefreshHash: string | null = null;
+  if (rawCookie) {
+    const primaryHash = await hashOtp(rawCookie, c.env.JWT_SECRET);
+    const hit = await c.env.DB
+      .prepare(`SELECT token_hash FROM refresh_tokens WHERE token_hash = ?1 AND user_id = ?2 LIMIT 1`)
+      .bind(primaryHash, userId)
+      .first<{ token_hash: string }>();
+    if (hit) {
+      currentRefreshHash = hit.token_hash;
+    } else if (c.env.JWT_SECRET_PREV) {
+      const prevHash = await hashOtp(rawCookie, c.env.JWT_SECRET_PREV);
+      const prevHit = await c.env.DB
+        .prepare(`SELECT token_hash FROM refresh_tokens WHERE token_hash = ?1 AND user_id = ?2 LIMIT 1`)
+        .bind(prevHash, userId)
+        .first<{ token_hash: string }>();
+      if (prevHit) currentRefreshHash = prevHit.token_hash;
+    }
+  }
+
+  const stmts: D1PreparedStatement[] = [
     c.env.DB.prepare(
-      `UPDATE admin_mfa_secrets SET backup_hashes_json = ?, verified_at = datetime('now'), updated_at = datetime('now') WHERE user_id = ?`,
-    ).bind(JSON.stringify(hashes), userId),
+      `UPDATE admin_mfa_secrets SET backup_hashes_json = ?, last_totp_step = ?, verified_at = datetime('now'), updated_at = datetime('now') WHERE user_id = ?`,
+    ).bind(JSON.stringify(hashes), check.matchedStep, userId),
     c.env.DB.prepare(
-      `UPDATE users SET mfa_enabled = 1, updated_at = datetime('now') WHERE id = ?`,
+      `UPDATE users SET mfa_enabled = 1, token_version = token_version + 1, updated_at = datetime('now') WHERE id = ?`,
     ).bind(userId),
-  ]);
+  ];
+
+  if (currentRefreshHash) {
+    stmts.push(
+      c.env.DB.prepare(`DELETE FROM refresh_tokens WHERE user_id = ?1 AND token_hash != ?2`).bind(userId, currentRefreshHash),
+      c.env.DB.prepare(`UPDATE refresh_tokens SET mfa_verified = 1 WHERE token_hash = ?1 AND user_id = ?2`).bind(currentRefreshHash, userId),
+    );
+  } else {
+    stmts.push(c.env.DB.prepare(`DELETE FROM refresh_tokens WHERE user_id = ?1`).bind(userId));
+  }
+
+  await c.env.DB.batch(stmts);
+
+  const freshUser = await c.env.DB
+    .prepare(`SELECT id, email, role, token_version FROM users WHERE id = ?1 LIMIT 1`)
+    .bind(userId)
+    .first<{ id: string; email: string; role: string; token_version: number }>();
+
+  const freshAccessToken = freshUser
+    ? await signAccessToken(
+        {
+          sub: freshUser.id,
+          email: freshUser.email,
+          role: freshUser.role,
+          ver: freshUser.token_version,
+          mfa: true,
+          adminRole: c.get('adminRoleSlug'),
+        },
+        c.env.JWT_SECRET,
+      )
+    : undefined;
 
   await auditAdminAction(c, 'MFA_ENABLED', 'user', userId);
-  return c.json({ success: true, data: { backupCodes: codes } });
+  return c.json({ success: true, data: { backupCodes: codes, ...(freshAccessToken ? { accessToken: freshAccessToken } : {}) } });
 });
 
-// POST /mfa/disable — disable MFA (requires TOTP verification)
+// POST /mfa/disable — disable MFA (requires TOTP verification & checks global MFA policy)
 security.post('/mfa/disable', async (c) => {
   const userId = c.get('userId');
-  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `mfa_disable:${userId}:${ip}`, 8, 900);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many MFA verification attempts. Try again later.'), 429);
+  }
+
+  try {
+    const settingsRow = await c.env.DB
+      .prepare(`SELECT settings_json FROM store_settings WHERE id = 'default' LIMIT 1`)
+      .first<{ settings_json: string }>();
+    if (settingsRow?.settings_json) {
+      const parsed = JSON.parse(settingsRow.settings_json) as { requireMfaForStaff?: boolean };
+      if (parsed.requireMfaForStaff === true) {
+        return c.json(
+          {
+            success: false,
+            error: {
+              code: 'MFA_POLICY_REQUIRED',
+              message: 'Store security policy requires active MFA on all staff accounts. Disable policy in Settings first.',
+              status: 403,
+            },
+          },
+          403,
+        );
+      }
+    }
+  } catch {
+    // Non-fatal fallback
   }
 
   const { code } = await c.req.json<{ code: string }>();
@@ -267,26 +458,46 @@ security.post('/mfa/disable', async (c) => {
   }
 
   const row = await c.env.DB.prepare(
-    `SELECT totp_secret_enc FROM admin_mfa_secrets WHERE user_id = ? LIMIT 1`,
-  ).bind(userId).first<{ totp_secret_enc: string }>();
+    `SELECT totp_secret_enc, last_totp_step FROM admin_mfa_secrets WHERE user_id = ? LIMIT 1`,
+  ).bind(userId).first<{ totp_secret_enc: string; last_totp_step: number | null }>();
 
   if (!row?.totp_secret_enc) {
     return c.json({ success: false, error: { message: 'MFA is not enabled' } }, 400);
   }
 
-  const secret = await decryptMfaSecret(row.totp_secret_enc, c.env.JWT_SECRET);
-  const valid = await verifyTotpCode(secret, code);
-  if (!valid) {
-    return c.json({ success: false, error: { message: 'Invalid TOTP code' } }, 400);
+  const secret = await decryptMfaSecret(row.totp_secret_enc, c.env.JWT_SECRET, c.env.JWT_SECRET_PREV);
+  const check = await verifyTotpCodeWithStep(secret, code, Date.now(), 1, row.last_totp_step ?? null);
+  if (!check.valid) {
+    return c.json({ success: false, error: { message: 'Invalid or already used TOTP code' } }, 400);
   }
 
   await c.env.DB.batch([
     c.env.DB.prepare(`DELETE FROM admin_mfa_secrets WHERE user_id = ?`).bind(userId),
-    c.env.DB.prepare(`UPDATE users SET mfa_enabled = 0, updated_at = datetime('now') WHERE id = ?`).bind(userId),
+    c.env.DB.prepare(`UPDATE refresh_tokens SET mfa_verified = 0 WHERE user_id = ?`).bind(userId),
+    c.env.DB.prepare(`UPDATE users SET mfa_enabled = 0, token_version = token_version + 1, updated_at = datetime('now') WHERE id = ?`).bind(userId),
   ]);
 
+  const freshUser = await c.env.DB
+    .prepare(`SELECT id, email, role, token_version FROM users WHERE id = ?1 LIMIT 1`)
+    .bind(userId)
+    .first<{ id: string; email: string; role: string; token_version: number }>();
+
+  const freshAccessToken = freshUser
+    ? await signAccessToken(
+        {
+          sub: freshUser.id,
+          email: freshUser.email,
+          role: freshUser.role,
+          ver: freshUser.token_version,
+          mfa: true,
+          adminRole: c.get('adminRoleSlug'),
+        },
+        c.env.JWT_SECRET,
+      )
+    : undefined;
+
   await auditAdminAction(c, 'MFA_DISABLED', 'user', userId);
-  return c.json({ success: true });
+  return c.json({ success: true, ...(freshAccessToken ? { data: { accessToken: freshAccessToken } } : {}) });
 });
 
 // ─── Sessions (uses refresh_tokens.token_hash) ───────────────────────────────

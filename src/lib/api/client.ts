@@ -171,11 +171,17 @@ export function setStoredClientName(name: string | null): void {
 
 export function clearClientSession(): void {
   memoryAccessToken = null;
+  memorySessionId = null;
   setSessionHint(false);
   setStoredClientEmail(null);
   setStoredClientName(null);
   purgeLegacyWebStorageTokens();
   if (typeof window !== 'undefined') {
+    try {
+      localStorage.removeItem(SESSION_ID_KEY);
+    } catch {
+      // Ignore storage errors
+    }
     window.dispatchEvent(new CustomEvent('dd:session-cleared'));
   }
 }
@@ -185,7 +191,10 @@ async function performCookieRefresh(): Promise<string | null> {
   try {
     const res = await fetch(`${BACKEND_URL}/api/auth/refresh`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
       credentials: 'include',
     });
     if (!res.ok) {
@@ -257,6 +266,9 @@ export async function apiFetch<T>(
   const headers = new Headers(fetchOptions.headers || {});
   if (!headers.has('Content-Type') && !(fetchOptions.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json');
+  }
+  if (!headers.has('X-Requested-With')) {
+    headers.set('X-Requested-With', 'XMLHttpRequest');
   }
 
   let token = getAccessToken();

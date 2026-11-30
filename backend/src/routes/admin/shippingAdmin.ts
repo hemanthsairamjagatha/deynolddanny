@@ -66,6 +66,12 @@ shippingAdmin.get(
       Number(((counts[i]?.results?.[0] as { cnt?: number } | undefined)?.cnt) ?? 0);
 
     const originBase = (env.FRONTEND_URL || 'https://www.deynolddanny.co.in').replace(/\/+$/, '');
+    const primaryPickup =
+      (srSettings.pickupLocation
+        ? pickupAddresses.find((p) => p.pickupLocation.toLowerCase() === srSettings.pickupLocation!.toLowerCase())
+        : undefined) ||
+      pickupAddresses.find((p) => p.isPrimary) ||
+      pickupAddresses[0];
 
     return c.json({
       success: true,
@@ -73,8 +79,8 @@ shippingAdmin.get(
         credentialsConfigured,
         authHealthy,
         authError,
-        pickupPincode: srSettings.pickupPincode,
-        pickupLocation: srSettings.pickupLocation || 'Primary',
+        pickupPincode: srSettings.pickupPincode || primaryPickup?.pinCode || null,
+        pickupLocation: srSettings.pickupLocation || primaryPickup?.pickupLocation || 'Primary',
         channelId: srSettings.channelId || null,
         webhookUrl: `${originBase}/api/webhooks/shiprocket`,
         webhookSecretConfigured: Boolean(env.SHIPROCKET_WEBHOOK_TOKEN),

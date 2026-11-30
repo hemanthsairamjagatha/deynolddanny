@@ -285,7 +285,17 @@ export default function InventoryPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Inventory" description="Monitor physical, reserved, and net available stock across every SKU, adjust quantities, and manage restock waitlists." />
+      <PageHeader
+        title="Inventory"
+        description="Monitor physical, reserved, and net available stock across every SKU, adjust quantities, and manage restock waitlists."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
+      />
       {notice && <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-xl">{notice}</div>}
       {error && <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl">{error}</div>}
 

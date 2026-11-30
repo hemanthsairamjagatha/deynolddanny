@@ -133,14 +133,49 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
       .all();
     assert.ok(imgAfterRename.results.some((r) => r.color_name === 'Vicuna'), 'Gallery image color_name must sync on rename');
 
+    // Verify unlimited per-colour Model vs Normal classification exposes distinct Model vs Normal images per colour
+    const putImgsRes = await worker.request(`/api/admin/products/${productId}/images`, {
+      method: 'PUT',
+      headers: authHeaders,
+      body: JSON.stringify({
+        images: [
+          { image_url: '/images/vicuna-model-1.jpg', color_name: 'Vicuna', alt_text: 'Model View — Shot 1', sort_order: 0 },
+          { image_url: '/images/vicuna-model-2.jpg', color_name: 'Vicuna', alt_text: 'Model View — Shot 2', sort_order: 1 },
+          { image_url: '/images/vicuna-model-3.jpg', color_name: 'Vicuna', alt_text: 'Model View — Shot 3', sort_order: 2 },
+          { image_url: '/images/vicuna-normal-1.jpg', color_name: 'Vicuna', alt_text: 'Normal View — Shot 1', sort_order: 3 },
+        ],
+      }),
+    });
+    assert.equal(putImgsRes.status, 200);
+
+    // Assign product to a collection and confirm GET + Duplicate preserve collection_ids
+    const testCollectionId = 'col_test_trench_capsule';
+    await worker.db
+      .prepare(`INSERT OR IGNORE INTO collections (id, slug, title, is_active, sort_order) VALUES (?1, 'trench-capsule', 'Trench Capsule', 1, 1)`)
+      .bind(testCollectionId)
+      .run();
+    const assignColRes = await worker.request(`/api/admin/products/${productId}`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ collection_ids: [testCollectionId] }),
+    });
+    assert.equal(assignColRes.status, 200);
+    const getWithCols = await worker.request(`/api/admin/products/${productId}`, {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.deepEqual(getWithCols.json.data.collection_ids, [testCollectionId]);
+
     const pdpLive = await worker.request('/api/products/deynold-danny-cashmere-trench');
     assert.equal(pdpLive.status, 200);
     assert.ok(
       pdpLive.json.data.variants.some((v) => v.colorName === 'Vicuna' && v.pricePaise === 2650000),
       'Storefront PDP API must immediately return renamed colour & updated price',
     );
+    const vicunaColorObj = pdpLive.json.data.colors.find((c) => c.name === 'Vicuna');
+    assert.equal(vicunaColorObj?.img, '/images/vicuna-model-1.jpg', 'Model View shot 1 must map to color img');
+    assert.equal(vicunaColorObj?.hoverImg, '/images/vicuna-normal-1.jpg', 'Normal View shot 1 must map to color hoverImg even with 3+ Model shots');
 
-    // 6. Duplicate product copies variant prices AND product_images
+    // 6. Duplicate product copies variant prices, product_images AND collection_ids, and supports repeat duplication without sku_prefix collision
     const dupProd = await worker.request(`/api/admin/products/${productId}/duplicate`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${admin.accessToken}` },
@@ -150,11 +185,50 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
       headers: { Authorization: `Bearer ${admin.accessToken}` },
     });
     assert.equal(dupDetail.status, 200);
-    assert.ok(dupDetail.json.data.images.length >= 1, 'Duplicated product must copy gallery images');
+    assert.equal(dupDetail.json.data.is_active, 0, 'Duplicated product must start inactive/draft');
+    assert.ok(dupDetail.json.data.images.length >= 4, 'Duplicated product must copy unlimited Model + Normal gallery images');
+    assert.deepEqual(dupDetail.json.data.collection_ids, [testCollectionId], 'Duplicated product must preserve collection_ids');
     assert.ok(
       dupDetail.json.data.variants.some((v) => v.price_paise === 2650000),
       'Duplicated product must preserve variant price_paise',
     );
+
+    const dupProd2 = await worker.request(`/api/admin/products/${productId}/duplicate`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ title: 'Custom Capsule Trench Copy', is_active: 0, section_group: 'style_space' }),
+    });
+    assert.equal(dupProd2.status, 201, `Second duplicate of same product failed: ${JSON.stringify(dupProd2.json)}`);
+    assert.equal(dupProd2.json.data.title, 'Custom Capsule Trench Copy');
+    assert.equal(dupProd2.json.data.section_group, 'style_space');
+    assert.notEqual(dupProd2.json.data.id, dupProd.json.data.id);
+    assert.notEqual(dupProd2.json.data.slug, dupProd.json.data.slug);
+    assert.notEqual(dupProd2.json.data.sku_prefix, dupProd.json.data.sku_prefix);
+
+    // Permanent delete removes unused product even if a variant sits in an abandoned cart
+    const dup2Detail = await worker.request(`/api/admin/products/${dupProd2.json.data.id}`, {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    const dup2VarId = dup2Detail.json.data.variants[0]?.id;
+    assert.ok(dup2VarId, 'Second copy must have variants to verify cart cleanup on permanent delete');
+    await worker.db.prepare(`INSERT INTO carts (id, session_id) VALUES (?1, ?2)`)
+      .bind('crt_test_perm_del', 'sess_test_perm_del')
+      .run();
+    await worker.db.prepare(`INSERT INTO cart_items (id, cart_id, variant_id, quantity) VALUES (?1, ?2, ?3, 1)`)
+      .bind('ci_test_perm_del', 'crt_test_perm_del', dup2VarId)
+      .run();
+
+    const permDel = await worker.request(`/api/admin/products/${dupProd2.json.data.id}?permanent=true`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(permDel.status, 200, `Permanent product delete failed: ${JSON.stringify(permDel.json)}`);
+    assert.equal(permDel.json.data.deleted, true);
+
+    const afterPermDel = await worker.request(`/api/admin/products/${dupProd2.json.data.id}`, {
+      headers: { Authorization: `Bearer ${admin.accessToken}` },
+    });
+    assert.equal(afterPermDel.status, 404);
 
     // 7. Delete colour Vicuna & delete size L -> verify storefront availability updates immediately
     const delColor = await worker.request(`/api/admin/products/${productId}/colors/Vicuna`, {
@@ -196,6 +270,12 @@ test('Admin Product CRUD, duplicate guards, discount validation, colour rename/d
     assert.equal(listRes.status, 200);
     assert.equal(listRes.json.data.limit, 5);
     assert.ok(listRes.json.data.totalPages >= 1);
+    assert.ok(
+      typeof listRes.json.data.statusCounts?.active === 'number' &&
+        typeof listRes.json.data.statusCounts?.archived === 'number' &&
+        typeof listRes.json.data.statusCounts?.all === 'number',
+      'Admin products list must return statusCounts for interactive segmented tabs',
+    );
 
     // 9. One-click product creation with initial_variants (sizes + stock) & unlimited initial_images (front/back/detail)
     const oneClickProd = await worker.request('/api/admin/products', {
@@ -1130,6 +1210,205 @@ test('Operations Command Hub & Multi-Stream Audit Logs: RBAC fail-closed and ret
     assert.equal(logsRes.status, 200);
     assert.equal(logsRes.json.success, true);
     assert.ok(Array.isArray(logsRes.json.data.items));
+  } finally {
+    await worker.dispose();
+  }
+});
+
+test('Pre-launch security audit hardening: IP spoofing, pre-MFA token isolation, CMS URL XSS, private coupons, reserved redirects, refund restock cap & POST order track', async () => {
+  const worker = await createTestWorker({
+    ENVIRONMENT: 'production',
+    ADMIN_EMAILS: 'sec-director@deynolddanny.test',
+  });
+  try {
+    const admin = await authenticateUser(worker, 'sec-director@deynolddanny.test', {
+      fullName: 'Security Director',
+    });
+    const authHeaders = {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${admin.accessToken}`,
+    };
+
+    // 1. CRIT-01: Spoofed proxy headers must NOT bypass IP rate limiting
+    let rateLimited = false;
+    for (let i = 0; i < 22; i++) {
+      const rlRes = await worker.request('/api/coupons/validate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '203.0.113.77',
+          'X-Vercel-Forwarded-For': `10.10.10.${i + 1}`,
+          'X-Forwarded-For': `198.51.100.${i + 1}`,
+        },
+        body: JSON.stringify({ code: 'NONEXISTENT', cartSubtotalPaise: 500000 }),
+      });
+      if (rlRes.status === 429) {
+        rateLimited = true;
+        break;
+      }
+    }
+    assert.equal(rateLimited, true, 'Spoofed proxy headers without TRUSTED_PROXY_SECRET must not bypass rate limits');
+
+    // 2. CRIT-01: Pre-MFA mfa_challenge token must be rejected on /api/users/me and /api/admin/dashboard
+    await worker.db
+      .prepare(`UPDATE users SET mfa_enabled = 1 WHERE id = ?1`)
+      .bind(admin.user.id)
+      .run();
+    const challengeOtp = '654321';
+    await worker.db
+      .prepare(
+        `INSERT INTO otps (id, email, otp_hash, purpose, expires_at, attempts, consumed, created_at)
+         VALUES (?1, ?2, ?3, 'login', ?4, 0, 0, ?5)`,
+      )
+      .bind(
+        `otp_mfa_${crypto.randomUUID().slice(0, 8)}`,
+        admin.user.email,
+        crypto.createHash('sha256').update(`${worker.bindings.JWT_SECRET}${challengeOtp}`).digest('hex'),
+        new Date(Date.now() + 600_000).toISOString(),
+        new Date().toISOString(),
+      )
+      .run();
+    const verifyRes = await worker.request('/api/auth/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.88' },
+      body: JSON.stringify({ email: admin.user.email, otp: challengeOtp }),
+    });
+    assert.equal(verifyRes.status, 200);
+    assert.equal(verifyRes.json.data.mfaRequired, true);
+    const challengeTok = verifyRes.json.data.accessToken;
+    assert.ok(challengeTok);
+
+    const meWithChallenge = await worker.request('/api/users/me', {
+      headers: { Authorization: `Bearer ${challengeTok}` },
+    });
+    assert.ok(
+      meWithChallenge.status === 401 || meWithChallenge.status === 403,
+      `mfa_challenge token must be rejected on customer profile (got ${meWithChallenge.status})`,
+    );
+    const adminWithChallenge = await worker.request('/api/admin/dashboard', {
+      headers: { Authorization: `Bearer ${challengeTok}` },
+    });
+    assert.ok(
+      adminWithChallenge.status === 401 || adminWithChallenge.status === 403,
+      `mfa_challenge token must be rejected on admin endpoints (got ${adminWithChallenge.status})`,
+    );
+
+    // Re-disable MFA on fixture admin so remaining API setup calls with `admin.accessToken` succeed cleanly
+    await worker.db
+      .prepare(`UPDATE users SET mfa_enabled = 0 WHERE id = ?1`)
+      .bind(admin.user.id)
+      .run();
+
+    // 3. HIGH-01: CMS / Navigation draft must reject javascript: URLs
+    const badNav = await worker.request('/api/admin/navigation/header', {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({
+        draft: [{ label: 'Exploit', href: 'javascript:alert(document.cookie)' }],
+      }),
+    });
+    assert.equal(badNav.status, 400);
+    assert.equal(badNav.json.error.code, 'VALIDATION_ERROR');
+
+    // 4. HIGH-02: Private coupons stay hidden from /api/coupons/active & strip usageLimit/usedCount on /validate
+    const privCpn = await worker.request('/api/admin/coupons', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        code: 'VIPSECRET15',
+        discountType: 'percentage',
+        discountValue: 15,
+        minOrderPaise: 100000,
+        usageLimit: 50,
+        isActive: true,
+      }),
+    });
+    assert.equal(privCpn.status, 201);
+    const activeRes = await worker.request('/api/coupons/active');
+    assert.equal(activeRes.status, 200);
+    const activeCodes = (activeRes.json.data.items ?? activeRes.json.data.coupons ?? []).map((c) => c.code);
+    assert.equal(activeCodes.includes('VIPSECRET15'), false, 'Default private coupon must not leak via /api/coupons/active');
+    const valRes = await worker.request('/api/coupons/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.99' },
+      body: JSON.stringify({ code: 'VIPSECRET15', cartSubtotalPaise: 500000 }),
+    });
+    assert.equal(valRes.status, 200);
+    assert.equal(valRes.json.data.valid, true);
+    assert.equal(valRes.json.data.usageLimit, undefined, 'Public coupon validation must not leak usageLimit');
+    assert.equal(valRes.json.data.usedCount, undefined, 'Public coupon validation must not leak usedCount');
+
+    // 5. HIGH-05: SEO redirects block reserved paths and off-brand domains
+    const resRedir = await worker.request('/api/admin/seo/redirects', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ sourcePath: '/checkout', targetPath: '/' }),
+    });
+    assert.equal(resRedir.status, 400);
+    const offBrandRedir = await worker.request('/api/admin/seo/redirects', {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({ sourcePath: '/legacy-archive', targetPath: 'https://evil.example/phish' }),
+    });
+    assert.equal(offBrandRedir.status, 400);
+
+    // 6. HIGH-09 + LOW-03: order_items.refunded_qty prevents double restock across return reviews + POST /api/orders/track works
+    const variant = await getSeedVariant(worker, 6);
+    const buyer = await authenticateUser(worker, 'return-guard@deynolddanny.test', { fullName: 'Return Guard' });
+    const ordId = `ord_ret_${crypto.randomUUID().slice(0, 8)}`;
+    const ordNum = `DD-RET-${Date.now()}`;
+    const retId = `ret_guard_${crypto.randomUUID().slice(0, 8)}`;
+    const now = new Date().toISOString();
+    await worker.db
+      .prepare(
+        `INSERT INTO orders (
+           id, order_number, user_id, status, payment_status,
+           subtotal_paise, discount_paise, shipping_paise, total_paise,
+           shipping_name, shipping_phone, shipping_line1, shipping_city, shipping_state, shipping_pincode,
+           created_at, updated_at
+         ) VALUES (?1, ?2, ?3, 'delivered', 'paid', 150000, 0, 0, 150000, 'Return Guard', '9876543210', '10 MG Road', 'Bengaluru', 'Karnataka', '560001', ?4, ?4)`,
+      )
+      .bind(ordId, ordNum, buyer.user.id, now)
+      .run();
+    await worker.db
+      .prepare(
+        `INSERT INTO order_items (
+           id, order_id, variant_id, product_id, title_snapshot, sku_snapshot, size_snapshot, color_snapshot, image_snapshot, unit_price_paise, quantity, total_paise
+         ) VALUES (?1, ?2, ?3, ?4, 'DEYNOLD DANNY Garment', ?5, 'L', 'Obsidian', '/images/mastery-1-model.jpg', 150000, 1, 150000)`,
+      )
+      .bind(`oi_ret_${crypto.randomUUID().slice(0, 8)}`, ordId, variant.id, variant.product_id, variant.sku || 'DD-RET')
+      .run();
+    await worker.db
+      .prepare(
+        `INSERT INTO return_requests (id, order_id, user_id, status, reason, items_json, resolution, created_at, updated_at)
+         VALUES (?1, ?2, ?3, 'requested', 'Sizing exchange', '[]', 'refund', ?4, ?4)`,
+      )
+      .bind(retId, ordId, buyer.user.id, now)
+      .run();
+
+    const beforeStock = (await worker.db.prepare(`SELECT stock FROM product_variants WHERE id = ?1`).bind(variant.id).first()).stock;
+    const rev1 = await worker.request(`/api/admin/orders/${ordId}/returns/${retId}`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ status: 'inspected', restockItems: true }),
+    });
+    assert.equal(rev1.status, 200);
+    const rev2 = await worker.request(`/api/admin/orders/${ordId}/returns/${retId}`, {
+      method: 'PATCH',
+      headers: authHeaders,
+      body: JSON.stringify({ status: 'refunded', restockItems: true }),
+    });
+    assert.equal(rev2.status, 200);
+    const afterStock = (await worker.db.prepare(`SELECT stock FROM product_variants WHERE id = ?1`).bind(variant.id).first()).stock;
+    assert.equal(afterStock, beforeStock + 1, 'Repeated return review restock must only restock purchased quantity once');
+
+    const postTrack = await worker.request('/api/orders/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.66' },
+      body: JSON.stringify({ orderNumber: ordNum, email: buyer.user.email }),
+    });
+    assert.equal(postTrack.status, 200);
+    assert.equal(postTrack.json.data.orderNumber, ordNum);
   } finally {
     await worker.dispose();
   }

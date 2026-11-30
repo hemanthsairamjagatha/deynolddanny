@@ -1453,3 +1453,80 @@ test('Security audit regressions: atomic refund race guard & Cashfree returnUrl 
     await new Promise((resolve) => mockServer.close(resolve));
   }
 });
+
+test('Checkout reconciles stale D1 cart items when client submits authoritative variant list', async () => {
+  const worker = await createTestWorker({
+    ENVIRONMENT: 'development',
+    ENABLE_TEST_CHECKOUT_FALLBACK: 'true',
+  });
+  try {
+    const vars = await worker.db
+      .prepare(
+        `SELECT pv.id, COALESCE(pv.price_paise, p.price_paise) AS price_paise
+         FROM product_variants pv
+         JOIN products p ON p.id = pv.product_id
+         WHERE pv.is_active = 1 AND p.is_active = 1
+         ORDER BY pv.id ASC
+         LIMIT 2`,
+      )
+      .all();
+    assert.ok((vars.results?.length ?? 0) >= 2, 'Expected at least 2 active variants in seed data');
+    const [staleVar, activeVar] = vars.results;
+    await worker.db
+      .prepare(`UPDATE product_variants SET stock = 10, reserved_stock = 0 WHERE id IN (?1, ?2)`)
+      .bind(staleVar.id, activeVar.id)
+      .run();
+
+    const patron = await authenticateUser(worker, 'reconcile@deynolddanny.test');
+
+    // Simulate a leftover abandoned item in D1 cart from an earlier session
+    const addRes = await worker.request('/api/cart/items', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${patron.accessToken}`,
+      },
+      body: JSON.stringify({ variantId: staleVar.id, quantity: 1 }),
+    });
+    assert.equal(addRes.status, 201);
+
+    // At checkout, patron only has activeVar in their Checkout Order Summary
+    const policyRow = await worker.db
+      .prepare(`SELECT settings_json FROM store_settings WHERE id = 'default' LIMIT 1`)
+      .first();
+    const parsedSettings = policyRow?.settings_json ? JSON.parse(policyRow.settings_json) : {};
+    const freeThreshold = Number(parsedSettings.freeShippingThresholdPaise ?? 500000);
+    const stdShipping = Number(parsedSettings.standardShippingPaise ?? 0);
+    const expectedShipping = activeVar.price_paise >= freeThreshold ? 0 : stdShipping;
+    const expectedTotal = activeVar.price_paise + expectedShipping;
+
+    const coRes = await worker.request('/api/checkout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${patron.accessToken}`,
+      },
+      body: JSON.stringify({
+        shippingName: 'Hemanth Sai',
+        shippingPhone: '9876543210',
+        shippingLine1: 'Chanda Naik Thanda, HITEC City',
+        shippingCity: 'Hyderabad',
+        shippingState: 'Telangana',
+        shippingPincode: '500081',
+        clientExpectedTotalPaise: expectedTotal,
+        items: [{ variantId: activeVar.id, quantity: 1 }],
+      }),
+    });
+    assert.equal(coRes.status, 201, `Expected 201 after cart reconciliation, got ${coRes.status}: ${JSON.stringify(coRes.json)}`);
+    assert.equal(coRes.json.data.totalPaise, expectedTotal);
+
+    const ordItems = await worker.db
+      .prepare('SELECT variant_id, quantity FROM order_items WHERE order_id = ?1')
+      .bind(coRes.json.data.orderId)
+      .all();
+    assert.equal(ordItems.results.length, 1);
+    assert.equal(ordItems.results[0].variant_id, activeVar.id);
+  } finally {
+    await worker.dispose();
+  }
+});

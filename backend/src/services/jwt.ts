@@ -15,6 +15,7 @@ export interface JwtPayload {
   ver?: number;
   mfa?: boolean;
   adminRole?: string;
+  purpose?: 'access' | 'mfa_challenge';
 }
 
 /**
@@ -27,6 +28,7 @@ export async function signAccessToken(payload: JwtPayload, secret: string): Prom
     email: payload.email,
     role: payload.role,
     ver: payload.ver ?? 1,
+    purpose: payload.purpose ?? 'access',
   };
   if (typeof payload.mfa === 'boolean') claims.mfa = payload.mfa;
   if (payload.adminRole) claims.adminRole = payload.adminRole;
@@ -34,14 +36,31 @@ export async function signAccessToken(payload: JwtPayload, secret: string): Prom
   return new SignJWT(claims)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(ACCESS_TOKEN_EXPIRY)
+    .setExpirationTime(payload.purpose === 'mfa_challenge' ? '5m' : ACCESS_TOKEN_EXPIRY)
     .setIssuer('deynold-danny')
     .sign(key);
 }
 
 /**
+ * Signs an isolated 5-minute pre-MFA challenge token restricted exclusively to MFA completion.
+ */
+export async function signMfaChallengeToken(
+  payload: Omit<JwtPayload, 'purpose' | 'mfa'>,
+  secret: string,
+): Promise<string> {
+  return signAccessToken(
+    {
+      ...payload,
+      mfa: false,
+      purpose: 'mfa_challenge',
+    },
+    secret,
+  );
+}
+
+/**
  * Verifies an access token against primary JWT_SECRET and optional rotation secret JWT_SECRET_PREV.
- * Throws on invalid/expired tokens.
+ * Pins HS256 algorithm explicitly. Throws on invalid/expired tokens.
  */
 export async function verifyAccessToken(
   token: string,
@@ -50,12 +69,18 @@ export async function verifyAccessToken(
 ): Promise<JwtPayload> {
   const key = new TextEncoder().encode(secret);
   try {
-    const { payload } = await jwtVerify(token, key, { issuer: 'deynold-danny' });
+    const { payload } = await jwtVerify(token, key, {
+      issuer: 'deynold-danny',
+      algorithms: ['HS256'],
+    });
     return payload as unknown as JwtPayload;
   } catch (err) {
     if (prevSecret && prevSecret.length >= 16) {
       const prevKey = new TextEncoder().encode(prevSecret);
-      const { payload } = await jwtVerify(token, prevKey, { issuer: 'deynold-danny' });
+      const { payload } = await jwtVerify(token, prevKey, {
+        issuer: 'deynold-danny',
+        algorithms: ['HS256'],
+      });
       return payload as unknown as JwtPayload;
     }
     throw err;
@@ -68,12 +93,30 @@ function buildCookieAttributes(c: Context<{ Bindings: Env }>, maxAge: number): s
     reqUrl.protocol === 'https:' ||
     c.req.header('x-forwarded-proto') === 'https';
 
+  const env = c.env as Env;
   const originHeader = c.req.header('Origin');
   let isCrossSite = false;
   if (originHeader) {
     try {
       const originHost = new URL(originHeader).host;
-      isCrossSite = originHost !== reqUrl.host;
+      const forwardedHost = c.req.header('x-forwarded-host')?.split(',')[0]?.trim();
+      const firstPartyHosts = new Set<string>(
+        [
+          reqUrl.host,
+          forwardedHost,
+          env.FRONTEND_URL ? new URL(env.FRONTEND_URL).host : '',
+          env.ADMIN_URL ? new URL(env.ADMIN_URL).host : '',
+          'deynolddanny.co.in',
+          'www.deynolddanny.co.in',
+          'deynolddanny.com',
+          'www.deynolddanny.com',
+        ].filter((h): h is string => Boolean(h)),
+      );
+      // Treat requests arriving from first-party domains (whether direct Custom Domain or same-origin proxy)
+      // as first-party SameSite=Lax; only true cross-domain origins require SameSite=None.
+      if (originHost !== reqUrl.host && !firstPartyHosts.has(originHost)) {
+        isCrossSite = true;
+      }
     } catch {
       isCrossSite = true;
     }

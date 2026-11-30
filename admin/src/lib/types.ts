@@ -143,6 +143,7 @@ export interface Coupon {
   used_count: number;
   expires_at: string | null;
   is_active: number;
+  is_public?: number;
 }
 
 // ─── Navigation ───────────────────────────────────────────────────────────────

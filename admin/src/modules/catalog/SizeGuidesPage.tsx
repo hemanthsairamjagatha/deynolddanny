@@ -158,7 +158,18 @@ export default function SizeGuidesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Size Guides" description="Manage garment measurement matrices and fit notes shown on product detail pages." actions={<Button onClick={openCreate}>+ Add Size Guide</Button>} />
+      <PageHeader
+        title="Size Guides"
+        description="Manage garment measurement matrices and fit notes shown on product detail pages."
+        feedback={
+          pageError
+            ? { type: 'error', message: pageError, onDismiss: () => setPageError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
+        actions={<Button onClick={openCreate}>+ Add Size Guide</Button>}
+      />
       <AlertBanner variant="success" message={notice} onDismiss={() => setNotice('')} />
       <AlertBanner variant="error" message={pageError} onDismiss={() => setPageError('')} />
       <Card padding={false}>

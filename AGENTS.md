@@ -1195,8 +1195,8 @@ The required completion report in Section 20 must state that both instruction fi
 
 ### Current repository structure / implementation snapshot
 
-- **Verification date:** 2026-11-30
-- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [28/28], `npx astro check` [124 files, 0 errors], `cd admin && npx tsc --noEmit` [0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [25/25 across `admin-parity-and-security.test.mjs` 7/7 + `db-and-worker.test.mjs` 9/9 + `payment-security.test.mjs` 9/9], `npm run build` [540 Astro pages + Admin SPA]; `trufflehog` & `trivy fs` NOT RUN in this task)
+- **Verification date:** 2026-12-01
+- **Verification status:** Verified against active working repository (`node --test tests/frontend-unit.test.mjs` [34/34], `npx astro check` [125 files, 0 errors], `Push-Location admin; npx tsc --noEmit` [0 errors], `npm --prefix backend run type-check` [0 errors], `npm --prefix backend test` [28/28 across `admin-parity-and-security.test.mjs` 8/8 + `db-and-worker.test.mjs` 10/10 + `payment-security.test.mjs` 10/10], `npm run build` [Astro + Admin SPA]; remote D1 migrations `0001..0026` applied; Cloudflare Worker `deynold-danny-backend` Version ID `3c2cb798-bf6b-4dda-bd19-34c863da3565` live with Category Permanent Delete & Product Handling (unblocks category permanent deletion by safely detaching linked products or reassigning them to an alternative category via `reassign_to` param, zero database error blockage), non-overlapping quiet luxury action row in Admin CategoriesPage with interactive ConfirmModal & Edit Modal Delete button, `/products` and `/product` 301 permanent redirect to `/categories`, `/product/:id` and direct `/prod_...` redirect to `/products/:id`, `src/pages/products/index.astro` static SSG redirect, category text switcher pills completely removed from category sections (clean luxury subcategory arch carousel retained), Normal View priority (panel placed first in Admin Photography Studio, all normal photos exhaust before model photos on hover/carousel), zero-flash hard refresh synchronization (`masteryProducts` matched to live D1 items + synchronous `dd_live_catalog` local/session hydration), `BLOCK_WORKERS_DEV_API = "true"`, `html_handling = "drop-trailing-slash"`, `Permissions-Policy: geolocation=(self)` + Cashfree `payment=(...)` origins, Cashfree v3 `frame-src`/`form-action` (`https://api.cashfree.com`, `https://sandbox.cashfree.com`, `https://*.cashfree.com`), Admin SPA dynamic chunk retry (`lazyWithRetry`), Vite preload error recovery (`vite:preloadError`), top-level + module `AdminErrorBoundary`, stable sidebar render, `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` on admin index.html, unified single `Header & Drawer Nav` list (`header_primary` powering both desktop nav & `#side-drawer .drawer-menu-list`), Search trigger optimization (`/` / `Ctrl+K` shortcut, hover/focus prewarm, mobile submit button), post-Best-Sellers & post-filter personalized remaining recommendations (`pickTailoredRemainingProducts`), Shiprocket empty-items fallback + clean validation error parsing + primary pickup resolution + unwrapped `PageHeader` & modal error visibility, Visual Studio Hero Overlay Text & CTA Editor (`HeroBannerEditor` + `HeroRunwayExperience`), `#best-sellers` homepage anchor, in-stock-first ranking & Sold-out top-badge removal across storefront/API, image-only `% off` badge on cards (no duplicate `% OFF` pill beside selling price), Admin Manage Orders inline Live Package Tracking & Customer Milestone View, full filterable Search & zero-match recommendations, reactive top-left Category Switcher + arch/breadcrumb synchronization, zero-flash Hero Videos-only mode & Admin `HeroBannerEditor` video preview poster fix, Worker `/products/<id|slug>` live-shell resolution (`[a-z0-9_-]+` + `slug = ?1 OR id = ?1`), homepage MRP/`% off` badges + full-hero `/categories/all` click redirect, unified colour-based Product Photography Studio, and global sticky PageHeader Save + inline notification bars across Admin; Cloudflare zone `deynolddanny.co.in` active with Universal SSL `active`, Full (strict) SSL, TLS 1.2+, Always Use HTTPS, 4 Free WAF rules, 1 Free OTP Rate Limit rule, and full Zoho/Resend/DMARC email DNS; `D:\Tools\Security\trufflehog.exe` & `trivy.exe` NOT RUN because binaries are absent on host)
 - **Framework & Stack:** Astro 4.16.18 + React 18.3.1 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + Nano Stores 0.11.3 (Storefront `src/`) · React 18.3.1 + Vite 5.4 + TypeScript 5.6.3 + Tailwind CSS 3.4.14 + `@dnd-kit` (Commerce OS Admin SPA `admin/`) · Hono + Cloudflare Workers + Workers Static Assets + D1 + KV + R2 + Cron (Backend `backend/`)
 - **Active Routes (`src/pages/` + `/admin/*` SPA):**
   - `/` -> `src/pages/index.astro` (Homepage with Quiet Luxury desktop announcement rotator + mobile marquee, continuous-loop live-motion runway + 3D Blender obsidian leather & braided gold-thread logo hero via `public/hero-runway-cinema.mp4`, category grid, live D1 `ProductCarousel`, live CMS `StyleLayering`, `Organization`/`WebSite` JSON-LD, live CMS & Brand hydration bridge via `src/lib/storefront/live-cms.ts`)
@@ -1363,6 +1363,50 @@ deynold-danny-ecommerce/
 ```
 
 ### Implementation update log
+
+- **2026-12-01 — Product Card 4:5 Aspect Ratio Standard**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated storefront product cards across all sections (.dd-dynamic-cms-section, #best-sellers, #new-arrival, catalog-editorial-grid, and mobile overrides) to standard 4/5 aspect ratio (aspect-ratio: 4 / 5) with object-fit: cover and object-position: top center on both container and image. No git push performed per explicit user instruction.
+  - **Files Modified:**
+    - src/styles/luxury-custom.css
+    - src/features/catalog/components/ProductCard.tsx
+  - **Structural change:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - node --test tests/frontend-unit.test.mjs (PASS: 34/34 tests)
+    - npx astro check (PASS: 125 files, 0 errors)
+  - **Blockers:** None.
+
+- **2026-12-01 — Main Page Image Uncut Anchor, PDP Video & Autoplay Loop, Permanent Removal of Made in India**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed main page product card image cropping (hair/head cut off) by anchoring images with object-fit: contain !important; object-position: top center !important; and removing rigid aspect ratios on img tags. Added full video support (MP4/WebM/MOV) with muted autoplay looping across the Product Detail Page (large mosaic tile & mobile gallery) and ProductGallery. Permanently removed the MADE IN INDIA provenance badge and copy from storefront components (ProductDetailExperience, ProductPurchasePanel) and admin configuration modules (BrandPage, PageEditor). Enabled video uploads and URL inputs in Admin ProductEditor Photography Studio with live looping previews.
+  - **Files Modified:**
+    - src/styles/luxury-custom.css
+    - src/features/catalog/components/ProductCard.tsx
+    - src/features/catalog/components/ProductGallery.tsx
+    - src/features/catalog/components/ProductDetailExperience.tsx
+    - src/features/catalog/components/ProductPurchasePanel.tsx
+    - src/features/catalog/api/catalog.api.ts
+    - src/features/catalog/types/product.types.ts
+    - admin/src/modules/catalog/ProductEditor.tsx
+    - admin/src/modules/brand/BrandPage.tsx
+    - admin/src/modules/studio/PageEditor.tsx
+  - **Structural change:** No architecture or directory-structure change in this task.
+  - **Validation:**
+    - node --test tests/frontend-unit.test.mjs (PASS: 34/34 tests)
+    - npx astro check (PASS: 125 files, 0 errors)
+    - Push-Location admin; npx tsc --noEmit (PASS: 0 errors)
+    - npm --prefix backend run type-check (PASS: 0 errors)
+    - npm --prefix backend test (PASS: 28/28 tests across 3 test suites)
+    - npm run build (PASS: 541 static Astro pages + Commerce OS Admin SPA)
+  - **Blockers:** None.
+
+- **2026-12-01 — Product Image Zoom Fix**:
+  - **Status:** COMPLETE
+  - **Summary:** Fixed product card images being zoomed/cropped on the storefront. All `object-fit: cover` rules on `.mastery-product-img` and `.product-card-slide .mastery-product-img` changed to `object-fit: contain`. Removed `transform: scale(1.035)` hover zoom on card images (both `.mastery-img-hover` and `.product-card-slide .mastery-product-img` hover rules). Also removed the `transform` transition from the base `.mastery-product-img` rule since no scale animation is desired.
+  - **Files Modified:** `src/styles/luxury-custom.css`
+  - **Structural change:** No architecture or directory-structure change in this task.
+  - **Validation:** CSS diff reviewed manually. `npx astro check` NOT RUN.
+  - **Blockers:** None.
 
 - **2026-11-09 — Architectural Restructuring to Feature Boundaries**:
   - **Status:** COMPLETE
@@ -7511,3 +7555,92 @@ deynold-danny-ecommerce/
 - `AGENTS.md` updated: **YES**
 - `GEMINI.md` updated: **YES**
 - **Blockers:** None.
+
+#### 2026-12-01 — Normal View Image Priority & Zero-Flash Hard Refresh Synchronization — COMPLETE
+
+- **Summary:** Satisfied two key storefront requirements:
+  1. **Normal View Image Priority**: In `ProductEditor.tsx`, placed the **Normal View Photography Panel** first (above Model View) and updated `serializeGalleryPayload` to sort Normal View photos first per colour. In `ProductCard.tsx`, enhanced image sequence resolution so that in Normal View (`isModelView === false`), **all Normal View photos complete first** (e.g. `[Normal 1, Normal 2, Normal 3, ...]`) and only once exhausted do Model View photos appear (`[... Model 1, Model 2]`). When hovering over a product card in Normal View on the homepage, hover transitions to the next Normal View photo (`Normal 2`) instead of jumping directly to a Model View photo. In Model View (`isModelView === true`), all Model View photos complete first before any Normal View photo appears.
+  2. **Zero-Flash Hard Refresh Synchronization**: Eliminated the temporary flash where static placeholder images (e.g. bordeaux sheath dress) rendered for a split second before being swapped by live D1 products on hard refresh (`Ctrl+F5`). Synced `masteryProducts` and `styleSpaceProducts` in `src/features/catalog/data/products.ts` with the real live D1 database products (including `testProduct` with its Green/Yellow colour photography and `cadyTrousersProduct`). Added synchronous `sessionStorage` / `localStorage` catalog hydration in `ProductCarousel.tsx` so the very first React render uses the live catalog without waiting for the network roundtrip. Switched `ProductCarousel` from `client:visible` to `client:load` on the homepage so hydration executes immediately on boot without intersection delay.
+- **Files added:** None.
+- **Files modified:**
+  - `admin/src/modules/catalog/ProductEditor.tsx`
+  - `backend/src/routes/products.ts`
+  - `backend/src/types/api.ts`
+  - `src/features/catalog/components/ProductCard.tsx`
+  - `src/features/catalog/components/ProductCarousel.tsx`
+  - `src/features/catalog/data/products.ts`
+  - `src/features/catalog/types/product.types.ts`
+  - `src/pages/index.astro`
+  - `AGENTS.md`, `GEMINI.md`
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation & Deployment:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS 34/34**
+  - `npx astro check`: **PASS** (`124` files, `0` errors, `0` warnings, `1` pre-existing hint)
+  - `Push-Location admin; npx tsc --noEmit`: **PASS** (`0` errors)
+  - `npm --prefix backend run type-check`: **PASS** (`0` errors)
+  - `npm --prefix backend test`: **PASS 28/28**
+  - `npm run build` & `npx wrangler deploy --env production`: **PASS** (342 new/modified assets uploaded + Worker `deynold-danny-backend` Version ID `4ecd39f3-cdda-4da4-8d06-48ce8cb0cd4a`)
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers / External Dashboard Actions Only:** Delete legacy Vercel project, configure Shiprocket Webhook URL (`https://www.deynolddanny.co.in/api/webhooks/shiprocket`), verify Cashfree webhook URL, review `HAKA` coupon visibility, and commit/push to Git.
+
+#### 2026-12-01 — Remove Category Text Switcher Pills from Category Sections — COMPLETE
+
+- **Summary:** Completely removed the category text switcher pill buttons (`All Categories`, `Best Sellers`, `New Arrivals`, `Tailoring`, `Overcoats`, `Shirts`, `Trousers`, `Knitwear`, `Dresses`, `Footwear`, `Accessories`, etc.) from all category sections in `src/features/catalog/components/LiveCategoryListing.tsx` per the user-uploaded image reference (`media_1796066067979_c9106a5a.png`). Cleaned unused `TOP_CATEGORY_SHORTCUTS` and `resolveCanonicalCategorySlug` imports. Retained the clean quiet-luxury layout: breadcrumbs, category title (H1), product count, and the arched visual subcategory carousel.
+- **Files added:** None.
+- **Files modified:**
+  - `src/features/catalog/components/LiveCategoryListing.tsx`
+  - `tests/frontend-unit.test.mjs`
+  - `AGENTS.md`
+  - `GEMINI.md`
+- **Structural change summary:** No architecture or directory-structure change in this task.
+- **Validation & Deployment:**
+  - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+  - `npx astro check`: **PASS** (`124` files, `0` errors, `0` warnings, `1` pre-existing hint)
+  - `npm run build`: **PASS** (540 static pages + Admin SPA `dist/admin`)
+  - `npm --prefix backend run deploy`: **PASS** (26 modified assets uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `9933e614-01ff-4856-9bd4-1b3fe1829634`)
+  - Live probe: Verified `https://www.deynolddanny.co.in/categories/all` and `_astro/LiveCategoryListing.COy5_sgb.js` have zero occurrences of the switcher pills (`Quick Switch Categories` / `TOP_CATEGORY_SHORTCUTS`).
+
+- **2026-12-01 — Product Path Architecture, Direct ID Routing & Zero-404 `/products` Redirection**:
+  - **Status:** COMPLETE
+  - **Summary:** Resolved bare `/products` and `/product` 404 access by implementing edge 301 permanent redirects to `/categories` in `backend/src/index.ts` and a dedicated SSG redirect page at `src/pages/products/index.astro`. Configured singular `/product/:id` and direct product ID paths (`/prod_...`) to permanently 301-redirect to canonical `/products/:id`, eliminating any potential 404 dead ends while preserving canonical SEO hierarchy and Google Merchant Center structured data compliance. Verified all product detail pages continue to show full Category-based breadcrumb pathways (`Home > Categories > [Category] > [Product]`).
+  - **Files Added:**
+    - `src/pages/products/index.astro`
+  - **Files Modified:**
+    - `backend/src/index.ts`
+    - `AGENTS.md`
+    - `GEMINI.md`
+  - **Structural change summary:** Added `src/pages/products/index.astro` static redirect entrypoint.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npx astro check`: **PASS** (`125` files, `0` errors, `0` warnings, `1` pre-existing hint)
+    - `npm --prefix backend run type-check`: **PASS** (`0` errors)
+    - `npm --prefix backend test`: **PASS (28/28)**
+    - `npm run build`: **PASS** (541 static pages + Admin SPA `dist/admin`)
+    - `npm --prefix backend run deploy`: **PASS** (1 new static asset uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `afbd4731-ad13-4141-a9aa-f322468b5c7a`)
+    - Live probe: Verified `https://www.deynolddanny.co.in/products` returns `301 -> /categories`, `https://www.deynolddanny.co.in/product` returns `301 -> /categories`, `https://www.deynolddanny.co.in/product/test` returns `301 -> /products/test`, `https://www.deynolddanny.co.in/prod_mx3cxi51_75c2` returns `301 -> /products/prod_mx3cxi51_75c2`, and `https://www.deynolddanny.co.in/products/test` returns `200 OK`.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.
+
+- **2026-12-01 — Admin OS Categories Permanent Delete & Non-Overlapping Action Row**:
+  - **Status:** COMPLETE
+  - **Summary:** Added permanent delete functionality for categories in Admin Commerce OS (`/admin/catalog/categories`) per user screenshot request (`media_1796071360598_ebbd9f05.jpg`). Designed a bespoke non-overlapping quiet luxury action row in `CategoriesPage.tsx` (`min-w-[280px] whitespace-nowrap`) featuring `View Live ↗`, `Edit`, `Archive`/`Restore`, and a dedicated `Delete` button. Added interactive `ConfirmModal` for both Archive and Permanent Delete with visual cover preview, linked product count, and fallback to `Archive Instead` when products are linked. Updated backend (`backend/src/routes/admin/categories.ts`) to support `force=true` product detachment on deletion and updated `admin/src/lib/api.ts` with `archive` and `delete(id, permanent, force)`.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `admin/src/lib/api.ts`
+    - `admin/src/modules/catalog/CategoriesPage.tsx`
+    - `backend/src/routes/admin/categories.ts`
+    - `AGENTS.md`
+    - `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `Push-Location admin; npx tsc --noEmit; Pop-Location`: **PASS (0 errors)**
+    - `npm --prefix backend run type-check`: **PASS (0 errors)**
+    - `npm run build`: **PASS** (Astro static + Admin SPA `dist/admin/assets/CategoriesPage-BH_28k6K.js`)
+    - `npm --prefix backend run deploy`: **PASS** (338 new/modified assets uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `3c2cb798-bf6b-4dda-bd19-34c863da3565`)
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.
+- `AGENTS.md` updated: **YES**
+- `GEMINI.md` updated: **YES**
+- **Blockers / External Dashboard Actions Only:** None.

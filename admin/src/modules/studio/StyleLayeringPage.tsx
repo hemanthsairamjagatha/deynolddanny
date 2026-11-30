@@ -361,6 +361,13 @@ export default function StyleLayeringPage() {
       <PageHeader
         title="Style Layering Lookbook"
         description="Visually curate the homepage Style Layering 3-panel lookbook carousel, tabs, model backdrops, focal points, and shoppable garment cards."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <a

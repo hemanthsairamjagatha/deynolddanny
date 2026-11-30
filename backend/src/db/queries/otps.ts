@@ -61,11 +61,15 @@ export async function incrementOtpAttempts(db: D1Database, otpId: string) {
     .run();
 }
 
-export async function consumeOtp(db: D1Database, otpId: string) {
-  await db
-    .prepare(`UPDATE otps SET consumed = 1 WHERE id = ?1`)
-    .bind(otpId)
+export async function consumeOtp(db: D1Database, otpId: string): Promise<boolean> {
+  const res = await db
+    .prepare(
+      `UPDATE otps SET consumed = 1
+       WHERE id = ?1 AND consumed = 0 AND attempts < 3 AND expires_at > ?2`,
+    )
+    .bind(otpId, nowIso())
     .run();
+  return (res.meta?.changes ?? 0) === 1;
 }
 
 export async function countRecentOtps(

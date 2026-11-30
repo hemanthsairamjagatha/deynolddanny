@@ -20,9 +20,18 @@ function extractBearerToken(authHeader: string | undefined): string | null {
 /**
  * Verifies JWT signature (supporting dual-key rotation via JWT_SECRET_PREV) AND validates
  * against D1 `users.is_active` and `users.token_version` so revoked/deleted users are blocked immediately.
+ * Rejects pre-MFA challenge tokens unless `allowMfaChallenge` is explicitly opted in (exclusively for `/api/auth/admin/mfa/verify`).
  */
-async function authenticateToken(env: Env, token: string) {
+async function authenticateToken(
+  env: Env,
+  token: string,
+  opts: { allowMfaChallenge?: boolean } = {},
+) {
   const payload = await verifyAccessToken(token, env.JWT_SECRET, env.JWT_SECRET_PREV);
+
+  if (payload.purpose === 'mfa_challenge' && !opts.allowMfaChallenge) {
+    throw new Error('MFA_CHALLENGE_ONLY');
+  }
 
   const user = await env.DB
     .prepare(`SELECT id, email, role, is_active, token_version FROM users WHERE id = ?1 LIMIT 1`)
@@ -39,7 +48,8 @@ async function authenticateToken(env: Env, token: string) {
     throw new Error('USER_INACTIVE_OR_MISSING');
   }
 
-  if (typeof payload.ver === 'number' && payload.ver !== user.token_version) {
+  // Fail-closed token_version check: missing or mismatched `ver` is always rejected
+  if (typeof payload.ver !== 'number' || payload.ver !== user.token_version) {
     throw new Error('TOKEN_REVOKED');
   }
 
@@ -47,6 +57,8 @@ async function authenticateToken(env: Env, token: string) {
     sub: user.id,
     email: user.email,
     role: user.role,
+    mfaVerified: payload.purpose !== 'mfa_challenge' && payload.mfa === true,
+    purpose: payload.purpose ?? 'access',
   };
 }
 
@@ -64,22 +76,29 @@ export const authRequired = createMiddleware(async (c, next) => {
     );
   }
 
+  const reqPath = new URL(c.req.url).pathname;
+  const allowMfaChallenge = reqPath === '/api/auth/admin/mfa/verify';
+
   try {
-    const authUser = await authenticateToken(env, token);
+    const authUser = await authenticateToken(env, token, { allowMfaChallenge });
     c.set('userId', authUser.sub);
     c.set('userEmail', authUser.email);
     c.set('userRole', authUser.role);
-  } catch {
+    c.set('mfaVerified', authUser.mfaVerified);
+  } catch (err) {
+    const isChallengeBlocked = err instanceof Error && err.message === 'MFA_CHALLENGE_ONLY';
     return c.json(
       {
         success: false,
         error: {
-          code: 'UNAUTHORIZED',
-          message: 'Authentication token is invalid, revoked, or has expired.',
-          status: 401,
+          code: isChallengeBlocked ? 'MFA_REQUIRED' : 'UNAUTHORIZED',
+          message: isChallengeBlocked
+            ? 'Multi-factor authentication verification is required before accessing this endpoint.'
+            : 'Authentication token is invalid, revoked, or has expired.',
+          status: isChallengeBlocked ? 403 : 401,
         },
       },
-      401,
+      isChallengeBlocked ? 403 : 401,
     );
   }
 
@@ -92,12 +111,13 @@ export const authOptional = createMiddleware(async (c, next) => {
 
   if (token) {
     try {
-      const authUser = await authenticateToken(env, token);
+      const authUser = await authenticateToken(env, token, { allowMfaChallenge: false });
       c.set('userId', authUser.sub);
       c.set('userEmail', authUser.email);
       c.set('userRole', authUser.role);
+      c.set('mfaVerified', authUser.mfaVerified);
     } catch {
-      // Invalid/revoked token in optional mode falls back to guest
+      // Invalid/revoked/pre-MFA token in optional mode falls back to guest
     }
   }
 

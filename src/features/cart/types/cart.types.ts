@@ -4,6 +4,7 @@ export interface CartItem {
   title: string;
   price: string;
   priceNum: number;
+  pricePaise?: number;
   size: string;
   color?: string;
   img: string;

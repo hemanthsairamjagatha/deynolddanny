@@ -58,6 +58,10 @@ export function safeUrl(val: unknown): string | null {
   return null;
 }
 
+export function sanitizeStorefrontHref(val: unknown, fallback = '#'): string {
+  return safeUrl(val) ?? fallback;
+}
+
 export function sanitizeCssColor(val: unknown): string | null {
   if (typeof val !== 'string') return null;
   const trimmed = val.trim();
@@ -496,49 +500,186 @@ function applyAnnouncement(navigation: Record<string, unknown> | undefined) {
   });
 }
 
-// ─── 3. HEADER PRIMARY NAVIGATION ────────────────────────────────────────────
+const DEFAULT_DRAWER_SERVICES: Array<{ label: string; href: string }> = [
+  { label: 'Track Order Shipment', href: '/orders/track' },
+  { label: 'My Client Account', href: '/account' },
+  { label: 'Saved Wishlist', href: '/wishlist' },
+  { label: 'Private Styling Concierge', href: '/contact' },
+  { label: 'About The House', href: '/about' },
+];
+
+function renderSideDrawerList(
+  collections: Array<{ label?: string; href?: string; image?: string }>,
+  services: Array<{ label?: string; href?: string }>,
+) {
+  const menuList = document.querySelector<HTMLElement>('#side-drawer .drawer-menu-list');
+  if (!menuList) return false;
+
+  const closeDrawer = () => {
+    const toggle = document.getElementById('nav-toggle') as HTMLInputElement | null;
+    if (toggle) {
+      toggle.checked = false;
+      toggle.dispatchEvent(new Event('change'));
+    }
+  };
+
+  menuList.textContent = '';
+
+  for (const item of collections) {
+    if (!item?.label?.trim()) continue;
+    const label = item.label.trim();
+    const href = safeUrl(item.href) ?? '/categories/all';
+    const a = document.createElement('a');
+    a.href = href;
+    a.className = 'header-nav-item --item-has-image';
+
+    const imgWrap = document.createElement('div');
+    imgWrap.className = '--menu-image-mobile__image-container-wrap';
+    const img = document.createElement('img');
+    img.src = safeUrl(item.image) ?? resolveDrawerThumbFallback(label, href);
+    img.alt = label;
+    img.width = 60;
+    img.height = 80;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.className = '--menu-image-mobile__image-container';
+    imgWrap.appendChild(img);
+
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'header-nav-item-title';
+    titleSpan.textContent = label.toUpperCase();
+
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'link-icon icon-arrowR';
+    iconSpan.setAttribute('aria-hidden', 'true');
+    iconSpan.appendChild(buildArrowChevronSvg());
+
+    a.appendChild(imgWrap);
+    a.appendChild(titleSpan);
+    a.appendChild(iconSpan);
+    a.addEventListener('click', closeDrawer);
+    menuList.appendChild(a);
+  }
+
+  const effectiveServices = services.length > 0 ? services : DEFAULT_DRAWER_SERVICES;
+  if (effectiveServices.length > 0) {
+    const divider = document.createElement('div');
+    divider.style.cssText =
+      'padding:14px 24px 6px;font-size:10px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase;color:#888;border-top:1px solid #efefef;margin-top:6px;';
+    divider.textContent = 'Client Services';
+    menuList.appendChild(divider);
+
+    for (const item of effectiveServices) {
+      if (!item?.label?.trim()) continue;
+      const a = document.createElement('a');
+      a.href = safeUrl(item.href) ?? '/contact';
+      a.className = 'header-nav-item';
+
+      const titleSpan = document.createElement('span');
+      titleSpan.className = 'header-nav-item-title';
+      titleSpan.textContent = item.label.trim();
+
+      const iconSpan = document.createElement('span');
+      iconSpan.className = 'link-icon icon-arrowR';
+      iconSpan.setAttribute('aria-hidden', 'true');
+      iconSpan.appendChild(buildArrowChevronSvg());
+
+      a.appendChild(titleSpan);
+      a.appendChild(iconSpan);
+      a.addEventListener('click', closeDrawer);
+      menuList.appendChild(a);
+    }
+  }
+
+  menuList.dataset.unifiedFrom = 'header_primary';
+  return true;
+}
+
+// ─── 3. UNIFIED HEADER & DRAWER NAVIGATION ───────────────────────────────────
 function applyHeaderNavigation(navigation: Record<string, unknown> | undefined) {
   if (!navigation || typeof navigation !== 'object') return;
   const raw = navigation.header_primary;
   if (!Array.isArray(raw) || raw.length === 0) return;
 
   const visible = raw.filter(
-    (item): item is { label: string; href: string; badge?: string | null; visible?: boolean } =>
+    (item): item is { label: string; href: string; image?: string; badge?: string | null; visible?: boolean } =>
       Boolean(item && typeof item === 'object' && (item as { visible?: boolean }).visible !== false && typeof (item as { label?: string }).label === 'string'),
   );
   if (visible.length === 0) return;
 
   const list = document.querySelector<HTMLUListElement>('#header .nav-tier-list');
-  if (!list) return;
+  if (list) {
+    list.textContent = '';
+    for (const item of visible) {
+      const href = safeUrl(item.href) ?? '/';
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = href;
+      a.className = 'nav-tier-link';
+      a.textContent = item.label.trim();
 
-  list.textContent = '';
-  for (const item of visible) {
-    const href = safeUrl(item.href) ?? '/';
-    const li = document.createElement('li');
-    const a = document.createElement('a');
-    a.href = href;
-    a.className = 'nav-tier-link';
-    a.textContent = item.label.trim();
+      if (typeof item.badge === 'string' && item.badge.trim()) {
+        const badge = document.createElement('span');
+        badge.textContent = item.badge.trim();
+        badge.style.cssText =
+          'margin-left: 6px; font-size: 9px; letter-spacing: 0.12em; padding: 2px 5px; background: #111111; color: #ffffff; vertical-align: middle;';
+        a.appendChild(badge);
+      }
 
-    if (typeof item.badge === 'string' && item.badge.trim()) {
-      const badge = document.createElement('span');
-      badge.textContent = item.badge.trim();
-      badge.style.cssText =
-        'margin-left: 6px; font-size: 9px; letter-spacing: 0.12em; padding: 2px 5px; background: #111111; color: #ffffff; vertical-align: middle;';
-      a.appendChild(badge);
+      li.appendChild(a);
+      list.appendChild(li);
     }
-
-    li.appendChild(a);
-    list.appendChild(li);
   }
+
+  // Unified single source of truth: drive Side / Mobile Drawer from the exact same visible links
+  const drawerRaw = navigation.header_drawer as { services?: Array<{ label?: string; href?: string }> } | undefined;
+  const services = Array.isArray(drawerRaw?.services)
+    ? drawerRaw!.services.filter((s) => typeof s?.label === 'string' && s.label.trim())
+    : [];
+  renderSideDrawerList(visible, services);
 }
 
-// ─── 4. SIDE / MOBILE NAVIGATION DRAWER ──────────────────────────────────────
+function resolveDrawerThumbFallback(label: string, href: string): string {
+  const key = `${label} ${href}`.toLowerCase();
+  if (key.includes('new')) return '/images/style-2-model.jpg';
+  if (key.includes('overcoat') || key.includes('coat') || key.includes('outerwear')) return '/images/category-cappotti.jpg';
+  if (key.includes('women') || key.includes('clothing') || key.includes('dress')) return '/images/bordeaux-dress-model.jpg';
+  if (key.includes('tailor') || key.includes('suit')) return '/images/news-1-model.jpg';
+  if (key.includes('knit') || key.includes('sweater')) return '/images/category-maglieria.jpg';
+  if (key.includes('shirt') || key.includes('men')) return '/images/category-shirts.jpg';
+  if (key.includes('trouser') || key.includes('pant')) return '/images/category-pantaloni.jpg';
+  if (key.includes('foot') || key.includes('shoe') || key.includes('scarpe')) return '/images/category-scarpe.jpg';
+  if (key.includes('accessor') || key.includes('fabric') || key.includes('mastery')) return '/images/category-accessori.jpg';
+  return '/hero-banner.jpg';
+}
+
+function buildArrowChevronSvg(): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '1.5');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  const poly = document.createElementNS(ns, 'polyline');
+  poly.setAttribute('points', '9 18 15 12 9 6');
+  svg.appendChild(poly);
+  return svg;
+}
+
+// ─── 4. SIDE / MOBILE NAVIGATION DRAWER (LEGACY FALLBACK WHEN UNIFIED LIST EMPTY) ─
 function applyDrawerNavigation(navigation: Record<string, unknown> | undefined) {
   if (!navigation || typeof navigation !== 'object') return;
+  // If unified header_primary already rendered into #side-drawer .drawer-menu-list, keep unified items authoritative
+  const existingMenuList = document.querySelector<HTMLElement>('#side-drawer .drawer-menu-list');
+  if (existingMenuList?.dataset.unifiedFrom === 'header_primary') return;
+
   const drawerData = navigation.header_drawer as
     | {
-      collections?: Array<{ label?: string; href?: string }>;
+      collections?: Array<{ label?: string; href?: string; image?: string }>;
       services?: Array<{ label?: string; href?: string }>;
     }
     | undefined;
@@ -546,41 +687,51 @@ function applyDrawerNavigation(navigation: Record<string, unknown> | undefined) 
 
   const closeDrawer = () => {
     const toggle = document.getElementById('nav-toggle') as HTMLInputElement | null;
-    if (toggle) toggle.checked = false;
+    if (toggle) {
+      toggle.checked = false;
+      toggle.dispatchEvent(new Event('change'));
+    }
   };
 
-  if (Array.isArray(drawerData.collections) && drawerData.collections.length > 0) {
+  const collections = Array.isArray(drawerData.collections)
+    ? drawerData.collections.filter((i) => typeof i?.label === 'string' && i.label.trim())
+    : [];
+  const services = Array.isArray(drawerData.services)
+    ? drawerData.services.filter((i) => typeof i?.label === 'string' && i.label.trim())
+    : [];
+
+  if (existingMenuList && (collections.length > 0 || services.length > 0)) {
+    renderSideDrawerList(collections, services);
+    return;
+  }
+
+  // Legacy selector fallback if older drawer containers exist
+  if (collections.length > 0) {
     const mainWrap = document.querySelector<HTMLElement>('#side-drawer .drawer-links-main');
     if (mainWrap) {
       mainWrap.textContent = '';
-      for (const item of drawerData.collections) {
-        if (!item?.label?.trim()) continue;
+      for (const item of collections) {
         const a = document.createElement('a');
         a.href = safeUrl(item.href) ?? '/categories';
         a.className = 'drawer-link-serif';
         const span = document.createElement('span');
-        span.textContent = item.label.trim();
+        span.textContent = item.label!.trim();
         a.appendChild(span);
-        a.insertAdjacentHTML(
-          'beforeend',
-          '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>',
-        );
         a.addEventListener('click', closeDrawer);
         mainWrap.appendChild(a);
       }
     }
   }
 
-  if (Array.isArray(drawerData.services) && drawerData.services.length > 0) {
+  if (services.length > 0) {
     const subWrap = document.querySelector<HTMLElement>('#side-drawer .drawer-links-sub');
     if (subWrap) {
       subWrap.textContent = '';
-      for (const item of drawerData.services) {
-        if (!item?.label?.trim()) continue;
+      for (const item of services) {
         const a = document.createElement('a');
         a.href = safeUrl(item.href) ?? '/contact';
         a.className = 'drawer-link-sans';
-        a.textContent = item.label.trim();
+        a.textContent = item.label!.trim();
         a.addEventListener('click', closeDrawer);
         subWrap.appendChild(a);
       }
@@ -819,6 +970,10 @@ function applyHomepageSections(
             overlayOpacity: sanitizedHero.overlayOpacity,
             overlayColor: sanitizedHero.overlayColor,
             headline: sanitizedHero.headline,
+            description: sanitizedHero.description,
+            tagline: sanitizedHero.tagline,
+            ctaLabel: sanitizedHero.ctaLabel,
+            ctaUrl: sanitizedHero.ctaUrl,
           }),
         );
       }
@@ -833,24 +988,48 @@ function applyHomepageSections(
     window.dispatchEvent(new CustomEvent('dd:hero-cms-fallback'));
   }
 
-  // B. Product Carousels (Our Best Sellers & New Arrival) full live CMS hydration
+  // B. Product Carousels (Our Best Sellers, New Arrival & Custom Studio Carousels) full live CMS hydration
   const carousels = sections.filter((s) => (s.sectionType ?? s.section_type) === 'product_carousel');
   if (carousels.length > 0) {
     const carouselMap: Record<string, Record<string, unknown>> = {};
+    let mappedMastery = false;
+    let mappedNewArrival = false;
     carousels.forEach((car, index) => {
       const props = (car.props ?? car.config_json ?? {}) as Record<string, unknown>;
-      const targetId =
-        props.sectionId === 'mastery' || props.sectionGroup === 'mastery' || index === 0
-          ? 'thread-of-mastery'
-          : props.sectionId === 'new-collection' || props.sectionGroup === 'style_space' || props.sectionGroup === 'new-arrival' || index === 1
-            ? 'new-arrival'
-            : String(props.sectionId || `carousel-${index}`);
-      carouselMap[targetId] = {
+      const rawKey = String(car.sectionKey ?? car.section_key ?? '').toLowerCase();
+      const rawSecId = String(props.sectionId ?? '').toLowerCase();
+      const isBuiltInMastery =
+        !mappedMastery &&
+        (rawKey === 'mastery' || rawSecId === 'mastery' || (!rawSecId.startsWith('carousel-') && props.sectionGroup === 'mastery'));
+      const isBuiltInNewArrival =
+        !isBuiltInMastery &&
+        !mappedNewArrival &&
+        (rawKey === 'new-collection' || rawSecId === 'new-collection' || (!rawSecId.startsWith('carousel-') && (props.sectionGroup === 'style_space' || props.sectionGroup === 'new-arrival')));
+
+      let targetId: string;
+      if (isBuiltInMastery) {
+        mappedMastery = true;
+        targetId = 'best-sellers';
+      } else if (isBuiltInNewArrival) {
+        mappedNewArrival = true;
+        targetId = 'new-arrival';
+      } else {
+        targetId = String(props.sectionId || car.sectionKey || car.section_key || `carousel-${index}`);
+      }
+
+      const mappedProps = {
         ...props,
         ctaUrl: safeUrl(props.ctaUrl) ?? undefined,
       };
+      carouselMap[targetId] = mappedProps;
+      if (targetId === 'best-sellers') {
+        carouselMap['thread-of-mastery'] = mappedProps;
+      }
 
-      const secEl = document.getElementById(targetId);
+      const secEl =
+        targetId === 'best-sellers'
+          ? (document.getElementById('best-sellers') || document.getElementById('thread-of-mastery'))
+          : document.getElementById(targetId);
       if (!secEl) return;
       if (typeof props.title === 'string' && props.title.trim()) {
         const h2 = secEl.querySelector<HTMLElement>('h2');
@@ -982,6 +1161,7 @@ function applyHomepageSections(
     const catWrap = document.getElementById('categories');
     const masteryWrap =
       mainContent.querySelector<HTMLElement>('[data-home-section="mastery"]') ||
+      document.getElementById('best-sellers') ||
       document.getElementById('thread-of-mastery');
     const newArrivalWrap =
       mainContent.querySelector<HTMLElement>('[data-home-section="new-collection"]') ||
@@ -989,7 +1169,8 @@ function applyHomepageSections(
     const styleWrap = document.getElementById('latest-news');
 
     const shownBuiltIns = new Set<HTMLElement>();
-    let carouselSeen = 0;
+    let shownMasteryCarousel = false;
+    let shownNewArrivalCarousel = false;
 
     orderedSections.forEach((sec, orderedIdx) => {
       const orderNum = orderedIdx + 1;
@@ -1012,18 +1193,157 @@ function applyHomepageSections(
       }
 
       if (type === 'product_carousel') {
+        const rawSecId = String(props.sectionId ?? '').toLowerCase();
         const isMastery =
-          key === 'mastery' ||
-          props.sectionId === 'mastery' ||
-          props.sectionGroup === 'mastery' ||
-          (carouselSeen === 0 && key !== 'new-collection' && props.sectionId !== 'new-collection' && props.sectionGroup !== 'style_space');
-        carouselSeen++;
-        const targetWrap = isMastery ? masteryWrap : newArrivalWrap;
-        if (targetWrap) {
-          targetWrap.style.display = '';
-          targetWrap.style.order = String(orderNum);
-          shownBuiltIns.add(targetWrap);
+          !shownMasteryCarousel &&
+          (key === 'mastery' ||
+            rawSecId === 'mastery' ||
+            (!rawSecId.startsWith('carousel-') && props.sectionGroup === 'mastery'));
+        const isNewArrival =
+          !isMastery &&
+          !shownNewArrivalCarousel &&
+          (key === 'new-collection' ||
+            rawSecId === 'new-collection' ||
+            (!rawSecId.startsWith('carousel-') && (props.sectionGroup === 'style_space' || props.sectionGroup === 'new-arrival')));
+
+        if (isMastery && masteryWrap) {
+          shownMasteryCarousel = true;
+          masteryWrap.style.display = '';
+          masteryWrap.style.order = String(orderNum);
+          shownBuiltIns.add(masteryWrap);
+          return;
         }
+        if (isNewArrival && newArrivalWrap) {
+          shownNewArrivalCarousel = true;
+          newArrivalWrap.style.display = '';
+          newArrivalWrap.style.order = String(orderNum);
+          shownBuiltIns.add(newArrivalWrap);
+          return;
+        }
+
+        // Dynamic additional Product Carousel added in Admin Visual Studio (renders pinned products, group, or default catalog)
+        const pinnedIds = Array.isArray(props.productIds) ? props.productIds.map(String).filter(Boolean) : [];
+        const customGroup = typeof props.sectionGroup === 'string' ? props.sectionGroup.trim() : '';
+
+        const dynSec = document.createElement('section');
+        dynSec.className = 'dd-dynamic-cms-section mastery-section';
+        dynSec.id = String(props.sectionId || sec.sectionKey || sec.section_key || `carousel-${orderedIdx}`);
+        dynSec.style.order = String(orderNum);
+
+        const container = document.createElement('div');
+        container.className = 'container mastery-container';
+        const headerRow = document.createElement('div');
+        headerRow.className = 'mastery-header-row';
+        const titleWrap = document.createElement('div');
+        titleWrap.className = 'mastery-title-wrap';
+        const h2 = document.createElement('h2');
+        h2.className = 'mastery-heading';
+        h2.textContent = (typeof props.title === 'string' && props.title.trim()) || sec.title || 'Featured Collection';
+        titleWrap.appendChild(h2);
+        headerRow.appendChild(titleWrap);
+
+        const viewAll = document.createElement('a');
+        viewAll.className = 'mastery-view-all';
+        viewAll.href = safeUrl(props.ctaUrl) ?? '/collections';
+        viewAll.textContent = (typeof props.ctaLabel === 'string' && props.ctaLabel.trim()) || 'SHOP ALL';
+        headerRow.appendChild(viewAll);
+        container.appendChild(headerRow);
+
+        const track = document.createElement('div');
+        track.className = 'mastery-carousel-track product-list__inner product-list__inner--scroller hide-scrollbar';
+        track.style.overflowX = 'auto';
+        container.appendChild(track);
+        dynSec.appendChild(container);
+        mainContent.appendChild(dynSec);
+
+        const limitCount = Math.max(1, Math.min(24, Number(props.limit ?? 12) || 12));
+        fetch('/api/products?limit=48', { credentials: 'omit' })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((pJson: { success?: boolean; data?: { items?: Array<Record<string, unknown>> } } | null) => {
+            const allItems = Array.isArray(pJson?.data?.items) ? pJson!.data!.items! : [];
+            const rawMatched =
+              pinnedIds.length > 0
+                ? allItems.filter((p) => pinnedIds.includes(String(p.id || '')) || pinnedIds.includes(String(p.slug || '')))
+                : customGroup
+                  ? allItems.filter((p) => String(p.sectionGroup || p.section_group || '') === customGroup)
+                  : allItems;
+            const isItemInStock = (p: Record<string, unknown>) => {
+              if (String(p.badge || '').trim().toUpperCase() === 'SOLD OUT') return false;
+              const vars = Array.isArray(p.variants) ? (p.variants as Array<Record<string, unknown>>) : [];
+              if (vars.length > 0) return vars.some((v) => v.inStock !== false);
+              return true;
+            };
+            const matched = [...rawMatched.filter(isItemInStock), ...rawMatched.filter((p) => !isItemInStock(p))].slice(0, limitCount);
+            if (matched.length === 0) {
+              dynSec.remove();
+              return;
+            }
+            for (const prod of matched) {
+              const card = document.createElement('article');
+              card.className = 'mastery-product-card product-item';
+              const imgBox = document.createElement('div');
+              imgBox.className = 'mastery-image-box';
+              const link = document.createElement('a');
+              link.className = 'mastery-image-link';
+              link.href = `/products/${encodeURIComponent(String(prod.slug || prod.id || ''))}`;
+              const img = document.createElement('img');
+              img.className = 'mastery-product-img product-item__primary-image';
+              img.src = safeUrl(prod.defaultImg || prod.default_img || prod.imageUrl) ?? '/images/mastery-1-product.jpg';
+              img.alt = String(prod.title || '');
+              img.loading = 'lazy';
+              link.appendChild(img);
+              imgBox.appendChild(link);
+
+              const pricePaise = Number(prod.pricePaise ?? prod.price_paise ?? 0);
+              const comparePaise = Number(prod.comparePaise ?? prod.compare_paise ?? 0);
+              const offerPct =
+                comparePaise > 0 && pricePaise > 0 && comparePaise > pricePaise
+                  ? Math.round(((comparePaise - pricePaise) / comparePaise) * 100)
+                  : 0;
+              if (offerPct >= 1 && offerPct < 100) {
+                const cornerPill = document.createElement('span');
+                cornerPill.textContent = `${offerPct}% off`;
+                cornerPill.style.cssText =
+                  'position:absolute;top:10px;left:10px;z-index:3;background:#000;color:#fff;border-radius:9999px;padding:4px 10px;font-size:11px;font-weight:700;line-height:1;letter-spacing:0.01em;pointer-events:none;';
+                imgBox.appendChild(cornerPill);
+              }
+              card.appendChild(imgBox);
+
+              const info = document.createElement('div');
+              info.className = 'mastery-info-box product-item-meta';
+              const titleLink = document.createElement('a');
+              titleLink.className = 'product-item-meta__title';
+              titleLink.href = link.href;
+              titleLink.textContent = String(prod.title || '');
+              info.appendChild(titleLink);
+
+              const priceEl = document.createElement('div');
+              priceEl.className = 'mastery-item-price price';
+              priceEl.style.cssText = 'display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:6px;';
+              const saleSpan = document.createElement('span');
+              saleSpan.textContent = String(prod.price || '');
+              priceEl.appendChild(saleSpan);
+
+              const compareStr =
+                typeof prod.comparePrice === 'string' && prod.comparePrice.trim()
+                  ? prod.comparePrice.trim()
+                  : comparePaise > pricePaise
+                    ? `₹ ${(comparePaise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                    : '';
+              if (compareStr && offerPct >= 1) {
+                const mrpSpan = document.createElement('span');
+                mrpSpan.textContent = compareStr;
+                mrpSpan.style.cssText = 'font-size:12px;text-decoration:line-through;color:#a3a3a3;font-weight:400;';
+                priceEl.appendChild(mrpSpan);
+              }
+              info.appendChild(priceEl);
+              card.appendChild(info);
+              track.appendChild(card);
+            }
+          })
+          .catch(() => {
+            dynSec.remove();
+          });
         return;
       }
 

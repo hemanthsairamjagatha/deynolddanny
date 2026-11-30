@@ -209,7 +209,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
         <div className="text-xs leading-relaxed text-neutral-700 space-y-3">
           <p>
             {product.description ||
-              'Wide leg trousers in cady with an elasticated waist for refined comfort. Filo diamante adds a luminous and discreet accent, enhancing the design with natural sophistication. Made in India through sustainable processes.'}
+              'Wide leg trousers in cady with an elasticated waist for refined comfort. Filo diamante adds a luminous and discreet accent, enhancing the design with natural sophistication.'}
           </p>
 
           {product.sku && (
@@ -273,7 +273,7 @@ export const ProductPurchasePanel: React.FC<ProductPurchasePanelProps> = ({
                     </p>
                   ))
                 ) : (
-                  <p>Carefully crafted in India from premium natural fibers. Dry clean only.</p>
+                  <p>Carefully crafted from premium natural fibers. Dry clean only.</p>
                 )}
               </div>
             )}

@@ -74,7 +74,7 @@ export default function NewsletterPage() {
   }
 
   function safeCsvCell(val: string): string {
-    const safe = /^[=+\-@\t\r]/.test(val) ? `'${val}` : val;
+    const safe = /^[\s]*[=+\-@\t\r]/.test(val) ? `'${val}` : val;
     return `"${safe.replace(/"/g, '""')}"`;
   }
 
@@ -95,6 +95,13 @@ export default function NewsletterPage() {
       <PageHeader
         title="Newsletter & Audience"
         description="Manage editorial newsletter opt-ins, unsubscribe compliance, and export subscriber lists."
+        feedback={
+          error
+            ? { type: 'error', message: error, onDismiss: () => setError('') }
+            : notice
+              ? { type: 'success', message: notice, onDismiss: () => setNotice('') }
+              : null
+        }
         actions={
           <Button variant="outline" onClick={exportCsv} disabled={items.length === 0}>
             Export CSV ({items.length})

@@ -4,19 +4,21 @@ import { z } from 'zod';
 import type { Env } from '../types/bindings.js';
 import {
   checkD1RateLimit,
-  checkOtpRateLimit,
   createRateLimitResponse,
+  getClientIp,
 } from '../middleware/rateLimit.js';
 import { authRequired } from '../middleware/auth.js';
 import {
   generateOtp,
   hashOtp,
+  hashOtpHmac,
   verifyOtp,
   generateRefreshToken,
   generateId,
 } from '../services/crypto.js';
 import {
   signAccessToken,
+  signMfaChallengeToken,
   setRefreshCookie,
   clearRefreshCookie,
   getRefreshTokenFromCookie,
@@ -29,7 +31,7 @@ import {
 import { resolveAdminAccessProfile } from '../middleware/adminAuth.js';
 import {
   decryptMfaSecret,
-  verifyTotpCode,
+  verifyTotpCodeWithStep,
   consumeBackupCode,
 } from '../services/mfa.js';
 import {
@@ -50,16 +52,6 @@ import {
 
 const auth = new Hono<{ Bindings: Env }>();
 
-function resolveClientIp(c: { req: { header: (name: string) => string | undefined }; env: Env }): string {
-  const cfIp = c.req.header('CF-Connecting-IP')?.trim();
-  if (cfIp) return cfIp;
-  if (c.env.ENVIRONMENT === 'development') {
-    const xff = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
-    if (xff) return xff;
-  }
-  return 'unknown';
-}
-
 const emailSchema = z.object({
   email: z.string().email('Invalid email address').toLowerCase(),
 });
@@ -74,14 +66,15 @@ const verifyOtpSchema = z.object({
 auth.post('/send-otp', zValidator('json', emailSchema), async (c) => {
   const { email } = c.req.valid('json');
   const db = c.env.DB;
-  const ip = resolveClientIp(c);
+  const ip = getClientIp(c);
 
-  const [emailAllowed, ipLimit] = await Promise.all([
-    checkOtpRateLimit(db, email),
+  const [emailLimit, ipLimit, globalLimit] = await Promise.all([
+    checkD1RateLimit(db, `otp_email:${email}`, 4, 900),
     checkD1RateLimit(db, `otp_ip:${ip}`, 10, 900),
+    checkD1RateLimit(db, `otp_global`, 150, 900),
   ]);
 
-  if (!emailAllowed || !ipLimit.allowed) {
+  if (!emailLimit.allowed || !ipLimit.allowed || !globalLimit.allowed) {
     return c.json(createRateLimitResponse(), 429);
   }
 
@@ -89,7 +82,7 @@ auth.post('/send-otp', zValidator('json', emailSchema), async (c) => {
   await revokePendingOtps(db, email, 'login');
 
   const otp = await generateOtp();
-  const otpHash = await hashOtp(otp, c.env.JWT_SECRET);
+  const otpHash = await hashOtpHmac(otp, email, 'login', c.env.JWT_SECRET);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000).toISOString();
   const id = generateId(PREFIX_OTP);
 
@@ -142,10 +135,13 @@ auth.post('/send-otp', zValidator('json', emailSchema), async (c) => {
 auth.post('/verify-otp', zValidator('json', verifyOtpSchema), async (c) => {
   const { email, otp } = c.req.valid('json');
   const db = c.env.DB;
-  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const ip = getClientIp(c);
 
-  const verifyIpLimit = await checkD1RateLimit(db, `verify_ip:${ip}`, 15, 900);
-  if (!verifyIpLimit.allowed) {
+  const [verifyIpLimit, verifyEmailLimit] = await Promise.all([
+    checkD1RateLimit(db, `verify_ip:${ip}`, 15, 900),
+    checkD1RateLimit(db, `verify_email:${email}`, 6, 900),
+  ]);
+  if (!verifyIpLimit.allowed || !verifyEmailLimit.allowed) {
     return c.json(createRateLimitResponse(), 429);
   }
 
@@ -163,9 +159,9 @@ auth.post('/verify-otp', zValidator('json', verifyOtpSchema), async (c) => {
   const otpId = otpRecord.id as string;
   const currentAttempts = (otpRecord.attempts as number) ?? 0;
 
-  let valid = await verifyOtp(otp, c.env.JWT_SECRET, otpRecord.otp_hash as string);
+  let valid = await verifyOtp(otp, c.env.JWT_SECRET, otpRecord.otp_hash as string, email, 'login');
   if (!valid && c.env.JWT_SECRET_PREV) {
-    valid = await verifyOtp(otp, c.env.JWT_SECRET_PREV, otpRecord.otp_hash as string);
+    valid = await verifyOtp(otp, c.env.JWT_SECRET_PREV, otpRecord.otp_hash as string, email, 'login');
   }
 
   if (!valid) {
@@ -173,7 +169,7 @@ auth.post('/verify-otp', zValidator('json', verifyOtpSchema), async (c) => {
     await incrementOtpAttempts(db, otpId);
 
     if (updatedAttempts >= 3) {
-      await consumeOtp(db, otpId);
+      await db.prepare(`UPDATE otps SET consumed = 1 WHERE id = ?1`).bind(otpId).run();
       return c.json(
         {
           success: false,
@@ -200,7 +196,16 @@ auth.post('/verify-otp', zValidator('json', verifyOtpSchema), async (c) => {
     );
   }
 
-  await consumeOtp(db, otpId);
+  const consumed = await consumeOtp(db, otpId);
+  if (!consumed) {
+    return c.json(
+      {
+        success: false,
+        error: { code: 'INVALID_OTP', message: 'Verification code already used or expired.', status: 400 },
+      },
+      400,
+    );
+  }
 
   const user = await upsertUser(db, { id: generateId(PREFIX_USER), email });
   if (!user) throw new Error('Failed to create or fetch user');
@@ -250,27 +255,41 @@ auth.post('/verify-otp', zValidator('json', verifyOtpSchema), async (c) => {
     Date.now() + REFRESH_TOKEN_EXPIRY_SECONDS * 1000,
   ).toISOString();
   const tokenFamily = generateId('fam_');
+  const mfaRequiredForLogin = adminProfile.isAdmin && adminProfile.mfaEnabled;
   const initialMfaVerified = !adminProfile.mfaEnabled;
 
+  // Store DB mfa_verified = 0 whenever MFA has not actually been solved via TOTP/backup code,
+  // preventing pre-MFA sessions from inheriting mfa_verified=1 if MFA is later enrolled.
   await db
     .prepare(
       `INSERT OR REPLACE INTO refresh_tokens (token_hash, user_id, expires_at, created_at, token_family, revoked_at, mfa_verified)
-       VALUES (?1, ?2, ?3, ?4, ?5, NULL, ?6)`,
+       VALUES (?1, ?2, ?3, ?4, ?5, NULL, 0)`,
     )
-    .bind(refreshTokenHash, userId, refreshExpiresAt, nowIso(), tokenFamily, initialMfaVerified ? 1 : 0)
+    .bind(refreshTokenHash, userId, refreshExpiresAt, nowIso(), tokenFamily)
     .run();
 
-  const accessToken = await signAccessToken(
-    {
-      sub: userId,
-      email,
-      role: userRole,
-      ver: tokenVersion,
-      mfa: initialMfaVerified,
-      adminRole: adminProfile.isAdmin ? adminProfile.roleSlug : undefined,
-    },
-    c.env.JWT_SECRET,
-  );
+  const accessToken = mfaRequiredForLogin
+    ? await signMfaChallengeToken(
+        {
+          sub: userId,
+          email,
+          role: userRole,
+          ver: tokenVersion,
+          adminRole: adminProfile.roleSlug,
+        },
+        c.env.JWT_SECRET,
+      )
+    : await signAccessToken(
+        {
+          sub: userId,
+          email,
+          role: userRole,
+          ver: tokenVersion,
+          mfa: initialMfaVerified,
+          adminRole: adminProfile.isAdmin ? adminProfile.roleSlug : undefined,
+        },
+        c.env.JWT_SECRET,
+      );
 
   // Set refresh token strictly via HttpOnly cookie — NEVER returned in JSON body (SEC-001)
   setRefreshCookie(c as any, rawRefreshToken);
@@ -279,7 +298,7 @@ auth.post('/verify-otp', zValidator('json', verifyOtpSchema), async (c) => {
     success: true,
     data: {
       accessToken,
-      mfaRequired: adminProfile.isAdmin && adminProfile.mfaEnabled,
+      mfaRequired: mfaRequiredForLogin,
       user: {
         id: userId,
         email,
@@ -304,7 +323,7 @@ auth.post('/verify-otp', zValidator('json', verifyOtpSchema), async (c) => {
 // ─── POST /api/auth/refresh ──────────────────────────────────────────────────
 
 auth.post('/refresh', async (c) => {
-  const ip = resolveClientIp(c);
+  const ip = getClientIp(c);
   const refreshLimit = await checkD1RateLimit(c.env.DB, `refresh_ip:${ip}`, 30, 60);
   if (!refreshLimit.allowed) {
     return c.json(createRateLimitResponse('Too many session refresh requests. Please retry shortly.'), 429);
@@ -416,38 +435,60 @@ auth.post('/refresh', async (c) => {
     mfa_enabled: record.mfa_enabled,
   });
   const mfaVerified = !adminProfile.mfaEnabled || Number(record.mfa_verified ?? 0) === 1;
+  const dbMfaVerified = Number(record.mfa_verified ?? 0) === 1 ? 1 : 0;
+  const needsMfaChallenge = adminProfile.isAdmin && adminProfile.mfaEnabled && !mfaVerified;
 
-  // Mark old token revoked rather than deleting immediately so replay triggers family revocation
-  await runBatch(c.env.DB, [
-    c.env.DB
-      .prepare(`UPDATE refresh_tokens SET revoked_at = ?1 WHERE token_hash = ?2`)
-      .bind(now, tokenHash),
-    c.env.DB
-      .prepare(
-        `INSERT INTO refresh_tokens (token_hash, user_id, expires_at, created_at, token_family, revoked_at, mfa_verified)
-         VALUES (?1, ?2, ?3, ?4, ?5, NULL, ?6)`,
+  // Atomically mark old token revoked (`AND revoked_at IS NULL`) to prevent concurrent race false positives
+  const revokeRes = await c.env.DB
+    .prepare(`UPDATE refresh_tokens SET revoked_at = ?1 WHERE token_hash = ?2 AND revoked_at IS NULL`)
+    .bind(now, tokenHash)
+    .run();
+
+  if ((revokeRes.meta?.changes ?? 0) !== 1) {
+    clearRefreshCookie(c as any);
+    return c.json(
+      { success: false, error: { code: 'UNAUTHORIZED', message: 'Refresh token already rotated.', status: 401 } },
+      401,
+    );
+  }
+
+  await c.env.DB
+    .prepare(
+      `INSERT INTO refresh_tokens (token_hash, user_id, expires_at, created_at, token_family, revoked_at, mfa_verified)
+       VALUES (?1, ?2, ?3, ?4, ?5, NULL, ?6)`,
+    )
+    .bind(
+      newRefreshTokenHash,
+      record.user_id,
+      newExpiresAt,
+      now,
+      record.token_family || generateId('fam_'),
+      dbMfaVerified,
+    )
+    .run();
+
+  const accessToken = needsMfaChallenge
+    ? await signMfaChallengeToken(
+        {
+          sub: record.user_id,
+          email: record.email,
+          role: record.role,
+          ver: Number(record.token_version ?? 1),
+          adminRole: adminProfile.roleSlug,
+        },
+        c.env.JWT_SECRET,
       )
-      .bind(
-        newRefreshTokenHash,
-        record.user_id,
-        newExpiresAt,
-        now,
-        record.token_family || generateId('fam_'),
-        mfaVerified ? 1 : 0,
-      ),
-  ]);
-
-  const accessToken = await signAccessToken(
-    {
-      sub: record.user_id,
-      email: record.email,
-      role: record.role,
-      ver: Number(record.token_version ?? 1),
-      mfa: mfaVerified,
-      adminRole: adminProfile.isAdmin ? adminProfile.roleSlug : undefined,
-    },
-    c.env.JWT_SECRET,
-  );
+    : await signAccessToken(
+        {
+          sub: record.user_id,
+          email: record.email,
+          role: record.role,
+          ver: Number(record.token_version ?? 1),
+          mfa: mfaVerified,
+          adminRole: adminProfile.isAdmin ? adminProfile.roleSlug : undefined,
+        },
+        c.env.JWT_SECRET,
+      );
 
   setRefreshCookie(c as any, newRawRefreshToken);
 
@@ -455,7 +496,7 @@ auth.post('/refresh', async (c) => {
     success: true,
     data: {
       accessToken,
-      mfaRequired: adminProfile.isAdmin && adminProfile.mfaEnabled && !mfaVerified,
+      mfaRequired: needsMfaChallenge,
       user: {
         id: record.user_id,
         email: record.email,
@@ -486,7 +527,7 @@ const mfaVerifySchema = z.object({
 auth.post('/admin/mfa/verify', authRequired, zValidator('json', mfaVerifySchema), async (c) => {
   const userId = c.get('userId');
   const { code } = c.req.valid('json');
-  const ip = c.req.header('CF-Connecting-IP') || 'unknown';
+  const ip = getClientIp(c);
 
   const limit = await checkD1RateLimit(c.env.DB, `mfa_verify:${userId}:${ip}`, 8, 900);
   if (!limit.allowed) {
@@ -525,9 +566,9 @@ auth.post('/admin/mfa/verify', authRequired, zValidator('json', mfaVerifySchema)
   }
 
   const mfaRow = await c.env.DB
-    .prepare(`SELECT totp_secret_enc, backup_hashes_json FROM admin_mfa_secrets WHERE user_id = ?1 LIMIT 1`)
+    .prepare(`SELECT totp_secret_enc, backup_hashes_json, last_totp_step FROM admin_mfa_secrets WHERE user_id = ?1 LIMIT 1`)
     .bind(userId)
-    .first<{ totp_secret_enc: string; backup_hashes_json: string }>();
+    .first<{ totp_secret_enc: string; backup_hashes_json: string; last_totp_step: number | null }>();
 
   if (!mfaRow) {
     return c.json(
@@ -536,22 +577,56 @@ auth.post('/admin/mfa/verify', authRequired, zValidator('json', mfaVerifySchema)
     );
   }
 
-  const plainSecret = await decryptMfaSecret(mfaRow.totp_secret_enc, c.env.JWT_SECRET);
-  let matched = await verifyTotpCode(plainSecret, code);
+  const plainSecret = await decryptMfaSecret(
+    mfaRow.totp_secret_enc,
+    c.env.JWT_SECRET,
+    c.env.JWT_SECRET_PREV,
+  );
+  const totpCheck = await verifyTotpCodeWithStep(
+    plainSecret,
+    code,
+    Date.now(),
+    1,
+    mfaRow.last_totp_step ?? null,
+  );
+  let matched = totpCheck.valid;
+  if (matched && totpCheck.matchedStep !== null) {
+    const stepClaim = await c.env.DB
+      .prepare(
+        `UPDATE admin_mfa_secrets SET last_totp_step = ?1, updated_at = ?2
+         WHERE user_id = ?3 AND (last_totp_step IS NULL OR last_totp_step < ?1)`,
+      )
+      .bind(totpCheck.matchedStep, nowIso(), userId)
+      .run();
+    if ((stepClaim.meta?.changes ?? 0) !== 1) {
+      matched = false;
+    }
+  }
+
   if (!matched) {
-    const backup = await consumeBackupCode(code, mfaRow.backup_hashes_json, c.env.JWT_SECRET);
+    const backup = await consumeBackupCode(
+      code,
+      mfaRow.backup_hashes_json,
+      c.env.JWT_SECRET,
+      c.env.JWT_SECRET_PREV,
+    );
     if (backup.matched) {
-      matched = true;
-      await c.env.DB
-        .prepare(`UPDATE admin_mfa_secrets SET backup_hashes_json = ?1, updated_at = ?2 WHERE user_id = ?3`)
-        .bind(backup.remainingJson, nowIso(), userId)
+      const backupClaim = await c.env.DB
+        .prepare(
+          `UPDATE admin_mfa_secrets SET backup_hashes_json = ?1, updated_at = ?2
+           WHERE user_id = ?3 AND backup_hashes_json = ?4`,
+        )
+        .bind(backup.remainingJson, nowIso(), userId, mfaRow.backup_hashes_json)
         .run();
+      if ((backupClaim.meta?.changes ?? 0) === 1) {
+        matched = true;
+      }
     }
   }
 
   if (!matched) {
     return c.json(
-      { success: false, error: { code: 'INVALID_MFA_CODE', message: 'Invalid authenticator or backup code.', status: 400 } },
+      { success: false, error: { code: 'INVALID_MFA_CODE', message: 'Invalid or already used authenticator/backup code.', status: 400 } },
       400,
     );
   }
@@ -559,10 +634,17 @@ auth.post('/admin/mfa/verify', authRequired, zValidator('json', mfaVerifySchema)
   const rawCookie = getRefreshTokenFromCookie(c);
   if (rawCookie) {
     const hash = await hashOtp(rawCookie, c.env.JWT_SECRET);
-    await c.env.DB
+    const upd = await c.env.DB
       .prepare(`UPDATE refresh_tokens SET mfa_verified = 1 WHERE token_hash = ?1 AND user_id = ?2`)
       .bind(hash, userId)
       .run();
+    if ((upd.meta?.changes ?? 0) === 0 && c.env.JWT_SECRET_PREV) {
+      const prevHash = await hashOtp(rawCookie, c.env.JWT_SECRET_PREV);
+      await c.env.DB
+        .prepare(`UPDATE refresh_tokens SET mfa_verified = 1 WHERE token_hash = ?1 AND user_id = ?2`)
+        .bind(prevHash, userId)
+        .run();
+    }
   }
 
   const accessToken = await signAccessToken(
@@ -638,6 +720,7 @@ auth.get('/me', authRequired, async (c) => {
                 roleSlug: adminProfile.roleSlug,
                 permissions: adminProfile.permissions,
                 mfaEnabled: adminProfile.mfaEnabled,
+                mfaVerified: Boolean(c.get('mfaVerified')),
                 mfaSetupRequired: adminProfile.mfaRequiredByPolicy && !adminProfile.mfaEnabled,
               },
             }
@@ -650,7 +733,7 @@ auth.get('/me', authRequired, async (c) => {
 // ─── POST /api/auth/logout ──────────────────────────────────────────────────
 
 auth.post('/logout', async (c) => {
-  const ip = resolveClientIp(c);
+  const ip = getClientIp(c);
   const logoutLimit = await checkD1RateLimit(c.env.DB, `logout_ip:${ip}`, 20, 60);
   if (!logoutLimit.allowed) {
     return c.json(createRateLimitResponse('Too many logout requests. Please retry shortly.'), 429);
@@ -658,11 +741,19 @@ auth.post('/logout', async (c) => {
 
   const rawToken = getRefreshTokenFromCookie(c);
   if (rawToken) {
-    const tokenHash = await hashOtp(rawToken, c.env.JWT_SECRET);
-    const rtRow = await c.env.DB
+    let tokenHash = await hashOtp(rawToken, c.env.JWT_SECRET);
+    let rtRow = await c.env.DB
       .prepare(`SELECT user_id FROM refresh_tokens WHERE token_hash = ?1`)
       .bind(tokenHash)
       .first<{ user_id: string }>();
+
+    if (!rtRow && c.env.JWT_SECRET_PREV) {
+      tokenHash = await hashOtp(rawToken, c.env.JWT_SECRET_PREV);
+      rtRow = await c.env.DB
+        .prepare(`SELECT user_id FROM refresh_tokens WHERE token_hash = ?1`)
+        .bind(tokenHash)
+        .first<{ user_id: string }>();
+    }
 
     if (rtRow) {
       await runBatch(c.env.DB, [

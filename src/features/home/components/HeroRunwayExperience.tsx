@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { sanitizeStorefrontHref } from '../../../lib/storefront/live-cms';
 
 export type HeroMediaMode = 'videos' | 'images' | 'hybrid';
 
@@ -185,6 +186,10 @@ export const HeroRunwayExperience: React.FC = () => {
         overlayOpacity: detail.overlayOpacity,
         overlayColor: detail.overlayColor,
         headline: detail.headline,
+        description: detail.description,
+        tagline: detail.tagline,
+        ctaLabel: detail.ctaLabel,
+        ctaUrl: detail.ctaUrl,
       });
       if (cmsReadyRef.current && sig === lastPayloadSigRef.current) {
         return;
@@ -318,17 +323,19 @@ export const HeroRunwayExperience: React.FC = () => {
       Array.isArray(cms.heroVideos) && cms.heroVideos.length > 0
         ? cms.heroVideos
         : typeof cms.videoUrl === 'string' && cms.videoUrl.trim()
-          ? [{ url: cms.videoUrl.trim(), poster: imageSlides[0]?.image || '/images/hero-runway-look-01.jpg' }]
-          : [{ url: DEFAULT_VIDEO_URL, poster: imageSlides[0]?.image || '/images/hero-runway-look-01.jpg' }];
+          ? [{ url: cms.videoUrl.trim(), poster: '' }]
+          : [{ url: DEFAULT_VIDEO_URL, poster: '' }];
 
     return raw
       .map((v, idx) => ({
         url: resolveHeroVideoUrl(v.url, ''),
-        poster: v.poster || imageSlides[idx % imageSlides.length]?.image || '/images/hero-runway-look-01.jpg',
+        poster:
+          (typeof v.poster === 'string' ? v.poster.trim() : '') ||
+          (effectiveMode === 'videos' ? '' : imageSlides[idx % imageSlides.length]?.image || '/images/hero-runway-look-01.jpg'),
         title: v.title || `Runway Film 0${idx + 1}`,
       }))
       .filter((v) => Boolean(v.url) && !videoFailedUrls[v.url]);
-  }, [cms.heroVideos, cms.videoUrl, imageSlides, videoFailedUrls]);
+  }, [cms.heroVideos, cms.videoUrl, effectiveMode, imageSlides, videoFailedUrls]);
 
   // Unified playlist driven strictly by Admin's selected Hero Display Mode (Videos / Images / Hybrid)
   // Empty until live CMS resolves (or offline fallback triggers) so no stale default media ever flashes first.
@@ -347,7 +354,7 @@ export const HeroRunwayExperience: React.FC = () => {
     const toVideoEntry = (v: HeroVideoItem): PlaylistEntry => ({
       kind: 'video',
       url: v.url,
-      poster: v.poster || imageSlides[0]?.image || '/images/hero-runway-look-01.jpg',
+      poster: (typeof v.poster === 'string' ? v.poster.trim() : '') || (effectiveMode === 'videos' ? '' : imageSlides[0]?.image || '/images/hero-runway-look-01.jpg'),
       title: v.title || 'Runway Film',
     });
 
@@ -554,28 +561,44 @@ export const HeroRunwayExperience: React.FC = () => {
     cms.tagline?.trim() ||
     'Quiet luxury menswear crafted in timeless silhouettes and fine natural fabrics.';
   const ctaLabel = cms.ctaLabel?.trim() || 'See all';
-  const ctaUrl = cms.ctaUrl?.trim() || '/categories';
+  const rawCtaUrl = cms.ctaUrl?.trim() || '/categories/all';
+  const ctaUrl = rawCtaUrl === '/categories' ? '/categories/all' : rawCtaUrl;
+  const heroTargetHref = sanitizeStorefrontHref(ctaUrl, '/categories/all');
   const overlayOpacity =
     typeof cms.overlayOpacity === 'number' ? Math.max(0, Math.min(65, cms.overlayOpacity)) / 100 : 0;
   const overlayColor = cms.overlayColor || '#000000';
+
+  const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const targetEl = e.target as HTMLElement | null;
+    if (targetEl?.closest('a, button')) return;
+    window.location.href = heroTargetHref;
+  };
 
   return (
     <div
       ref={stageRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="dd-runway-stage"
+      onClick={handleStageClick}
+      onKeyDown={(e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) {
+          e.preventDefault();
+          window.location.href = heroTargetHref;
+        }
+      }}
+      tabIndex={0}
+      className="dd-runway-stage cursor-pointer"
       data-hero-mode={effectiveMode}
       role="region"
       aria-roledescription="carousel"
-      aria-label="DEYNOLD DANNY Runway Showcase"
+      aria-label="DEYNOLD DANNY Runway Showcase — Click to explore all products"
     >
       {/* Bottom-left editorial text & CTA overlay */}
       <div className="dd-hero-editorial-scrim" aria-hidden="true" />
       <div className="dd-hero-editorial-content">
         <h1 className="dd-hero-editorial-h1">{headline}</h1>
         <h2 className="dd-hero-editorial-h2">{subtitle}</h2>
-        <a href={ctaUrl} className="dd-hero-editorial-cta">
+        <a href={sanitizeStorefrontHref(ctaUrl, '/categories/all')} className="dd-hero-editorial-cta">
           {ctaLabel}
         </a>
       </div>
@@ -627,7 +650,8 @@ export const HeroRunwayExperience: React.FC = () => {
             );
           }
 
-          // Video chapter instant poster underneath the video player
+          // Video chapter instant poster underneath the video player (only rendered when an explicit poster image is provided)
+          if (!entry.poster) return null;
           return (
             <div
               key={`vid-poster-${entry.url}-${idx}`}
@@ -655,14 +679,14 @@ export const HeroRunwayExperience: React.FC = () => {
             key={`hero-vid-${currentEntry.url}-${safeIdx}`}
             ref={videoRef}
             src={currentEntry.url}
-            poster={currentEntry.poster}
+            poster={currentEntry.poster || undefined}
             width={1280}
             height={720}
             autoPlay
             loop={isSingleLoopingVideo}
             muted
             playsInline
-            preload="metadata"
+            preload="auto"
             onLoadedData={() => {
               setVideoReady(true);
               clearInstantPaint();
@@ -691,7 +715,7 @@ export const HeroRunwayExperience: React.FC = () => {
               if (playlist.length > 1) advanceSlide();
             }}
             className="dd-runway-media dd-runway-video-primary"
-            style={{ opacity: videoReady ? 1 : 0 }}
+            style={{ opacity: currentEntry.poster && !videoReady ? 0 : 1 }}
           />
         )}
 

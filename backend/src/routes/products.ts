@@ -89,7 +89,7 @@ function mapProductCard(
   variants: DbProductVariant[],
   categorySlug?: string,
   galleryUrls?: string[],
-  productImages?: Array<{ color_name?: string | null; image_url: string }>,
+  productImages?: Array<{ color_name?: string | null; image_url: string; alt_text?: string | null }>,
 ): ApiProductCard {
   const uniqueSizes = [...new Set(variants.map((v) => v.size))];
   const colorMap = new Map<string, string>();
@@ -143,10 +143,16 @@ function mapProductCard(
       colorVars.find((v) => v.comparePaise != null)?.comparePaise ?? p.compare_paise ?? null;
     const cHasCustomPrice = colorVars.some((v) => v.hasCustomPrice) || cMinPaise !== p.price_paise;
 
-    const colorSpecificImgs = (productImages ?? [])
-      .filter((img) => (img.color_name ?? '').trim().toLowerCase() === name.toLowerCase())
-      .map((img) => img.image_url)
-      .filter(Boolean);
+    const colorImgRows = (productImages ?? []).filter(
+      (img) => (img.color_name ?? '').trim().toLowerCase() === name.toLowerCase() && Boolean(img.image_url),
+    );
+    const colorModelImgs = colorImgRows
+      .filter((img) => /^model\b/i.test((img.alt_text ?? '').trim()))
+      .map((img) => img.image_url);
+    const colorNormalImgs = colorImgRows
+      .filter((img) => /^normal\b/i.test((img.alt_text ?? '').trim()))
+      .map((img) => img.image_url);
+    const colorSpecificImgs = colorImgRows.map((img) => img.image_url).filter(Boolean);
 
     const fallbackPrimary =
       idx === 0
@@ -157,10 +163,18 @@ function mapProductCard(
         ? p.hover_img || flatImages[1] || p.default_img || ''
         : flatImages[(idx + 1) % Math.max(1, flatImages.length)] || p.default_img;
 
-    const primaryImg = colorSpecificImgs[0] || fallbackPrimary;
+    const primaryImg = colorModelImgs[0] || colorSpecificImgs[0] || fallbackPrimary;
     const hoverImg =
+      colorNormalImgs[0] ||
       colorSpecificImgs[1] ||
       (colorSpecificImgs[0] ? p.hover_img || flatImages[1] || colorSpecificImgs[0] : fallbackHover);
+
+    const mergedColorImages = Array.from(
+      new Set([...colorModelImgs, ...colorNormalImgs, ...colorSpecificImgs].filter(Boolean)),
+    );
+
+    const modelImgs = colorModelImgs.length > 0 ? colorModelImgs : (primaryImg ? [primaryImg] : []);
+    const normalImgs = colorNormalImgs.length > 0 ? colorNormalImgs : (hoverImg && hoverImg !== primaryImg ? [hoverImg] : []);
 
     return {
       name,
@@ -168,7 +182,9 @@ function mapProductCard(
       img: primaryImg,
       hoverImg,
       swatchImg: primaryImg,
-      images: colorSpecificImgs.length > 0 ? colorSpecificImgs : [primaryImg, hoverImg].filter(Boolean),
+      images: mergedColorImages.length > 0 ? mergedColorImages : [primaryImg, hoverImg].filter(Boolean),
+      modelImages: modelImgs,
+      normalImages: normalImgs,
       pricePaise: cMinPaise,
       price: formatPaiseToDisplay(cMinPaise),
       priceNum: paiseToRupees(cMinPaise),
@@ -177,6 +193,15 @@ function mapProductCard(
       hasCustomPrice: cHasCustomPrice,
     };
   });
+
+  const allModelImgs = (productImages ?? [])
+    .filter((x) => /^model\b/i.test((x.alt_text ?? '').trim()))
+    .map((x) => x.image_url)
+    .filter(Boolean);
+  const allNormalImgs = (productImages ?? [])
+    .filter((x) => /^normal\b/i.test((x.alt_text ?? '').trim()))
+    .map((x) => x.image_url)
+    .filter(Boolean);
 
   return {
     id: p.id,
@@ -192,6 +217,8 @@ function mapProductCard(
     defaultImg: p.default_img,
     hoverImg: p.hover_img,
     images: flatImages,
+    modelImages: allModelImgs.length > 0 ? allModelImgs : (p.default_img ? [p.default_img] : []),
+    normalImages: allNormalImgs.length > 0 ? allNormalImgs : (p.hover_img ? [p.hover_img] : []),
     sizes: uniqueSizes,
     colors,
     variants: apiVariants,
@@ -205,6 +232,57 @@ function mapProductCard(
     maxPricePaise,
     hasVariantPricing,
   };
+}
+
+export async function hydrateApiProductCards(
+  db: D1Database,
+  rawProducts: DbProduct[],
+  knownCatSlugById?: Map<string, string>,
+): Promise<ApiProductCard[]> {
+  if (rawProducts.length === 0) return [];
+
+  let catSlugById = knownCatSlugById;
+  if (!catSlugById) {
+    const catRows = await db.prepare(`SELECT id, slug FROM categories`).all<{ id: string; slug: string }>();
+    catSlugById = new Map<string, string>();
+    for (const r of catRows.results ?? []) {
+      catSlugById.set(r.id, r.slug);
+    }
+  }
+
+  const [variantBatch, imageBatch] = await Promise.all([
+    db.batch(
+      rawProducts.map((p) =>
+        db
+          .prepare(
+            `SELECT * FROM product_variants WHERE product_id = ?1 AND is_active = 1 ORDER BY sort_order ASC, size ASC`,
+          )
+          .bind(p.id),
+      ),
+    ),
+    db.batch(
+      rawProducts.map((p) =>
+        db
+          .prepare(
+            `SELECT color_name, image_url, alt_text FROM product_images WHERE product_id = ?1 ORDER BY sort_order ASC`,
+          )
+          .bind(p.id),
+      ),
+    ),
+  ]);
+
+  return rawProducts.map((p, i) => {
+    const variants = (variantBatch[i]?.results ?? []) as DbProductVariant[];
+    const prodImages = (imageBatch[i]?.results ?? []) as Array<{
+      color_name?: string | null;
+      image_url: string;
+      alt_text?: string | null;
+    }>;
+    const catSlug = p.category_id
+      ? (CANONICAL_CATEGORY_SLUG_MAP[p.category_id] ?? catSlugById!.get(p.category_id))
+      : undefined;
+    return mapProductCard(p, variants, catSlug, undefined, prodImages);
+  });
 }
 
 function safeParseJson(raw: string | null): string[] {
@@ -237,16 +315,38 @@ const listQuerySchema = z.object({
   featured: z.coerce.boolean().optional(),
 });
 
+const ALLOWED_CACHE_SECTIONS = new Set(['mastery', 'style_space', 'latest_news']);
+const SAFE_CATEGORY_PARAM = /^[a-z0-9_-]{1,64}$/i;
+
+function isCacheableProductListQuery(q: {
+  section?: string;
+  categoryId?: string;
+  category?: string;
+  sort?: string;
+  page: number;
+  limit: number;
+  featured?: boolean;
+}): boolean {
+  if (q.page !== 1) return false;
+  if (q.section && !ALLOWED_CACHE_SECTIONS.has(q.section)) return false;
+  if (q.category && !SAFE_CATEGORY_PARAM.test(q.category)) return false;
+  if (q.categoryId && !SAFE_CATEGORY_PARAM.test(q.categoryId)) return false;
+  return [12, 20, 24, 48, 50, 100].includes(q.limit);
+}
+
 products.get('/', zValidator('query', listQuerySchema), async (c) => {
   const query = c.req.valid('query');
-  const ver = await getCatalogCacheVersion(c.env.CATALOG_KV);
+  const shouldCache = isCacheableProductListQuery(query);
+  const ver = shouldCache ? await getCatalogCacheVersion(c.env.CATALOG_KV) : 'nocache';
   const cacheKey = `catalog:${ver}:list:${JSON.stringify(query)}`;
 
-  const cached = await getCatalogCache<unknown>(c.env.CATALOG_KV, cacheKey);
-  if (cached) {
-    return c.json({ success: true, data: cached }, 200, {
-      'Cache-Control': 'public, max-age=0, must-revalidate',
-    });
+  if (shouldCache) {
+    const cached = await getCatalogCache<unknown>(c.env.CATALOG_KV, cacheKey);
+    if (cached) {
+      return c.json({ success: true, data: cached }, 200, {
+        'Cache-Control': 'public, max-age=0, must-revalidate',
+      });
+    }
   }
 
   // Load categories map for slug resolution & enrichment
@@ -285,38 +385,7 @@ products.get('/', zValidator('query', listQuerySchema), async (c) => {
     featured: query.featured,
   });
 
-  const [variantBatch, imageBatch] =
-    result.products.length > 0
-      ? await Promise.all([
-          c.env.DB.batch(
-            result.products.map((p) =>
-              c.env.DB
-                .prepare(
-                  `SELECT * FROM product_variants WHERE product_id = ?1 AND is_active = 1 ORDER BY sort_order ASC, size ASC`,
-                )
-                .bind(p.id),
-            ),
-          ),
-          c.env.DB.batch(
-            result.products.map((p) =>
-              c.env.DB
-                .prepare(
-                  `SELECT color_name, image_url FROM product_images WHERE product_id = ?1 ORDER BY sort_order ASC`,
-                )
-                .bind(p.id),
-            ),
-          ),
-        ])
-      : [[], []];
-
-  const productCards: ApiProductCard[] = result.products.map((p, i) => {
-    const variants = (variantBatch[i]?.results ?? []) as DbProductVariant[];
-    const prodImages = (imageBatch[i]?.results ?? []) as Array<{ color_name?: string | null; image_url: string }>;
-    const catSlug = p.category_id
-      ? (CANONICAL_CATEGORY_SLUG_MAP[p.category_id] ?? catSlugById.get(p.category_id))
-      : undefined;
-    return mapProductCard(p, variants, catSlug, undefined, prodImages);
-  });
+  const productCards = await hydrateApiProductCards(c.env.DB, result.products, catSlugById);
 
   const responseData = {
     items: productCards,
@@ -326,9 +395,12 @@ products.get('/', zValidator('query', listQuerySchema), async (c) => {
     totalPages: result.totalPages,
   };
 
-  c.executionCtx.waitUntil(
-    setCatalogCache(c.env.CATALOG_KV, cacheKey, responseData, KV_CATALOG_TTL_SECONDS),
-  );
+  // Only write KV cache for canonical non-empty queries (or unfiltered base list) to prevent KV free-tier write exhaustion
+  if (shouldCache && (productCards.length > 0 || (!query.category && !query.categoryId && !query.section))) {
+    c.executionCtx.waitUntil(
+      setCatalogCache(c.env.CATALOG_KV, cacheKey, responseData, KV_CATALOG_TTL_SECONDS),
+    );
+  }
 
   return c.json({ success: true, data: responseData }, 200, {
     'Cache-Control': 'public, max-age=0, must-revalidate',

@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect, useMemo } from 'react';
 import type { ProductCardData } from '../types/product.types';
 import { fetchProducts } from '../api/catalog.api';
 import ProductCard from './ProductCard';
+import { sanitizeStorefrontHref } from '../../../lib/storefront/live-cms';
+import { pickTailoredRemainingProducts, sortInStockFirst } from '../utils/product.utils';
 
 // Shared in-memory browser fetch so multiple carousels on the homepage trigger only 1 live /api/products request
 let sharedLiveCatalogPromise: Promise<ProductCardData[]> | null = null;
@@ -69,16 +71,35 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
   const [isHovered, setIsHovered] = useState<boolean>(false);
   const [canScrollPrev, setCanScrollPrev] = useState<boolean>(false);
   const [canScrollNext, setCanScrollNext] = useState<boolean>(true);
-  const [liveCatalog, setLiveCatalog] = useState<ProductCardData[] | null>(null);
+  const [liveCatalog, setLiveCatalog] = useState<ProductCardData[] | null>(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const raw = sessionStorage.getItem('dd_live_catalog') || localStorage.getItem('dd_live_catalog');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {}
+    return null;
+  });
   const [cmsProps, setCmsProps] = useState<CarouselCmsProps | null>(null);
   const [liveBundleCategories, setLiveBundleCategories] = useState<CarouselCategory[] | null>(null);
+  const [discoverySeed, setDiscoverySeed] = useState<number>(1);
   const trackRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setDiscoverySeed(Math.floor(Math.random() * 100000) + 1);
+  }, [activeCategory]);
 
   useEffect(() => {
     let active = true;
     getLiveCatalogOnce().then((items) => {
       if (active && Array.isArray(items) && items.length > 0) {
         setLiveCatalog(items);
+        try {
+          sessionStorage.setItem('dd_live_catalog', JSON.stringify(items));
+          localStorage.setItem('dd_live_catalog', JSON.stringify(items));
+        } catch {}
       }
     });
     return () => {
@@ -365,10 +386,25 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
     return matches.length > 0 ? matches : liveInitialProducts;
   }, [activeCategory, effectiveCategories, liveInitialProducts, liveCatalog, allCatalogProducts, effectiveSectionGroup]);
 
-  // Category-filtered products are displayed in the carousel
-  const displayedProducts = categoryFilteredProducts;
+  // In-stock products always rank ahead of sold-out pieces; once primary Best Sellers / category items
+  // finish, append tailored random in-stock pieces from the remaining catalog so shoppers never hit a dead end.
+  const displayedProducts = useMemo(() => {
+    const primary = sortInStockFirst(categoryFilteredProducts);
+    if (id === 'related-products') return primary;
+    const pool = liveCatalog && liveCatalog.length > 0 ? liveCatalog : allCatalogProducts ?? [];
+    if (!pool.length) return primary;
+    const tail = pickTailoredRemainingProducts({
+      shown: primary,
+      catalog: pool,
+      category: activeCategory,
+      seed: discoverySeed,
+      limit: 8,
+    });
+    return tail.length > 0 ? [...primary, ...tail] : primary;
+  }, [categoryFilteredProducts, id, liveCatalog, allCatalogProducts, activeCategory, discoverySeed]);
 
   const carouselSectionContext: 'bestsellers' | 'new-arrivals' | 'general' =
+    id === 'best-sellers' ||
     id === 'thread-of-mastery' ||
     ['mastery', 'best_sellers', 'bestsellers'].includes((effectiveSectionGroup || '').toLowerCase()) ||
     /best[\s-]*seller/i.test(effectiveTitle)
@@ -459,10 +495,10 @@ export const ProductCarousel: React.FC<ProductCarouselProps> = ({
             </h2>
           </div>
 
-          <a href={activeViewAllLink} className="mastery-view-all">
+          <a href={sanitizeStorefrontHref(activeViewAllLink, '/categories')} className="mastery-view-all">
             {activeCategory && activeCategory !== 'all'
               ? `SHOP ${activeCategory.toUpperCase()}`
-              : (effectiveCtaLabel || (id === 'thread-of-mastery' ? 'SHOP ALL' : `Shop ${effectiveTitle}`))}
+              : (effectiveCtaLabel || (id === 'best-sellers' || id === 'thread-of-mastery' ? 'SHOP ALL' : `Shop ${effectiveTitle}`))}
           </a>
         </div>
 

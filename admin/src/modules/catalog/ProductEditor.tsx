@@ -1,9 +1,23 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { products as productsApi, categories as catsApi } from '../../lib/api';
+import { products as productsApi, categories as catsApi, collections as colsApi } from '../../lib/api';
 import { uploadLocalMediaFile } from '../../lib/mediaUpload';
-import { PageHeader, Button, Input, Textarea, Select, Card, Badge, Tabs, Spinner, Modal, InfoTooltip } from '../../components/ui';
-import { ImageUrlField, MediaPickerModal } from '../../components/MediaPickerModal';
+import {
+  PageHeader,
+  Button,
+  Input,
+  Textarea,
+  Select,
+  Card,
+  Badge,
+  Tabs,
+  Spinner,
+  Modal,
+  ConfirmModal,
+  AlertBanner,
+  InfoTooltip,
+} from '../../components/ui';
+import { MediaPickerModal } from '../../components/MediaPickerModal';
 
 interface CatOption {
   id: string;
@@ -28,6 +42,8 @@ interface VariantRow {
 interface GalleryImageItem {
   url: string;
   color_name: string;
+  kind: 'model' | 'normal';
+  alt_text?: string;
 }
 
 interface VariantEditDraft {
@@ -40,8 +56,19 @@ interface VariantEditDraft {
   dirty?: boolean;
 }
 
+interface DraftColorEntry {
+  name: string;
+  hex: string;
+}
+
+type PickerTarget = { kind: 'model' | 'normal'; colorName: string };
+
 function fmt(paise: number) {
   return (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function sameColor(a: string, b: string) {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
 export default function ProductEditor() {
@@ -51,9 +78,19 @@ export default function ProductEditor() {
 
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
+  const [archiving, setArchiving] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteBlockedReason, setDeleteBlockedReason] = useState('');
   const [savingVariants, setSavingVariants] = useState(false);
   const [tab, setTab] = useState('details');
   const [categories, setCategories] = useState<CatOption[]>([]);
+  const [collectionsList, setCollectionsList] = useState<CatOption[]>([]);
+  const [collectionIds, setCollectionIds] = useState<string[]>([]);
+  const [showMoreCollections, setShowMoreCollections] = useState(false);
+  const [showAdvancedIdentity, setShowAdvancedIdentity] = useState(false);
+
   const [form, setForm] = useState({
     title: '',
     slug: '',
@@ -78,19 +115,44 @@ export default function ProductEditor() {
     is_active: 1,
     is_featured: 0,
   });
+
   const [isDirty, setIsDirty] = useState(false);
+  const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const skuManuallyEditedRef = useRef(false);
+
+  // Create-mode multi-colour + size starter (synced live with Photography Studio!)
+  const [draftColors, setDraftColors] = useState<DraftColorEntry[]>([
+    { name: 'Black', hex: '#111111' },
+  ]);
+  const [newDraftColorName, setNewDraftColorName] = useState('');
+  const [newDraftColorHex, setNewDraftColorHex] = useState('#8C7355');
+  const [showDraftColorForm, setShowDraftColorForm] = useState(false);
   const [initialSizesInput, setInitialSizesInput] = useState('S, M, L, XL');
-  const [initialColorName, setInitialColorName] = useState('Default');
-  const [initialColorHex, setInitialColorHex] = useState('#111111');
   const [initialStock, setInitialStock] = useState('10');
+
+  // Unified Photography Studio state (Model View [unlimited per colour] + Normal View [unlimited per colour])
   const [gallery, setGallery] = useState<GalleryImageItem[]>([]);
+  const [activePhotoColor, setActivePhotoColor] = useState<string>(''); // '' = Base / Shared across colours
+  const [pasteUrlKind, setPasteUrlKind] = useState<'model' | 'normal' | null>(null);
+  const [pasteUrlInput, setPasteUrlInput] = useState('');
+  const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadingKind, setUploadingKind] = useState<'model' | 'normal' | null>(null);
+  const [uploadProgress, setUploadProgress] = useState('');
+  const modelFilesInputRef = useRef<HTMLInputElement>(null);
+  const normalFilesInputRef = useRef<HTMLInputElement>(null);
+  const pendingPhotoColorRef = useRef<string>('');
+
+  // Variants & Pricing state
   const [variants, setVariants] = useState<VariantRow[]>([]);
   const [variantDrafts, setVariantDrafts] = useState<Record<string, VariantEditDraft>>({});
   const [bulkSizePrices, setBulkSizePrices] = useState<Record<string, string>>({});
   const [bulkColorPrices, setBulkColorPrices] = useState<Record<string, string>>({});
   const [bulkColorHexes, setBulkColorHexes] = useState<Record<string, string>>({});
   const [renameColors, setRenameColors] = useState<Record<string, string>>({});
+  const [confirmRemoveColor, setConfirmRemoveColor] = useState<string | null>(null);
+  const [confirmRemoveSize, setConfirmRemoveSize] = useState<string | null>(null);
+  const [confirmDeleteVariantId, setConfirmDeleteVariantId] = useState<string | null>(null);
 
   // Quick Add Size Across All Colours Modal
   const [addSizeModal, setAddSizeModal] = useState(false);
@@ -101,7 +163,6 @@ export default function ProductEditor() {
   const [allProducts, setAllProducts] = useState<Array<{ id: string; title: string; slug: string; default_img: string; price_paise: number }>>([]);
   const [crossSellSearch, setCrossSellSearch] = useState('');
   const [savingCrossSells, setSavingCrossSells] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState('');
 
   // Quick Add Colour Across All Sizes Modal
   const [addColorModal, setAddColorModal] = useState(false);
@@ -135,10 +196,6 @@ export default function ProductEditor() {
   const [matrixSizePrices, setMatrixSizePrices] = useState<Record<string, string>>({});
   const [matrixColorPrices, setMatrixColorPrices] = useState<Record<string, string>>({});
 
-  const [galleryPickerOpen, setGalleryPickerOpen] = useState(false);
-  const [galleryUploadColor, setGalleryUploadColor] = useState<string>('');
-  const [uploadingGallery, setUploadingGallery] = useState(false);
-  const galleryFileRef = useRef<HTMLInputElement>(null);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -159,10 +216,61 @@ export default function ProductEditor() {
     setVariantDrafts(nextDrafts);
   };
 
+  const classifyLoadedGallery = (
+    rawImgs: Array<string | { url?: string; image_url?: string; color_name?: string | null; alt_text?: string | null }>,
+    defaultImg: string,
+    hoverImg: string,
+  ): GalleryImageItem[] => {
+    const modelCountByColor = new Map<string, number>();
+    const parsed: GalleryImageItem[] = [];
+    const seen = new Set<string>();
+
+    for (const raw of rawImgs) {
+      const url = typeof raw === 'string' ? raw.trim() : String(raw.url ?? raw.image_url ?? '').trim();
+      if (!url) continue;
+      const colorName = typeof raw === 'string' ? '' : String(raw.color_name ?? '').trim();
+      const altText = typeof raw === 'string' ? '' : String(raw.alt_text ?? '').trim();
+      const dedupeKey = `${colorName.toLowerCase()}::${url}`;
+      if (seen.has(dedupeKey)) continue;
+      seen.add(dedupeKey);
+
+      const cKey = colorName.toLowerCase();
+      const currentModels = modelCountByColor.get(cKey) ?? 0;
+      let kind: 'model' | 'normal';
+      if (/^normal\b/i.test(altText)) {
+        kind = 'normal';
+      } else if (/^model\b/i.test(altText)) {
+        kind = 'model';
+      } else if (hoverImg && url === hoverImg.trim()) {
+        kind = 'normal';
+      } else if (defaultImg && url === defaultImg.trim()) {
+        kind = 'model';
+      } else {
+        kind = currentModels === 0 ? 'model' : 'normal';
+      }
+
+      if (kind === 'model') {
+        modelCountByColor.set(cKey, currentModels + 1);
+      }
+      parsed.push({ url, color_name: colorName, kind, alt_text: altText });
+    }
+
+    // Ensure Base product covers (default_img = Model 1, hover_img = Normal 1) appear cleanly if not yet in product_images
+    if (defaultImg.trim() && !parsed.some((p) => p.url === defaultImg.trim() && p.color_name === '')) {
+      parsed.unshift({ url: defaultImg.trim(), color_name: '', kind: 'model', alt_text: 'Model View — Main' });
+    }
+    if (hoverImg.trim() && !parsed.some((p) => p.url === hoverImg.trim() && p.color_name === '')) {
+      parsed.push({ url: hoverImg.trim(), color_name: '', kind: 'normal', alt_text: 'Normal View — Main' });
+    }
+    return parsed;
+  };
+
   const reloadProduct = async (productId: string) => {
     const res = await productsApi.get(productId);
     if (res.success && res.data) {
       const p = res.data as Record<string, unknown>;
+      const defaultImg = String(p.default_img ?? '');
+      const hoverImg = String(p.hover_img ?? '');
       setForm({
         title: String(p.title ?? p.name ?? ''),
         slug: String(p.slug ?? ''),
@@ -174,8 +282,8 @@ export default function ProductEditor() {
         section_group: String(p.section_group ?? 'mastery'),
         gender: String(p.gender ?? 'Men'),
         tag: String(p.tag ?? ''),
-        default_img: String(p.default_img ?? ''),
-        hover_img: String(p.hover_img ?? ''),
+        default_img: defaultImg,
+        hover_img: hoverImg,
         description: String(p.description ?? ''),
         material: String(p.material ?? ''),
         care_guide: String(p.care_guide ?? ''),
@@ -187,6 +295,11 @@ export default function ProductEditor() {
         is_active: Number(p.is_active ?? 1),
         is_featured: Number(p.is_featured ?? 0),
       });
+      const loadedCols = Array.isArray(p.collection_ids)
+        ? (p.collection_ids as unknown[]).map((c) => String(c)).filter(Boolean)
+        : [];
+      setCollectionIds(loadedCols);
+      if (loadedCols.length > 1) setShowMoreCollections(true);
       setIsDirty(false);
       hydrateVariants((p.variants ?? []) as VariantRow[]);
       const csRaw = (p.crossSells ?? []) as Array<{ target_product_id?: string; relation_type?: string }>;
@@ -198,16 +311,8 @@ export default function ProductEditor() {
             relation_type: x.relation_type as 'style_it_with' | 'related',
           })),
       );
-      const imgs = (p.images ?? []) as Array<string | { url?: string; image_url?: string; color_name?: string | null }>;
-      setGallery(
-        imgs
-          .map((x) =>
-            typeof x === 'string'
-              ? { url: x, color_name: '' }
-              : { url: String(x.url ?? x.image_url ?? ''), color_name: String(x.color_name ?? '') },
-          )
-          .filter((x) => Boolean(x.url)),
-      );
+      const imgs = (p.images ?? []) as Array<string | { url?: string; image_url?: string; color_name?: string | null; alt_text?: string | null }>;
+      setGallery(classifyLoadedGallery(imgs, defaultImg, hoverImg));
     }
   };
 
@@ -217,6 +322,13 @@ export default function ProductEditor() {
         const raw = r.data as unknown;
         const arr = (Array.isArray(raw) ? raw : (raw as { items?: Record<string, unknown>[] }).items ?? []) as Record<string, unknown>[];
         setCategories(arr.map((c) => ({ id: String(c.id ?? ''), title: String(c.title ?? c.name ?? '') })));
+      }
+    });
+    colsApi.list().then((r) => {
+      if (r.success && r.data) {
+        const raw = r.data as unknown;
+        const arr = (Array.isArray(raw) ? raw : (raw as { items?: Record<string, unknown>[] }).items ?? []) as Record<string, unknown>[];
+        setCollectionsList(arr.map((c) => ({ id: String(c.id ?? ''), title: String(c.title ?? c.name ?? '') })));
       }
     });
 
@@ -252,6 +364,19 @@ export default function ProductEditor() {
     }
     return Array.from(map.values());
   }, [variants]);
+
+  const activePhotoPalette = useMemo<DraftColorEntry[]>(() => {
+    if (isNew) return draftColors;
+    const base = distinctColors.map((c) => ({ name: c.name, hex: c.hex }));
+    // Include any color_name currently used in gallery even if its variants were deleted
+    for (const g of gallery) {
+      if (g.color_name && !base.some((x) => sameColor(x.name, g.color_name))) {
+        base.push({ name: g.color_name, hex: '#111111' });
+      }
+    }
+    return base;
+  }, [isNew, draftColors, distinctColors, gallery]);
+
   const parsedMatrixSizes = useMemo(
     () =>
       Array.from(
@@ -306,34 +431,272 @@ export default function ProductEditor() {
       .toUpperCase()
       .slice(0, 6);
 
+  // Derive Model (unlimited) & Normal (unlimited) images for the active colour pill
+  const activeColorModelImgs = useMemo(
+    () => gallery.filter((g) => g.kind === 'model' && sameColor(g.color_name, activePhotoColor)),
+    [gallery, activePhotoColor],
+  );
+  const activeColorNormalImgs = useMemo(
+    () => gallery.filter((g) => g.kind === 'normal' && sameColor(g.color_name, activePhotoColor)),
+    [gallery, activePhotoColor],
+  );
+
+  const computeCoverDefaults = (items: GalleryImageItem[]) => {
+    const firstModel =
+      items.find((x) => x.kind === 'model' && x.color_name === '')?.url ||
+      items.find((x) => x.kind === 'model')?.url ||
+      items[0]?.url ||
+      '';
+    const firstNormal =
+      items.find((x) => x.kind === 'normal' && x.color_name === '')?.url ||
+      items.find((x) => x.kind === 'normal')?.url ||
+      items.find((x) => x.url !== firstModel)?.url ||
+      '';
+    return { defaultImg: firstModel, hoverImg: firstNormal };
+  };
+
+  const serializeGalleryPayload = (items: GalleryImageItem[]) => {
+    const ordered: Array<{ image_url: string; url: string; color_name: string; alt_text: string; sort_order: number }> = [];
+    // Order: Normal photos first per colour (unlimited), then Model photos per colour (unlimited)
+    let normalIdx = 0;
+    let modelIdx = 0;
+    for (const item of items) {
+      if (item.kind === 'normal') {
+        normalIdx += 1;
+        ordered.push({
+          image_url: item.url,
+          url: item.url,
+          color_name: item.color_name || '',
+          alt_text: `Normal View — Shot ${normalIdx}`,
+          sort_order: ordered.length,
+        });
+      }
+    }
+    for (const item of items) {
+      if (item.kind === 'model') {
+        modelIdx += 1;
+        ordered.push({
+          image_url: item.url,
+          url: item.url,
+          color_name: item.color_name || '',
+          alt_text: `Model View — Shot ${modelIdx}`,
+          sort_order: ordered.length,
+        });
+      }
+    }
+    return ordered;
+  };
+
+  const commitGallery = async (next: GalleryImageItem[], successLabel?: string) => {
+    setError('');
+    setNotice('');
+    setGallery(next);
+    const { defaultImg, hoverImg } = computeCoverDefaults(next);
+    setForm((prev) => ({
+      ...prev,
+      default_img: defaultImg,
+      hover_img: hoverImg,
+    }));
+
+    if (isNew || !id) {
+      if (successLabel) setNotice(successLabel);
+      return;
+    }
+
+    const serialized = serializeGalleryPayload(next);
+    const [imgRes, coverRes] = await Promise.all([
+      productsApi.updateImages(id, serialized),
+      productsApi.update(id, { default_img: defaultImg, hover_img: hoverImg }),
+    ]);
+    if (!imgRes.success || !coverRes.success) {
+      setError(imgRes.error?.message ?? coverRes.error?.message ?? 'Failed to save product photography.');
+      await reloadProduct(id);
+      return;
+    }
+    setNotice(successLabel ?? 'Updated colour-based photography live to storefront.');
+  };
+
+  const kindLabel = (kind: 'model' | 'normal') => (kind === 'model' ? 'Model View' : 'Normal View');
+
+  const addImagesForColor = async (kind: 'model' | 'normal', colorName: string, urls: string[]) => {
+    const cleaned = urls.map((u) => u.trim()).filter(Boolean);
+    if (cleaned.length === 0) return;
+    const additions: GalleryImageItem[] = [];
+    for (const u of cleaned) {
+      if (!gallery.some((g) => g.kind === kind && sameColor(g.color_name, colorName) && g.url === u)) {
+        additions.push({ url: u, color_name: colorName, kind });
+      }
+    }
+    if (additions.length === 0) return;
+    await commitGallery(
+      [...gallery, ...additions],
+      `Added ${additions.length} ${kindLabel(kind)} photo${additions.length > 1 ? 's' : ''} (${colorName || 'Shared'}).`,
+    );
+  };
+
+  const removeImageAt = async (kind: 'model' | 'normal', colorName: string, targetIdx: number) => {
+    let seen = -1;
+    const next = gallery.filter((g) => {
+      if (g.kind === kind && sameColor(g.color_name, colorName)) {
+        seen += 1;
+        return seen !== targetIdx;
+      }
+      return true;
+    });
+    await commitGallery(next, `Removed ${kindLabel(kind)} photo (${colorName || 'Shared'}).`);
+  };
+
+  const reorderImageAt = async (
+    kind: 'model' | 'normal',
+    colorName: string,
+    fromIdx: number,
+    direction: -1 | 1 | 'first',
+  ) => {
+    const matching = gallery.filter((g) => g.kind === kind && sameColor(g.color_name, colorName));
+    const others = gallery.filter((g) => !(g.kind === kind && sameColor(g.color_name, colorName)));
+    if (fromIdx < 0 || fromIdx >= matching.length) return;
+    const nextMatching = [...matching];
+    if (direction === 'first') {
+      const [picked] = nextMatching.splice(fromIdx, 1);
+      nextMatching.unshift(picked);
+    } else {
+      const targetIdx = fromIdx + direction;
+      if (targetIdx < 0 || targetIdx >= nextMatching.length) return;
+      [nextMatching[fromIdx], nextMatching[targetIdx]] = [nextMatching[targetIdx], nextMatching[fromIdx]];
+    }
+    await commitGallery(
+      kind === 'model' ? [...nextMatching, ...others] : [...others, ...nextMatching],
+      direction === 'first' ? `Set Main ${kindLabel(kind)} photo for ${colorName || 'Shared'}.` : `Reordered ${kindLabel(kind)} photos.`,
+    );
+  };
+
+  const reassignImageColor = async (
+    kind: 'model' | 'normal',
+    colorName: string,
+    targetIdx: number,
+    nextColor: string,
+  ) => {
+    let seen = -1;
+    const next = gallery.map((g) => {
+      if (g.kind === kind && sameColor(g.color_name, colorName)) {
+        seen += 1;
+        if (seen === targetIdx) {
+          return { ...g, color_name: nextColor };
+        }
+      }
+      return g;
+    });
+    await commitGallery(next, `Moved ${kindLabel(kind)} photo to "${nextColor || 'Shared / All Colours'}".`);
+  };
+
+  const handleFilesPicked = async (kind: 'model' | 'normal', colorName: string, files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const existingCount = gallery.filter((g) => g.kind === kind && sameColor(g.color_name, colorName)).length;
+    setUploadingPhoto(true);
+    setUploadingKind(kind);
+    setError('');
+    try {
+      const uploadedUrls: string[] = [];
+      const arr = Array.from(files);
+      for (let i = 0; i < arr.length; i += 1) {
+        setUploadProgress(`Uploading ${kindLabel(kind)} photo ${i + 1} / ${arr.length}…`);
+        const hintBase = form.slug || form.title || 'product';
+        const res = await uploadLocalMediaFile(arr[i], {
+          folder: 'products',
+          altText: `${form.title || hintBase} ${kind === 'model' ? 'Model' : 'Normal'}`,
+          nameHint: `${hintBase}-${colorName || 'base'}-${kind}-${existingCount + i + 1}`,
+        });
+        if (!res.success) {
+          setError(res.message);
+          continue;
+        }
+        uploadedUrls.push(res.asset.url);
+      }
+      if (uploadedUrls.length > 0) {
+        await addImagesForColor(kind, colorName, uploadedUrls);
+      }
+    } finally {
+      setUploadingPhoto(false);
+      setUploadingKind(null);
+      setUploadProgress('');
+      if (modelFilesInputRef.current) modelFilesInputRef.current.value = '';
+      if (normalFilesInputRef.current) normalFilesInputRef.current.value = '';
+    }
+  };
+
+  const removeColorFromStudio = (colorName: string) => {
+    if (isNew) {
+      const remaining = draftColors.filter((c) => !sameColor(c.name, colorName));
+      setDraftColors(remaining);
+      setGallery((prev) => prev.filter((g) => !sameColor(g.color_name, colorName)));
+      if (sameColor(activePhotoColor, colorName)) {
+        setActivePhotoColor(remaining[0]?.name ?? '');
+      }
+      setIsDirty(true);
+      setNotice(`Removed colour "${colorName}".`);
+      return;
+    }
+    setConfirmRemoveColor(colorName);
+  };
+
+  const addDraftColor = () => {
+    const cleanName = newDraftColorName.trim();
+    if (!cleanName) {
+      setError('Enter a colour name before adding.');
+      return;
+    }
+    if (draftColors.some((c) => sameColor(c.name, cleanName))) {
+      setError(`Colour "${cleanName}" is already added.`);
+      return;
+    }
+    const safeHex = /^#[0-9A-Fa-f]{6}$/.test(newDraftColorHex) ? newDraftColorHex : '#111111';
+    setDraftColors((prev) => [...prev, { name: cleanName, hex: safeHex }]);
+    setActivePhotoColor(cleanName);
+    setNewDraftColorName('');
+    setShowDraftColorForm(false);
+    setError('');
+    setNotice(`Added colour "${cleanName}" — upload its Model & Normal photos below.`);
+  };
+
   const save = async () => {
     setError('');
     setNotice('');
     const pricePaise = Math.round(parseFloat(form.priceRupees || '0') * 100);
     const comparePaise = form.compareRupees.trim() ? Math.round(parseFloat(form.compareRupees) * 100) : null;
-    if (!form.title.trim() || !form.slug.trim() || pricePaise <= 0) {
-      setError('Product Title, URL Slug, and a positive Base Price (₹) are required.');
+    if (!form.title.trim() || pricePaise <= 0) {
+      setError('Product Title and a positive Selling Price (₹) are required.');
+      return;
+    }
+    const effectiveSlug = form.slug.trim() || autoSlug(form.title);
+    if (!effectiveSlug) {
+      setError('Could not derive a URL slug — please enter a valid product title.');
       return;
     }
     if (comparePaise !== null && (!Number.isFinite(comparePaise) || comparePaise <= pricePaise)) {
-      setError('Compare / MRP Price must be strictly greater than Base Price.');
+      setError('Compare / MRP Price must be strictly greater than Selling Price.');
       return;
     }
+
     setSaving(true);
     try {
+      const { defaultImg, hoverImg } = computeCoverDefaults(gallery);
+      const effectiveDefault = form.default_img.trim() || defaultImg;
+      const effectiveHover = form.hover_img.trim() || hoverImg;
+
       const payload: Record<string, unknown> = {
         title: form.title.trim(),
-        slug: form.slug.trim(),
+        slug: effectiveSlug,
         sku_prefix: form.sku_prefix.trim() || autoSku(form.title),
         category_id: form.category_id || null,
+        collection_ids: collectionIds,
         price_paise: pricePaise,
         compare_paise: comparePaise,
         badge: form.badge.trim() || null,
         section_group: form.section_group,
         gender: form.gender,
         tag: form.tag.trim() || null,
-        default_img: form.default_img.trim(),
-        hover_img: form.hover_img.trim(),
+        default_img: effectiveDefault,
+        hover_img: effectiveHover,
         description: form.description,
         material: form.material,
         care_guide: form.care_guide,
@@ -356,49 +719,38 @@ export default function ProductEditor() {
           ),
         );
         const safeStock = Math.max(0, parseInt(initialStock || '0', 10) || 0);
-        const safeColor = initialColorName.trim() || 'Default';
-        const safeHex = /^#[0-9A-Fa-f]{6}$/.test(initialColorHex) ? initialColorHex : '#111111';
+        const colorsToSeed = draftColors.length > 0 ? draftColors : [{ name: 'Black', hex: '#111111' }];
         if (parsedInitSizes.length > 0) {
-          payload.initial_variants = parsedInitSizes.map((sz) => ({
-            size: sz,
-            color_name: safeColor,
-            color_hex: safeHex,
-            stock: safeStock,
-          }));
+          payload.initial_variants = colorsToSeed.flatMap((col) =>
+            parsedInitSizes.map((sz) => ({
+              size: sz,
+              color_name: col.name,
+              color_hex: /^#[0-9A-Fa-f]{6}$/.test(col.hex) ? col.hex : '#111111',
+              stock: safeStock,
+            })),
+          );
         }
 
-        const dedupedImages: Array<{ url: string; color_name: string; alt_text: string }> = [];
-        const seenUrl = new Set<string>();
-        const pushImg = (url: string, colorName = '', labelSuffix = '') => {
-          const clean = url.trim();
-          if (!clean || seenUrl.has(clean)) return;
-          seenUrl.add(clean);
-          dedupedImages.push({
-            url: clean,
-            color_name: colorName,
-            alt_text: labelSuffix ? `${form.title.trim()} — ${labelSuffix}` : form.title.trim(),
-          });
-        };
-        if (form.default_img.trim()) pushImg(form.default_img, '', 'Model Front');
-        if (form.hover_img.trim()) pushImg(form.hover_img, '', 'Model Back / Alternate');
-        for (const item of gallery) {
-          pushImg(item.url, item.color_name || '');
-        }
-        if (dedupedImages.length > 0) {
-          payload.initial_images = dedupedImages;
+        const serialized = serializeGalleryPayload(gallery);
+        if (serialized.length > 0) {
+          payload.initial_images = serialized.map((img) => ({
+            url: img.url,
+            color_name: img.color_name,
+            alt_text: img.alt_text,
+          }));
         }
       }
 
       const res = isNew ? await productsApi.create(payload) : await productsApi.update(id!, payload);
       if (!res.success) {
-        setError(res.error?.message ?? 'Save failed — please check all highlighted fields.');
+        setError(res.error?.message ?? 'Save failed — please check required fields.');
         return;
       }
       setIsDirty(false);
       if (isNew && res.data?.id) {
         navigate(`/catalog/products/${String(res.data.id)}`);
       } else {
-        setNotice('Product saved live and catalog cache refreshed!');
+        setNotice('Saved product live & refreshed storefront cache.');
       }
     } finally {
       setSaving(false);
@@ -451,7 +803,7 @@ export default function ProductEditor() {
         return;
       }
       await reloadProduct(id);
-      setNotice(`Saved ${updates.length} variant colour/size/price/stock update(s) live to storefront & checkout!`);
+      setNotice(`Saved ${updates.length} variant update(s) live to storefront.`);
     } finally {
       setSavingVariants(false);
     }
@@ -465,7 +817,7 @@ export default function ProductEditor() {
     const hex = bulkColorHexes[colorName] || defaultHex;
     const pricePaise = raw === '' ? null : Math.round(parseFloat(raw) * 100);
     if (pricePaise !== null && (!Number.isFinite(pricePaise) || pricePaise <= 0)) {
-      setError(`Enter a valid positive rupee price for colour ${colorName} (or leave empty to inherit base price).`);
+      setError(`Enter a valid positive rupee price for colour ${colorName} (or leave blank to inherit base).`);
       return;
     }
     setSavingVariants(true);
@@ -484,26 +836,18 @@ export default function ProductEditor() {
       await reloadProduct(id);
       setNotice(
         pricePaise === null
-          ? `Updated colour "${colorName}" to inherit base price (₹ ${form.priceRupees}).`
-          : `Set all "${colorName}" variants to ₹ ${fmt(pricePaise)} live!`,
+          ? `Colour "${colorName}" now inherits base price (₹ ${form.priceRupees}).`
+          : `Set all "${colorName}" sizes to ₹ ${fmt(pricePaise)} live.`,
       );
     } finally {
       setSavingVariants(false);
     }
   };
 
-  const assignColorShiftImage = async (colorName: string, url: string) => {
-    if (!id) return;
-    const cleanUrl = url.trim();
-    const otherImgs = gallery.filter((g) => g.color_name.toLowerCase() !== colorName.toLowerCase());
-    const nextGallery = cleanUrl ? [{ url: cleanUrl, color_name: colorName }, ...otherImgs] : otherImgs;
-    await saveGallery(nextGallery);
-  };
-
   const renameColorOption = async (oldName: string) => {
     if (!id) return;
     const nextName = (renameColors[oldName] ?? '').trim();
-    if (!nextName || nextName.toLowerCase() === oldName.toLowerCase()) {
+    if (!nextName || sameColor(nextName, oldName)) {
       setError('Enter a different colour name to rename.');
       return;
     }
@@ -523,27 +867,47 @@ export default function ProductEditor() {
         delete copy[oldName];
         return copy;
       });
+      if (sameColor(activePhotoColor, oldName)) {
+        setActivePhotoColor(nextName);
+      }
       await reloadProduct(id);
-      setNotice(`Renamed colour "${oldName}" to "${nextName}" across all variants & images live!`);
+      setNotice(`Renamed "${oldName}" to "${nextName}" across variants & photos.`);
     } finally {
       setSavingVariants(false);
     }
   };
 
-  const removeColorOption = async (colorName: string) => {
-    if (!id) return;
-    if (!confirm(`Remove colour "${colorName}" across all sizes? Variants with past orders will be safely deactivated.`)) return;
+  const confirmRemoveColorExec = async () => {
+    if (!id || !confirmRemoveColor) return;
+    const target = confirmRemoveColor;
     setError('');
     setNotice('');
     setSavingVariants(true);
     try {
-      const res = await productsApi.removeColor(id, colorName);
-      if (!res.success) {
-        setError(res.error?.message ?? 'Failed to remove colour.');
-        return;
+      const hasVariant = distinctColors.some((c) => sameColor(c.name, target));
+      let deletedCount = 0;
+      let deactivatedCount = 0;
+      if (hasVariant) {
+        const res = await productsApi.removeColor(id, target);
+        if (!res.success) {
+          setError(res.error?.message ?? 'Failed to remove colour.');
+          return;
+        }
+        deletedCount = res.data?.deletedCount ?? 0;
+        deactivatedCount = res.data?.deactivatedCount ?? 0;
       }
+      if (gallery.some((g) => sameColor(g.color_name, target))) {
+        const cleanedGallery = gallery.filter((g) => !sameColor(g.color_name, target));
+        await productsApi.updateImages(id, serializeGalleryPayload(cleanedGallery));
+      }
+      if (sameColor(activePhotoColor, target)) setActivePhotoColor('');
+      setConfirmRemoveColor(null);
       await reloadProduct(id);
-      setNotice(`Removed colour "${colorName}" (${res.data?.deletedCount ?? 0} deleted, ${res.data?.deactivatedCount ?? 0} deactivated).`);
+      setNotice(
+        hasVariant
+          ? `Removed colour "${target}" (${deletedCount} deleted, ${deactivatedCount} deactivated).`
+          : `Removed colour "${target}" from photography studio.`,
+      );
     } finally {
       setSavingVariants(false);
     }
@@ -578,46 +942,30 @@ export default function ProductEditor() {
       await reloadProduct(id);
       setAddSizeModal(false);
       setNewSizeForm({ size: '', priceRupees: '', stock: '10' });
-      setNotice(`Added size "${sizeLabel}" across ${colorsToUse.length} colour(s) live!`);
+      setNotice(`Added size "${sizeLabel}" across ${colorsToUse.length} colour(s).`);
     } finally {
       setSavingVariants(false);
     }
   };
 
-  const removeSizeOption = async (sizeLabel: string) => {
-    if (!id) return;
-    if (!confirm(`Remove size "${sizeLabel}" across all colours? Variants with past orders will be safely deactivated.`)) return;
+  const confirmRemoveSizeExec = async () => {
+    if (!id || !confirmRemoveSize) return;
+    const target = confirmRemoveSize;
     setError('');
     setNotice('');
     setSavingVariants(true);
     try {
-      const res = await productsApi.removeSize(id, sizeLabel);
+      const res = await productsApi.removeSize(id, target);
       if (!res.success) {
         setError(res.error?.message ?? 'Failed to remove size.');
         return;
       }
+      setConfirmRemoveSize(null);
       await reloadProduct(id);
-      setNotice(`Removed size "${sizeLabel}" (${res.data?.deletedCount ?? 0} deleted, ${res.data?.deactivatedCount ?? 0} deactivated).`);
+      setNotice(`Removed size "${target}" (${res.data?.deletedCount ?? 0} deleted, ${res.data?.deactivatedCount ?? 0} deactivated).`);
     } finally {
       setSavingVariants(false);
     }
-  };
-
-  const setPrimaryOrHoverImage = async (url: string, field: 'default_img' | 'hover_img') => {
-    setError('');
-    setNotice('');
-    if (isNew || !id) {
-      updateForm((f) => ({ ...f, [field]: url }));
-      setNotice(field === 'default_img' ? 'Selected as Model Front (Main) image.' : 'Selected as Model Back / Alternate image.');
-      return;
-    }
-    const res = await productsApi.update(id, { [field]: url });
-    if (!res.success) {
-      setError(res.error?.message ?? 'Failed to update product cover image.');
-      return;
-    }
-    setForm((f) => ({ ...f, [field]: url }));
-    setNotice(field === 'default_img' ? 'Updated Model Front (Main) Image live!' : 'Updated Model Back / Alternate Image live!');
   };
 
   const toggleCrossSell = (targetId: string, relationType: 'style_it_with' | 'related') => {
@@ -641,10 +989,10 @@ export default function ProductEditor() {
         crossSells.map((item, idx) => ({ ...item, sort_order: idx + 1 })),
       );
       if (!res.success) {
-        setError(res.error?.message ?? 'Failed to save cross-sells.');
+        setError(res.error?.message ?? 'Failed to save styling links.');
         return;
       }
-      setNotice(`Saved ${crossSells.length} cross-sell / styling recommendation(s) live!`);
+      setNotice(`Saved ${crossSells.length} styling / cross-sell link(s) live.`);
     } finally {
       setSavingCrossSells(false);
     }
@@ -675,9 +1023,10 @@ export default function ProductEditor() {
         return;
       }
       await reloadProduct(id);
+      setActivePhotoColor(colorName);
       setAddColorModal(false);
       setNewColorForm({ name: '', hex: '#8C7355', priceRupees: '', imageUrl: '', stock: '15' });
-      setNotice(`Added colour "${colorName}" across ${sizesToCreate.length} size(s) live!`);
+      setNotice(`Added colour "${colorName}" across ${sizesToCreate.length} size(s).`);
     } finally {
       setSavingVariants(false);
     }
@@ -690,7 +1039,7 @@ export default function ProductEditor() {
     const raw = (bulkSizePrices[size] ?? '').trim();
     const pricePaise = raw === '' ? null : Math.round(parseFloat(raw) * 100);
     if (pricePaise !== null && (!Number.isFinite(pricePaise) || pricePaise <= 0)) {
-      setError(`Enter a valid positive rupee price for size ${size} (or leave empty to reset to base price).`);
+      setError(`Enter a valid positive rupee price for size ${size} (or leave blank to reset).`);
       return;
     }
     setSavingVariants(true);
@@ -703,8 +1052,8 @@ export default function ProductEditor() {
       await reloadProduct(id);
       setNotice(
         pricePaise === null
-          ? `Reset all "${size}" variants to inherit base price (₹ ${form.priceRupees}).`
-          : `Set all "${size}" variants to ₹ ${fmt(pricePaise)} live!`,
+          ? `Reset size "${size}" to base price (₹ ${form.priceRupees}).`
+          : `Set all "${size}" variants to ₹ ${fmt(pricePaise)} live.`,
       );
     } finally {
       setSavingVariants(false);
@@ -738,12 +1087,12 @@ export default function ProductEditor() {
     await reloadProduct(id);
     setVariantModal(false);
     setVariantForm({ sku: '', color_name: 'Black', color_hex: '#111111', size: 'M', priceRupees: '', compareRupees: '', stock: '5' });
-    setNotice('Variant added with size-wise pricing.');
+    setNotice('Added variant live.');
   };
 
   const generateMatrix = async () => {
     if (!id || parsedMatrixSizes.length === 0 || matrixColors.length === 0) {
-      setError('Provide at least one size and one color.');
+      setError('Provide at least one size and one colour.');
       return;
     }
     setError('');
@@ -779,80 +1128,85 @@ export default function ProductEditor() {
       }
       await reloadProduct(id);
       setMatrixModal(false);
-      setNotice(`Generated / updated ${res.data?.count ?? 0} size × color variants!`);
+      setNotice(`Generated ${res.data?.count ?? 0} size × colour variant(s).`);
     } finally {
       setSavingVariants(false);
     }
   };
 
-  const deleteVariant = async (vid: string) => {
-    if (!id || !confirm('Delete (or deactivate if ordered) this variant?')) return;
-    await productsApi.variants.delete(id, vid);
-    await reloadProduct(id);
-    setNotice('Variant removed / deactivated.');
-  };
-
-  const saveGallery = async (next: GalleryImageItem[]) => {
-    setError('');
-    setNotice('');
-    setGallery(next);
-    if (!isNew && id) {
-      const res = await productsApi.updateImages(
-        id,
-        next.map((item, idx) => ({
-          image_url: item.url,
-          url: item.url,
-          color_name: item.color_name || '',
-          alt_text: item.color_name ? `${form.title} — ${item.color_name}` : form.title,
-          sort_order: idx,
-        })),
-      );
+  const confirmDeleteVariantExec = async () => {
+    if (!id || !confirmDeleteVariantId) return;
+    setSavingVariants(true);
+    try {
+      const res = await productsApi.variants.delete(id, confirmDeleteVariantId);
       if (!res.success) {
-        setError(res.error?.message ?? 'Failed to save gallery images.');
-        await reloadProduct(id);
+        setError(res.error?.message ?? 'Failed to remove variant.');
         return;
       }
-      setNotice('Gallery & colour shift images saved live to storefront!');
+      setConfirmDeleteVariantId(null);
+      await reloadProduct(id);
+      setNotice('Variant removed / deactivated.');
+    } finally {
+      setSavingVariants(false);
     }
   };
 
-  const handleDirectGalleryUpload = async (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return;
-    setUploadingGallery(true);
+  const confirmDeleteProduct = async () => {
+    if (isNew || !id || deleting) return;
+    setDeleting(true);
+    setDeleteBlockedReason('');
     setError('');
     try {
-      const files = Array.from(fileList);
-      const uploadedItems: GalleryImageItem[] = [];
-      for (let i = 0; i < files.length; i++) {
-        setUploadProgress(`Uploading ${i + 1} / ${files.length}…`);
-        const hintBase = form.slug || form.title || 'product';
-        const res = await uploadLocalMediaFile(files[i], {
-          folder: 'products',
-          altText: form.title,
-          nameHint: `${hintBase}-${gallery.length + i + 1}`,
-        });
-        if (!res.success) {
-          setError(res.message);
-          continue;
-        }
-        uploadedItems.push({ url: res.asset.url, color_name: galleryUploadColor });
+      const res = await productsApi.remove(id);
+      if (!res.success) {
+        setDeleteBlockedReason(res.error?.message ?? 'Could not permanently delete product.');
+        return;
       }
-      if (uploadedItems.length > 0) {
-        if (!form.default_img.trim()) {
-          updateForm((f) => ({
-            ...f,
-            default_img: uploadedItems[0].url,
-            hover_img: f.hover_img.trim() || uploadedItems[1]?.url || '',
-          }));
-        } else if (!form.hover_img.trim() && uploadedItems[0]) {
-          updateForm((f) => ({ ...f, hover_img: uploadedItems[0].url }));
-        }
-        await saveGallery([...gallery, ...uploadedItems]);
+      setDeleteModalOpen(false);
+      navigate('/catalog/products');
+    } catch (err) {
+      setDeleteBlockedReason(err instanceof Error ? err.message : 'Could not permanently delete product.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const archiveInsteadOfDelete = async () => {
+    if (isNew || !id || archiving) return;
+    setArchiving(true);
+    try {
+      const res = await productsApi.archive(id);
+      if (!res.success) {
+        setDeleteBlockedReason(res.error?.message ?? 'Could not archive product.');
+        return;
+      }
+      updateForm((f) => ({ ...f, is_active: 0 }));
+      setIsDirty(false);
+      setDeleteModalOpen(false);
+      setDeleteBlockedReason('');
+      setNotice('Archived product (hidden from storefront).');
+    } finally {
+      setArchiving(false);
+    }
+  };
+
+  const duplicateCurrentProduct = async () => {
+    if (isNew || !id || duplicating) return;
+    setDuplicating(true);
+    setError('');
+    try {
+      const res = await productsApi.duplicate(id);
+      if (!res.success) {
+        setError(res.error?.message ?? 'Could not duplicate product.');
+        return;
+      }
+      const created = (res.data ?? {}) as { id?: string; title?: string };
+      if (created.id) {
+        setNotice(`Cloned into draft "${created.title ?? 'Copy'}".`);
+        navigate(`/catalog/products/${created.id}`);
       }
     } finally {
-      setUploadingGallery(false);
-      setUploadProgress('');
-      if (galleryFileRef.current) galleryFileRef.current.value = '';
+      setDuplicating(false);
     }
   };
 
@@ -865,26 +1219,237 @@ export default function ProductEditor() {
   }
 
   const basePricePaise = Math.round(parseFloat(form.priceRupees || '0') * 100);
+  const effectiveFeedback = error
+    ? { type: 'error' as const, message: error, onDismiss: () => setError('') }
+    : uploadProgress
+      ? { type: 'info' as const, message: uploadProgress }
+      : notice
+        ? { type: 'success' as const, message: notice, onDismiss: () => setNotice('') }
+        : hasUnsavedChanges
+          ? { type: 'warning' as const, message: 'Unsaved changes pending' }
+          : null;
+
+  const renderPhotoGalleryPanel = (kind: 'model' | 'normal') => {
+    const isModel = kind === 'model';
+    const items = isModel ? activeColorModelImgs : activeColorNormalImgs;
+    const isPastingHere = pasteUrlKind === kind;
+    const activeColorLabel = activePhotoColor || 'Shared / Base';
+    const mainBadgeLabel = isModel ? 'Main Model' : 'Main Normal';
+    const viewName = isModel ? 'Model View (On-Model Shots · Unlimited)' : 'Normal / Garment View (Product-Only · Unlimited)';
+
+    return (
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          pendingPhotoColorRef.current = activePhotoColor;
+          handleFilesPicked(kind, activePhotoColor, e.dataTransfer.files);
+        }}
+        className={`rounded-xl border border-ink-200 p-4 space-y-3 ${isModel ? 'bg-white' : 'bg-ink-50/40'}`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-semibold text-ink-900 uppercase tracking-wider flex items-center gap-2">
+              {viewName}
+              <Badge variant={isModel ? 'gold' : 'info'}>
+                {items.length} photo{items.length === 1 ? '' : 's'}
+              </Badge>
+            </p>
+            <p className="text-[11px] text-ink-500 mt-0.5">
+              {isModel ? (
+                <>
+                  Unlimited on-model shots for <strong>{activeColorLabel}</strong>. Photo #1 powers{' '}
+                  <strong>Model View ON</strong> &amp; the primary storefront card.
+                </>
+              ) : (
+                <>
+                  Unlimited garment-only flat-lay, back &amp; fabric detail shots for <strong>{activeColorLabel}</strong>.
+                  Photo #1 appears when shoppers switch <strong>Model View OFF</strong> or hover the card.
+                </>
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={uploadingPhoto && uploadingKind === kind}
+              onClick={() => {
+                pendingPhotoColorRef.current = activePhotoColor;
+                (isModel ? modelFilesInputRef.current : normalFilesInputRef.current)?.click();
+              }}
+            >
+              {isModel ? '+ Add Model Photos' : '+ Add Normal Photos'}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setPickerTarget({ kind, colorName: activePhotoColor })}
+            >
+              Media Library
+            </Button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isPastingHere) {
+                  setPasteUrlKind(null);
+                } else {
+                  setPasteUrlKind(kind);
+                  setPasteUrlInput('');
+                }
+              }}
+              className="text-xs text-ink-600 hover:text-ink-900 underline px-1"
+            >
+              {isPastingHere ? 'Cancel URL' : 'Paste URL'}
+            </button>
+          </div>
+        </div>
+
+        {isPastingHere && (
+          <div className="flex gap-2 p-2.5 rounded-lg bg-ink-50 border border-ink-200">
+            <input
+              value={pasteUrlInput}
+              onChange={(e) => setPasteUrlInput(e.target.value)}
+              placeholder={`Paste ${isModel ? 'Model' : 'Normal'} View image or video URL (https://... or /images/...)`}
+              className="flex-1 px-3 py-1.5 text-xs bg-white border border-ink-300 rounded-lg"
+            />
+            <Button
+              size="sm"
+              onClick={() => {
+                addImagesForColor(kind, activePhotoColor, [pasteUrlInput]);
+                setPasteUrlInput('');
+                setPasteUrlKind(null);
+              }}
+            >
+              Add Media
+            </Button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          {items.map((item, idx) => (
+            <div key={`${kind}-${item.url}-${idx}`} className="flex flex-col rounded-xl overflow-hidden border border-ink-200 bg-white">
+              <div className="relative aspect-[3/4] overflow-hidden bg-ink-100">
+                {/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(item.url) ? (
+                  <video src={item.url} className="w-full h-full object-cover" autoPlay muted loop playsInline preload="metadata" />
+                ) : (
+                  <img src={item.url} alt="" className="w-full h-full object-cover" />
+                )}
+                {idx === 0 && (
+                  <span className="absolute top-1.5 left-1.5 px-2 py-0.5 rounded bg-ink-900/90 text-white text-[10px] font-semibold">
+                    {mainBadgeLabel}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  title="Remove photo"
+                  onClick={() => removeImageAt(kind, activePhotoColor, idx)}
+                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/75 hover:bg-red-600 text-white text-[10px] font-bold flex items-center justify-center"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="p-2 space-y-1.5">
+                <div className="flex items-center justify-between gap-1">
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => reorderImageAt(kind, activePhotoColor, idx, -1)}
+                      className="px-1.5 py-0.5 rounded border border-ink-200 text-[10px] hover:bg-ink-100 disabled:opacity-30"
+                      title="Move left"
+                    >
+                      ←
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === items.length - 1}
+                      onClick={() => reorderImageAt(kind, activePhotoColor, idx, 1)}
+                      className="px-1.5 py-0.5 rounded border border-ink-200 text-[10px] hover:bg-ink-100 disabled:opacity-30"
+                      title="Move right"
+                    >
+                      →
+                    </button>
+                  </div>
+                  {idx > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => reorderImageAt(kind, activePhotoColor, idx, 'first')}
+                      className="px-2 py-0.5 rounded bg-ink-900 text-white text-[10px] font-medium hover:bg-ink-800"
+                    >
+                      Make Main
+                    </button>
+                  )}
+                </div>
+                {activePhotoPalette.length > 0 && (
+                  <select
+                    aria-label="Move photo to colour"
+                    value={item.color_name}
+                    onChange={(e) => reassignImageColor(kind, activePhotoColor, idx, e.target.value)}
+                    className="w-full px-1.5 py-1 text-[11px] border border-ink-200 rounded bg-ink-50 text-ink-700"
+                  >
+                    <option value="">Shared / Base</option>
+                    {activePhotoPalette.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        Move to: {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            </div>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => {
+              pendingPhotoColorRef.current = activePhotoColor;
+              (isModel ? modelFilesInputRef.current : normalFilesInputRef.current)?.click();
+            }}
+            className="aspect-[3/4] rounded-xl border-2 border-dashed border-ink-300 hover:border-gold-400 bg-white transition-colors flex flex-col items-center justify-center text-ink-400 hover:text-gold-700 gap-1 p-3 text-center"
+          >
+            <span className="text-2xl">+</span>
+            <span className="text-xs font-medium">{isModel ? 'Upload Model Photos' : 'Upload Normal Photos'}</span>
+            <span className="text-[10px] text-ink-400">Multi-select or drag here</span>
+          </button>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div>
+      {/* Hidden device upload pickers for Model (multi-file) and Normal (multi-file) */}
       <input
-        ref={galleryFileRef}
+        ref={modelFilesInputRef}
         type="file"
         multiple
-        accept="image/*"
+        accept="image/*,video/*,.mp4,.webm,.mov"
         className="hidden"
-        onChange={(e) => handleDirectGalleryUpload(e.target.files)}
+        onChange={(e) => handleFilesPicked('model', pendingPhotoColorRef.current, e.target.files)}
       />
+      <input
+        ref={normalFilesInputRef}
+        type="file"
+        multiple
+        accept="image/*,video/*,.mp4,.webm,.mov"
+        className="hidden"
+        onChange={(e) => handleFilesPicked('normal', pendingPhotoColorRef.current, e.target.files)}
+      />
+
       <PageHeader
-        title={isNew ? 'New Product' : form.title || 'Edit Product'}
-        description={isNew ? 'Add a new piece to the Deynold Danny catalogue.' : `Product ID: ${id} · /products/${id}`}
+        title={isNew ? 'Create New Garment' : form.title || 'Edit Product'}
+        description={
+          isNew
+            ? 'Configure identity, pricing, colour-wise Model & Normal photography, and inventory in one flow.'
+            : `Product ID: ${id} · ${form.sku_prefix || 'SKU Pending'}`
+        }
+        feedback={effectiveFeedback}
         actions={
-          <div className="flex items-center gap-3 flex-wrap">
-            {hasUnsavedChanges && <Badge variant="warning">Unsaved changes</Badge>}
+          <div className="flex items-center gap-2 flex-wrap">
             {!isNew && id && (
               <a
-                href={`/products/${id}`}
+                href={`/products/${encodeURIComponent(form.slug.trim() || id)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-2 text-xs font-medium text-ink-700 border border-ink-200 rounded-lg hover:border-ink-900 bg-white transition-colors"
@@ -895,8 +1460,11 @@ export default function ProductEditor() {
             <Button
               variant="outline"
               onClick={() => {
-                if (hasUnsavedChanges && !confirm('You have unsaved changes. Leave without saving?')) return;
-                navigate('/catalog/products');
+                if (hasUnsavedChanges) {
+                  setLeaveConfirmOpen(true);
+                } else {
+                  navigate('/catalog/products');
+                }
               }}
             >
               Back
@@ -908,234 +1476,522 @@ export default function ProductEditor() {
         }
       />
 
-      {notice && (
-        <div className="mb-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm px-4 py-3 rounded-xl flex justify-between items-center">
-          <span>{notice}</span>
-          <button onClick={() => setNotice('')} className="text-xs underline">
-            Dismiss
-          </button>
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-xl flex justify-between items-center">
-          <span>{error}</span>
-          <button onClick={() => setError('')} className="text-xs underline">
-            Dismiss
-          </button>
-        </div>
-      )}
-
       <Tabs
         tabs={[
-          { id: 'details', label: 'Details & Base Pricing' },
-          { id: 'variants', label: `Colour & Size Pricing / Stock (${variants.length})` },
-          { id: 'images', label: `Images & Colour Shift (${gallery.length})` },
-          { id: 'cross_sells', label: `Cross-Sells & Styling (${crossSells.length})` },
+          { id: 'details', label: '1. Overview & Colour Photography' },
+          {
+            id: 'variants',
+            label: '2. Sizes, Pricing & Stock',
+            count: isNew ? undefined : variants.length,
+          },
+          { id: 'cross_sells', label: '3. Style It With', count: crossSells.length },
         ]}
         active={tab}
         onChange={setTab}
       />
 
       {tab === 'details' && (
-        <div className="max-w-3xl space-y-5">
-          <Card className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <Input
-                label="Product Title"
-                value={form.title}
-                onChange={(e) =>
-                  updateForm((f) => ({
-                    ...f,
-                    title: e.target.value,
-                    slug: isNew ? autoSlug(e.target.value) : f.slug,
-                    sku_prefix: isNew && !skuManuallyEditedRef.current ? autoSku(e.target.value) : f.sku_prefix,
-                  }))
-                }
-                required
-              />
+        <div className="max-w-5xl space-y-6">
+          {/* SECTION 1: Core Identity & Storefront Placement */}
+          <Card className="p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-ink-900">1. Garment Identity &amp; Storefront Placement</h2>
+                <p className="text-xs text-ink-500 mt-0.5">
+                  Name the piece, choose where it appears on the homepage, and control whether customers can buy it live.
+                </p>
+              </div>
+              {/* Interactive Featured Pill + Visibility Pill */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => updateForm((f) => ({ ...f, is_featured: f.is_featured === 1 ? 0 : 1 }))}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+                    form.is_featured === 1
+                      ? 'bg-gold-50 border-gold-400 text-gold-900'
+                      : 'bg-white border-ink-200 text-ink-600 hover:border-ink-400'
+                  }`}
+                >
+                  {form.is_featured === 1 ? '★ Featured on Homepage' : '☆ Mark as Featured'}
+                </button>
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-ink-100">
+                  <button
+                    type="button"
+                    onClick={() => updateForm((f) => ({ ...f, is_active: 1 }))}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                      form.is_active === 1 ? 'bg-emerald-700 text-white shadow-sm' : 'text-ink-600 hover:text-ink-900'
+                    }`}
+                  >
+                    Live on Store
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateForm((f) => ({ ...f, is_active: 0 }))}
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md transition-all ${
+                      form.is_active === 0 ? 'bg-ink-900 text-white shadow-sm' : 'text-ink-600 hover:text-ink-900'
+                    }`}
+                  >
+                    Draft / Hidden
+                  </button>
+                </div>
+              </div>
             </div>
-            <Input
-              label="Product ID (Permanent Storefront Reference)"
-              tooltip="Permanent unique product identifier used across storefront URLs (/products/<id>), orders, and inventory."
-              value={isNew ? 'Auto-generated on save' : (id ?? '')}
-              disabled
-            />
-            <Input
-              label="Style Code / SKU Prefix"
-              value={form.sku_prefix}
-              onChange={(e) => {
-                skuManuallyEditedRef.current = true;
-                updateForm((f) => ({ ...f, sku_prefix: e.target.value.toUpperCase() }));
-              }}
-              placeholder="DD-SHIRT"
-            />
-            <Input
-              label="Base Price (INR ₹)"
-              tooltip="Default price used for all sizes unless a size has its own custom price in the Size-Wise Pricing tab."
-              type="number"
-              step="0.01"
-              value={form.priceRupees}
-              onChange={(e) => updateForm((f) => ({ ...f, priceRupees: e.target.value }))}
-              required
-            />
-            <div>
-              <Input
-                label="Compare / MRP Price (₹, optional)"
-                type="number"
-                step="0.01"
-                value={form.compareRupees}
-                onChange={(e) => updateForm((f) => ({ ...f, compareRupees: e.target.value }))}
-                error={
-                  form.compareRupees.trim() !== '' && parseFloat(form.compareRupees) <= parseFloat(form.priceRupees || '0')
-                    ? 'Compare / MRP must be greater than Base Price'
-                    : undefined
-                }
-              />
-              {discountPct > 0 && (
-                <div className="mt-1">
-                  <Badge variant="success">Live Discount: {discountPct}% OFF</Badge>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="sm:col-span-2">
+                <Input
+                  label="Garment Title"
+                  value={form.title}
+                  onChange={(e) => {
+                    const t = e.target.value;
+                    updateForm((f) => ({
+                      ...f,
+                      title: t,
+                      slug: isNew ? autoSlug(t) : f.slug,
+                      sku_prefix: isNew && !skuManuallyEditedRef.current ? autoSku(t) : f.sku_prefix,
+                    }));
+                  }}
+                  placeholder="e.g. Tailored Double-Breasted Virgin Wool Blazer"
+                  required
+                />
+              </div>
+
+              {/* Interactive Homepage Placement */}
+              <div className="sm:col-span-2">
+                <label className="block text-sm font-medium text-ink-700 mb-2">Homepage Section Placement</label>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {(
+                    [
+                      ['mastery', 'Best Sellers', 'Top flagship carousel (#best-sellers)'],
+                      ['style_space', 'New Arrivals', 'Seasonal new drops carousel'],
+                      ['news', 'Editorial / News', 'Curated journal & spotlight picks'],
+                    ] as const
+                  ).map(([val, heading, sub]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => updateForm((f) => ({ ...f, section_group: val }))}
+                      className={`p-3 rounded-xl border text-left transition-all ${
+                        form.section_group === val
+                          ? 'border-ink-900 bg-ink-900 text-white shadow-sm'
+                          : 'border-ink-200 bg-white text-ink-700 hover:border-ink-400'
+                      }`}
+                    >
+                      <p className="text-xs font-semibold">{heading}</p>
+                      <p className={`text-[11px] mt-0.5 ${form.section_group === val ? 'text-ink-300' : 'text-ink-500'}`}>
+                        {sub}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Select
+                  label="Collections"
+                  value={collectionIds[0] ?? ''}
+                  onChange={(e) => {
+                    const primaryId = e.target.value;
+                    setCollectionIds((prev) => {
+                      const extras = prev.slice(1).filter((cid) => cid !== primaryId);
+                      return primaryId ? [primaryId, ...extras] : extras;
+                    });
+                    setIsDirty(true);
+                  }}
+                  options={[
+                    { value: '', label: 'Select collection…' },
+                    ...collectionsList.map((c) => ({ value: c.id, label: c.title })),
+                  ]}
+                />
+                {collectionsList.length > 1 && (
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowMoreCollections((p) => !p)}
+                      className="text-[11px] font-medium text-ink-500 hover:text-ink-900 underline"
+                    >
+                      {showMoreCollections
+                        ? 'Hide extra collections'
+                        : collectionIds.length > 1
+                          ? `+${collectionIds.length - 1} extra collection(s) linked`
+                          : '+ Assign to additional collections'}
+                    </button>
+                    {showMoreCollections && (
+                      <div className="flex flex-wrap gap-1.5 mt-2">
+                        {collectionsList.map((c) => {
+                          const selected = collectionIds.includes(c.id);
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => {
+                                setCollectionIds((prev) =>
+                                  selected ? prev.filter((cid) => cid !== c.id) : [...prev, c.id],
+                                );
+                                setIsDirty(true);
+                              }}
+                              className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+                                selected
+                                  ? 'bg-ink-900 text-white border-ink-900'
+                                  : 'bg-white text-ink-600 border-ink-200 hover:border-ink-400'
+                              }`}
+                            >
+                              {selected ? '✓ ' : '+ '}
+                              {c.title}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Interactive Gender Segmented Pills */}
+              <div>
+                <label className="block text-sm font-medium text-ink-700 mb-1.5">Line / Gender</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['Men', 'Women', 'Unisex'] as const).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => updateForm((f) => ({ ...f, gender: g }))}
+                      className={`py-2 px-3 rounded-lg text-xs font-medium border transition-colors ${
+                        form.gender === g
+                          ? 'bg-ink-900 text-white border-ink-900'
+                          : 'bg-white text-ink-700 border-ink-200 hover:border-ink-400'
+                      }`}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Clean Collapsible Advanced Identifiers (URL Slug, SKU Prefix, Optional Tag & Badge) */}
+            <div className="pt-2 border-t border-ink-100">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedIdentity((prev) => !prev)}
+                className="text-xs font-medium text-ink-600 hover:text-ink-900 flex items-center gap-1.5"
+              >
+                <span>{showAdvancedIdentity ? '▾' : '▸'}</span>
+                <span>Category, URL Handle, SKU Prefix, Capsule Tag &amp; Card Badge</span>
+                <span className="text-[11px] font-mono text-ink-400 ml-1">
+                  (/products/{form.slug || autoSlug(form.title) || 'slug'} · {form.sku_prefix || autoSku(form.title)})
+                </span>
+              </button>
+              {showAdvancedIdentity && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-3 border-t border-ink-100">
+                  <Select
+                    label="Primary Category (optional)"
+                    value={form.category_id}
+                    onChange={(e) => updateForm((f) => ({ ...f, category_id: e.target.value }))}
+                    options={[{ value: '', label: 'Select category…' }, ...categories.map((c) => ({ value: c.id, label: c.title }))]}
+                  />
+                  <Input
+                    label="URL Handle (Slug)"
+                    value={form.slug}
+                    onChange={(e) => updateForm((f) => ({ ...f, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') }))}
+                    placeholder="virgin-wool-blazer"
+                  />
+                  <Input
+                    label="SKU Prefix"
+                    value={form.sku_prefix}
+                    onChange={(e) => {
+                      skuManuallyEditedRef.current = true;
+                      updateForm((f) => ({ ...f, sku_prefix: e.target.value.toUpperCase() }));
+                    }}
+                    placeholder="DD-BLZ-01"
+                  />
+                  <Input
+                    label="Collection Tag (optional)"
+                    value={form.tag}
+                    onChange={(e) => updateForm((f) => ({ ...f, tag: e.target.value }))}
+                    placeholder="AUTUMN / WINTER"
+                  />
+                  <Input
+                    label="Card Pill Badge (optional)"
+                    value={form.badge}
+                    onChange={(e) => updateForm((f) => ({ ...f, badge: e.target.value }))}
+                    placeholder="NEW or LIMITED"
+                  />
                 </div>
               )}
             </div>
-            <Select
-              label="Category"
-              value={form.category_id}
-              onChange={(e) => updateForm((f) => ({ ...f, category_id: e.target.value }))}
-              options={[{ value: '', label: 'Select category…' }, ...categories.map((c) => ({ value: c.id, label: c.title }))]}
-            />
-            <Select
-              label="Homepage Placement"
-              value={form.section_group}
-              onChange={(e) => updateForm((f) => ({ ...f, section_group: e.target.value }))}
-              options={[
-                { value: 'mastery', label: 'Best Sellers (Mastery)' },
-                { value: 'style_space', label: 'New Arrivals (Style Space)' },
-                { value: 'news', label: 'Editorial / News' },
-              ]}
-            />
-            <Select
-              label="Gender / Line"
-              value={form.gender}
-              onChange={(e) => updateForm((f) => ({ ...f, gender: e.target.value }))}
-              options={[
-                { value: 'Men', label: 'Men' },
-                { value: 'Women', label: 'Women' },
-                { value: 'Unisex', label: 'Unisex' },
-              ]}
-            />
-            <Input label="Collection Tag (optional)" value={form.tag} onChange={(e) => updateForm((f) => ({ ...f, tag: e.target.value }))} placeholder="AUTUMN / WINTER" />
-            <Input label="Badge (optional, e.g. NEW)" value={form.badge} onChange={(e) => updateForm((f) => ({ ...f, badge: e.target.value }))} />
-            <Select
-              label="Status"
-              value={String(form.is_active)}
-              onChange={(e) => updateForm((f) => ({ ...f, is_active: Number(e.target.value) }))}
-              options={[
-                { value: '1', label: 'Active (Live on Storefront)' },
-                { value: '0', label: 'Archived (Hidden)' },
-              ]}
-            />
-            <div className="sm:col-span-2 pt-1">
-              <label className="flex items-center gap-2 text-sm font-medium text-ink-800 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.is_featured === 1}
-                  onChange={(e) => updateForm((f) => ({ ...f, is_featured: e.target.checked ? 1 : 0 }))}
-                  className="w-4 h-4 rounded accent-gold-500"
-                />
-                Featured Piece (prioritised in homepage carousels &amp; default sort)
-              </label>
+          </Card>
+
+          {/* SECTION 2: Selling Price, MRP & GST */}
+          <Card className="p-6 space-y-4">
+            <div>
+              <h2 className="text-sm font-semibold text-ink-900">2. Pricing &amp; Indian GST Rules</h2>
+              <p className="text-xs text-ink-500 mt-0.5">
+                All storefront prices are tax-inclusive INR. You can also set custom per-colour or per-size prices anytime.
+              </p>
             </div>
-            <div className="sm:col-span-2 pt-3 border-t border-ink-100 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="Base Selling Price (₹ INR)"
+                type="number"
+                step="0.01"
+                value={form.priceRupees}
+                onChange={(e) => updateForm((f) => ({ ...f, priceRupees: e.target.value }))}
+                placeholder="1500"
+                required
+              />
               <div>
-                <p className="text-sm font-semibold text-ink-900">Product Photography (Model View &amp; Unlimited Gallery)</p>
-                <p className="text-xs text-ink-500 mt-0.5">
-                  Upload 1 photo or as many angles as you like. Model Front &amp; Back power the storefront <strong>Model View</strong> toggle and card hover flip; extra gallery photos appear in the full Product Detail gallery.
-                </p>
-              </div>
-              <ImageUrlField
-                label="Model View — Front (Main Image)"
-                helperText="Person wearing the garment (front view). Displayed first on category cards, Model View, and Product Detail Page."
-                folder="products"
-                nameHint={form.slug || form.title ? `${form.slug || form.title}-front` : undefined}
-                value={form.default_img}
-                onChange={(url) => updateForm((f) => ({ ...f, default_img: url }))}
-              />
-              <ImageUrlField
-                label="Model View — Back / Alternate (Optional)"
-                helperText="Person wearing the garment (back/side angle) or flat-lay studio shot. Shown on card hover & view toggle. Optional if uploading 1 photo."
-                folder="products"
-                nameHint={form.slug || form.title ? `${form.slug || form.title}-back` : undefined}
-                value={form.hover_img}
-                onChange={(url) => updateForm((f) => ({ ...f, hover_img: url }))}
-              />
-              <div className="rounded-xl border border-ink-200 bg-ink-50/50 p-3.5 space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-xs font-semibold text-ink-900">
-                      Additional Gallery Photos ({gallery.length}) — Unlimited
-                    </p>
-                    <p className="text-[11px] text-ink-500">
-                      Add side profiles, fabric close-ups, collar/cuff details, or flat-lay shots.
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      loading={uploadingGallery}
-                      onClick={() => galleryFileRef.current?.click()}
-                    >
-                      {uploadingGallery ? (uploadProgress || 'Uploading…') : '+ Upload More Photos'}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setTab('images')}
-                    >
-                      Manage Gallery
-                    </Button>
-                  </div>
-                </div>
-                {gallery.length > 0 && (
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {gallery.map((g, idx) => (
-                      <div key={`${g.url}-${idx}`} className="relative w-14 h-16 rounded-lg overflow-hidden border border-ink-200 bg-white flex-shrink-0">
-                        <img src={g.url} alt="" className="w-14 h-16 object-cover" />
-                        <button
-                          type="button"
-                          title="Remove"
-                          onClick={() => saveGallery(gallery.filter((_, j) => j !== idx))}
-                          className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/75 text-white text-[9px] flex items-center justify-center"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ))}
+                <Input
+                  label="Compare / MRP Price (₹, optional)"
+                  type="number"
+                  step="0.01"
+                  value={form.compareRupees}
+                  onChange={(e) => updateForm((f) => ({ ...f, compareRupees: e.target.value }))}
+                  placeholder="Optional crossed-out MRP"
+                  error={
+                    form.compareRupees.trim() !== '' && parseFloat(form.compareRupees) <= parseFloat(form.priceRupees || '0')
+                      ? 'MRP must be greater than Base Selling Price'
+                      : undefined
+                  }
+                />
+                {discountPct > 0 && (
+                  <div className="mt-1.5">
+                    <Badge variant="success">Live Savings Badge: {discountPct}% OFF</Badge>
                   </div>
                 )}
+              </div>
+              <Input
+                label="HSN Code"
+                value={form.hsn_code}
+                onChange={(e) => updateForm((f) => ({ ...f, hsn_code: e.target.value }))}
+                placeholder="6203"
+              />
+              <div>
+                <label className="block text-sm font-medium text-ink-700 mb-1.5">GST Rate</label>
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {[
+                    { bps: 0, label: '0%' },
+                    { bps: 500, label: '5%' },
+                    { bps: 1200, label: '12%' },
+                    { bps: 1800, label: '18%' },
+                  ].map((slab) => (
+                    <button
+                      key={slab.bps}
+                      type="button"
+                      onClick={() => updateForm((f) => ({ ...f, gst_rate_bps: slab.bps }))}
+                      className={`px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
+                        form.gst_rate_bps === slab.bps
+                          ? 'bg-ink-900 text-white border-ink-900'
+                          : 'bg-white text-ink-700 border-ink-200 hover:border-ink-400'
+                      }`}
+                    >
+                      {slab.label}
+                    </button>
+                  ))}
+                  <input
+                    type="number"
+                    aria-label="Custom GST bps"
+                    value={String(form.gst_rate_bps)}
+                    onChange={(e) => updateForm((f) => ({ ...f, gst_rate_bps: Number(e.target.value) }))}
+                    className="w-20 px-2.5 py-2 text-xs bg-white border border-ink-200 rounded-lg"
+                    title="GST in basis points (1200 = 12%)"
+                  />
+                </div>
               </div>
             </div>
           </Card>
 
-          {isNew && (
-            <Card className="p-6 space-y-4">
+          {/* SECTION 3: Unified Colour-Based Photography Studio (Model View [Unlimited] + Normal View [Unlimited]) */}
+          <Card className="p-6 space-y-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-sm font-semibold text-ink-900">Initial Sizes, Colour &amp; Stock</p>
+                <h2 className="text-sm font-semibold text-ink-900 flex items-center gap-2">
+                  3. Colour-Based Photography Studio
+                  <InfoTooltip text="Manage both Model View (person wearing the garment — unlimited per colour) and Normal View (garment-only / flat-lay / detail shots — unlimited per colour) right here." />
+                </h2>
                 <p className="text-xs text-ink-500 mt-0.5">
-                  Configure initial inventory right now so this piece launches live and purchasable immediately (you can add extra colours or size-wise prices anytime after creating).
+                  Pick a colour swatch below (or remove one with <strong>✕</strong>) to upload and arrange unlimited <strong>Model View</strong> and <strong>Normal View</strong> photos.
                 </p>
               </div>
+            </div>
+
+            {/* Interactive Colour Bar for Photography */}
+            <div className="p-3.5 rounded-xl bg-ink-50 border border-ink-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-500">
+                  Managing Photos For Colour:
+                </span>
+                <div className="flex items-center gap-2">
+                  {isNew ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setShowDraftColorForm((prev) => !prev)}
+                    >
+                      {showDraftColorForm ? 'Close Colour Form' : '+ Add Colour'}
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="outline" onClick={() => setAddColorModal(true)}>
+                      + Add Colour Option
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                {(() => {
+                  const baseModelCnt = gallery.filter((g) => g.kind === 'model' && g.color_name === '').length;
+                  const baseNormCnt = gallery.filter((g) => g.kind === 'normal' && g.color_name === '').length;
+                  const active = activePhotoColor === '';
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActivePhotoColor('');
+                        setPasteUrlKind(null);
+                      }}
+                      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
+                        active
+                          ? 'bg-ink-900 text-white border-ink-900 shadow-sm'
+                          : 'bg-white text-ink-700 border-ink-200 hover:border-ink-500'
+                      }`}
+                    >
+                      <span>Shared / Base</span>
+                      <span className={`text-[10px] font-mono ${active ? 'text-ink-300' : 'text-ink-400'}`}>
+                        {baseModelCnt}M · {baseNormCnt}N
+                      </span>
+                    </button>
+                  );
+                })()}
+
+                {activePhotoPalette.map((col) => {
+                  const mCnt = gallery.filter((g) => g.kind === 'model' && sameColor(g.color_name, col.name)).length;
+                  const nCnt = gallery.filter((g) => g.kind === 'normal' && sameColor(g.color_name, col.name)).length;
+                  const active = sameColor(activePhotoColor, col.name);
+                  return (
+                    <div
+                      key={col.name}
+                      className={`inline-flex items-center rounded-full text-xs font-medium border transition-all ${
+                        active
+                          ? 'bg-ink-900 text-white border-ink-900 shadow-sm'
+                          : 'bg-white text-ink-700 border-ink-200 hover:border-ink-500'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActivePhotoColor(col.name);
+                          setPasteUrlKind(null);
+                        }}
+                        className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-l-full"
+                      >
+                        <span className="w-3 h-3 rounded-full border border-ink-300 flex-shrink-0" style={{ backgroundColor: col.hex }} />
+                        <span>{col.name}</span>
+                        <span className={`text-[10px] font-mono ${active ? 'text-ink-300' : 'text-ink-400'}`}>
+                          {mCnt}M · {nCnt}N
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove colour ${col.name}`}
+                        title={`Remove colour ${col.name}`}
+                        onClick={() => removeColorFromStudio(col.name)}
+                        className={`pr-2.5 pl-1 py-1.5 rounded-r-full text-[11px] font-bold transition-colors ${
+                          active ? 'text-ink-300 hover:text-red-300' : 'text-ink-400 hover:text-red-600'
+                        }`}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Inline Add Colour Strip when creating a new garment */}
+              {isNew && showDraftColorForm && (
+                <div className="flex flex-wrap items-end gap-2.5 pt-2 border-t border-ink-200">
+                  <div>
+                    <label className="block text-[11px] font-medium text-ink-600 mb-1">Swatch</label>
+                    <input
+                      type="color"
+                      value={newDraftColorHex}
+                      onChange={(e) => setNewDraftColorHex(e.target.value)}
+                      className="w-9 h-9 rounded-lg border border-ink-200 cursor-pointer bg-white p-0.5"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-[160px]">
+                    <Input
+                      label="New Colour Name"
+                      value={newDraftColorName}
+                      onChange={(e) => setNewDraftColorName(e.target.value)}
+                      placeholder="e.g. Sartorial Camel"
+                    />
+                  </div>
+                  <Button size="sm" variant="primary" onClick={addDraftColor}>
+                    Add Colour &amp; Manage Photos
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {renderPhotoGalleryPanel('normal')}
+            {renderPhotoGalleryPanel('model')}
+          </Card>
+
+          {/* SECTION 4: Sizes, Colours & Inventory Starter (Create) or Live Summary (Edit) */}
+          {isNew ? (
+            <Card className="p-6 space-y-4">
+              <div>
+                <h2 className="text-sm font-semibold text-ink-900">4. Initial Sizes, Colours &amp; Starting Stock</h2>
+                <p className="text-xs text-ink-500 mt-0.5">
+                  Creates purchasable SKU combinations automatically for every colour above × every size below.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {draftColors.map((c, idx) => (
+                  <div key={c.name} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-ink-50 border border-ink-200 text-xs">
+                    <span className="w-3 h-3 rounded-full border border-ink-300" style={{ backgroundColor: c.hex }} />
+                    <span className="font-medium text-ink-800">{c.name}</span>
+                    {draftColors.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraftColors((prev) => prev.filter((_, i) => i !== idx));
+                          if (sameColor(activePhotoColor, c.name)) setActivePhotoColor('');
+                        }}
+                        className="text-ink-400 hover:text-red-600 font-bold"
+                        title="Remove colour"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="sm:col-span-3">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-medium text-ink-700">Sizes (comma-separated)</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button type="button" onClick={() => setInitialSizesInput('S, M, L, XL')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">S–XL</button>
-                      <button type="button" onClick={() => setInitialSizesInput('XS, S, M, L, XL, XXL')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">XS–XXL</button>
-                      <button type="button" onClick={() => setInitialSizesInput('IT 46, IT 48, IT 50, IT 52, IT 54')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">IT 46–54</button>
-                      <button type="button" onClick={() => setInitialSizesInput('Free Size')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">Free Size</button>
+                <div className="sm:col-span-2 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label className="text-sm font-medium text-ink-700">Sizes (comma-separated)</label>
+                    <div className="flex gap-1.5 flex-wrap">
+                      {[
+                        ['S–XL', 'S, M, L, XL'],
+                        ['XS–XXL', 'XS, S, M, L, XL, XXL'],
+                        ['IT 46–56', 'IT 46, IT 48, IT 50, IT 52, IT 54, IT 56'],
+                        ['One Size', 'One Size'],
+                      ].map(([label, val]) => (
+                        <button
+                          key={label}
+                          type="button"
+                          onClick={() => setInitialSizesInput(val)}
+                          className={`text-[11px] px-2 py-0.5 rounded border transition-colors ${
+                            initialSizesInput === val
+                              ? 'bg-ink-900 text-white border-ink-900'
+                              : 'bg-ink-50 border-ink-200 text-ink-700 hover:border-ink-400'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
                     </div>
                   </div>
                   <Input
@@ -1145,29 +2001,7 @@ export default function ProductEditor() {
                   />
                 </div>
                 <Input
-                  label="Primary Colour Name"
-                  value={initialColorName}
-                  onChange={(e) => setInitialColorName(e.target.value)}
-                  placeholder="e.g. Ivory White"
-                />
-                <div>
-                  <label className="block text-sm font-medium text-ink-700 mb-1.5">Colour Swatch</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={initialColorHex}
-                      onChange={(e) => setInitialColorHex(e.target.value)}
-                      className="w-10 h-10 rounded-lg border border-ink-200 cursor-pointer bg-white p-0.5"
-                    />
-                    <input
-                      value={initialColorHex}
-                      onChange={(e) => setInitialColorHex(e.target.value)}
-                      className="w-full px-3 py-2 text-xs font-mono border border-ink-200 rounded-lg bg-white"
-                    />
-                  </div>
-                </div>
-                <Input
-                  label="Initial Stock per Size"
+                  label="Opening Stock per Size"
                   type="number"
                   min="0"
                   value={initialStock}
@@ -1175,88 +2009,149 @@ export default function ProductEditor() {
                 />
               </div>
             </Card>
+          ) : (
+            <Card className="p-6 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-sm font-semibold text-ink-900">4. Variants, Sizes &amp; Custom Pricing</h2>
+                <p className="text-xs text-ink-500 mt-0.5">
+                  Currently <strong>{variants.length}</strong> SKU variant(s) across{' '}
+                  <strong>{distinctColors.length}</strong> colour(s) and <strong>{distinctSizes.length}</strong> size(s).
+                </p>
+              </div>
+              <Button variant="outline" onClick={() => setTab('variants')}>
+                Manage Sizes, Prices &amp; Stock →
+              </Button>
+            </Card>
           )}
 
+          {/* SECTION 5: Story, Fabric & Accordion Details */}
           <Card className="p-6 space-y-4">
-            <Textarea label="Product Description" value={form.description} onChange={(e) => updateForm((f) => ({ ...f, description: e.target.value }))} rows={4} />
-            <Input label="Material & Composition" value={form.material} onChange={(e) => updateForm((f) => ({ ...f, material: e.target.value }))} placeholder="100% Virgin Wool" />
-            <Textarea label="Care Instructions" value={form.care_guide} onChange={(e) => updateForm((f) => ({ ...f, care_guide: e.target.value }))} rows={2} />
+            <div>
+              <h2 className="text-sm font-semibold text-ink-900">5. Story, Fabric &amp; Product Detail Accordions</h2>
+              <p className="text-xs text-ink-500 mt-0.5">
+                Editorial copy and structured bullet lists rendered inside the collapsible accordions on the Product Detail Page.
+              </p>
+            </div>
+            <Textarea
+              label="Product Description"
+              value={form.description}
+              onChange={(e) => updateForm((f) => ({ ...f, description: e.target.value }))}
+              rows={3}
+              placeholder="Cut in a full-canvas silhouette from superfine virgin wool..."
+            />
+            <Input
+              label="Material &amp; Fabric Summary"
+              value={form.material}
+              onChange={(e) => updateForm((f) => ({ ...f, material: e.target.value }))}
+              placeholder="100% Virgin Wool · Cupro Bemberg Lining"
+            />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-ink-100">
               <Textarea
-                label="Size & Fit Bullets (1 per line)"
+                label="Size &amp; Fit Bullets (1 per line)"
                 value={form.size_and_fit}
                 onChange={(e) => updateForm((f) => ({ ...f, size_and_fit: e.target.value }))}
                 rows={3}
                 placeholder={'Tailored slim silhouette\nModel is 188cm wearing size M'}
               />
               <Textarea
-                label="Composition & Care Bullets"
+                label="Composition &amp; Care (1 per line)"
                 value={form.composition_care}
-                onChange={(e) => updateForm((f) => ({ ...f, composition_care: e.target.value }))}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  updateForm((f) => ({ ...f, composition_care: v, care_guide: v }));
+                }}
                 rows={3}
                 placeholder={'100% Superfine Virgin Wool\nDry clean only'}
               />
               <Textarea
-                label="Shipping & Returns Bullets"
+                label="Shipping &amp; Returns (1 per line)"
                 value={form.shipping_returns}
                 onChange={(e) => updateForm((f) => ({ ...f, shipping_returns: e.target.value }))}
                 rows={3}
                 placeholder={'Complimentary express delivery\n14-day return window'}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <Input label="HSN Code (GST)" value={form.hsn_code} onChange={(e) => updateForm((f) => ({ ...f, hsn_code: e.target.value }))} />
-              <Input label="GST Rate (bps, e.g. 1200 = 12%)" type="number" value={String(form.gst_rate_bps)} onChange={(e) => updateForm((f) => ({ ...f, gst_rate_bps: Number(e.target.value) }))} />
-            </div>
           </Card>
+
+          {/* SECTION 6: Product Visibility & Lifecycle */}
+          {!isNew && id && (
+            <Card className="p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink-900">6. Product Lifecycle &amp; Safety</h3>
+                  <p className="text-xs text-ink-500 mt-0.5">
+                    Clone into a fresh draft or permanently remove this piece from the catalogue.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <Button variant="outline" loading={duplicating} onClick={duplicateCurrentProduct}>
+                    Duplicate as Draft Copy
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setDeleteBlockedReason('');
+                      setDeleteModalOpen(true);
+                    }}
+                    className="text-red-600 border-red-200 hover:bg-red-50"
+                  >
+                    Delete Permanently…
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
       )}
 
       {tab === 'variants' && (
         <div className="space-y-5">
-          {/* Quick Colour-Wise Pricing & Colour Shift Swatch Bar */}
           {!isNew && (
             <Card className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
                   <p className="text-sm font-semibold text-ink-900 flex items-center gap-1.5">
-                    Quick Colour-Wise Pricing &amp; Colour Shift Swatch Bar
-                    <InfoTooltip text="Set different prices, hex swatches, and colour-shift photos for each colour option. Clicking a colour swatch on Best Sellers, New Arrivals, or the Product Detail Page immediately shifts the garment photo and price." />
+                    Colour-Wise Pricing &amp; Swatches
+                    <InfoTooltip text="Set custom prices and hex swatches for any colour across all its sizes. Click Overview & Colour Photography to upload Model/Normal photos per colour." />
                   </p>
                   <p className="text-xs text-ink-500">
-                    Each colour can have its own price and primary photo across all sizes, or inherit Base Price (<strong>₹ {fmt(basePricePaise)}</strong>).
+                    Each colour can override Base Price (<strong>₹ {fmt(basePricePaise)}</strong>) or inherit it automatically.
                   </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => setAddColorModal(true)}>
-                  + Add New Colour Option (All Sizes)
+                  + Add New Colour Option
                 </Button>
               </div>
 
               {distinctColors.length === 0 ? (
-                <p className="text-xs text-ink-500">No colour variants yet. Click &quot;+ Add New Colour Option&quot; or &quot;Size × Color Matrix&quot; to add colours.</p>
+                <p className="text-xs text-ink-500">No colour variants yet. Use &quot;+ Add New Colour Option&quot; or &quot;Size × Color Matrix&quot; below.</p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                   {distinctColors.map((col) => {
-                    const colorImg = gallery.find((g) => g.color_name.toLowerCase() === col.name.toLowerCase())?.url || '';
+                    const colorPreviewImg =
+                      gallery.find((g) => sameColor(g.color_name, col.name))?.url || form.default_img || '';
                     const currentLabel = col.pricePaise != null ? `₹ ${fmt(col.pricePaise)}` : 'Inherits base';
                     const activeHex = bulkColorHexes[col.name] ?? col.hex;
                     return (
                       <div key={col.name} className="border border-ink-200 rounded-xl p-3.5 bg-ink-50/40 space-y-2.5 min-w-0 overflow-hidden">
                         <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {colorPreviewImg && (
+                              <img src={colorPreviewImg} alt="" className="w-8 h-10 rounded object-cover border border-ink-200 flex-shrink-0" />
+                            )}
                             <input
                               type="color"
                               value={activeHex}
                               onChange={(e) => setBulkColorHexes((prev) => ({ ...prev, [col.name]: e.target.value }))}
                               title="Change swatch hex colour"
-                              className="w-7 h-7 rounded border border-ink-300 cursor-pointer bg-white p-0.5"
+                              className="w-7 h-7 rounded border border-ink-300 cursor-pointer bg-white p-0.5 flex-shrink-0"
                             />
-                            <div>
-                              <span className="font-semibold text-sm text-ink-900 block leading-tight">{col.name}</span>
+                            <div className="min-w-0">
+                              <span className="font-semibold text-sm text-ink-900 block leading-tight truncate">{col.name}</span>
                               <span className="text-[10px] font-mono text-ink-400">{activeHex}</span>
                             </div>
                           </div>
-                          <span className="text-[11px] font-medium text-ink-600">{currentLabel}</span>
+                          <span className="text-[11px] font-medium text-ink-600 flex-shrink-0">{currentLabel}</span>
                         </div>
 
                         <div className="flex gap-1.5">
@@ -1274,7 +2169,7 @@ export default function ProductEditor() {
                             loading={savingVariants}
                             onClick={() => applyQuickColorPrice(col.name, col.hex)}
                           >
-                            Set
+                            Apply Price
                           </Button>
                         </div>
 
@@ -1299,7 +2194,7 @@ export default function ProductEditor() {
                             size="sm"
                             variant="ghost"
                             loading={savingVariants}
-                            onClick={() => removeColorOption(col.name)}
+                            onClick={() => setConfirmRemoveColor(col.name)}
                             className="text-red-500 hover:bg-red-50 px-2"
                             title={`Remove colour ${col.name}`}
                           >
@@ -1307,17 +2202,16 @@ export default function ProductEditor() {
                           </Button>
                         </div>
 
-                        <div className="pt-1 border-t border-ink-100">
-                          <ImageUrlField
-                            label={`Colour Shift Photo (${col.name})`}
-                            value={colorImg}
-                            compact
-                            folder="products"
-                            nameHint={form.slug || form.title ? `${form.slug || form.title}-${col.name}` : col.name}
-                            onChange={(url) => assignColorShiftImage(col.name, url)}
-                            placeholder="Upload or pick photo for this colour"
-                          />
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActivePhotoColor(col.name);
+                            setTab('details');
+                          }}
+                          className="w-full text-center text-[11px] font-medium py-1.5 rounded-lg border border-ink-200 bg-white hover:border-ink-900 text-ink-700 transition-colors"
+                        >
+                          Manage {col.name} Photos →
+                        </button>
                       </div>
                     );
                   })}
@@ -1326,17 +2220,16 @@ export default function ProductEditor() {
             </Card>
           )}
 
-          {/* Quick Size-Wise Pricing Bar */}
           {!isNew && (
             <Card className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div>
                   <p className="text-sm font-semibold text-ink-900 flex items-center gap-1.5">
-                    Quick Size-Wise Pricing &amp; Size Manager
-                    <InfoTooltip text="Set a price for an entire size (e.g. XL or IT 54) across all colors in one click. Leave empty and click Set to reset that size back to the base product price." />
+                    Size-Wise Pricing &amp; Size Options
+                    <InfoTooltip text="Set a price for a size across all colours in one click. Leave empty to inherit base product price." />
                   </p>
                   <p className="text-xs text-ink-500">
-                    Base product price: <strong>₹ {fmt(basePricePaise)}</strong> · Changes propagate immediately to Cards, PDP, Cart &amp; Checkout.
+                    Base price: <strong>₹ {fmt(basePricePaise)}</strong>
                   </p>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => setAddSizeModal(true)}>
@@ -1344,7 +2237,7 @@ export default function ProductEditor() {
                 </Button>
               </div>
               {distinctSizes.length === 0 ? (
-                <p className="text-xs text-ink-500">No sizes configured yet. Click &quot;+ Add Size (All Colours)&quot; or &quot;Size × Color Matrix&quot;.</p>
+                <p className="text-xs text-ink-500">No sizes configured yet.</p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                   {distinctSizes.map((sz) => {
@@ -1359,8 +2252,8 @@ export default function ProductEditor() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => removeSizeOption(sz)}
-                            title={`Remove size ${sz} across all colours`}
+                            onClick={() => setConfirmRemoveSize(sz)}
+                            title={`Remove size ${sz}`}
                             className="text-xs text-red-500 hover:bg-red-50 rounded px-1.5 py-0.5"
                           >
                             ✕
@@ -1387,12 +2280,12 @@ export default function ProductEditor() {
             </Card>
           )}
 
-          {/* Full Editable Variants Table */}
+          {/* Variant Matrix Table */}
           <Card padding={false}>
             <div className="p-4 border-b border-ink-100 flex flex-wrap justify-between items-center gap-3">
               <div>
-                <p className="text-sm font-semibold text-ink-900">Variant Matrix (Per-Colour &amp; Per-Size Price, Swatch Hex, MRP &amp; Stock)</p>
-                <p className="text-xs text-ink-500">Edit any colour name, swatch hex, custom price, or stock directly below. Leave Custom Price blank to inherit Base Price (₹ {fmt(basePricePaise)}).</p>
+                <p className="text-sm font-semibold text-ink-900">Variant Inventory Matrix</p>
+                <p className="text-xs text-ink-500">Edit individual variant pricing, MRP, or stock directly below.</p>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {dirtyCount > 0 && (
@@ -1401,7 +2294,7 @@ export default function ProductEditor() {
                   </Button>
                 )}
                 <Button size="sm" variant="outline" onClick={() => setMatrixModal(true)} disabled={isNew}>
-                  ⚡ Size × Color Matrix
+                  Generate Matrix
                 </Button>
                 <Button size="sm" onClick={() => setVariantModal(true)} disabled={isNew}>
                   + Add Single Variant
@@ -1409,18 +2302,13 @@ export default function ProductEditor() {
               </div>
             </div>
             {isNew && (
-              <div className="p-6 space-y-3 text-sm text-ink-600">
-                <p>
-                  Initial sizes (<strong>{initialSizesInput || 'None'}</strong>), colour (<strong>{initialColorName || 'Default'}</strong>), and stock (<strong>{initialStock || '0'}</strong> per size) will be created automatically when you click <strong>Create Product</strong>.
-                </p>
-                <p className="text-xs text-ink-500">
-                  Adjust those initial values in <strong>Details &amp; Base Pricing → Initial Sizes, Colour &amp; Stock</strong>, or click <strong>Create Product</strong> to unlock full multi-colour &amp; per-size custom pricing below.
-                </p>
+              <div className="p-6 text-sm text-ink-600">
+                Save the product on <strong>Overview &amp; Colour Photography</strong> first to unlock granular per-variant price overrides. Your initial colours &amp; sizes are configured there automatically.
               </div>
             )}
             {!isNew && variants.length === 0 && (
               <p className="p-6 text-sm text-ink-500 text-center">
-                No variants yet. Use <strong>Size × Color Matrix</strong> to generate all colours and sizes with custom pricing in seconds.
+                No variants yet. Click <strong>Generate Matrix</strong> to create colours × sizes in seconds.
               </p>
             )}
             {variants.length > 0 && (
@@ -1428,7 +2316,7 @@ export default function ProductEditor() {
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-ink-50 border-b border-ink-200">
-                      {['SKU', 'Colour & Swatch', 'Size', 'Custom Price (₹)', 'MRP / Compare (₹)', 'Stock', 'Reserved', 'Active', ''].map((h) => (
+                      {['SKU', 'Colour & Swatch', 'Size', 'Custom Price (₹)', 'MRP (₹)', 'Stock', 'Reserved', 'Active', ''].map((h) => (
                         <th key={h} className="text-left py-2.5 px-3 text-xs font-semibold text-ink-500 uppercase tracking-wider">
                           {h}
                         </th>
@@ -1509,8 +2397,13 @@ export default function ProductEditor() {
                             />
                           </td>
                           <td className="py-2.5 px-3 text-right">
-                            <Button size="sm" variant="ghost" onClick={() => deleteVariant(v.id)} className="text-red-500 hover:bg-red-50">
-                              Delete
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setConfirmDeleteVariantId(v.id)}
+                              className="text-red-500 hover:bg-red-50"
+                            >
+                              Remove
                             </Button>
                           </td>
                         </tr>
@@ -1521,456 +2414,6 @@ export default function ProductEditor() {
               </div>
             )}
           </Card>
-
-          {/* Add Size Across All Colours Modal */}
-          <Modal
-            open={addSizeModal}
-            onClose={() => setAddSizeModal(false)}
-            title="Add New Size (Across All Colours)"
-            footer={
-              <>
-                <Button variant="outline" onClick={() => setAddSizeModal(false)}>Cancel</Button>
-                <Button loading={savingVariants} onClick={addNewSizeAcrossColors}>Add Size</Button>
-              </>
-            }
-          >
-            <div className="space-y-4">
-              <Input
-                label="Size Label"
-                value={newSizeForm.size}
-                onChange={(e) => setNewSizeForm((f) => ({ ...f, size: e.target.value }))}
-                placeholder="e.g. XXL, IT 56, 36"
-                required
-              />
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  label="Custom Price for This Size (₹, optional)"
-                  type="number"
-                  step="0.01"
-                  value={newSizeForm.priceRupees}
-                  onChange={(e) => setNewSizeForm((f) => ({ ...f, priceRupees: e.target.value }))}
-                  placeholder={`Base ₹${form.priceRupees || '0'}`}
-                />
-                <Input
-                  label="Initial Stock per Colour"
-                  type="number"
-                  min="0"
-                  value={newSizeForm.stock}
-                  onChange={(e) => setNewSizeForm((f) => ({ ...f, stock: e.target.value }))}
-                />
-              </div>
-            </div>
-          </Modal>
-
-          {/* Add New Colour Across All Sizes Modal */}
-          <Modal
-            open={addColorModal}
-            onClose={() => setAddColorModal(false)}
-            title="Add New Colour Option (Across All Sizes)"
-            footer={
-              <>
-                <Button variant="outline" onClick={() => setAddColorModal(false)}>
-                  Cancel
-                </Button>
-                <Button loading={savingVariants} onClick={addNewColorAcrossSizes}>
-                  Add Colour Option
-                </Button>
-              </>
-            }
-          >
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Colour Name"
-                  value={newColorForm.name}
-                  onChange={(e) => setNewColorForm((f) => ({ ...f, name: e.target.value }))}
-                  placeholder="e.g. Sartorial Camel"
-                  required
-                />
-                <div>
-                  <label className="block text-xs font-medium text-ink-700 mb-1.5">Swatch Hex</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={newColorForm.hex}
-                      onChange={(e) => setNewColorForm((f) => ({ ...f, hex: e.target.value }))}
-                      className="w-9 h-9 rounded border border-ink-200 cursor-pointer"
-                    />
-                    <input
-                      value={newColorForm.hex}
-                      onChange={(e) => setNewColorForm((f) => ({ ...f, hex: e.target.value }))}
-                      className="w-full px-2.5 py-2 text-xs font-mono border border-ink-200 rounded-lg"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Input
-                  label="Custom Price for This Colour (₹, optional)"
-                  type="number"
-                  step="0.01"
-                  value={newColorForm.priceRupees}
-                  onChange={(e) => setNewColorForm((f) => ({ ...f, priceRupees: e.target.value }))}
-                  placeholder={`Leave blank for Base (₹${form.priceRupees || '0'})`}
-                />
-                <Input
-                  label="Initial Stock per Size"
-                  type="number"
-                  min="0"
-                  value={newColorForm.stock}
-                  onChange={(e) => setNewColorForm((f) => ({ ...f, stock: e.target.value }))}
-                />
-              </div>
-              <ImageUrlField
-                label="Colour Shift Garment Photo (Optional)"
-                value={newColorForm.imageUrl}
-                onChange={(url) => setNewColorForm((f) => ({ ...f, imageUrl: url }))}
-                placeholder="Upload or choose photo shown when this colour is clicked"
-              />
-            </div>
-          </Modal>
-
-          {/* Add Single Variant Modal */}
-          <Modal
-            open={variantModal}
-            onClose={() => setVariantModal(false)}
-            title="Add Size / Colour Variant"
-            footer={
-              <>
-                <Button variant="outline" onClick={() => setVariantModal(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={addVariant}>Add Variant</Button>
-              </>
-            }
-          >
-            <div className="space-y-3">
-              <Input label="SKU" value={variantForm.sku} onChange={(e) => setVariantForm((f) => ({ ...f, sku: e.target.value.toUpperCase() }))} placeholder={`${form.sku_prefix || 'DD'}-BLK-M`} required />
-              <div className="grid grid-cols-3 gap-3">
-                <Input label="Colour Name" value={variantForm.color_name} onChange={(e) => setVariantForm((f) => ({ ...f, color_name: e.target.value }))} />
-                <div>
-                  <label className="block text-xs font-medium text-ink-700 mb-1.5">Swatch Hex</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={variantForm.color_hex}
-                      onChange={(e) => setVariantForm((f) => ({ ...f, color_hex: e.target.value }))}
-                      className="w-9 h-9 rounded border border-ink-200 cursor-pointer"
-                    />
-                    <input
-                      value={variantForm.color_hex}
-                      onChange={(e) => setVariantForm((f) => ({ ...f, color_hex: e.target.value }))}
-                      className="w-full px-2 py-1.5 text-xs font-mono border border-ink-200 rounded-lg"
-                    />
-                  </div>
-                </div>
-                <Input label="Size" value={variantForm.size} onChange={(e) => setVariantForm((f) => ({ ...f, size: e.target.value }))} placeholder="M / IT 48" />
-              </div>
-              <div className="grid grid-cols-3 gap-3">
-                <Input
-                  label="Custom Price (₹)"
-                  type="number"
-                  step="0.01"
-                  value={variantForm.priceRupees}
-                  onChange={(e) => setVariantForm((f) => ({ ...f, priceRupees: e.target.value }))}
-                  placeholder={`Base: ${form.priceRupees}`}
-                />
-                <Input
-                  label="Compare / MRP (₹)"
-                  type="number"
-                  step="0.01"
-                  value={variantForm.compareRupees}
-                  onChange={(e) => setVariantForm((f) => ({ ...f, compareRupees: e.target.value }))}
-                  placeholder="Optional"
-                />
-                <Input label="Initial Stock" type="number" value={variantForm.stock} onChange={(e) => setVariantForm((f) => ({ ...f, stock: e.target.value }))} />
-              </div>
-            </div>
-          </Modal>
-
-          {/* Bulk Size × Color Matrix Generator Modal */}
-          <Modal
-            open={matrixModal}
-            onClose={() => setMatrixModal(false)}
-            title="Generate Size × Colour Matrix with Size-Wise Pricing"
-            wide
-            footer={
-              <>
-                <Button variant="outline" onClick={() => setMatrixModal(false)}>Cancel</Button>
-                <Button loading={savingVariants} onClick={generateMatrix}>
-                  Generate {parsedMatrixSizes.length * matrixColors.length} Variant(s)
-                </Button>
-              </>
-            }
-          >
-            <div className="space-y-4">
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-medium text-ink-700">Sizes (comma-separated)</label>
-                  <div className="flex gap-1.5">
-                    <button type="button" onClick={() => setMatrixSizesInput('XS, S, M, L, XL, XXL')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">XS–XXL</button>
-                    <button type="button" onClick={() => setMatrixSizesInput('46, 48, 50, 52, 54, 56')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">IT 46–56</button>
-                    <button type="button" onClick={() => setMatrixSizesInput('28, 30, 32, 34, 36, 38')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">Waist 28–38</button>
-                  </div>
-                </div>
-                <Input value={matrixSizesInput} onChange={(e) => setMatrixSizesInput(e.target.value)} placeholder="S, M, L, XL, XXL" />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-medium text-ink-700">Colours</label>
-                  <button
-                    type="button"
-                    onClick={() => setMatrixColors((c) => [...c, { name: 'Ivory', hex: '#F4F1EA' }])}
-                    className="text-xs font-medium text-gold-700 hover:underline"
-                  >
-                    + Add Colour
-                  </button>
-                </div>
-                <div className="space-y-2">
-                  {matrixColors.map((col, idx) => (
-                    <div key={idx} className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        value={col.hex}
-                        onChange={(e) => setMatrixColors((cs) => cs.map((x, i) => (i === idx ? { ...x, hex: e.target.value } : x)))}
-                        className="w-9 h-9 rounded border border-ink-200 cursor-pointer"
-                      />
-                      <input
-                        value={col.name}
-                        onChange={(e) => setMatrixColors((cs) => cs.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))}
-                        placeholder="Colour name"
-                        className="flex-1 px-3 py-2 text-sm border border-ink-200 rounded-lg"
-                      />
-                      {matrixColors.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => setMatrixColors((cs) => cs.filter((_, i) => i !== idx))}
-                          className="text-xs text-red-500 px-2 py-1 hover:bg-red-50 rounded"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <Input label="Initial Stock per Variant" type="number" min="0" value={matrixStock} onChange={(e) => setMatrixStock(e.target.value)} />
-
-              {matrixColors.length > 0 && (
-                <div>
-                  <label className="block text-xs font-medium text-ink-700 mb-2">
-                    Optional Per-Colour Price Overrides (₹) — leave blank to inherit Base Price (₹ {form.priceRupees || '0'})
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {matrixColors
-                      .filter((c) => c.name.trim())
-                      .map((col) => (
-                        <div key={col.name} className="flex items-center gap-2 bg-ink-50 px-3 py-2 rounded-lg border border-ink-200">
-                          <span className="w-3 h-3 rounded-full border border-ink-300 flex-shrink-0" style={{ backgroundColor: col.hex }} />
-                          <span className="text-xs font-semibold text-ink-800 truncate">{col.name}</span>
-                          <input
-                            type="number"
-                            step="1"
-                            placeholder={`₹${form.priceRupees || 'Base'}`}
-                            value={matrixColorPrices[col.name] ?? ''}
-                            onChange={(e) => setMatrixColorPrices((prev) => ({ ...prev, [col.name]: e.target.value }))}
-                            className="w-full px-2 py-1 text-xs bg-white border border-ink-200 rounded"
-                          />
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              )}
-
-              {parsedMatrixSizes.length > 0 && (
-                <div>
-                  <label className="block text-xs font-medium text-ink-700 mb-2">
-                    Optional Per-Size Price Overrides (₹) — overrides colour/base price for specific sizes
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {parsedMatrixSizes.map((sz) => (
-                      <div key={sz} className="flex items-center gap-2 bg-ink-50 px-3 py-2 rounded-lg border border-ink-200">
-                        <span className="text-xs font-semibold text-ink-800 w-10">{sz}</span>
-                        <input
-                          type="number"
-                          step="1"
-                          placeholder={`₹${form.priceRupees || 'Base'}`}
-                          value={matrixSizePrices[sz] ?? ''}
-                          onChange={(e) => setMatrixSizePrices((prev) => ({ ...prev, [sz]: e.target.value }))}
-                          className="w-full px-2 py-1 text-xs bg-white border border-ink-200 rounded"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </Modal>
-        </div>
-      )}
-
-      {tab === 'images' && (
-        <div className="max-w-4xl">
-          <Card className="p-6">
-            <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-              <div>
-                <p className="text-sm font-semibold text-ink-900">Product Gallery &amp; Colour-Shift Images</p>
-                <p className="text-xs text-ink-500">
-                  Assign any image to a specific colour option so clicking that colour swatch on the storefront shifts the card and gallery to that colour&apos;s photography.
-                </p>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                {distinctColors.length > 0 && (
-                  <select
-                    value={galleryUploadColor}
-                    onChange={(e) => setGalleryUploadColor(e.target.value)}
-                    className="px-2.5 py-1.5 text-xs bg-white border border-ink-200 rounded-lg text-ink-700"
-                    title="Default colour assignment for newly uploaded images"
-                  >
-                    <option value="">Assign upload to: All Colours</option>
-                    {distinctColors.map((c) => (
-                      <option key={c.name} value={c.name}>
-                        Assign upload to: {c.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  loading={uploadingGallery}
-                  onClick={() => galleryFileRef.current?.click()}
-                >
-                  {uploadingGallery ? (uploadProgress || 'Uploading…') : '+ Upload from Device'}
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setGalleryPickerOpen(true)}>
-                  Media Library
-                </Button>
-              </div>
-            </div>
-            {isNew && (
-              <p className="text-xs text-ink-500 mb-4">
-                Upload as many product photos as you need now — all images will be saved automatically when you click <strong>Create Product</strong>.
-              </p>
-            )}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-              {gallery.map((item, i) => (
-                <div key={`${item.url}-${i}`} className="flex flex-col rounded-xl overflow-hidden border border-ink-200 bg-ink-50">
-                  <div className="relative group aspect-[3/4] overflow-hidden bg-ink-100">
-                    <img src={item.url} alt="" className="w-full h-full object-cover" />
-                    <button
-                      type="button"
-                      title="Remove image"
-                      onClick={() => saveGallery(gallery.filter((_, j) => j !== i))}
-                      className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/75 hover:bg-red-600 text-white text-xs font-bold flex items-center justify-center shadow"
-                    >
-                      ✕
-                    </button>
-                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 flex items-center justify-between gap-1">
-                      <div className="flex gap-1">
-                        <button
-                          type="button"
-                          disabled={i === 0}
-                          onClick={() => {
-                            const next = [...gallery];
-                            [next[i - 1], next[i]] = [next[i], next[i - 1]];
-                            saveGallery(next);
-                          }}
-                          className="px-1.5 py-0.5 rounded bg-white/20 text-white text-[10px] hover:bg-white/30 disabled:opacity-30"
-                          title="Move left"
-                        >
-                          ←
-                        </button>
-                        <button
-                          type="button"
-                          disabled={i === gallery.length - 1}
-                          onClick={() => {
-                            const next = [...gallery];
-                            [next[i + 1], next[i]] = [next[i], next[i + 1]];
-                            saveGallery(next);
-                          }}
-                          className="px-1.5 py-0.5 rounded bg-white/20 text-white text-[10px] hover:bg-white/30 disabled:opacity-30"
-                          title="Move right"
-                        >
-                          →
-                        </button>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => saveGallery(gallery.filter((_, j) => j !== i))}
-                        className="px-2 py-0.5 bg-red-600 hover:bg-red-700 text-white rounded text-[10px] font-medium"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                  <div className="p-2 bg-white border-t border-ink-100 space-y-1.5">
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setPrimaryOrHoverImage(item.url, 'default_img')}
-                        className={`flex-1 px-1.5 py-1 text-[10px] font-medium rounded border transition-colors ${
-                          form.default_img === item.url
-                            ? 'bg-ink-900 text-white border-ink-900'
-                            : 'bg-ink-50 text-ink-700 border-ink-200 hover:border-ink-500'
-                        }`}
-                      >
-                        {form.default_img === item.url ? '★ Front' : 'Set Front'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPrimaryOrHoverImage(item.url, 'hover_img')}
-                        className={`flex-1 px-1.5 py-1 text-[10px] font-medium rounded border transition-colors ${
-                          form.hover_img === item.url
-                            ? 'bg-gold-600 text-white border-gold-600'
-                            : 'bg-ink-50 text-ink-700 border-ink-200 hover:border-ink-500'
-                        }`}
-                      >
-                        {form.hover_img === item.url ? '★ Back/Alt' : 'Set Back/Alt'}
-                      </button>
-                    </div>
-                    <label className="block text-[10px] uppercase tracking-wider text-ink-400">
-                      Colour Shift Swatch
-                    </label>
-                    <select
-                      value={item.color_name}
-                      onChange={(e) => {
-                        const next = gallery.map((g, idx) => (idx === i ? { ...g, color_name: e.target.value } : g));
-                        saveGallery(next);
-                      }}
-                      className="w-full px-2 py-1 text-xs border border-ink-200 rounded bg-ink-50/50 text-ink-800"
-                    >
-                      <option value="">All Colours (Shared)</option>
-                      {distinctColors.map((c) => (
-                        <option key={c.name} value={c.name}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              ))}
-                <button
-                  type="button"
-                  onClick={() => galleryFileRef.current?.click()}
-                  className="aspect-[3/4] rounded-xl border-2 border-dashed border-ink-300 hover:border-gold-400 transition-colors flex flex-col items-center justify-center text-ink-400 hover:text-gold-600 gap-1"
-                >
-                  <span className="text-2xl">+</span>
-                  <span className="text-xs font-medium">Upload Photo</span>
-                </button>
-            </div>
-          </Card>
-
-          <MediaPickerModal
-            open={galleryPickerOpen}
-            onClose={() => setGalleryPickerOpen(false)}
-            title="Add Product Gallery Image"
-            uploadFolder="products"
-            nameHint={form.slug || form.title || undefined}
-            onSelect={(asset) => saveGallery([...gallery, { url: asset.url, color_name: galleryUploadColor }])}
-          />
         </div>
       )}
 
@@ -1981,7 +2424,7 @@ export default function ProductEditor() {
               <div>
                 <p className="text-sm font-semibold text-ink-900">Style It With &amp; Related Suggestions</p>
                 <p className="text-xs text-ink-500">
-                  Choose pieces to merchandise in the &quot;Style It With&quot; and &quot;More Suggestions&quot; sections on this product&apos;s storefront page.
+                  Choose pieces to merchandise on this product&apos;s detail page.
                 </p>
               </div>
               <Button size="sm" loading={savingCrossSells} disabled={isNew} onClick={saveCrossSells}>
@@ -2044,6 +2487,373 @@ export default function ProductEditor() {
           </Card>
         </div>
       )}
+
+      {/* Media Library Picker for Model / Normal galleries */}
+      <MediaPickerModal
+        open={Boolean(pickerTarget)}
+        onClose={() => setPickerTarget(null)}
+        title={
+          pickerTarget?.kind === 'model'
+            ? `Add Model View Photo (${pickerTarget.colorName || 'Shared'})`
+            : `Add Normal / Garment View Photo (${pickerTarget?.colorName || 'Shared'})`
+        }
+        uploadFolder="products"
+        nameHint={form.slug || form.title || undefined}
+        onSelect={(asset) => {
+          if (!pickerTarget) return;
+          addImagesForColor(pickerTarget.kind, pickerTarget.colorName, [asset.url]);
+          setPickerTarget(null);
+        }}
+      />
+
+      {/* Add New Colour Modal */}
+      <Modal
+        open={addColorModal}
+        onClose={() => setAddColorModal(false)}
+        title="Add New Colour Option (Across All Sizes)"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setAddColorModal(false)}>Cancel</Button>
+            <Button loading={savingVariants} onClick={addNewColorAcrossSizes}>Add Colour Option</Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Colour Name"
+              value={newColorForm.name}
+              onChange={(e) => setNewColorForm((f) => ({ ...f, name: e.target.value }))}
+              placeholder="e.g. Sartorial Camel"
+              required
+            />
+            <div>
+              <label className="block text-xs font-medium text-ink-700 mb-1.5">Swatch Hex</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={newColorForm.hex}
+                  onChange={(e) => setNewColorForm((f) => ({ ...f, hex: e.target.value }))}
+                  className="w-9 h-9 rounded border border-ink-200 cursor-pointer"
+                />
+                <input
+                  value={newColorForm.hex}
+                  onChange={(e) => setNewColorForm((f) => ({ ...f, hex: e.target.value }))}
+                  className="w-full px-2.5 py-2 text-xs font-mono border border-ink-200 rounded-lg"
+                />
+              </div>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Input
+              label="Custom Price for Colour (₹, optional)"
+              type="number"
+              step="0.01"
+              value={newColorForm.priceRupees}
+              onChange={(e) => setNewColorForm((f) => ({ ...f, priceRupees: e.target.value }))}
+              placeholder={`Base (₹${form.priceRupees || '0'})`}
+            />
+            <Input
+              label="Opening Stock per Size"
+              type="number"
+              min="0"
+              value={newColorForm.stock}
+              onChange={(e) => setNewColorForm((f) => ({ ...f, stock: e.target.value }))}
+            />
+          </div>
+          <p className="text-xs text-ink-500">
+            After creating the colour, you can immediately upload unlimited Model View and Normal View photos in <strong>Overview &amp; Colour Photography</strong>.
+          </p>
+        </div>
+      </Modal>
+
+      {/* Add New Size Modal */}
+      <Modal
+        open={addSizeModal}
+        onClose={() => setAddSizeModal(false)}
+        title="Add New Size (Across All Colours)"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setAddSizeModal(false)}>Cancel</Button>
+            <Button loading={savingVariants} onClick={addNewSizeAcrossColors}>Add Size</Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Input
+            label="Size Label"
+            value={newSizeForm.size}
+            onChange={(e) => setNewSizeForm((f) => ({ ...f, size: e.target.value }))}
+            placeholder="e.g. XXL, IT 56, 36"
+            required
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <Input
+              label="Custom Price (₹, optional)"
+              type="number"
+              step="0.01"
+              value={newSizeForm.priceRupees}
+              onChange={(e) => setNewSizeForm((f) => ({ ...f, priceRupees: e.target.value }))}
+              placeholder={`Base ₹${form.priceRupees || '0'}`}
+            />
+            <Input
+              label="Initial Stock per Colour"
+              type="number"
+              min="0"
+              value={newSizeForm.stock}
+              onChange={(e) => setNewSizeForm((f) => ({ ...f, stock: e.target.value }))}
+            />
+          </div>
+        </div>
+      </Modal>
+
+      {/* Add Single Variant Modal */}
+      <Modal
+        open={variantModal}
+        onClose={() => setVariantModal(false)}
+        title="Add Size / Colour Variant"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setVariantModal(false)}>Cancel</Button>
+            <Button onClick={addVariant}>Add Variant</Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <Input label="SKU" value={variantForm.sku} onChange={(e) => setVariantForm((f) => ({ ...f, sku: e.target.value.toUpperCase() }))} placeholder={`${form.sku_prefix || 'DD'}-BLK-M`} required />
+          <div className="grid grid-cols-3 gap-3">
+            <Input label="Colour Name" value={variantForm.color_name} onChange={(e) => setVariantForm((f) => ({ ...f, color_name: e.target.value }))} />
+            <div>
+              <label className="block text-xs font-medium text-ink-700 mb-1.5">Swatch Hex</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={variantForm.color_hex}
+                  onChange={(e) => setVariantForm((f) => ({ ...f, color_hex: e.target.value }))}
+                  className="w-9 h-9 rounded border border-ink-200 cursor-pointer"
+                />
+                <input
+                  value={variantForm.color_hex}
+                  onChange={(e) => setVariantForm((f) => ({ ...f, color_hex: e.target.value }))}
+                  className="w-full px-2 py-1.5 text-xs font-mono border border-ink-200 rounded-lg"
+                />
+              </div>
+            </div>
+            <Input label="Size" value={variantForm.size} onChange={(e) => setVariantForm((f) => ({ ...f, size: e.target.value }))} placeholder="M / IT 48" />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <Input
+              label="Custom Price (₹)"
+              type="number"
+              step="0.01"
+              value={variantForm.priceRupees}
+              onChange={(e) => setVariantForm((f) => ({ ...f, priceRupees: e.target.value }))}
+              placeholder={`Base: ${form.priceRupees}`}
+            />
+            <Input
+              label="Compare / MRP (₹)"
+              type="number"
+              step="0.01"
+              value={variantForm.compareRupees}
+              onChange={(e) => setVariantForm((f) => ({ ...f, compareRupees: e.target.value }))}
+              placeholder="Optional"
+            />
+            <Input label="Initial Stock" type="number" value={variantForm.stock} onChange={(e) => setVariantForm((f) => ({ ...f, stock: e.target.value }))} />
+          </div>
+        </div>
+      </Modal>
+
+      {/* Bulk Matrix Generator Modal */}
+      <Modal
+        open={matrixModal}
+        onClose={() => setMatrixModal(false)}
+        title="Generate Size × Colour Matrix"
+        wide
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setMatrixModal(false)}>Cancel</Button>
+            <Button loading={savingVariants} onClick={generateMatrix}>
+              Generate {parsedMatrixSizes.length * matrixColors.length} Variant(s)
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-ink-700">Sizes (comma-separated)</label>
+              <div className="flex gap-1.5">
+                <button type="button" onClick={() => setMatrixSizesInput('XS, S, M, L, XL, XXL')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">XS–XXL</button>
+                <button type="button" onClick={() => setMatrixSizesInput('46, 48, 50, 52, 54, 56')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">IT 46–56</button>
+                <button type="button" onClick={() => setMatrixSizesInput('28, 30, 32, 34, 36, 38')} className="text-[11px] px-2 py-0.5 rounded bg-ink-100 hover:bg-ink-200 text-ink-700">Waist 28–38</button>
+              </div>
+            </div>
+            <Input value={matrixSizesInput} onChange={(e) => setMatrixSizesInput(e.target.value)} placeholder="S, M, L, XL, XXL" />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-ink-700">Colours</label>
+              <button
+                type="button"
+                onClick={() => setMatrixColors((c) => [...c, { name: 'Ivory', hex: '#F4F1EA' }])}
+                className="text-xs font-medium text-gold-700 hover:underline"
+              >
+                + Add Colour
+              </button>
+            </div>
+            <div className="space-y-2">
+              {matrixColors.map((col, idx) => (
+                <div key={idx} className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={col.hex}
+                    onChange={(e) => setMatrixColors((cs) => cs.map((x, i) => (i === idx ? { ...x, hex: e.target.value } : x)))}
+                    className="w-9 h-9 rounded border border-ink-200 cursor-pointer"
+                  />
+                  <input
+                    value={col.name}
+                    onChange={(e) => setMatrixColors((cs) => cs.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))}
+                    placeholder="Colour name"
+                    className="flex-1 px-3 py-2 text-sm border border-ink-200 rounded-lg"
+                  />
+                  {matrixColors.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setMatrixColors((cs) => cs.filter((_, i) => i !== idx))}
+                      className="text-xs text-red-500 px-2 py-1 hover:bg-red-50 rounded"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <Input label="Initial Stock per Variant" type="number" min="0" value={matrixStock} onChange={(e) => setMatrixStock(e.target.value)} />
+
+          {matrixColors.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-ink-700 mb-2">
+                Optional Per-Colour Price Overrides (₹)
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {matrixColors
+                  .filter((c) => c.name.trim())
+                  .map((col) => (
+                    <div key={col.name} className="flex items-center gap-2 bg-ink-50 px-3 py-2 rounded-lg border border-ink-200">
+                      <span className="w-3 h-3 rounded-full border border-ink-300 flex-shrink-0" style={{ backgroundColor: col.hex }} />
+                      <span className="text-xs font-semibold text-ink-800 truncate">{col.name}</span>
+                      <input
+                        type="number"
+                        step="1"
+                        placeholder={`₹${form.priceRupees || 'Base'}`}
+                        value={matrixColorPrices[col.name] ?? ''}
+                        onChange={(e) => setMatrixColorPrices((prev) => ({ ...prev, [col.name]: e.target.value }))}
+                        className="w-full px-2 py-1 text-xs bg-white border border-ink-200 rounded"
+                      />
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
+
+          {parsedMatrixSizes.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-ink-700 mb-2">
+                Optional Per-Size Price Overrides (₹)
+              </label>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {parsedMatrixSizes.map((sz) => (
+                  <div key={sz} className="flex items-center gap-2 bg-ink-50 px-3 py-2 rounded-lg border border-ink-200">
+                    <span className="text-xs font-semibold text-ink-800 w-10">{sz}</span>
+                    <input
+                      type="number"
+                      step="1"
+                      placeholder={`₹${form.priceRupees || 'Base'}`}
+                      value={matrixSizePrices[sz] ?? ''}
+                      onChange={(e) => setMatrixSizePrices((prev) => ({ ...prev, [sz]: e.target.value }))}
+                      className="w-full px-2 py-1 text-xs bg-white border border-ink-200 rounded"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </Modal>
+
+      {/* Interactive ConfirmModals (No browser window.confirm popups!) */}
+      <ConfirmModal
+        open={leaveConfirmOpen}
+        onClose={() => setLeaveConfirmOpen(false)}
+        title="Discard Unsaved Changes?"
+        confirmLabel="Discard &amp; Leave"
+        cancelLabel="Keep Editing"
+        variant="primary"
+        onConfirm={() => {
+          setLeaveConfirmOpen(false);
+          navigate('/catalog/products');
+        }}
+        description="You have unsaved changes on this garment. Leaving now will discard them."
+      />
+
+      <ConfirmModal
+        open={Boolean(confirmRemoveColor)}
+        onClose={() => !savingVariants && setConfirmRemoveColor(null)}
+        title={`Remove Colour "${confirmRemoveColor ?? ''}"?`}
+        confirmLabel="Remove Colour"
+        variant="danger"
+        loading={savingVariants}
+        onConfirm={confirmRemoveColorExec}
+        description={`Remove all variants of "${confirmRemoveColor ?? ''}"? Any variant with past customer orders will be safely deactivated instead of deleted.`}
+      />
+
+      <ConfirmModal
+        open={Boolean(confirmRemoveSize)}
+        onClose={() => !savingVariants && setConfirmRemoveSize(null)}
+        title={`Remove Size "${confirmRemoveSize ?? ''}"?`}
+        confirmLabel="Remove Size"
+        variant="danger"
+        loading={savingVariants}
+        onConfirm={confirmRemoveSizeExec}
+        description={`Remove size "${confirmRemoveSize ?? ''}" across all colours? Any variant with past customer orders will be safely deactivated.`}
+      />
+
+      <ConfirmModal
+        open={Boolean(confirmDeleteVariantId)}
+        onClose={() => !savingVariants && setConfirmDeleteVariantId(null)}
+        title="Remove Variant?"
+        confirmLabel="Remove Variant"
+        variant="danger"
+        loading={savingVariants}
+        onConfirm={confirmDeleteVariantExec}
+        description="Delete this size/colour variant (or deactivate it if linked to historical orders)?"
+      />
+
+      <ConfirmModal
+        open={deleteModalOpen}
+        onClose={() => !deleting && !archiving && setDeleteModalOpen(false)}
+        title="Delete Product Permanently"
+        confirmLabel="Delete Permanently"
+        variant="danger"
+        loading={deleting}
+        secondaryAction={
+          deleteBlockedReason
+            ? { label: 'Archive Instead', onClick: archiveInsteadOfDelete, loading: archiving }
+            : undefined
+        }
+        onConfirm={confirmDeleteProduct}
+        description={
+          <div className="space-y-3">
+            <p>
+              Permanently remove <strong>{form.title || id}</strong> along with all its size/colour variants and gallery mapping? This action cannot be undone.
+            </p>
+            {deleteBlockedReason && <AlertBanner variant="warning" message={deleteBlockedReason} />}
+          </div>
+        }
+      />
     </div>
   );
 }

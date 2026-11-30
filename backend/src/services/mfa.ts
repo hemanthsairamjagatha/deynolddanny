@@ -81,16 +81,32 @@ export async function verifyTotpCode(
   timestampMs = Date.now(),
   windowSteps = 1,
 ): Promise<boolean> {
-  const clean = code.trim().replace(/\s+/g, '');
-  if (!/^\d{6}$/.test(clean)) return false;
+  const res = await verifyTotpCodeWithStep(base32Secret, code, timestampMs, windowSteps);
+  return res.valid;
+}
 
+export async function verifyTotpCodeWithStep(
+  base32Secret: string,
+  code: string,
+  timestampMs = Date.now(),
+  windowSteps = 1,
+  lastUsedStep: number | null = null,
+): Promise<{ valid: boolean; matchedStep: number | null }> {
+  const clean = code.trim().replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(clean)) return { valid: false, matchedStep: null };
+
+  const currentStep = Math.floor(timestampMs / 1000 / 30);
   for (let delta = -windowSteps; delta <= windowSteps; delta += 1) {
     const candidate = await generateTotpCode(base32Secret, timestampMs + delta * 30_000);
     if (timingSafeEqualStrings(candidate, clean)) {
-      return true;
+      const step = currentStep + delta;
+      if (lastUsedStep !== null && step <= lastUsedStep) {
+        return { valid: false, matchedStep: null };
+      }
+      return { valid: true, matchedStep: step };
     }
   }
-  return false;
+  return { valid: false, matchedStep: null };
 }
 
 export function buildTotpUri(secret: string, email: string, issuer = 'DEYNOLD DANNY Commerce OS'): string {
@@ -122,14 +138,27 @@ export async function encryptMfaSecret(plainSecret: string, masterSecret: string
   return `${ivHex}.${cHex}`;
 }
 
-export async function decryptMfaSecret(encrypted: string, masterSecret: string): Promise<string> {
+export async function decryptMfaSecret(
+  encrypted: string,
+  masterSecret: string,
+  prevSecret?: string,
+): Promise<string> {
   const [ivHex, cHex] = encrypted.split('.');
   if (!ivHex || !cHex) throw new Error('Malformed encrypted MFA secret');
   const iv = new Uint8Array(ivHex.match(/.{2}/g)!.map((h) => parseInt(h, 16)));
   const cipher = new Uint8Array(cHex.match(/.{2}/g)!.map((h) => parseInt(h, 16)));
-  const key = await deriveAesKey(masterSecret);
-  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
-  return new TextDecoder().decode(plain);
+  try {
+    const key = await deriveAesKey(masterSecret);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
+    return new TextDecoder().decode(plain);
+  } catch (err) {
+    if (prevSecret && prevSecret.length >= 16) {
+      const prevKey = await deriveAesKey(prevSecret);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, prevKey, cipher);
+      return new TextDecoder().decode(plain);
+    }
+    throw err;
+  }
 }
 
 export async function generateBackupCodes(masterSecret: string, count = 8): Promise<{
@@ -155,6 +184,7 @@ export async function consumeBackupCode(
   inputCode: string,
   hashesJson: string,
   masterSecret: string,
+  prevSecret?: string,
 ): Promise<{ matched: boolean; remainingJson: string }> {
   const normalized = inputCode.trim().toUpperCase();
   let hashes: string[] = [];
@@ -166,7 +196,11 @@ export async function consumeBackupCode(
   }
 
   const candidateHash = await sha256Hex(`${masterSecret}:${normalized}`);
-  const idx = hashes.findIndex((h) => timingSafeEqualStrings(h, candidateHash));
+  let idx = hashes.findIndex((h) => timingSafeEqualStrings(h, candidateHash));
+  if (idx === -1 && prevSecret && prevSecret.length >= 16) {
+    const prevHash = await sha256Hex(`${prevSecret}:${normalized}`);
+    idx = hashes.findIndex((h) => timingSafeEqualStrings(h, prevHash));
+  }
   if (idx === -1) return { matched: false, remainingJson: hashesJson };
 
   const updated = hashes.filter((_, i) => i !== idx);
@@ -192,7 +226,10 @@ export async function verifyPreviewToken(
 ): Promise<{ pageId?: string; slug?: string; adminId: string; includeBrandDraft?: boolean } | null> {
   try {
     const key = new TextEncoder().encode(secret);
-    const { payload } = await jwtVerify(token, key, { issuer: 'deynold-danny-preview' });
+    const { payload } = await jwtVerify(token, key, {
+      issuer: 'deynold-danny-preview',
+      algorithms: ['HS256'],
+    });
     if (payload.purpose !== 'cms_preview') return null;
     return payload as { pageId?: string; slug?: string; adminId: string; includeBrandDraft?: boolean };
   } catch {

@@ -5,39 +5,40 @@ import type { Env } from '../types/bindings.js';
 import { generateId } from '../services/crypto.js';
 import { PREFIX_NEWSLETTER } from '../config/constants.js';
 import { nowIso } from '../db/client.js';
-import { checkD1RateLimit, createRateLimitResponse } from '../middleware/rateLimit.js';
+import { checkD1RateLimit, createRateLimitResponse, getClientIp } from '../middleware/rateLimit.js';
+import { authRequired } from '../middleware/auth.js';
 
 const newsletter = new Hono<{ Bindings: Env }>();
-
-function resolveNewsletterIp(c: { req: { header: (name: string) => string | undefined }; env: Env }): string {
-  const cfIp = c.req.header('CF-Connecting-IP')?.trim();
-  if (cfIp) return cfIp;
-  if (c.env.ENVIRONMENT === 'development') {
-    const xff = c.req.header('x-forwarded-for')?.split(',')[0]?.trim();
-    if (xff) return xff;
-  }
-  return 'unknown';
-}
 
 const subscribeSchema = z.object({
   email: z.string().email().toLowerCase(),
 });
 
-// ─── GET /api/newsletter/status?email= ────────────────────────────────────────
-newsletter.get('/status', async (c) => {
-  const ip = resolveNewsletterIp(c);
+const unsubscribeBodySchema = z.object({
+  email: z.string().email().toLowerCase().optional(),
+  token: z.string().min(4).max(120).optional(),
+});
+
+// ─── GET /api/newsletter/status (Authenticated owner-only status check; blocks PII enumeration) ──
+newsletter.get('/status', authRequired, async (c) => {
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `nl_status:${ip}`, 10, 60);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many subscription status checks. Please wait a minute.'), 429);
   }
 
-  const email = c.req.query('email')?.trim().toLowerCase();
-  if (!email || !email.includes('@')) {
-    return c.json({ success: false, error: { message: 'Valid email required' } }, 400);
+  const userEmail = c.get('userEmail').toLowerCase();
+  const requestedEmail = (c.req.query('email') || userEmail).trim().toLowerCase();
+  if (requestedEmail !== userEmail) {
+    return c.json(
+      { success: false, error: { code: 'FORBIDDEN', message: 'Cannot inspect newsletter status for another email.', status: 403 } },
+      403,
+    );
   }
+
   const row = await c.env.DB
     .prepare(`SELECT id, email, status, created_at FROM newsletter_subscribers WHERE email = ?1`)
-    .bind(email)
+    .bind(userEmail)
     .first<{ id: string; email: string; status: string; created_at: string }>();
 
   return c.json({
@@ -45,7 +46,7 @@ newsletter.get('/status', async (c) => {
     data: {
       isSubscribed: row?.status === 'active',
       status: row?.status || 'none',
-      email,
+      email: userEmail,
       joinedAt: row?.created_at || null,
     },
   });
@@ -54,7 +55,7 @@ newsletter.get('/status', async (c) => {
 // ─── POST /api/newsletter/subscribe ─────────────────────────────────────────
 
 newsletter.post('/subscribe', zValidator('json', subscribeSchema), async (c) => {
-  const ip = resolveNewsletterIp(c);
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `nl_sub:${ip}`, 10, 3600);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many newsletter requests. Please try again later.'), 429);
@@ -64,14 +65,6 @@ newsletter.post('/subscribe', zValidator('json', subscribeSchema), async (c) => 
   const id = generateId(PREFIX_NEWSLETTER);
   const unsubToken = generateId('ut_');
   const now = nowIso();
-
-  const existing = await c.env.DB
-    .prepare(`SELECT id, status FROM newsletter_subscribers WHERE email = ?1`)
-    .bind(email)
-    .first<{ id: string; status: string }>();
-
-  const isAlreadyActive = existing?.status === 'active';
-  const isResubscribe = existing?.status === 'unsubscribed';
 
   await c.env.DB
     .prepare(
@@ -88,37 +81,68 @@ newsletter.post('/subscribe', zValidator('json', subscribeSchema), async (c) => 
     success: true,
     data: {
       subscribed: true,
-      email,
-      alreadySubscribed: isAlreadyActive,
-      isResubscribe,
+      message: 'Thank you. Your editorial subscription preferences have been recorded.',
     },
   });
 });
 
-// ─── POST /api/newsletter/unsubscribe ────────────────────────────────────────
-newsletter.post('/unsubscribe', zValidator('json', subscribeSchema), async (c) => {
-  const ip = resolveNewsletterIp(c);
+// ─── POST /api/newsletter/unsubscribe (Requires valid unsub_token OR matching authenticated user) ──
+newsletter.post('/unsubscribe', zValidator('json', unsubscribeBodySchema), async (c) => {
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `nl_unsub:${ip}`, 10, 3600);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many unsubscribe requests. Please try again later.'), 429);
   }
 
-  const { email } = c.req.valid('json');
-  const res = await c.env.DB
-    .prepare(`UPDATE newsletter_subscribers SET status = 'unsubscribed' WHERE email = ?1`)
-    .bind(email)
-    .run();
+  const { email, token } = c.req.valid('json');
+  if (token) {
+    const res = await c.env.DB
+      .prepare(`UPDATE newsletter_subscribers SET status = 'unsubscribed' WHERE unsub_token = ?1`)
+      .bind(token)
+      .run();
+    return c.json({
+      success: true,
+      data: { unsubscribed: true, updated: (res.meta.changes ?? 0) > 0 },
+    });
+  }
 
-  return c.json({
-    success: true,
-    data: { unsubscribed: true, email, updated: (res.meta.changes ?? 0) > 0 },
-  });
+  // Fallback: allow signed-in user to unsubscribe their own email via authRequired equivalent check
+  const authHeader = c.req.header('Authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    const { verifyAccessToken } = await import('../services/jwt.js');
+    try {
+      const payload = await verifyAccessToken(authHeader.slice(7).trim(), c.env.JWT_SECRET, c.env.JWT_SECRET_PREV);
+      if (payload.purpose !== 'mfa_challenge' && payload.email) {
+        const target = email || payload.email.toLowerCase();
+        if (target !== payload.email.toLowerCase()) {
+          return c.json({ success: false, error: { code: 'FORBIDDEN', message: 'Cannot unsubscribe another account.', status: 403 } }, 403);
+        }
+        const res = await c.env.DB
+          .prepare(`UPDATE newsletter_subscribers SET status = 'unsubscribed' WHERE email = ?1 COLLATE NOCASE`)
+          .bind(target)
+          .run();
+        return c.json({ success: true, data: { unsubscribed: true, updated: (res.meta.changes ?? 0) > 0 } });
+      }
+    } catch {}
+  }
+
+  return c.json(
+    {
+      success: false,
+      error: {
+        code: 'TOKEN_REQUIRED',
+        message: 'A valid unsubscribe token or authenticated account session is required.',
+        status: 400,
+      },
+    },
+    400,
+  );
 });
 
 // ─── GET /api/newsletter/unsubscribe?token= ──────────────────────────────────
 
 newsletter.get('/unsubscribe', async (c) => {
-  const ip = resolveNewsletterIp(c);
+  const ip = getClientIp(c);
   const rl = await checkD1RateLimit(c.env.DB, `nl_unsub_tok:${ip}`, 15, 3600);
   if (!rl.allowed) {
     return c.json(createRateLimitResponse('Too many unsubscribe attempts. Please try again later.'), 429);

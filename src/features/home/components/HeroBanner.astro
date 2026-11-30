@@ -26,11 +26,16 @@ import { HeroRunwayExperience } from './HeroRunwayExperience';
           var mode = cached.heroMode === 'images' || cached.heroMode === 'videos' || cached.heroMode === 'hybrid'
             ? cached.heroMode
             : (cached.videoUrl ? 'videos' : 'images');
+          var heroEl = document.getElementById('hero');
+          if (heroEl) heroEl.setAttribute('data-hero-mode', mode);
           var firstLook = Array.isArray(cached.runwayLooks) && cached.runwayLooks.length > 0 ? cached.runwayLooks[0] : null;
           var firstVideo = Array.isArray(cached.heroVideos) && cached.heroVideos.length > 0 ? cached.heroVideos[0] : null;
-          var imgUrl = mode === 'images'
-            ? (firstLook && isSafeUrl(firstLook.image) ? firstLook.image.trim() : (isSafeUrl(cached.desktopImage) ? cached.desktopImage.trim() : ''))
-            : (firstVideo && isSafeUrl(firstVideo.poster) ? firstVideo.poster.trim() : (firstLook && isSafeUrl(firstLook.image) ? firstLook.image.trim() : (isSafeUrl(cached.desktopImage) ? cached.desktopImage.trim() : '')));
+          // In Videos-only mode, NEVER flash an unrelated hero/desktop image ahead of the video unless an explicit video poster was supplied.
+          var imgUrl = mode === 'videos'
+            ? (firstVideo && isSafeUrl(firstVideo.poster) ? firstVideo.poster.trim() : '')
+            : mode === 'images'
+              ? (firstLook && isSafeUrl(firstLook.image) ? firstLook.image.trim() : (isSafeUrl(cached.desktopImage) ? cached.desktopImage.trim() : ''))
+              : (firstVideo && isSafeUrl(firstVideo.poster) ? firstVideo.poster.trim() : (firstLook && isSafeUrl(firstLook.image) ? firstLook.image.trim() : (isSafeUrl(cached.desktopImage) ? cached.desktopImage.trim() : '')));
           if (!imgUrl) return;
           var fx = Number(firstLook && typeof firstLook.focalX === 'number' ? firstLook.focalX : (typeof cached.focalX === 'number' ? cached.focalX : 50));
           var fy = Number(firstLook && typeof firstLook.focalY === 'number' ? firstLook.focalY : (typeof cached.focalY === 'number' ? cached.focalY : 25));
@@ -66,6 +71,13 @@ import { HeroRunwayExperience } from './HeroRunwayExperience';
     max-width: 2560px;
     margin: 0 auto;
     background-color: #f4f2ee;
+  }
+
+  .dd-runway-hero-section[data-hero-mode='videos'],
+  .dd-runway-hero-section[data-hero-mode='videos'] .dd-runway-container,
+  .dd-runway-hero-section[data-hero-mode='videos'] .dd-runway-stage,
+  .dd-runway-stage[data-hero-mode='videos'] {
+    background-color: #0d0d0d;
   }
 
   .dd-hero-instant-paint {

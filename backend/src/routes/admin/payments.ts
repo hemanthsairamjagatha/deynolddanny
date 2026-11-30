@@ -6,7 +6,7 @@ import type { DbOrder } from '../../types/models.js';
 import { requirePermission, auditAdminAction } from '../../middleware/adminAuth.js';
 import { resolveStorePolicy } from '../../config/policy.js';
 import { getOrderById } from '../../db/queries/orders.js';
-import { finalizePaidOrder, appendOrderAuditLog } from '../../services/orderLifecycle.js';
+import { finalizePaidOrder, appendOrderAuditLog, releaseOrderHoldOnFailure } from '../../services/orderLifecycle.js';
 import { formatPaiseToDisplay } from '../../services/money.js';
 import { generateId } from '../../services/crypto.js';
 import { nowIso } from '../../db/client.js';
@@ -160,7 +160,7 @@ adminPayments.get('/stats', requirePermission('orders.read', 'analytics.read'), 
 });
 
 // ─── GET /api/admin/payments/health — Payment Check-Up Diagnostics ───────────
-adminPayments.get('/health', requirePermission('orders.read', 'settings.read'), async (c) => {
+adminPayments.get('/health', requirePermission('orders.read', 'settings.write', 'health.read'), async (c) => {
   const env = c.env;
   const policy = resolveStorePolicy(env);
   const storeSettings = await readStoreSettings(env.DB);
@@ -642,6 +642,21 @@ adminPayments.post(
       .bind(nextShipping, nextDiscount, nextAdjustment, body.reason, nextTotalPaise, now, order.id)
       .run();
 
+    // Invalidate any stale Cashfree/Razorpay payment session so patron cannot pay old total
+    await c.env.DB
+      .prepare(
+        `UPDATE payment_attempts
+         SET status = 'superseded', updated_at = ?1
+         WHERE order_id = ?2 AND status IN ('created', 'authorized')`,
+      )
+      .bind(now, order.id)
+      .run();
+    try {
+      await c.env.CATALOG_KV.delete(`cf:session:${order.id}`);
+    } catch {
+      // Non-fatal
+    }
+
     await c.env.DB
       .prepare(
         `INSERT INTO payment_adjustments
@@ -733,6 +748,26 @@ adminPayments.post(
         c.executionCtx,
         `admin_status_override:${adminId}`,
       );
+    } else if (
+      (body.paymentStatus === 'failed' || body.paymentStatus === 'user_dropped') &&
+      (order.payment_status === 'pending' || order.payment_status === 'authorized') &&
+      order.stock_released === 0
+    ) {
+      await releaseOrderHoldOnFailure(
+        c.env.DB,
+        order.id,
+        'cancelled',
+        null,
+        `Admin status override (${body.paymentStatus}): ${body.reason}`,
+        adminId,
+      );
+      await c.env.DB
+        .prepare(`UPDATE orders SET payment_status = ?1, updated_at = ?2 WHERE id = ?3`)
+        .bind(body.paymentStatus, now, order.id)
+        .run();
+      try {
+        await c.env.CATALOG_KV.delete(`cf:session:${order.id}`);
+      } catch {}
     } else {
       await c.env.DB
         .prepare(
