@@ -5691,3 +5691,43 @@ task.
     - `npm --prefix backend run deploy`: **PASS** (37 new/modified assets uploaded, Cloudflare Worker `deynold-danny-backend` Version ID `6852c86f-2e3a-4dad-8e2d-6af18a6bacf7`)
   - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
   - **Blockers / External Dashboard Actions Only:** None.
+
+
+- **2026-12-01 — Storefront Product Card Aspect Ratio Update (2 / 3)**:
+  - **Status:** COMPLETE
+  - **Summary:** Updated the product card container and slide aspect ratio to `2 / 3` (replacing `4 / 5`) in `src/styles/luxury-custom.css` and `src/features/catalog/components/ProductCard.tsx` per user direction. This accommodates 9:16 vertical full-length model shots (e.g. 571x1024) with optimal luxury proportions, preventing head/hair cropping via `object-position: top center !important;`. Changes strictly kept local per explicit user instruction (not pushed to GitHub).
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `src/features/catalog/components/ProductCard.tsx`
+    - `src/styles/luxury-custom.css`
+    - `AGENTS.md`
+    - `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npx astro check`: **PASS (125 files, 0 errors, 0 warnings, 1 hint)**
+    - Git push: **SKIPPED / NOT RUN (per explicit user command: "BUT DONT PUSH CHANGES TO GITHUB")**
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.
+
+- **2026-12-01 — Product Permanent Delete Unblocking & Cady Trousers Removal**:
+  - **Status:** COMPLETE
+  - **Summary:** Investigated why `cady-trousers` continued showing after user attempted deletion. Found that permanent delete in Admin Commerce OS previously threw HTTP 409 `PRODUCT_HAS_ORDERS` whenever a product had historical orders/test orders, leaving the deletion completely aborted and the product active in D1. Fixed this in `backend/src/routes/admin/products.ts` by introducing an immutable system tombstone (`__deleted_product__` / `__deleted_variant__`) that automatically decouples `order_items` (preserving all snapshot data and SQLite FK constraints) while cleaning up cart items, cross-sells, collection links, wishlists, reviews, movements, variants, images, and the product itself. Permanently deleted `cady-trousers` from remote D1 database, updated `cms_sections` (`sec_home_style_layering`), removed from `masteryProducts` in `src/features/catalog/data/products.ts` and `src/features/home/components/StyleLayering.tsx`, purged KV cache, and rebuilt and deployed the production Worker.
+  - **Files Added:** None.
+  - **Files Modified:**
+    - `backend/src/routes/admin/products.ts`
+    - `src/features/catalog/data/products.ts`
+    - `src/features/home/components/StyleLayering.tsx`
+    - `src/pages/size-guide.astro`
+    - `AGENTS.md`
+    - `GEMINI.md`
+  - **Structural change summary:** No architecture or directory-structure change in this task.
+  - **Validation & Deployment:**
+    - `node --test tests/frontend-unit.test.mjs`: **PASS (34/34)**
+    - `npm --prefix backend run type-check`: **PASS (0 errors)**
+    - `npm --prefix backend test`: **PASS (28/28 across all suites)**
+    - `npm run build`: **PASS (541 pages + Admin SPA)**
+    - `npm --prefix backend run deploy`: **PASS (Version ID: 442513d4-3db4-4e1c-8325-af5839820a1e)**
+    - Live verify: `CADY-TROUSERS on homepage? false`, `cady-trousers in best-sellers? false`, `cady-trousers in API items? false`.
+  - `AGENTS.md` updated: **YES** | `GEMINI.md` updated: **YES**
+  - **Blockers / External Dashboard Actions Only:** None.

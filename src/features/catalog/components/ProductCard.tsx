@@ -604,7 +604,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   height: '100%',
                   position: 'relative',
                   overflow: 'hidden',
-                  aspectRatio: '4 / 5',
+                  aspectRatio: '2 / 3',
                 }}
               >
                 {/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(imgSrc) ? (
@@ -616,19 +616,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     playsInline
                     preload="metadata"
                     className={`mastery-product-img product-item__image ${idx === 0 ? 'default-img product-item__primary-image' : ''}`}
-                    style={{ width: '100%', height: '100%', aspectRatio: '4 / 5', objectFit: 'cover', objectPosition: 'top center' }}
+                    style={{ width: '100%', height: '100%', aspectRatio: '2 / 3', objectFit: 'cover', objectPosition: 'top center' }}
                   />
                 ) : (
                   <img
                     src={imgSrc}
                     alt={`${product.title}${activeColor?.name ? ` - ${activeColor.name}` : ''} - View ${idx + 1}`}
                     width={600}
-                    height={800}
+                    height={900}
                     decoding="async"
                     draggable={false}
                     className={`mastery-product-img product-item__image ${idx === 0 ? 'default-img product-item__primary-image' : ''}`}
                     loading="lazy"
-                    style={{ width: '100%', height: '100%', aspectRatio: '4 / 5', objectFit: 'cover', objectPosition: 'top center' }}
+                    style={{ width: '100%', height: '100%', aspectRatio: '2 / 3', objectFit: 'cover', objectPosition: 'top center' }}
                   />
                 )}
               </div>

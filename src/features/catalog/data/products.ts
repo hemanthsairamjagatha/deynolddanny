@@ -286,7 +286,6 @@ export const bordeauxSheathDressProduct: ProductCardData = {
 
 export const masteryProducts: ProductCardData[] = [
   testProduct,
-  cadyTrousersProduct,
   {
     id: "mastery-2",
     slug: "tailored-virgin-wool-overcoat-with-cashmere-scarf",

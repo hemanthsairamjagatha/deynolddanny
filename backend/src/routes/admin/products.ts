@@ -58,7 +58,7 @@ adminProducts.get('/', requirePermission('catalog.read'), async (c) => {
   const limit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(200, Math.floor(rawLimit)) : 100;
   const offset = (page - 1) * limit;
 
-  let whereClause = ` WHERE 1=1`;
+  let whereClause = ` WHERE p.id != '__deleted_product__'`;
   const bindings: any[] = [];
 
   if (status === 'archived') {
@@ -117,7 +117,8 @@ adminProducts.get('/', requirePermission('catalog.read'), async (c) => {
            SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active_cnt,
            SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) AS archived_cnt,
            COUNT(*) AS all_cnt
-         FROM products`,
+         FROM products
+         WHERE id != '__deleted_product__'`,
       )
       .first<{ active_cnt: number; archived_cnt: number; all_cnt: number }>(),
     c.env.DB.prepare(dataSql).bind(...bindings, limit, offset).all<Record<string, unknown>>(),
@@ -825,28 +826,30 @@ adminProducts.delete('/:id', requirePermission('catalog.delete'), async (c) => {
   }
 
   if (permanent) {
-    const ordRef = await c.env.DB
+    // 1. Ensure immutable system tombstone product & variant exist so historical orders stay intact without violating FKs
+    await c.env.DB.batch([
+      c.env.DB.prepare(
+        `INSERT OR IGNORE INTO products (id, slug, sku_prefix, title, price_paise, default_img, hover_img, is_active, section_group)
+         VALUES ('__deleted_product__', '__deleted_product__', 'DEL', '[Deleted Product]', 100, '', '', 0, 'mastery')`,
+      ),
+      c.env.DB.prepare(
+        `INSERT OR IGNORE INTO product_variants (id, product_id, sku, size, color_name, color_hex, stock, is_active)
+         VALUES ('__deleted_variant__', '__deleted_product__', 'DEL-00', 'Standard', 'Default', '#000000', 0, 0)`,
+      ),
+    ]);
+
+    // 2. Repoint any historical order items so they reference the tombstone without violating ON DELETE RESTRICT
+    await c.env.DB
       .prepare(
-        `SELECT COUNT(*) AS cnt FROM order_items oi
-         LEFT JOIN product_variants pv ON pv.id = oi.variant_id
-         WHERE oi.product_id = ?1 OR pv.product_id = ?1`,
+        `UPDATE order_items
+         SET product_id = '__deleted_product__',
+             variant_id = '__deleted_variant__'
+         WHERE product_id = ?1 OR variant_id IN (SELECT id FROM product_variants WHERE product_id = ?1)`,
       )
       .bind(id)
-      .first<{ cnt: number }>();
-    if (Number(ordRef?.cnt ?? 0) > 0) {
-      return c.json(
-        {
-          success: false,
-          error: {
-            code: 'PRODUCT_HAS_ORDERS',
-            message: `Product "${existing.slug}" appears in ${ordRef?.cnt} historical order item(s) and cannot be permanently deleted. Archive it instead to hide it from the storefront.`,
-            status: 409,
-          },
-        },
-        409,
-      );
-    }
-    // Remove stale customer cart references (cart_items.variant_id uses ON DELETE RESTRICT)
+      .run();
+
+    // 3. Remove stale customer cart references (cart_items.variant_id uses ON DELETE RESTRICT)
     await c.env.DB
       .prepare(
         `DELETE FROM cart_items
@@ -854,7 +857,19 @@ adminProducts.delete('/:id', requirePermission('catalog.delete'), async (c) => {
       )
       .bind(id)
       .run();
-    await c.env.DB.prepare(`DELETE FROM products WHERE id = ?1`).bind(id).run();
+
+    // 4. Clean up child records and remove product
+    await c.env.DB.batch([
+      c.env.DB.prepare(`DELETE FROM product_cross_sells WHERE product_id = ?1 OR target_product_id = ?1`).bind(id),
+      c.env.DB.prepare(`DELETE FROM collection_products WHERE product_id = ?1`).bind(id),
+      c.env.DB.prepare(`DELETE FROM wishlists WHERE product_id = ?1`).bind(id),
+      c.env.DB.prepare(`DELETE FROM product_reviews WHERE product_id = ?1`).bind(id),
+      c.env.DB.prepare(`DELETE FROM inventory_movements WHERE variant_id IN (SELECT id FROM product_variants WHERE product_id = ?1)`).bind(id),
+      c.env.DB.prepare(`DELETE FROM product_variants WHERE product_id = ?1`).bind(id),
+      c.env.DB.prepare(`DELETE FROM product_images WHERE product_id = ?1`).bind(id),
+      c.env.DB.prepare(`DELETE FROM products WHERE id = ?1`).bind(id),
+    ]);
+
     await bumpCatalogCacheVersion(c.env.CATALOG_KV, existing.slug);
     await invalidateStorefrontCache(c.env);
     await auditAdminAction(c, 'DELETE_PRODUCT', 'product', id, { slug: existing.slug });
